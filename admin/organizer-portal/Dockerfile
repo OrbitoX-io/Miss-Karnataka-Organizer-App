@@ -3,11 +3,11 @@ WORKDIR /app
 RUN corepack enable
 
 FROM base AS deps
-COPY package.json pnpm-workspace.yaml pnpm-lock.yaml* ./
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY packages/design-tokens/package.json ./packages/design-tokens/
 COPY packages/shared-types/package.json ./packages/shared-types/
 COPY apps/admin/organizer-portal/package.json ./apps/admin/organizer-portal/
-RUN pnpm install --frozen-lockfile --filter @mk/organizer-portal... || pnpm install --filter @mk/organizer-portal...
+RUN pnpm install --frozen-lockfile --filter @mk/organizer-portal...
 
 FROM deps AS build
 COPY tsconfig.base.json ./
