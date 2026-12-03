@@ -1,12 +1,14 @@
 import { apiFetch } from './api/api-client';
 import type {
   AdminMfaEnrollData,
+  AdminSessionData,
   AdminStepUpData,
   MeProfile,
   UpdateMeDto
 } from './api/types';
 
 export const authService = {
+  getSession: () => apiFetch<AdminSessionData>('/admin/auth/session'),
   getMe: () => apiFetch<MeProfile>('/me'),
   updateMe: (dto: UpdateMeDto) =>
     apiFetch<MeProfile>('/me', { method: 'PATCH', body: dto }),

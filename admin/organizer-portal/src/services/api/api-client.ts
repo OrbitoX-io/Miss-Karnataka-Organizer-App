@@ -145,6 +145,75 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {})
   return (parsed as SuccessEnvelope<T>).data;
 }
 
+export async function apiUploadBinary<T>(
+  path: string,
+  payload: Blob | File | ArrayBuffer,
+  options: Omit<ApiRequestOptions, 'method' | 'body'> = {}
+): Promise<T> {
+  const headers = await buildHeaders(options, false);
+  headers['Content-Type'] = 'application/octet-stream';
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      method: 'PUT',
+      headers,
+      body: payload,
+      cache: 'no-store',
+      signal: options.signal
+    });
+  } catch (networkErr) {
+    throw new ApiClientError(
+      'SERVICE_UNAVAILABLE',
+      networkErr instanceof Error ? networkErr.message : 'Unable to upload binary media payload.',
+      headers['X-Request-Id'],
+      0
+    );
+  }
+
+  let parsed: SuccessEnvelope<T> | ErrorEnvelope | null = null;
+  try {
+    parsed = (await response.json()) as SuccessEnvelope<T> | ErrorEnvelope;
+  } catch {
+    throw new ApiClientError(
+      'INTERNAL',
+      `Unexpected non-JSON upload response (${response.status}).`,
+      headers['X-Request-Id'],
+      response.status
+    );
+  }
+
+  if (!response.ok || (parsed && 'error' in parsed)) {
+    const errPayload: {
+      code: string;
+      message: string;
+      requestId: string;
+      fieldErrors?: Record<string, string[]>;
+    } =
+      parsed && 'error' in parsed
+        ? parsed.error
+        : {
+            code: response.status === 401 ? 'UNAUTHENTICATED' : response.status === 403 ? 'PERMISSION_DENIED' : 'INTERNAL',
+            message: `Upload failed with HTTP ${response.status}.`,
+            requestId: headers['X-Request-Id']
+          };
+
+    const clientError = new ApiClientError(
+      errPayload.code,
+      errPayload.message,
+      errPayload.requestId || headers['X-Request-Id'],
+      response.status,
+      errPayload.fieldErrors
+    );
+    if (response.status === 401 && unauthenticatedHandler) {
+      unauthenticatedHandler(clientError);
+    }
+    throw clientError;
+  }
+
+  return (parsed as SuccessEnvelope<T>).data;
+}
+
 export async function apiFetchBlob(
   path: string,
   options: Omit<ApiRequestOptions, 'body'> = {}

@@ -1,10 +1,40 @@
-import type { components } from '@mk/api-contracts';
+import type { components, paths } from '@mk/api-contracts';
+import type { Capability } from '@mk/shared-types';
 
 export type ApiSchemas = components['schemas'];
+export type ApiPaths = paths;
 
 export type AdminDashboardData = ApiSchemas['AdminDashboardData'];
-export type PaginatedApplicationsData = ApiSchemas['PaginatedApplicationsData'];
-export type ApplicationListItem = PaginatedApplicationsData['items'][number];
+export type PaginatedApplicationsBase = ApiSchemas['PaginatedApplicationsData'];
+export type ApplicationListItem = PaginatedApplicationsBase['items'][number] & {
+  currentSelectionStageId?: string | null;
+  currentDistrictId?: string | null;
+  currentDistrict?: { id: string; code: string; name: string } | null;
+  latestPaymentState?: PaymentState;
+};
+export type PaginatedApplicationsData = {
+  items: ApplicationListItem[];
+  nextCursor: string | null;
+};
+export type ApplicationQueryParams = NonNullable<
+  ApiPaths['/admin/events/{eventId}/applications']['get']['parameters']['query']
+>;
+export type NotificationCampaignQueryParams = NonNullable<
+  ApiPaths['/admin/events/{eventId}/notification-campaigns']['get']['parameters']['query']
+>;
+export type ExportJobQueryParams = NonNullable<
+  ApiPaths['/admin/events/{eventId}/exports']['get']['parameters']['query']
+>;
+export type SponsorQueryParams = NonNullable<
+  ApiPaths['/admin/events/{eventId}/sponsors']['get']['parameters']['query']
+>;
+export type ScheduleQueryParams = NonNullable<
+  ApiPaths['/admin/events/{eventId}/schedules']['get']['parameters']['query']
+>;
+export type ApplicationTrendsQueryParams = NonNullable<
+  ApiPaths['/admin/events/{eventId}/analytics/application-trends']['get']['parameters']['query']
+>;
+
 export type PaginatedAuditLogsData = ApiSchemas['PaginatedAuditLogsData'];
 export type AuditLogItem = PaginatedAuditLogsData['items'][number];
 export type AdminMfaEnrollData = ApiSchemas['AdminMfaEnrollData'];
@@ -23,11 +53,15 @@ export type ApplicationDecisionDto = ApiSchemas['ApplicationDecisionDto'];
 export type CreateSelectionStageDto = ApiSchemas['CreateSelectionStageDto'];
 export type SetStageResultDto = ApiSchemas['SetStageResultDto'];
 export type InitiateRefundDto = ApiSchemas['InitiateRefundDto'];
+export type RejectRefundDto = ApiSchemas['RejectRefundDto'];
 export type CreateSponsorTierDto = ApiSchemas['CreateSponsorTierDto'];
 export type CreateSponsorDto = ApiSchemas['CreateSponsorDto'];
+export type UpdateSponsorDto = ApiSchemas['UpdateSponsorDto'];
+export type CreateSponsorLogoUploadSessionDto = ApiSchemas['CreateSponsorLogoUploadSessionDto'];
 export type PublishToggleDto = ApiSchemas['PublishToggleDto'];
 export type UpdateLeadDto = ApiSchemas['UpdateLeadDto'];
 export type CreateScheduleDto = ApiSchemas['CreateScheduleDto'];
+export type UpdateScheduleDto = ApiSchemas['UpdateScheduleDto'];
 export type UpsertContentDto = ApiSchemas['UpsertContentDto'];
 export type UpsertBroadcastDto = ApiSchemas['UpsertBroadcastDto'];
 export type CreateCampaignDto = ApiSchemas['CreateCampaignDto'];
@@ -235,8 +269,186 @@ export interface PaymentRefundRecord {
   providerRefundId: string | null;
   initiatedByUserId: string;
   approvedByUserId: string | null;
+  rejectedByUserId?: string | null;
+  rejectedAt?: string | null;
+  rejectionReason?: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface AdminSessionData {
+  user: {
+    id: string;
+    displayName: string | null;
+    email: string | null;
+    phoneNumber: string | null;
+    accountState: string;
+  };
+  admin: {
+    active: boolean;
+    staffEmail: string | null;
+    mfaEnforced: boolean;
+    hasVerifiedMfa: boolean;
+    lastLoginAt: string | null;
+    stepUpRequiredForSensitiveActions: boolean;
+  };
+  platformCapabilities: Capability[];
+  eventCapabilities: Record<string, Capability[]>;
+  assignedRoles: Array<{
+    assignmentId: string;
+    scopeType: 'PLATFORM' | 'EVENT';
+    eventId: string | null;
+    roleCode: string;
+    roleName: string;
+  }>;
+  restrictions: string[];
+}
+
+export interface AnalyticsOverviewData {
+  eventId: string;
+  timezone: string;
+  totalApplications: number;
+  submittedCount: number;
+  verifiedCount: number;
+  pendingReviewCount: number;
+  pendingIdentityCount: number;
+  shortlistedCount: number;
+  capturedPaymentCount: number;
+  grossCollectedPaise: number;
+  refundedPaise: number;
+  netCollectedPaise: number;
+  pendingRefundCount: number;
+  byApplicationState: Record<ApplicationState, number>;
+  byReviewState: Record<ApplicationReviewState, number>;
+  byIdentityState: Record<IdentityVerificationState, number>;
+}
+
+export interface AnalyticsTrendsData {
+  eventId: string;
+  timezone: string;
+  from: string;
+  to: string;
+  totals: {
+    created: number;
+    submitted: number;
+  };
+  points: Array<{
+    date: string;
+    createdCount: number;
+    submittedCount: number;
+  }>;
+}
+
+export interface AnalyticsDistrictsData {
+  eventId: string;
+  totalApplications: number;
+  districts: Array<{
+    districtId: string | null;
+    districtCode: string;
+    districtName: string;
+    applicationCount: number;
+    submittedCount: number;
+    verifiedCount: number;
+  }>;
+}
+
+export interface AnalyticsPaymentSummaryData {
+  eventId: string;
+  currency: string;
+  totalOrders: number;
+  totalRefunds: number;
+  capturedAmountPaise: number;
+  refundedAmountPaise: number;
+  netCollectedPaise: number;
+  pendingRefundAmountPaise: number;
+  ordersByState: Record<
+    PaymentState,
+    { count: number; amountPaise: number; refundedAmountPaise: number }
+  >;
+  refundsByState: Record<
+    'REQUESTED' | 'APPROVED' | 'REJECTED' | 'PROCESSING' | 'PROCESSED' | 'FAILED',
+    { count: number; amountPaise: number }
+  >;
+}
+
+export interface AnalyticsSelectionData {
+  eventId: string;
+  unassignedStageCount: number;
+  stages: Array<{
+    id: string;
+    code: string;
+    name: string;
+    displayOrder: number;
+    isFinalStage: boolean;
+    currentApplicationCount: number;
+    totalDecisions: number;
+    countsByResult: Record<
+      'PENDING' | 'INVITED' | 'ATTENDED' | 'ADVANCED' | 'NOT_ADVANCED' | 'WITHDRAWN',
+      number
+    >;
+  }>;
+  finalOutcomes: Record<
+    'NONE' | 'WINNER' | 'RUNNER_UP' | 'TITLE_HOLDER' | 'NOT_SELECTED',
+    number
+  >;
+}
+
+export interface EligibilityVersionItem extends EligibilityRulesRecord {
+  createdAt?: string;
+  publishedByUserId?: string | null;
+  isActive: boolean;
+}
+
+export interface FeeVersionItem {
+  id: string;
+  eventId: string;
+  versionNumber: number;
+  baseAmountPaise: number;
+  taxAmountPaise: number;
+  totalAmountPaise: number;
+  currency: string;
+  taxTreatment: string;
+  legalIssuerName: string;
+  gstNumber: string | null;
+  publishedAt: string | null;
+  createdAt: string;
+  isActive: boolean;
+}
+
+export interface SponsorTierRecord {
+  id: string;
+  eventId: string;
+  name: string;
+  displayOrder: number;
+  sponsorCount?: number;
+}
+
+export interface SponsorLogoAssetSummary {
+  id: string;
+  kind: string;
+  validationState: 'QUARANTINED' | 'VALIDATING' | 'PASSED' | 'FAILED';
+  published: boolean;
+  detectedMimeType: string;
+  sizeBytes: number;
+}
+
+export interface SponsorLogoUploadSessionRecord {
+  sessionId: string;
+  state: string;
+  publicKind: string;
+  expectedBytes: number;
+  expiresAt: string;
+}
+
+export interface PublicMediaAssetRecord {
+  id: string;
+  eventId: string;
+  kind: string;
+  validationState: 'QUARANTINED' | 'VALIDATING' | 'PASSED' | 'FAILED';
+  published: boolean;
+  detectedMimeType: string;
+  sizeBytes: number;
+  createdAt: string;
 }
 
 export interface PaymentOrderRecord {
@@ -268,6 +480,7 @@ export interface SponsorRecord {
   eventId: string;
   tierId: string;
   brandName: string;
+  logoAssetId?: string | null;
   description: string | null;
   websiteUrl: string | null;
   instagramUrl: string | null;
@@ -281,6 +494,7 @@ export interface SponsorRecord {
     name: string;
     displayOrder: number;
   };
+  logoAsset?: SponsorLogoAssetSummary | null;
 }
 
 export interface PartnerInquiryRecord {
@@ -336,8 +550,25 @@ export interface NotificationCampaignRecord {
   resolvedCount: number | null;
   draftedByUserId: string;
   approvedByUserId: string | null;
+  scheduledFor?: string | null;
   createdAt: string;
   updatedAt: string;
+  owner?: {
+    id: string;
+    displayName: string | null;
+    staffEmail: string | null;
+  } | null;
+  approver?: {
+    id: string;
+    displayName: string | null;
+    staffEmail: string | null;
+  } | null;
+  deliverySummary?: {
+    total: number;
+    pending: number;
+    sent: number;
+    failed: number;
+  };
 }
 
 export interface ExportJobRecord {
@@ -346,10 +577,16 @@ export interface ExportJobRecord {
   requestedById: string;
   exportType: 'APPLICATIONS_CSV' | 'PAYMENTS_CSV';
   state: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | 'EXPIRED';
-  storageKey: string | null;
+  failureReason?: string | null;
+  completedAt?: string | null;
   expiresAt: string | null;
   createdAt: string;
-  updatedAt: string;
+  authorizedForDownload?: boolean;
+  requester?: {
+    id: string;
+    displayName: string | null;
+    staffEmail: string | null;
+  } | null;
 }
 
 export interface StaffAssignmentRecord {

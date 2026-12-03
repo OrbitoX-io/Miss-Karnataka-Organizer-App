@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -22,6 +22,7 @@ import { applicationsService } from '../../services/applications.service';
 import { auditService } from '../../services/audit.service';
 import { eventsService } from '../../services/events.service';
 import { paymentsService } from '../../services/payments.service';
+import { reportsService } from '../../services/reports.service';
 import { selectionService } from '../../services/selection.service';
 import {
   formatCompactInrFromPaise,
@@ -56,11 +57,43 @@ export function OverviewDashboard() {
   const { editions, selectedEdition, selectedEditionId, isLoading: editionsLoading } = useEdition();
 
   const eventId = selectedEditionId;
+  const canReadAnalytics = hasCapability('REPORT_READ');
+  const [trendRangeDays, setTrendRangeDays] = useState<7 | 14 | 30 | 90>(30);
+
+  const trendRange = useMemo(() => {
+    const to = new Date();
+    const from = new Date(to.getTime() - (trendRangeDays - 1) * 24 * 60 * 60 * 1000);
+    return { from: from.toISOString(), to: to.toISOString() };
+  }, [trendRangeDays]);
 
   const dashboardQuery = useQuery({
     queryKey: ['admin', 'dashboard', eventId],
     queryFn: () => applicationsService.getDashboard(eventId!),
     enabled: Boolean(eventId) && hasCapability('DASHBOARD_READ')
+  });
+
+  const analyticsOverviewQuery = useQuery({
+    queryKey: ['admin', 'analytics', 'overview', eventId],
+    queryFn: () => reportsService.getAnalyticsOverview(eventId!),
+    enabled: Boolean(eventId) && canReadAnalytics
+  });
+
+  const analyticsTrendsQuery = useQuery({
+    queryKey: ['admin', 'analytics', 'trends', eventId, trendRangeDays],
+    queryFn: () => reportsService.getApplicationTrends(eventId!, trendRange),
+    enabled: Boolean(eventId) && canReadAnalytics
+  });
+
+  const analyticsDistrictsQuery = useQuery({
+    queryKey: ['admin', 'analytics', 'districts', eventId],
+    queryFn: () => reportsService.getDistrictAnalytics(eventId!),
+    enabled: Boolean(eventId) && canReadAnalytics
+  });
+
+  const analyticsPaymentsQuery = useQuery({
+    queryKey: ['admin', 'analytics', 'payment-summary', eventId],
+    queryFn: () => reportsService.getPaymentSummaryAnalytics(eventId!),
+    enabled: Boolean(eventId) && canReadAnalytics
   });
 
   const appsQuery = useQuery({
@@ -95,8 +128,18 @@ export function OverviewDashboard() {
 
   const recentApps = appsQuery.data?.items ?? [];
   const payments = paymentsQuery.data ?? [];
+  const overview = analyticsOverviewQuery.data;
+  const paymentSummary = analyticsPaymentsQuery.data;
 
   const paymentTotals = useMemo(() => {
+    if (paymentSummary || overview) {
+      return {
+        capturedPaise:
+          paymentSummary?.capturedAmountPaise ?? overview?.grossCollectedPaise ?? 0,
+        capturedCount: overview?.capturedPaymentCount ?? 0,
+        pendingRefunds: overview?.pendingRefundCount ?? 0
+      };
+    }
     const capturedPaise = payments
       .filter((p) => p.state === 'CAPTURED' || p.state === 'PARTIALLY_REFUNDED')
       .reduce((sum, p) => sum + p.amountPaise, 0);
@@ -109,15 +152,16 @@ export function OverviewDashboard() {
       capturedCount: payments.filter((p) => p.state === 'CAPTURED').length,
       pendingRefunds
     };
-  }, [payments]);
+  }, [payments, paymentSummary, overview]);
 
   const verifiedCount = useMemo(
-    () => recentApps.filter((a) => a.reviewState === 'VERIFIED').length,
-    [recentApps]
+    () => overview?.verifiedCount ?? recentApps.filter((a) => a.reviewState === 'VERIFIED').length,
+    [overview, recentApps]
   );
 
   const shortlistedCount = useMemo(
     () =>
+      overview?.shortlistedCount ??
       recentApps.filter(
         (a) =>
           a.currentSelectionResult === 'INVITED' ||
@@ -126,10 +170,25 @@ export function OverviewDashboard() {
           a.finalOutcome === 'TITLE_HOLDER' ||
           a.finalOutcome === 'RUNNER_UP'
       ).length,
-    [recentApps]
+    [overview, recentApps]
   );
 
   const trendPoints = useMemo<TrendSeriesPoint[]>(() => {
+    if (analyticsTrendsQuery.data) {
+      return analyticsTrendsQuery.data.points.map((pt) => {
+        const dt = new Date(`${pt.date}T00:00:00+05:30`);
+        const label = new Intl.DateTimeFormat('en-IN', {
+          timeZone: 'Asia/Kolkata',
+          day: '2-digit',
+          month: 'short'
+        }).format(dt);
+        return {
+          label,
+          applications: pt.createdCount,
+          verified: pt.submittedCount
+        };
+      });
+    }
     if (recentApps.length === 0) return [];
     const buckets = new Map<string, { applications: number; verified: number }>();
     const ordered = [...recentApps].reverse();
@@ -151,7 +210,7 @@ export function OverviewDashboard() {
     return Array.from(buckets.entries())
       .slice(-8)
       .map(([label, counts]) => ({ label, ...counts }));
-  }, [recentApps]);
+  }, [analyticsTrendsQuery.data, recentApps]);
 
   const organizerName = user?.displayName || user?.email?.split('@')[0] || 'Organizer Team';
   const greeting = getIstGreeting();
@@ -219,43 +278,43 @@ export function OverviewDashboard() {
           <ResponsiveGrid cols={4}>
             <MetricCard
               title="Total applications"
-              value={dashboardQuery.data?.totalApplications ?? 0}
+              value={overview?.totalApplications ?? dashboardQuery.data?.totalApplications ?? 0}
               note="All draft & submitted records"
               icon={<Users className="h-4 w-4" />}
               tone="violet"
               href="/applications"
-              loading={dashboardQuery.isLoading}
+              loading={analyticsOverviewQuery.isLoading || dashboardQuery.isLoading}
             />
             <MetricCard
               title="Paid & submitted"
-              value={dashboardQuery.data?.submittedCount ?? 0}
+              value={overview?.submittedCount ?? dashboardQuery.data?.submittedCount ?? 0}
               note={
-                paymentsQuery.data
+                paymentSummary || paymentsQuery.data
                   ? `${formatCompactInrFromPaise(paymentTotals.capturedPaise)} captured`
                   : 'Confirmed registration fees'
               }
               icon={<CreditCard className="h-4 w-4" />}
               tone="green"
               href="/finance"
-              loading={dashboardQuery.isLoading}
+              loading={analyticsPaymentsQuery.isLoading || dashboardQuery.isLoading}
             />
             <MetricCard
               title="Pending portfolio reviews"
-              value={dashboardQuery.data?.pendingReviewCount ?? 0}
+              value={overview?.pendingReviewCount ?? dashboardQuery.data?.pendingReviewCount ?? 0}
               note="Awaiting reviewer decision"
               icon={<Images className="h-4 w-4" />}
               tone="gold"
               href="/portfolio-review"
-              loading={dashboardQuery.isLoading}
+              loading={analyticsOverviewQuery.isLoading || dashboardQuery.isLoading}
             />
             <MetricCard
               title="Pending ID verification"
-              value={dashboardQuery.data?.pendingIdCount ?? 0}
+              value={overview?.pendingIdentityCount ?? dashboardQuery.data?.pendingIdCount ?? 0}
               note="Step-up officer queue"
               icon={<ShieldCheck className="h-4 w-4" />}
               tone="crimson"
               href="/identity-verification"
-              loading={dashboardQuery.isLoading}
+              loading={analyticsOverviewQuery.isLoading || dashboardQuery.isLoading}
             />
           </ResponsiveGrid>
 
@@ -263,21 +322,29 @@ export function OverviewDashboard() {
           <ResponsiveGrid cols={4}>
             <MetricCard
               title="Payment exceptions"
-              value={dashboardQuery.data?.paymentExceptions ?? 0}
+              value={
+                paymentSummary?.ordersByState?.EXCEPTION?.count ??
+                dashboardQuery.data?.paymentExceptions ??
+                0
+              }
               note="Requires finance reconciliation"
               icon={<AlertCircle className="h-4 w-4" />}
               tone="crimson"
               href="/finance?state=EXCEPTION"
-              loading={dashboardQuery.isLoading}
+              loading={analyticsPaymentsQuery.isLoading || dashboardQuery.isLoading}
             />
             <MetricCard
-              title="Verified in current page"
+              title="Verified applicants"
               value={verifiedCount}
-              note={`From latest ${recentApps.length} applications`}
+              note={
+                overview
+                  ? 'Edition total verified'
+                  : `From latest ${recentApps.length} applications`
+              }
               icon={<CheckCircle2 className="h-4 w-4" />}
               tone="green"
               href="/applications?reviewState=VERIFIED"
-              loading={appsQuery.isLoading}
+              loading={analyticsOverviewQuery.isLoading || appsQuery.isLoading}
             />
             <MetricCard
               title="Shortlisted / advanced"
@@ -286,7 +353,7 @@ export function OverviewDashboard() {
               icon={<Sparkles className="h-4 w-4" />}
               tone="violet"
               href="/selection"
-              loading={appsQuery.isLoading}
+              loading={analyticsOverviewQuery.isLoading || appsQuery.isLoading}
             />
             <MetricCard
               title="Pending refunds"
@@ -295,7 +362,7 @@ export function OverviewDashboard() {
               icon={<FileCheck2 className="h-4 w-4" />}
               tone="gold"
               href="/finance"
-              loading={paymentsQuery.isLoading}
+              loading={analyticsOverviewQuery.isLoading || paymentsQuery.isLoading}
             />
           </ResponsiveGrid>
 
@@ -303,22 +370,46 @@ export function OverviewDashboard() {
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.65fr_1fr]">
             <PanelCard
               title="Application activity"
-              subtitle="Live submission and verification cadence from recent backend records (IST)"
+              subtitle="Daily registrations and submitted applications aggregated in Asia/Kolkata"
               action={
-                <Link
-                  href="/reports"
-                  className="text-xs font-semibold text-[#7955A5] no-underline hover:underline"
-                >
-                  Open reports →
-                </Link>
+                <div className="flex flex-wrap items-center gap-2">
+                  {canReadAnalytics && (
+                    <div
+                      role="group"
+                      aria-label="Trend window"
+                      className="inline-flex rounded-lg border border-[var(--line)] bg-white p-0.5 text-[11px]"
+                    >
+                      {([7, 14, 30, 90] as const).map((days) => (
+                        <button
+                          key={days}
+                          type="button"
+                          onClick={() => setTrendRangeDays(days)}
+                          className={`rounded-md px-2 py-1 font-semibold transition-colors ${
+                            trendRangeDays === days
+                              ? 'bg-[#28192F] text-[#FFF7E8]'
+                              : 'text-[#5E4A68] hover:bg-[#FAF7FB]'
+                          }`}
+                        >
+                          {days}d
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <Link
+                    href="/reports"
+                    className="text-xs font-semibold text-[#7955A5] no-underline hover:underline"
+                  >
+                    Open reports →
+                  </Link>
+                </div>
               }
             >
-              {appsQuery.isLoading ? (
+              {analyticsTrendsQuery.isLoading || appsQuery.isLoading ? (
                 <LoadingSkeleton className="h-[220px]" />
               ) : (
                 <ApplicationTrendChart
                   points={trendPoints}
-                  emptyLabel="No applicant submissions recorded for this edition yet."
+                  emptyLabel="No applicant submissions recorded for this edition window."
                 />
               )}
             </PanelCard>
@@ -541,6 +632,46 @@ export function OverviewDashboard() {
                   </div>
                 )}
               </PanelCard>
+
+              {canReadAnalytics && (
+                <PanelCard
+                  title="District representation"
+                  subtitle="Aggregate distribution across Karnataka districts"
+                >
+                  {analyticsDistrictsQuery.isLoading ? (
+                    <LoadingSkeleton className="h-24" />
+                  ) : (analyticsDistrictsQuery.data?.districts?.length ?? 0) === 0 ? (
+                    <p className="m-0 text-xs text-[var(--muted)]">
+                      No district registration totals recorded yet.
+                    </p>
+                  ) : (
+                    <div className="space-y-2.5 text-xs">
+                      {analyticsDistrictsQuery.data!.districts.slice(0, 5).map((d) => {
+                        const total = analyticsDistrictsQuery.data!.totalApplications || 1;
+                        const pct = Math.round((d.applicationCount / total) * 100);
+                        return (
+                          <div key={d.districtId ?? d.districtCode} className="space-y-1">
+                            <div className="flex items-center justify-between">
+                              <span className="font-medium text-[var(--ink)]">
+                                {d.districtName}
+                              </span>
+                              <span className="tabular-nums text-[11px] text-[var(--muted)]">
+                                {d.applicationCount} ({pct}%)
+                              </span>
+                            </div>
+                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EFE9F3]">
+                              <div
+                                className="h-full rounded-full bg-[#7955A5]"
+                                style={{ width: `${Math.max(4, pct)}%` }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </PanelCard>
+              )}
             </div>
           </div>
         </div>

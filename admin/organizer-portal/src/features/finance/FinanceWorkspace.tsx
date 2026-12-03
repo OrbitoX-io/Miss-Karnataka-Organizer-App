@@ -71,6 +71,8 @@ function FinanceWorkspaceInner() {
   const [refundAmountRupees, setRefundAmountRupees] = useState('');
   const [refundReason, setRefundReason] = useState('');
   const [approveRefundId, setApproveRefundId] = useState<string | null>(null);
+  const [rejectDraft, setRejectDraft] = useState<{ refundId: string; reason: string } | null>(null);
+  const [rejectStepUp, setRejectStepUp] = useState<{ refundId: string; reason: string } | null>(null);
 
   const paymentsQuery = useQuery({
     queryKey: ['admin', 'payments', selectedEditionId, stateFilter],
@@ -359,19 +361,34 @@ function FinanceWorkspaceInner() {
                         </p>
                       </div>
                       <PermissionGate capability="REFUND_APPROVE">
-                        <PrimaryButton
-                          type="button"
-                          disabled={isSelfInitiated}
-                          title={
-                            isSelfInitiated
-                              ? 'Separation of duties: you initiated this refund.'
-                              : 'Approve & execute refund'
-                          }
-                          onClick={() => setApproveRefundId(refund.id)}
-                        >
-                          <ShieldCheck className="h-4 w-4" />
-                          {isSelfInitiated ? 'Awaiting Second Approver' : 'Approve & Execute'}
-                        </PrimaryButton>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <SecondaryButton
+                            type="button"
+                            disabled={isSelfInitiated}
+                            title={
+                              isSelfInitiated
+                                ? 'Separation of duties: you initiated this refund.'
+                                : 'Reject refund request'
+                            }
+                            onClick={() => setRejectDraft({ refundId: refund.id, reason: '' })}
+                            className="border-[#E6B8B8] text-[#9A3434] hover:bg-[#FDF2F2]"
+                          >
+                            Reject Refund
+                          </SecondaryButton>
+                          <PrimaryButton
+                            type="button"
+                            disabled={isSelfInitiated}
+                            title={
+                              isSelfInitiated
+                                ? 'Separation of duties: you initiated this refund.'
+                                : 'Approve & execute refund'
+                            }
+                            onClick={() => setApproveRefundId(refund.id)}
+                          >
+                            <ShieldCheck className="h-4 w-4" />
+                            {isSelfInitiated ? 'Awaiting Second Approver' : 'Approve & Execute'}
+                          </PrimaryButton>
+                        </div>
                       </PermissionGate>
                     </div>
                   );
@@ -489,12 +506,36 @@ function FinanceWorkspaceInner() {
                 {activePayment.refunds.map((r) => (
                   <div
                     key={r.id}
-                    className="flex items-center justify-between rounded-xl border border-[var(--line)] px-3 py-2 text-xs"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--line)] px-3 py-2 text-xs"
                   >
-                    <div>
-                      <strong>{formatInrFromPaise(r.amountPaise)}</strong> · {r.reason}
+                    <div className="space-y-0.5">
+                      <div>
+                        <strong>{formatInrFromPaise(r.amountPaise)}</strong> · {r.reason}
+                      </div>
+                      {r.rejectionReason && (
+                        <p className="m-0 text-[11px] text-[#9A3434]">
+                          Rejected: {r.rejectionReason}
+                        </p>
+                      )}
                     </div>
-                    <StatusBadge status={r.state} />
+                    <div className="flex items-center gap-2">
+                      <StatusBadge status={r.state} />
+                      {r.state === 'REQUESTED' && (
+                        <PermissionGate capability="REFUND_APPROVE">
+                          <SecondaryButton
+                            type="button"
+                            disabled={Boolean(user?.id && r.initiatedByUserId === user.id)}
+                            onClick={() => {
+                              setActivePayment(null);
+                              setRejectDraft({ refundId: r.id, reason: '' });
+                            }}
+                            className="px-2.5 py-1 text-[11px]"
+                          >
+                            Reject
+                          </SecondaryButton>
+                        </PermissionGate>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -579,6 +620,83 @@ function FinanceWorkspaceInner() {
           notify({
             title: 'Refund approved & processed',
             description: 'Razorpay refund executed and ledger updated.',
+            tone: 'success'
+          });
+        }}
+      />
+
+      {/* Reject Refund Reason Modal */}
+      <ModalDialog
+        open={Boolean(rejectDraft)}
+        onClose={() => setRejectDraft(null)}
+        title="Reject Refund Request"
+        eyebrow="DUAL-CONTROL CHECKER"
+      >
+        {rejectDraft && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (rejectDraft.reason.trim().length < 5) {
+                notify({ title: 'Enter a rejection reason (min 5 characters)', tone: 'error' });
+                return;
+              }
+              setRejectStepUp({
+                refundId: rejectDraft.refundId,
+                reason: rejectDraft.reason.trim()
+              });
+              setRejectDraft(null);
+            }}
+            className="space-y-4"
+          >
+            <AlertBanner tone="warning" title="Audit-logged checker rejection">
+              Rejected refunds remain permanently closed and cannot be altered afterward. A distinct{' '}
+              <code>REFUND_APPROVE</code> officer must authorize via step-up MFA.
+            </AlertBanner>
+            <FormField label="Rejection reason" htmlFor="rej-reason" required>
+              <TextAreaField
+                id="rej-reason"
+                required
+                minLength={5}
+                maxLength={300}
+                placeholder="Duplicate claim already settled or ineligible per policy…"
+                value={rejectDraft.reason}
+                onChange={(e) =>
+                  setRejectDraft({ ...rejectDraft, reason: e.target.value })
+                }
+              />
+            </FormField>
+            <FormActions>
+              <SecondaryButton type="button" onClick={() => setRejectDraft(null)}>
+                Cancel
+              </SecondaryButton>
+              <PrimaryButton type="submit">
+                Continue to Step-Up MFA
+              </PrimaryButton>
+            </FormActions>
+          </form>
+        )}
+      </ModalDialog>
+
+      {/* Step-up Dialog for Refund Rejection */}
+      <StepUpDialog
+        open={Boolean(rejectStepUp)}
+        scope="REFUND_APPROVE"
+        title="Authorize Refund Rejection"
+        description="Confirm your TOTP code to permanently reject this refund request."
+        onClose={() => setRejectStepUp(null)}
+        onVerified={async (token) => {
+          if (!rejectStepUp || !selectedEditionId) return;
+          await paymentsService.rejectRefund(
+            selectedEditionId,
+            rejectStepUp.refundId,
+            rejectStepUp.reason,
+            token
+          );
+          await queryClient.invalidateQueries({ queryKey: ['admin', 'payments', selectedEditionId] });
+          setRejectStepUp(null);
+          notify({
+            title: 'Refund request rejected',
+            description: 'Rejection decision and audit log entry recorded.',
             tone: 'success'
           });
         }}

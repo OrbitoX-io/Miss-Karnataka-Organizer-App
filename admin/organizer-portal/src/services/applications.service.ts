@@ -3,20 +3,13 @@ import type {
   AdminApplicationDetail,
   AdminDashboardData,
   ApplicationDecisionDto,
-  ApplicationReviewState,
-  ApplicationState,
+  ApplicationQueryParams,
   AssignReviewerDto,
   PaginatedApplicationsData,
   ReviewAssignmentRecord
 } from './api/types';
 
-export interface ListApplicationsParams {
-  applicationState?: ApplicationState;
-  reviewState?: ApplicationReviewState;
-  search?: string;
-  cursor?: string;
-  limit?: number;
-}
+export type ListApplicationsParams = ApplicationQueryParams;
 
 export const applicationsService = {
   getDashboard: (eventId: string) =>
@@ -25,6 +18,14 @@ export const applicationsService = {
     const qs = new URLSearchParams();
     if (params.applicationState) qs.set('applicationState', params.applicationState);
     if (params.reviewState) qs.set('reviewState', params.reviewState);
+    if (params.districtId) qs.set('districtId', params.districtId);
+    if (params.paymentState) qs.set('paymentState', params.paymentState);
+    if (params.identityVerificationState) {
+      qs.set('identityVerificationState', params.identityVerificationState);
+    }
+    if (params.selectionStageId) qs.set('selectionStageId', params.selectionStageId);
+    if (params.createdFrom) qs.set('createdFrom', params.createdFrom);
+    if (params.createdTo) qs.set('createdTo', params.createdTo);
     if (params.search?.trim()) qs.set('search', params.search.trim());
     if (params.cursor) qs.set('cursor', params.cursor);
     if (params.limit) qs.set('limit', String(params.limit));

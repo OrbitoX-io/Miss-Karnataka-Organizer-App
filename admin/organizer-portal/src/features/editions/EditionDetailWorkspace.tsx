@@ -107,6 +107,20 @@ export function EditionDetailWorkspace({ eventId }: { eventId: string }) {
     retry: false
   });
 
+  const eligibilityHistoryQuery = useQuery({
+    queryKey: ['admin', 'eligibility-versions', eventId],
+    queryFn: () => editionsService.listEligibilityVersions(eventId),
+    enabled: Boolean(eventId),
+    retry: false
+  });
+
+  const feeHistoryQuery = useQuery({
+    queryKey: ['admin', 'fee-versions', eventId],
+    queryFn: () => editionsService.listFeeVersions(eventId),
+    enabled: Boolean(eventId),
+    retry: false
+  });
+
   const configForm = useForm<z.infer<typeof updateSchema>>({
     resolver: zodResolver(updateSchema)
   });
@@ -449,6 +463,9 @@ export function EditionDetailWorkspace({ eventId }: { eventId: string }) {
                               queryClient.invalidateQueries({ queryKey: ['admin', 'editions'] }),
                               queryClient.invalidateQueries({
                                 queryKey: ['public', 'eligibility-rules', eventId]
+                              }),
+                              queryClient.invalidateQueries({
+                                queryKey: ['admin', 'eligibility-versions', eventId]
                               })
                             ]);
                             notify({
@@ -464,6 +481,48 @@ export function EditionDetailWorkspace({ eventId }: { eventId: string }) {
                     </PrimaryButton>
                   </div>
                 )}
+
+                <div className="mt-5 border-t border-[var(--line)] pt-4">
+                  <h4 className="m-0 text-xs font-semibold text-[var(--ink)]">
+                    Version history ({eligibilityHistoryQuery.data?.items.length ?? 0})
+                  </h4>
+                  <p className="mt-0.5 text-[11px] text-[var(--muted)]">
+                    Submitted applications remain bound to the snapshot version recorded at submission.
+                  </p>
+                  {eligibilityHistoryQuery.isLoading ? (
+                    <LoadingSkeleton className="mt-2 h-20" />
+                  ) : (eligibilityHistoryQuery.data?.items.length ?? 0) === 0 ? (
+                    <p className="mt-2 text-xs text-[var(--muted)]">No versions recorded yet.</p>
+                  ) : (
+                    <div className="mt-2.5 space-y-2">
+                      {eligibilityHistoryQuery.data!.items.map((ver) => (
+                        <div
+                          key={ver.id}
+                          className="flex items-center justify-between gap-2 rounded-xl border border-[var(--line)] bg-[#FCFAFC] px-3 py-2 text-xs"
+                        >
+                          <div>
+                            <strong>
+                              v{ver.versionNumber} · {ver.rulesTextVersion}
+                            </strong>
+                            <p className="m-0 text-[10px] text-[var(--muted)]">
+                              Age {ver.ageMinYears}–{ver.ageMaxYears} · Min height {ver.minHeightCm} cm ·{' '}
+                              {ver.publishedAt
+                                ? `Published ${formatIstDateTime(ver.publishedAt)}`
+                                : 'Draft'}
+                            </p>
+                          </div>
+                          {ver.isActive ? (
+                            <StatusBadge status="VERIFIED" label="Active" />
+                          ) : ver.publishedAt ? (
+                            <StatusBadge status="COMPLETED" label="Historical" />
+                          ) : (
+                            <StatusBadge status="DRAFT" label="Draft" />
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </PanelCard>
 
               <PanelCard
@@ -537,77 +596,125 @@ export function EditionDetailWorkspace({ eventId }: { eventId: string }) {
           )}
 
           {activeTab === 'fees' && (
-            <PanelCard
-              title="Registration fee snapshot"
-              subtitle="Creates and activates a versioned INR registration fee. Requires step-up verification under EVENT_CONFIGURE."
-            >
-              <form
-                onSubmit={feeForm.handleSubmit((values) => {
-                  setStepUpState({
-                    open: true,
-                    scope: 'EVENT_CONFIGURE',
-                    description: `Create and activate registration fee (${formatInrFromPaise(
-                      values.baseAmountPaise + values.taxAmountPaise
-                    )}) for ${edition.title}.`,
-                    onVerified: async (token) => {
-                      const created = await editionsService.createFeeVersion(
-                        eventId,
-                        {
-                          baseAmountPaise: values.baseAmountPaise,
-                          taxAmountPaise: values.taxAmountPaise,
-                          taxTreatment: values.taxTreatment,
-                          legalIssuerName: values.legalIssuerName,
-                          gstNumber: values.gstNumber?.trim() || undefined
-                        },
-                        token
-                      );
-                      await queryClient.invalidateQueries({ queryKey: ['admin', 'editions'] });
-                      notify({
-                        title: `Fee v${created.versionNumber} activated`,
-                        description: `Total payable: ${formatInrFromPaise(created.totalAmountPaise)}`,
-                        tone: 'success'
-                      });
-                    }
-                  });
-                })}
-                className="max-w-2xl space-y-4"
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.15fr_1fr]">
+              <PanelCard
+                title="Registration fee snapshot"
+                subtitle="Creates and activates a new immutable INR registration fee version. Existing paid orders retain their historical snapshot."
               >
-                <FormSection title="Fee breakdown (in Paise)">
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <FormField label="Base amount (paise)" htmlFor="fee-base" required>
-                      <TextInput id="fee-base" type="number" {...feeForm.register('baseAmountPaise')} />
+                <form
+                  onSubmit={feeForm.handleSubmit((values) => {
+                    setStepUpState({
+                      open: true,
+                      scope: 'EVENT_CONFIGURE',
+                      description: `Create and activate registration fee (${formatInrFromPaise(
+                        values.baseAmountPaise + values.taxAmountPaise
+                      )}) for ${edition.title}.`,
+                      onVerified: async (token) => {
+                        const created = await editionsService.createFeeVersion(
+                          eventId,
+                          {
+                            baseAmountPaise: values.baseAmountPaise,
+                            taxAmountPaise: values.taxAmountPaise,
+                            taxTreatment: values.taxTreatment,
+                            legalIssuerName: values.legalIssuerName,
+                            gstNumber: values.gstNumber?.trim() || undefined
+                          },
+                          token
+                        );
+                        await Promise.all([
+                          queryClient.invalidateQueries({ queryKey: ['admin', 'editions'] }),
+                          queryClient.invalidateQueries({ queryKey: ['admin', 'fee-versions', eventId] })
+                        ]);
+                        notify({
+                          title: `Fee v${created.versionNumber} activated`,
+                          description: `Total payable: ${formatInrFromPaise(created.totalAmountPaise)}`,
+                          tone: 'success'
+                        });
+                      }
+                    });
+                  })}
+                  className="max-w-2xl space-y-4"
+                >
+                  <FormSection title="Fee breakdown (in Paise)">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <FormField label="Base amount (paise)" htmlFor="fee-base" required>
+                        <TextInput id="fee-base" type="number" {...feeForm.register('baseAmountPaise')} />
+                      </FormField>
+                      <FormField label="Tax / GST (paise)" htmlFor="fee-tax" required>
+                        <TextInput id="fee-tax" type="number" {...feeForm.register('taxAmountPaise')} />
+                      </FormField>
+                    </div>
+                    <div className="rounded-xl border border-[var(--line)] bg-white px-4 py-3 text-xs">
+                      Total registration fee:{' '}
+                      <strong className="font-editorial text-lg text-[var(--ink)]">
+                        {formatInrFromPaise(Number(watchedBase) + Number(watchedTax))}
+                      </strong>
+                    </div>
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <FormField label="Tax treatment" htmlFor="fee-treat" required>
+                        <TextInput id="fee-treat" {...feeForm.register('taxTreatment')} />
+                      </FormField>
+                      <FormField label="Legal issuer name" htmlFor="fee-issuer" required>
+                        <TextInput id="fee-issuer" {...feeForm.register('legalIssuerName')} />
+                      </FormField>
+                    </div>
+                    <FormField label="GSTIN (optional)" htmlFor="fee-gst">
+                      <TextInput id="fee-gst" placeholder="29AAAAA0000A1Z5" {...feeForm.register('gstNumber')} />
                     </FormField>
-                    <FormField label="Tax / GST (paise)" htmlFor="fee-tax" required>
-                      <TextInput id="fee-tax" type="number" {...feeForm.register('taxAmountPaise')} />
-                    </FormField>
-                  </div>
-                  <div className="rounded-xl border border-[var(--line)] bg-white px-4 py-3 text-xs">
-                    Total registration fee:{' '}
-                    <strong className="font-editorial text-lg text-[var(--ink)]">
-                      {formatInrFromPaise(Number(watchedBase) + Number(watchedTax))}
-                    </strong>
-                  </div>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <FormField label="Tax treatment" htmlFor="fee-treat" required>
-                      <TextInput id="fee-treat" {...feeForm.register('taxTreatment')} />
-                    </FormField>
-                    <FormField label="Legal issuer name" htmlFor="fee-issuer" required>
-                      <TextInput id="fee-issuer" {...feeForm.register('legalIssuerName')} />
-                    </FormField>
-                  </div>
-                  <FormField label="GSTIN (optional)" htmlFor="fee-gst">
-                    <TextInput id="fee-gst" placeholder="29AAAAA0000A1Z5" {...feeForm.register('gstNumber')} />
-                  </FormField>
-                </FormSection>
+                  </FormSection>
 
-                <FormActions>
-                  <PrimaryButton type="submit">
-                    <ShieldCheck className="h-4 w-4" />
-                    Create & Activate Fee Version
-                  </PrimaryButton>
-                </FormActions>
-              </form>
-            </PanelCard>
+                  <FormActions>
+                    <PrimaryButton type="submit">
+                      <ShieldCheck className="h-4 w-4" />
+                      Create & Activate Fee Version
+                    </PrimaryButton>
+                  </FormActions>
+                </form>
+              </PanelCard>
+
+              <PanelCard
+                title="Fee version history"
+                subtitle="Previously paid Razorpay orders preserve the fee version locked at checkout."
+              >
+                {feeHistoryQuery.isLoading ? (
+                  <LoadingSkeleton className="h-36" />
+                ) : (feeHistoryQuery.data?.items.length ?? 0) === 0 ? (
+                  <p className="m-0 text-xs text-[var(--muted)]">No fee versions created yet.</p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {feeHistoryQuery.data!.items.map((fee) => (
+                      <div
+                        key={fee.id}
+                        className="flex items-start justify-between gap-2 rounded-xl border border-[var(--line)] bg-[#FCFAFC] p-3 text-xs"
+                      >
+                        <div className="space-y-0.5">
+                          <div className="flex items-center gap-2">
+                            <strong>v{fee.versionNumber}</strong>
+                            <span>·</span>
+                            <strong className="text-[var(--ink)]">
+                              {formatInrFromPaise(fee.totalAmountPaise)}
+                            </strong>
+                          </div>
+                          <p className="m-0 text-[11px] text-[var(--muted)]">
+                            Base {formatInrFromPaise(fee.baseAmountPaise)} + Tax{' '}
+                            {formatInrFromPaise(fee.taxAmountPaise)} ({fee.taxTreatment})
+                          </p>
+                          <p className="m-0 text-[10px] text-[var(--muted)]">
+                            Issuer: {fee.legalIssuerName}
+                            {fee.gstNumber ? ` · GSTIN ${fee.gstNumber}` : ''} ·{' '}
+                            {formatIstDateTime(fee.publishedAt || fee.createdAt)}
+                          </p>
+                        </div>
+                        <StatusBadge
+                          status={fee.isActive ? 'VERIFIED' : 'COMPLETED'}
+                          label={fee.isActive ? 'Active' : 'Historical'}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </PanelCard>
+            </div>
           )}
 
           {activeTab === 'operations' && (

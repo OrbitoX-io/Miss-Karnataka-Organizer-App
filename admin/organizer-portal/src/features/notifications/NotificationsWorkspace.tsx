@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -13,11 +13,11 @@ import { PermissionGate } from '../../permissions/PermissionGate';
 import { notificationsService } from '../../services/notifications.service';
 import { selectionService } from '../../services/selection.service';
 import { getErrorMessage } from '../../services/api/error-handler';
-import type { NotificationCampaignRecord } from '../../services/api/types';
+import type { NotificationCampaignQueryParams } from '../../services/api/types';
 import { formatIstDateTime } from '../../lib/format';
 import { PanelCard } from '../../components/cards/Cards';
 import { StepUpDialog } from '../../components/dialogs/StepUpDialog';
-import { AlertBanner, EmptyState } from '../../components/feedback/States';
+import { AlertBanner, EmptyState, ErrorState, LoadingSkeleton } from '../../components/feedback/States';
 import { StatusBadge } from '../../components/feedback/StatusBadge';
 import {
   FormActions,
@@ -50,10 +50,26 @@ export function NotificationsWorkspace() {
   const { user } = useAuth();
   const { selectedEdition, selectedEditionId } = useEdition();
   const { notify } = useToast();
+  const queryClient = useQueryClient();
 
-  const [campaigns, setCampaigns] = useState<NotificationCampaignRecord[]>([]);
+  const [stateFilter, setStateFilter] = useState<
+    NonNullable<NotificationCampaignQueryParams['state']> | ''
+  >('');
+  const [cursorStack, setCursorStack] = useState<string[]>([]);
+  const currentCursor = cursorStack[cursorStack.length - 1];
   const [lookupId, setLookupId] = useState('');
   const [sendCampaignId, setSendCampaignId] = useState<string | null>(null);
+
+  const campaignsQuery = useQuery({
+    queryKey: ['admin', 'notification-campaigns', selectedEditionId, stateFilter, currentCursor],
+    queryFn: () =>
+      notificationsService.listCampaigns(selectedEditionId!, {
+        state: stateFilter || undefined,
+        cursor: currentCursor,
+        limit: 10
+      }),
+    enabled: Boolean(selectedEditionId)
+  });
 
   const stagesQuery = useQuery({
     queryKey: ['admin', 'stages', selectedEditionId],
@@ -74,9 +90,10 @@ export function NotificationsWorkspace() {
 
   const watchedSegment = form.watch('segment');
 
-  const upsertCampaignState = (record: NotificationCampaignRecord) => {
-    setCampaigns((prev) => [record, ...prev.filter((c) => c.id !== record.id)]);
-  };
+  const invalidateCampaigns = () =>
+    queryClient.invalidateQueries({
+      queryKey: ['admin', 'notification-campaigns', selectedEditionId]
+    });
 
   const createMutation = useMutation({
     mutationFn: (v: CampaignForm) =>
@@ -89,8 +106,8 @@ export function NotificationsWorkspace() {
           ...(v.segment === 'STAGE_RESULT' && v.stageResult ? { stageResult: v.stageResult } : {})
         }
       }),
-    onSuccess: (created) => {
-      upsertCampaignState(created);
+    onSuccess: async () => {
+      await invalidateCampaigns();
       form.reset();
       notify({
         title: 'Campaign drafted',
@@ -105,8 +122,7 @@ export function NotificationsWorkspace() {
     mutationFn: (campaignId: string) =>
       notificationsService.previewAudience(selectedEditionId!, campaignId),
     onSuccess: async (res) => {
-      const updated = await notificationsService.getCampaign(selectedEditionId!, res.campaignId);
-      upsertCampaignState(updated);
+      await invalidateCampaigns();
       notify({
         title: `Audience resolved: ${res.resolvedCount} recipients`,
         tone: 'success'
@@ -118,8 +134,8 @@ export function NotificationsWorkspace() {
   const approveMutation = useMutation({
     mutationFn: (campaignId: string) =>
       notificationsService.approveCampaign(selectedEditionId!, campaignId),
-    onSuccess: (updated) => {
-      upsertCampaignState(updated);
+    onSuccess: async () => {
+      await invalidateCampaigns();
       notify({ title: 'Campaign approved', tone: 'success' });
     },
     onError: (err) => notify({ title: 'Approval rejected', description: getErrorMessage(err), tone: 'error' })
@@ -128,12 +144,15 @@ export function NotificationsWorkspace() {
   const refreshMutation = useMutation({
     mutationFn: (campaignId: string) =>
       notificationsService.getCampaign(selectedEditionId!, campaignId),
-    onSuccess: (record) => {
-      upsertCampaignState(record);
+    onSuccess: async (record) => {
+      await invalidateCampaigns();
       setLookupId('');
+      notify({ title: `Campaign "${record.title}" loaded (${record.state})`, tone: 'success' });
     },
     onError: (err) => notify({ title: 'Campaign lookup failed', description: getErrorMessage(err), tone: 'error' })
   });
+
+  const campaigns = campaignsQuery.data?.items ?? [];
 
   return (
     <OrganizerAppShell section="Notifications">
@@ -261,11 +280,43 @@ export function NotificationsWorkspace() {
               </form>
             </PanelCard>
 
-            <PanelCard title="Campaign lifecycle workspace">
-              {campaigns.length === 0 ? (
+            <PanelCard
+              title="Campaign history & delivery"
+              subtitle="Persisted across reloads with drafter/approver separation and delivery counts."
+              action={
+                <SelectField
+                  aria-label="Filter campaign state"
+                  value={stateFilter}
+                  onChange={(e) => {
+                    setStateFilter(
+                      e.target.value as NonNullable<NotificationCampaignQueryParams['state']> | ''
+                    );
+                    setCursorStack([]);
+                  }}
+                  className="h-9 w-44 py-1 text-xs"
+                >
+                  <option value="">All statuses</option>
+                  {['DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'SCHEDULED', 'SENDING', 'SENT', 'CANCELLED', 'FAILED'].map(
+                    (st) => (
+                      <option key={st} value={st}>
+                        {st}
+                      </option>
+                    )
+                  )}
+                </SelectField>
+              }
+            >
+              {campaignsQuery.isLoading ? (
+                <LoadingSkeleton className="h-44" />
+              ) : campaignsQuery.error ? (
+                <ErrorState
+                  error={campaignsQuery.error}
+                  onRetry={() => void campaignsQuery.refetch()}
+                />
+              ) : campaigns.length === 0 ? (
                 <EmptyState
-                  title="No campaigns loaded in this session"
-                  description="Draft a new campaign on the left or paste a campaign UUID above to approve, send, or inspect delivery metrics."
+                  title="No notification campaigns found"
+                  description="Draft a new campaign on the left or clear your status filter."
                 />
               ) : (
                 <div className="space-y-4">
@@ -295,6 +346,17 @@ export function NotificationsWorkspace() {
                             <Users className="h-3.5 w-3.5 text-[#7955A5]" />
                             Resolved audience: {c.resolvedCount ?? 'Not previewed'}
                           </span>
+                          {c.owner && (
+                            <span>
+                              Owner: {c.owner.displayName || c.owner.staffEmail || c.draftedByUserId.slice(0, 8)}
+                            </span>
+                          )}
+                          {c.deliverySummary && c.deliverySummary.total > 0 && (
+                            <span className="font-mono text-[10px]">
+                              Sent {c.deliverySummary.sent}/{c.deliverySummary.total}
+                              {c.deliverySummary.failed > 0 ? ` · Failed ${c.deliverySummary.failed}` : ''}
+                            </span>
+                          )}
                           <span>Updated: {formatIstDateTime(c.updatedAt)}</span>
                         </div>
 
@@ -353,6 +415,30 @@ export function NotificationsWorkspace() {
                       </div>
                     );
                   })}
+                  {(cursorStack.length > 0 || campaignsQuery.data?.nextCursor) && (
+                    <div className="flex items-center justify-between pt-2">
+                      <SecondaryButton
+                        type="button"
+                        disabled={cursorStack.length === 0}
+                        onClick={() => setCursorStack((prev) => prev.slice(0, -1))}
+                        className="px-3 py-1.5 text-xs"
+                      >
+                        Previous
+                      </SecondaryButton>
+                      <SecondaryButton
+                        type="button"
+                        disabled={!campaignsQuery.data?.nextCursor}
+                        onClick={() => {
+                          if (campaignsQuery.data?.nextCursor) {
+                            setCursorStack((prev) => [...prev, campaignsQuery.data!.nextCursor!]);
+                          }
+                        }}
+                        className="px-3 py-1.5 text-xs"
+                      >
+                        Next Page
+                      </SecondaryButton>
+                    </div>
+                  )}
                 </div>
               )}
             </PanelCard>
@@ -368,12 +454,12 @@ export function NotificationsWorkspace() {
         onClose={() => setSendCampaignId(null)}
         onVerified={async (token) => {
           if (!sendCampaignId || !selectedEditionId) return;
-          const updated = await notificationsService.sendCampaign(
+          await notificationsService.sendCampaign(
             selectedEditionId,
             sendCampaignId,
             token
           );
-          upsertCampaignState(updated);
+          await invalidateCampaigns();
           notify({
             title: 'Notification campaign dispatched',
             description: 'Enqueued in worker outbox.',

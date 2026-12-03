@@ -28,6 +28,24 @@ export const paymentsService = {
       `/admin/events/${eventId}/refunds/${refundId}/approval`,
       { method: 'POST', stepUpToken }
     ),
+  rejectRefund: (
+    eventId: string,
+    refundId: string,
+    reason: string,
+    stepUpToken: string,
+    idempotencyKey = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? `refund_rej_${crypto.randomUUID()}`
+      : `refund_rej_${Date.now()}_${Math.random().toString(16).slice(2)}`
+  ) =>
+    apiFetch<PaymentRefundRecord>(
+      `/admin/events/${eventId}/refunds/${refundId}/rejection`,
+      {
+        method: 'POST',
+        stepUpToken,
+        idempotencyKey,
+        body: { reason }
+      }
+    ),
   downloadReceipt: (paymentId: string) =>
     apiFetchBlob(`/payments/${paymentId}/receipt`)
 };

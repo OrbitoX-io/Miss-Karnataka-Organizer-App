@@ -5,12 +5,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { CalendarDays, Clock, FileText, List, MapPin, Plus } from 'lucide-react';
+import { CalendarDays, Clock, Edit3, FileText, List, MapPin, Plus } from 'lucide-react';
+import { useAuth } from '../../providers/auth-provider';
 import { useEdition } from '../../providers/edition-provider';
 import { useToast } from '../../providers/toast-provider';
 import { PermissionGate } from '../../permissions/PermissionGate';
 import { eventsService } from '../../services/events.service';
 import { getErrorMessage } from '../../services/api/error-handler';
+import type { EventScheduleRecord } from '../../services/api/types';
 import { formatIstDateTime, formatIstMonthDay } from '../../lib/format';
 import { PanelCard } from '../../components/cards/Cards';
 import { ModalDialog } from '../../components/dialogs/ConfirmDialog';
@@ -47,19 +49,41 @@ const contentSchema = z.object({
   published: z.boolean().optional()
 });
 
+function toDateTimeLocal(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 export function EventsScheduleWorkspace() {
+  const { hasCapability } = useAuth();
   const { selectedEdition, selectedEditionId } = useEdition();
   const { notify } = useToast();
   const queryClient = useQueryClient();
 
   const [viewMode, setViewMode] = useState<'timeline' | 'calendar' | 'list'>('timeline');
+  const [publishedFilter, setPublishedFilter] = useState<'' | 'true' | 'false'>('');
+  const [cursorStack, setCursorStack] = useState<string[]>([]);
+  const currentCursor = cursorStack[cursorStack.length - 1];
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingSchedule, setEditingSchedule] = useState<EventScheduleRecord | null>(null);
   const [contentModalOpen, setContentModalOpen] = useState(false);
 
+  const canReadAdminSchedules = hasCapability('EVENT_READ');
+
   const schedulesQuery = useQuery({
-    queryKey: ['public', 'schedules', selectedEditionId],
-    queryFn: () => eventsService.listPublishedSchedules(selectedEditionId!),
-    enabled: Boolean(selectedEditionId)
+    queryKey: ['admin', 'schedules', selectedEditionId, publishedFilter, currentCursor],
+    queryFn: () =>
+      eventsService.listSchedules(selectedEditionId!, {
+        published:
+          publishedFilter === ''
+            ? undefined
+            : publishedFilter === 'true',
+        cursor: currentCursor,
+        limit: 50
+      }),
+    enabled: Boolean(selectedEditionId) && canReadAdminSchedules
   });
 
   const form = useForm<z.infer<typeof scheduleSchema>>({
@@ -86,27 +110,83 @@ export function EventsScheduleWorkspace() {
     }
   });
 
-  const createMutation = useMutation({
-    mutationFn: (v: z.infer<typeof scheduleSchema>) =>
-      eventsService.createSchedule(selectedEditionId!, {
+  const openCreateModal = () => {
+    setEditingSchedule(null);
+    form.reset({
+      title: '',
+      description: '',
+      scheduleType: 'AUDITION',
+      startsAt: '',
+      endsAt: '',
+      venueDetails: '',
+      published: true
+    });
+    setModalOpen(true);
+  };
+
+  const openEditModal = (item: EventScheduleRecord) => {
+    setEditingSchedule(item);
+    form.reset({
+      title: item.title,
+      description: item.description ?? '',
+      scheduleType: item.scheduleType,
+      startsAt: toDateTimeLocal(item.startsAt),
+      endsAt: toDateTimeLocal(item.endsAt),
+      venueDetails: item.venueDetails ?? '',
+      published: item.published
+    });
+    setModalOpen(true);
+  };
+
+  const saveMutation = useMutation({
+    mutationFn: async (v: z.infer<typeof scheduleSchema>) => {
+      const startsAtIso = new Date(v.startsAt).toISOString();
+      const endsAtIso = new Date(v.endsAt).toISOString();
+      if (new Date(endsAtIso) < new Date(startsAtIso)) {
+        throw new Error('End time must be after or equal to start time.');
+      }
+      if (editingSchedule) {
+        return eventsService.updateSchedule(selectedEditionId!, editingSchedule.id, {
+          title: v.title,
+          description: v.description?.trim() ?? '',
+          scheduleType: v.scheduleType,
+          startsAt: startsAtIso,
+          endsAt: endsAtIso,
+          venueDetails: v.venueDetails?.trim() ?? '',
+          published: Boolean(v.published)
+        });
+      }
+      return eventsService.createSchedule(selectedEditionId!, {
         title: v.title,
         description: v.description?.trim() || undefined,
         scheduleType: v.scheduleType,
-        startsAt: new Date(v.startsAt).toISOString(),
-        endsAt: new Date(v.endsAt).toISOString(),
+        startsAt: startsAtIso,
+        endsAt: endsAtIso,
         venueDetails: v.venueDetails?.trim() || undefined,
         published: Boolean(v.published)
-      }),
-    onSuccess: async (created) => {
-      await queryClient.invalidateQueries({ queryKey: ['public', 'schedules', selectedEditionId] });
+      });
+    },
+    onSuccess: async (saved) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin', 'schedules', selectedEditionId] }),
+        queryClient.invalidateQueries({ queryKey: ['public', 'schedules', selectedEditionId] })
+      ]);
       setModalOpen(false);
+      setEditingSchedule(null);
       form.reset();
       notify({
-        title: `Schedule "${created.title}" created`,
+        title: editingSchedule
+          ? `Schedule "${saved.title}" updated`
+          : `Schedule "${saved.title}" created`,
         tone: 'success'
       });
     },
-    onError: (err) => notify({ title: 'Unable to create schedule', description: getErrorMessage(err), tone: 'error' })
+    onError: (err) =>
+      notify({
+        title: editingSchedule ? 'Unable to update schedule' : 'Unable to create schedule',
+        description: getErrorMessage(err),
+        tone: 'error'
+      })
   });
 
   const contentMutation = useMutation({
@@ -130,7 +210,8 @@ export function EventsScheduleWorkspace() {
     onError: (err) => notify({ title: 'Unable to save content', description: getErrorMessage(err), tone: 'error' })
   });
 
-  const schedules = schedulesQuery.data ?? [];
+  const schedules = schedulesQuery.data?.items ?? [];
+  const scheduleTimezone = schedulesQuery.data?.timezone || 'Asia/Kolkata';
 
   const groupedByMonth = useMemo(() => {
     const map = new Map<string, typeof schedules>();
@@ -162,7 +243,7 @@ export function EventsScheduleWorkspace() {
               </SecondaryButton>
             </PermissionGate>
             <PermissionGate capability="SCHEDULE_MANAGE">
-              <PrimaryButton type="button" onClick={() => setModalOpen(true)}>
+              <PrimaryButton type="button" onClick={openCreateModal}>
                 <Plus className="h-3.5 w-3.5" />
                 Add Event Milestone
               </PrimaryButton>
@@ -204,9 +285,24 @@ export function EventsScheduleWorkspace() {
                 </button>
               ))}
             </div>
-            <span className="text-xs text-[var(--muted)]">
-              All timestamps rendered in <code>Asia/Kolkata</code>
-            </span>
+            <div className="flex flex-wrap items-center gap-3">
+              <SelectField
+                aria-label="Filter schedule publication status"
+                value={publishedFilter}
+                onChange={(e) => {
+                  setPublishedFilter(e.target.value as '' | 'true' | 'false');
+                  setCursorStack([]);
+                }}
+                className="h-9 w-40 py-1 text-xs"
+              >
+                <option value="">All schedules</option>
+                <option value="true">Published only</option>
+                <option value="false">Drafts only</option>
+              </SelectField>
+              <span className="text-xs text-[var(--muted)]">
+                All timestamps rendered in <code>{scheduleTimezone}</code>
+              </span>
+            </div>
           </div>
 
           {schedulesQuery.isLoading ? (
@@ -256,9 +352,21 @@ export function EventsScheduleWorkspace() {
                             )}
                           </p>
                         </div>
-                        <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl bg-[#28192F] text-[#F2DFB8]">
-                          <span className="text-[9px] font-bold">{dt.month}</span>
-                          <strong className="font-editorial text-xl leading-none">{dt.day}</strong>
+                        <div className="flex items-center gap-3">
+                          <PermissionGate capability="SCHEDULE_MANAGE">
+                            <SecondaryButton
+                              type="button"
+                              onClick={() => openEditModal(item)}
+                              className="px-2.5 py-1.5 text-[11px]"
+                            >
+                              <Edit3 className="h-3.5 w-3.5" />
+                              Edit
+                            </SecondaryButton>
+                          </PermissionGate>
+                          <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl bg-[#28192F] text-[#F2DFB8]">
+                            <span className="text-[9px] font-bold">{dt.month}</span>
+                            <strong className="font-editorial text-xl leading-none">{dt.day}</strong>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -300,12 +408,14 @@ export function EventsScheduleWorkspace() {
               <div className="overflow-x-auto px-5 py-4">
                 <table className="w-full min-w-[600px] border-collapse text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[var(--line)] bg-[#F8F5F9] text-[10px] font-bold tracking-wider text-[#8E8193] uppercase">
+                      <tr className="border-b border-[var(--line)] bg-[#F8F5F9] text-[10px] font-bold tracking-wider text-[#8E8193] uppercase">
                       <th className="px-3 py-2.5">Title</th>
                       <th className="px-3 py-2.5">Type</th>
+                      <th className="px-3 py-2.5">Status</th>
                       <th className="px-3 py-2.5">Starts (IST)</th>
                       <th className="px-3 py-2.5">Ends (IST)</th>
                       <th className="px-3 py-2.5">Venue</th>
+                      <th className="px-3 py-2.5 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#F0ECF1]">
@@ -313,9 +423,26 @@ export function EventsScheduleWorkspace() {
                       <tr key={s.id}>
                         <td className="px-3 py-3 font-semibold text-[var(--ink)]">{s.title}</td>
                         <td className="px-3 py-3">{s.scheduleType}</td>
+                        <td className="px-3 py-3">
+                          <StatusBadge
+                            status={s.published ? 'VERIFIED' : 'DRAFT'}
+                            label={s.published ? 'Published' : 'Draft'}
+                          />
+                        </td>
                         <td className="px-3 py-3 tabular-nums">{formatIstDateTime(s.startsAt)}</td>
                         <td className="px-3 py-3 tabular-nums">{formatIstDateTime(s.endsAt)}</td>
                         <td className="px-3 py-3 text-[var(--muted)]">{s.venueDetails || '—'}</td>
+                        <td className="px-3 py-3 text-right">
+                          <PermissionGate capability="SCHEDULE_MANAGE">
+                            <SecondaryButton
+                              type="button"
+                              onClick={() => openEditModal(s)}
+                              className="px-2.5 py-1 text-[11px]"
+                            >
+                              Edit
+                            </SecondaryButton>
+                          </PermissionGate>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -326,9 +453,17 @@ export function EventsScheduleWorkspace() {
         </div>
       )}
 
-      {/* Add Schedule Milestone Modal */}
-      <ModalDialog open={modalOpen} onClose={() => setModalOpen(false)} title="Create Event Schedule Item" eyebrow="SCHEDULE_MANAGE">
-        <form onSubmit={form.handleSubmit((v) => createMutation.mutate(v))} className="space-y-4">
+      {/* Add / Edit Schedule Milestone Modal */}
+      <ModalDialog
+        open={modalOpen}
+        onClose={() => {
+          setModalOpen(false);
+          setEditingSchedule(null);
+        }}
+        title={editingSchedule ? 'Edit Event Schedule Item' : 'Create Event Schedule Item'}
+        eyebrow="SCHEDULE_MANAGE"
+      >
+        <form onSubmit={form.handleSubmit((v) => saveMutation.mutate(v))} className="space-y-4">
           <FormField label="Event title" htmlFor="ev-title" required>
             <TextInput id="ev-title" placeholder="Bengaluru Regional Auditions" {...form.register('title')} />
           </FormField>
@@ -359,12 +494,24 @@ export function EventsScheduleWorkspace() {
           </FormField>
           <label className="flex items-center gap-2 text-xs font-medium text-[var(--ink)]">
             <input type="checkbox" {...form.register('published')} className="accent-[#7955A5]" />
-            <span>Publish immediately to contestant app</span>
+            <span>Published to contestant app</span>
           </label>
           <FormActions>
-            <SecondaryButton type="button" onClick={() => setModalOpen(false)}>Cancel</SecondaryButton>
-            <PrimaryButton type="submit" disabled={createMutation.isPending}>
-              {createMutation.isPending ? 'Saving…' : 'Create Milestone'}
+            <SecondaryButton
+              type="button"
+              onClick={() => {
+                setModalOpen(false);
+                setEditingSchedule(null);
+              }}
+            >
+              Cancel
+            </SecondaryButton>
+            <PrimaryButton type="submit" disabled={saveMutation.isPending}>
+              {saveMutation.isPending
+                ? 'Saving…'
+                : editingSchedule
+                  ? 'Save Changes'
+                  : 'Create Milestone'}
             </PrimaryButton>
           </FormActions>
         </form>

@@ -5,6 +5,8 @@ import type {
   CreateFeeVersionDto,
   DistrictItem,
   EligibilityRulesRecord,
+  EligibilityVersionItem,
+  FeeVersionItem,
   PageantEdition,
   PublicationActionDto,
   UpdateEventDto
@@ -29,6 +31,12 @@ export const editionsService = {
       stepUpToken,
       body: { targetState }
     }),
+  listEligibilityVersions: (eventId: string) =>
+    apiFetch<{
+      eventId: string;
+      activeEligibilityVersionId: string | null;
+      items: EligibilityVersionItem[];
+    }>(`/admin/events/${eventId}/eligibility-versions`),
   createEligibilityVersion: (eventId: string, dto: CreateEligibilityVersionDto) =>
     apiFetch<EligibilityRulesRecord>(`/admin/events/${eventId}/eligibility-versions`, {
       method: 'POST',
@@ -50,6 +58,12 @@ export const editionsService = {
     apiFetch<EligibilityRulesRecord | null>(`/events/${eventId}/eligibility/rules`, {
       skipAuth: true
     }),
+  listFeeVersions: (eventId: string) =>
+    apiFetch<{
+      eventId: string;
+      activeFeeVersionId: string | null;
+      items: FeeVersionItem[];
+    }>(`/admin/events/${eventId}/fee-versions`),
   createFeeVersion: (
     eventId: string,
     dto: CreateFeeVersionDto,

@@ -37,6 +37,53 @@ async function setupApiMocks(page: Page) {
     const p = url.pathname.replace(/^\/api\/v1/, '');
     const method = req.method();
 
+    if (p === '/admin/auth/session') {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: envelope({
+          user: {
+            id: USER_ID,
+            displayName: 'Priya Nair',
+            email: 'priya@misskarnataka.in',
+            phoneNumber: '+919800000001',
+            accountState: 'ACTIVE'
+          },
+          admin: {
+            active: true,
+            staffEmail: 'priya@misskarnataka.in',
+            mfaEnforced: true,
+            hasVerifiedMfa: true,
+            lastLoginAt: '2027-01-10T09:00:00.000Z',
+            stepUpRequiredForSensitiveActions: true
+          },
+          platformCapabilities: [
+            'DASHBOARD_READ', 'EVENT_READ', 'EVENT_CREATE', 'EVENT_CONFIGURE', 'EVENT_PUBLISH',
+            'APPLICATION_READ', 'APPLICATION_DECIDE', 'REVIEW_QUEUE_READ', 'REVIEW_ASSIGN',
+            'PORTFOLIO_REVIEW', 'PORTFOLIO_REPLACE_REQUEST', 'IDENTITY_DOCUMENT_READ',
+            'IDENTITY_VERIFY', 'SELECTION_READ', 'SELECTION_MANAGE', 'PAYMENT_READ',
+            'PAYMENT_RECONCILE', 'REFUND_INITIATE', 'REFUND_APPROVE', 'SPONSOR_READ',
+            'SPONSOR_MANAGE', 'SPONSOR_PUBLISH', 'PARTNER_LEAD_READ', 'PARTNER_LEAD_MANAGE',
+            'SCHEDULE_MANAGE', 'CONTENT_MANAGE', 'LIVE_MANAGE', 'NOTIFICATION_READ',
+            'NOTIFICATION_DRAFT', 'NOTIFICATION_APPROVE', 'NOTIFICATION_SEND',
+            'REPORT_READ', 'REPORT_EXPORT', 'STAFF_READ', 'STAFF_MANAGE',
+            'MEDIA_MANAGE', 'PRIVACY_REQUEST_MANAGE', 'AUDIT_READ'
+          ],
+          eventCapabilities: {},
+          assignedRoles: [
+            {
+              assignmentId: 'assign-1',
+              scopeType: 'PLATFORM',
+              eventId: null,
+              roleCode: 'SUPER_ADMIN',
+              roleName: 'Super Administrator'
+            }
+          ],
+          restrictions: []
+        })
+      });
+    }
+
     if (p === '/me') {
       return route.fulfill({
         status: 200,
@@ -339,7 +386,136 @@ async function setupApiMocks(page: Page) {
       });
     }
 
+    if (p === `/admin/events/${EVENT_ID}/schedules` && method === 'GET') {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: envelope({
+          timezone: 'Asia/Kolkata',
+          items: [
+            {
+              id: 'sched-1',
+              eventId: EVENT_ID,
+              title: 'Bengaluru Auditions',
+              description: 'Regional walk-in & portfolio check',
+              scheduleType: 'AUDITION',
+              startsAt: '2027-01-17T04:30:00.000Z',
+              endsAt: '2027-01-17T12:30:00.000Z',
+              venueDetails: 'Bengaluru Palace Grounds',
+              published: true,
+              createdAt: '2027-01-01T00:00:00.000Z'
+            }
+          ],
+          nextCursor: null
+        })
+      });
+    }
+
     if (p === `/public/events/${EVENT_ID}/sponsors`) {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: envelope([]) });
+    }
+
+    if (p === `/admin/events/${EVENT_ID}/sponsor-tiers`) {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: envelope({ items: [] }) });
+    }
+
+    if (p === `/admin/events/${EVENT_ID}/sponsors`) {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: envelope({ items: [], nextCursor: null }) });
+    }
+
+    if (p === `/admin/events/${EVENT_ID}/notification-campaigns`) {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: envelope({ items: [], nextCursor: null }) });
+    }
+
+    if (p === `/admin/events/${EVENT_ID}/exports`) {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: envelope({ items: [], nextCursor: null }) });
+    }
+
+    if (p === `/admin/events/${EVENT_ID}/analytics/overview`) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: envelope({
+          eventId: EVENT_ID,
+          timezone: 'Asia/Kolkata',
+          totalApplications: 412,
+          submittedCount: 318,
+          verifiedCount: 204,
+          pendingReviewCount: 27,
+          pendingIdentityCount: 11,
+          shortlistedCount: 40,
+          capturedPaymentCount: 318,
+          grossCollectedPaise: 295000,
+          refundedPaise: 0,
+          netCollectedPaise: 295000,
+          pendingRefundCount: 2,
+          byApplicationState: {},
+          byReviewState: {},
+          byIdentityState: {}
+        })
+      });
+    }
+
+    if (p === `/admin/events/${EVENT_ID}/analytics/application-trends`) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: envelope({
+          eventId: EVENT_ID,
+          timezone: 'Asia/Kolkata',
+          from: '2027-01-01T00:00:00.000Z',
+          to: '2027-01-10T00:00:00.000Z',
+          totals: { created: 48, submitted: 36 },
+          points: [{ date: '2027-01-10', createdCount: 4, submittedCount: 2 }]
+        })
+      });
+    }
+
+    if (p === `/admin/events/${EVENT_ID}/analytics/districts`) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: envelope({ eventId: EVENT_ID, totalApplications: 48, districts: [] })
+      });
+    }
+
+    if (p === `/admin/events/${EVENT_ID}/analytics/payment-summary`) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: envelope({
+          eventId: EVENT_ID,
+          currency: 'INR',
+          totalOrders: 36,
+          totalRefunds: 2,
+          capturedAmountPaise: 295000,
+          refundedAmountPaise: 0,
+          netCollectedPaise: 295000,
+          pendingRefundAmountPaise: 150000,
+          ordersByState: { EXCEPTION: { count: 1, amountPaise: 0, refundedAmountPaise: 0 } },
+          refundsByState: {}
+        })
+      });
+    }
+
+    if (p === `/admin/events/${EVENT_ID}/analytics/selection`) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: envelope({
+          eventId: EVENT_ID,
+          unassignedStageCount: 0,
+          stages: [],
+          finalOutcomes: { NONE: 0, WINNER: 0, RUNNER_UP: 0, TITLE_HOLDER: 0, NOT_SELECTED: 0 }
+        })
+      });
+    }
+
+    if (p === `/admin/events/${EVENT_ID}/eligibility-versions` || p === `/admin/events/${EVENT_ID}/fee-versions`) {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: envelope({ eventId: EVENT_ID, items: [] }) });
+    }
+
+    if (p === '/reference/karnataka-districts') {
       return route.fulfill({ status: 200, contentType: 'application/json', body: envelope([]) });
     }
 

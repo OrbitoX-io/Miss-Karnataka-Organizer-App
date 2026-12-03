@@ -7,17 +7,27 @@ import { useQuery } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { ExternalLink, FilterX, Images, ShieldCheck } from 'lucide-react';
 import { useEdition } from '../../providers/edition-provider';
+import { useAuth } from '../../providers/auth-provider';
 import { applicationsService } from '../../services/applications.service';
+import { editionsService } from '../../services/editions.service';
+import { selectionService } from '../../services/selection.service';
 import type {
   ApplicationListItem,
   ApplicationReviewState,
-  ApplicationState
+  ApplicationState,
+  IdentityVerificationState,
+  PaymentState
 } from '../../services/api/types';
 import { formatIstDateTime, getInitials } from '../../lib/format';
 import { DataTable, SearchInput } from '../../components/tables/DataTable';
 import { StatusBadge } from '../../components/feedback/StatusBadge';
 import { EmptyState } from '../../components/feedback/States';
-import { PrimaryButton, SecondaryButton, SelectField } from '../../components/forms/FormFields';
+import {
+  DateField,
+  PrimaryButton,
+  SecondaryButton,
+  SelectField
+} from '../../components/forms/FormFields';
 import { OrganizerAppShell } from '../../components/shell/OrganizerAppShell';
 import { PageHeader } from '../../components/shell/PageLayout';
 
@@ -39,9 +49,31 @@ const REVIEW_STATES: ApplicationReviewState[] = [
   'NOT_APPROVED'
 ];
 
+const IDENTITY_STATES: IdentityVerificationState[] = [
+  'NOT_STARTED',
+  'PENDING_REVIEW',
+  'VERIFIED',
+  'REUPLOAD_REQUESTED',
+  'REJECTED'
+];
+
+const PAYMENT_STATES: PaymentState[] = [
+  'NOT_STARTED',
+  'ORDER_CREATED',
+  'PENDING',
+  'AUTHORIZED',
+  'CAPTURED',
+  'FAILED',
+  'REFUND_PENDING',
+  'PARTIALLY_REFUNDED',
+  'REFUNDED',
+  'EXCEPTION'
+];
+
 function ApplicationsListInner({ mode }: { mode: 'contestants' | 'applications' }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { hasCapability } = useAuth();
   const { selectedEdition, selectedEditionId } = useEdition();
 
   const [search, setSearch] = useState(searchParams.get('search') ?? '');
@@ -52,8 +84,32 @@ function ApplicationsListInner({ mode }: { mode: 'contestants' | 'applications' 
   const [reviewState, setReviewState] = useState<ApplicationReviewState | ''>(
     (searchParams.get('reviewState') as ApplicationReviewState) || ''
   );
+  const [districtId, setDistrictId] = useState(searchParams.get('districtId') ?? '');
+  const [paymentState, setPaymentState] = useState<PaymentState | ''>(
+    (searchParams.get('paymentState') as PaymentState) || ''
+  );
+  const [identityState, setIdentityState] = useState<IdentityVerificationState | ''>(
+    (searchParams.get('identityVerificationState') as IdentityVerificationState) || ''
+  );
+  const [selectionStageId, setSelectionStageId] = useState(
+    searchParams.get('selectionStageId') ?? ''
+  );
+  const [createdFrom, setCreatedFrom] = useState(searchParams.get('createdFrom') ?? '');
+  const [createdTo, setCreatedTo] = useState(searchParams.get('createdTo') ?? '');
   const [cursorStack, setCursorStack] = useState<string[]>([]);
   const currentCursor = cursorStack[cursorStack.length - 1];
+
+  const districtsQuery = useQuery({
+    queryKey: ['public', 'districts'],
+    queryFn: () => editionsService.listDistricts(),
+    staleTime: 60 * 60 * 1000
+  });
+
+  const stagesQuery = useQuery({
+    queryKey: ['admin', 'stages', selectedEditionId],
+    queryFn: () => selectionService.listStages(selectedEditionId!),
+    enabled: Boolean(selectedEditionId) && hasCapability('SELECTION_READ')
+  });
 
   useEffect(() => {
     const t = window.setTimeout(() => {
@@ -68,10 +124,28 @@ function ApplicationsListInner({ mode }: { mode: 'contestants' | 'applications' 
     if (debouncedSearch.trim()) params.set('search', debouncedSearch.trim());
     if (appState) params.set('applicationState', appState);
     if (reviewState) params.set('reviewState', reviewState);
+    if (districtId) params.set('districtId', districtId);
+    if (paymentState) params.set('paymentState', paymentState);
+    if (identityState) params.set('identityVerificationState', identityState);
+    if (selectionStageId) params.set('selectionStageId', selectionStageId);
+    if (createdFrom) params.set('createdFrom', createdFrom);
+    if (createdTo) params.set('createdTo', createdTo);
     const qs = params.toString();
     const targetBase = mode === 'contestants' ? '/contestants' : '/applications';
     router.replace(`${targetBase}${qs ? `?${qs}` : ''}`, { scroll: false });
-  }, [debouncedSearch, appState, reviewState, mode, router]);
+  }, [
+    debouncedSearch,
+    appState,
+    reviewState,
+    districtId,
+    paymentState,
+    identityState,
+    selectionStageId,
+    createdFrom,
+    createdTo,
+    mode,
+    router
+  ]);
 
   const query = useQuery({
     queryKey: [
@@ -81,6 +155,12 @@ function ApplicationsListInner({ mode }: { mode: 'contestants' | 'applications' 
       debouncedSearch,
       appState,
       reviewState,
+      districtId,
+      paymentState,
+      identityState,
+      selectionStageId,
+      createdFrom,
+      createdTo,
       currentCursor
     ],
     queryFn: () =>
@@ -88,6 +168,12 @@ function ApplicationsListInner({ mode }: { mode: 'contestants' | 'applications' 
         search: debouncedSearch || undefined,
         applicationState: appState || undefined,
         reviewState: reviewState || undefined,
+        districtId: districtId || undefined,
+        paymentState: paymentState || undefined,
+        identityVerificationState: identityState || undefined,
+        selectionStageId: selectionStageId || undefined,
+        createdFrom: createdFrom ? new Date(`${createdFrom}T00:00:00+05:30`).toISOString() : undefined,
+        createdTo: createdTo ? new Date(`${createdTo}T23:59:59+05:30`).toISOString() : undefined,
         cursor: currentCursor,
         limit: 20
       }),
@@ -272,7 +358,99 @@ function ApplicationsListInner({ mode }: { mode: 'contestants' | 'applications' 
                   </option>
                 ))}
               </SelectField>
-              {(search || appState || reviewState) && (
+              <SelectField
+                aria-label="Filter by identity verification state"
+                value={identityState}
+                onChange={(e) => {
+                  setIdentityState(e.target.value as IdentityVerificationState | '');
+                  setCursorStack([]);
+                }}
+                className="h-10 w-full py-1.5 text-xs sm:w-44"
+              >
+                <option value="">All identity states</option>
+                {IDENTITY_STATES.map((st) => (
+                  <option key={st} value={st}>
+                    {st}
+                  </option>
+                ))}
+              </SelectField>
+              <SelectField
+                aria-label="Filter by payment state"
+                value={paymentState}
+                onChange={(e) => {
+                  setPaymentState(e.target.value as PaymentState | '');
+                  setCursorStack([]);
+                }}
+                className="h-10 w-full py-1.5 text-xs sm:w-44"
+              >
+                <option value="">All payment states</option>
+                {PAYMENT_STATES.map((st) => (
+                  <option key={st} value={st}>
+                    {st}
+                  </option>
+                ))}
+              </SelectField>
+              <SelectField
+                aria-label="Filter by district"
+                value={districtId}
+                onChange={(e) => {
+                  setDistrictId(e.target.value);
+                  setCursorStack([]);
+                }}
+                className="h-10 w-full py-1.5 text-xs sm:w-44"
+              >
+                <option value="">All districts</option>
+                {(districtsQuery.data ?? []).map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </SelectField>
+              <SelectField
+                aria-label="Filter by selection stage"
+                value={selectionStageId}
+                onChange={(e) => {
+                  setSelectionStageId(e.target.value);
+                  setCursorStack([]);
+                }}
+                className="h-10 w-full py-1.5 text-xs sm:w-44"
+              >
+                <option value="">All selection stages</option>
+                {(stagesQuery.data ?? []).map((st) => (
+                  <option key={st.id} value={st.id}>
+                    {st.name}
+                  </option>
+                ))}
+              </SelectField>
+              <DateField
+                type="date"
+                aria-label="Filter created from"
+                value={createdFrom}
+                onChange={(e) => {
+                  setCreatedFrom(e.target.value);
+                  setCursorStack([]);
+                }}
+                className="h-10 w-full py-1.5 text-xs sm:w-40"
+              />
+              <DateField
+                type="date"
+                aria-label="Filter created to"
+                value={createdTo}
+                onChange={(e) => {
+                  setCreatedTo(e.target.value);
+                  setCursorStack([]);
+                }}
+                className="h-10 w-full py-1.5 text-xs sm:w-40"
+              />
+              {(search ||
+                appState ||
+                reviewState ||
+                districtId ||
+                paymentState ||
+                identityState ||
+                selectionStageId ||
+                createdFrom ||
+                createdTo) && (
                 <SecondaryButton
                   type="button"
                   onClick={() => {
@@ -280,6 +458,12 @@ function ApplicationsListInner({ mode }: { mode: 'contestants' | 'applications' 
                     setDebouncedSearch('');
                     setAppState('');
                     setReviewState('');
+                    setDistrictId('');
+                    setPaymentState('');
+                    setIdentityState('');
+                    setSelectionStageId('');
+                    setCreatedFrom('');
+                    setCreatedTo('');
                     setCursorStack([]);
                   }}
                   className="h-10 px-3 text-xs"

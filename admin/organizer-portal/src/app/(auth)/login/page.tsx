@@ -130,10 +130,14 @@ function LoginFormContent() {
             </div>
           )}
 
-          {error && (
+          {(error || status === 'disabled') && (
             <div className="mt-4">
-              <AlertBanner tone="danger" title="Sign-in failed">
-                {error}
+              <AlertBanner
+                tone="danger"
+                title={status === 'disabled' ? 'Account unavailable' : 'Sign-in failed'}
+              >
+                {error ||
+                  'Your administrator account is disabled or lacks active organizer permissions. Contact a platform administrator.'}
               </AlertBanner>
             </div>
           )}

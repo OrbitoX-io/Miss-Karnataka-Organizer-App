@@ -22,9 +22,11 @@ import {
   registerTokenProvider,
   registerUnauthenticatedHandler
 } from '../services/api/api-client';
-import { isMfaEnrollmentRequiredError } from '../services/api/error-handler';
+import {
+  isPermissionError
+} from '../services/api/error-handler';
 import { authService } from '../services/auth.service';
-import type { MeProfile } from '../services/api/types';
+import type { AdminSessionData, MeProfile } from '../services/api/types';
 
 export type AuthStatus =
   | 'loading'
@@ -36,6 +38,7 @@ export type AuthStatus =
 interface AuthContextValue {
   status: AuthStatus;
   user: MeProfile | null;
+  session: AdminSessionData | null;
   roleLabel: string;
   grantedCapabilities: ReadonlySet<Capability> | null;
   firebaseConfigured: boolean;
@@ -45,8 +48,41 @@ interface AuthContextValue {
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
   markMfaVerified: () => Promise<void>;
-  setDiscoveredCapabilities: (caps: Capability[] | null, roleName?: string) => void;
+  syncEditionSession: (eventId: string | null) => void;
   hasCapability: (cap: Capability) => boolean;
+}
+
+function buildCapabilitySet(
+  sessionData: AdminSessionData,
+  eventId: string | null
+): { caps: ReadonlySet<Capability>; label: string } {
+  if (!sessionData.admin.active || sessionData.restrictions.includes('ADMIN_DISABLED')) {
+    return { caps: new Set<Capability>(), label: 'Disabled Administrator' };
+  }
+  if (sessionData.restrictions.includes('MFA_ENROLLMENT_REQUIRED')) {
+    return { caps: new Set<Capability>(), label: 'MFA Setup Required' };
+  }
+
+  const merged = new Set<Capability>(sessionData.platformCapabilities);
+  if (eventId && sessionData.eventCapabilities[eventId]) {
+    for (const c of sessionData.eventCapabilities[eventId]) {
+      merged.add(c);
+    }
+  } else if (!eventId) {
+    for (const caps of Object.values(sessionData.eventCapabilities)) {
+      for (const c of caps) {
+        merged.add(c);
+      }
+    }
+  }
+
+  const relevantRoles = sessionData.assignedRoles.filter(
+    (r) => r.scopeType === 'PLATFORM' || !eventId || r.eventId === eventId
+  );
+  const roleNames = Array.from(new Set(relevantRoles.map((r) => r.roleName)));
+  const label = roleNames.length > 0 ? roleNames.join(' · ') : 'Organizer Staff';
+
+  return { caps: merged, label };
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -55,6 +91,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const firebaseConfigured = isFirebaseClientConfigured();
   const [status, setStatus] = useState<AuthStatus>('loading');
   const [user, setUser] = useState<MeProfile | null>(null);
+  const [session, setSession] = useState<AdminSessionData | null>(null);
+  const activeEventIdRef = useRef<string | null>(null);
   const [roleLabel, setRoleLabel] = useState<string>('Organizer Staff');
   const [grantedCapabilities, setGrantedCapabilities] = useState<ReadonlySet<Capability> | null>(null);
 
@@ -74,6 +112,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     registerUnauthenticatedHandler(() => {
       memoryTokenRef.current = null;
       setUser(null);
+      setSession(null);
+      setGrantedCapabilities(null);
       setStatus('unauthenticated');
     });
     return () => {
@@ -90,29 +130,62 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     try {
-      const profile = await authService.getMe();
-      setUser(profile);
-      if (profile.accountState !== 'ACTIVE') {
+      const [sessionData, meProfile] = await Promise.all([
+        authService.getSession(),
+        authService.getMe().catch(() => null)
+      ]);
+      setSession(sessionData);
+
+      const resolvedUser: MeProfile = meProfile ?? {
+        id: sessionData.user.id,
+        externalAuthProvider: 'FIREBASE',
+        displayName: sessionData.user.displayName,
+        phoneNumber: sessionData.user.phoneNumber,
+        phoneVerified: false,
+        email: sessionData.user.email,
+        emailVerified: true,
+        accountState:
+          sessionData.user.accountState === 'ACTIVE'
+            ? 'ACTIVE'
+            : sessionData.user.accountState === 'DELETION_PENDING'
+              ? 'DELETION_PENDING'
+              : 'DISABLED',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        consents: []
+      };
+      setUser(resolvedUser);
+
+      if (
+        sessionData.user.accountState !== 'ACTIVE' ||
+        !sessionData.admin.active ||
+        sessionData.restrictions.includes('ADMIN_DISABLED')
+      ) {
+        setGrantedCapabilities(new Set());
+        setRoleLabel('Disabled Administrator');
         setStatus('disabled');
         return;
       }
 
-      // Probe admin events to verify whether admin MFA enrollment is required.
-      try {
-        await import('../services/editions.service').then((m) =>
-          m.editionsService.listEvents()
-        );
-        setStatus('authenticated');
-      } catch (adminErr) {
-        if (isMfaEnrollmentRequiredError(adminErr)) {
-          setStatus('mfa_required');
-        } else {
-          // Authenticated user may still have scoped access or non-EVENT_READ role;
-          // backend CapabilitiesGuard remains authoritative on each request.
-          setStatus('authenticated');
-        }
+      if (sessionData.restrictions.includes('MFA_ENROLLMENT_REQUIRED')) {
+        setGrantedCapabilities(new Set());
+        setRoleLabel('MFA Setup Required');
+        setStatus('mfa_required');
+        return;
       }
-    } catch {
+
+      const { caps, label } = buildCapabilitySet(sessionData, activeEventIdRef.current);
+      setGrantedCapabilities(caps);
+      setRoleLabel(label);
+      setStatus('authenticated');
+    } catch (err) {
+      setSession(null);
+      setGrantedCapabilities(new Set());
+      if (isPermissionError(err)) {
+        setUser(null);
+        setStatus('disabled');
+        return;
+      }
       memoryTokenRef.current = null;
       setUser(null);
       setStatus('unauthenticated');
@@ -121,7 +194,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!firebaseConfigured) {
-      setStatus('unauthenticated');
+      if (!memoryTokenRef.current) {
+        setStatus('unauthenticated');
+      }
       return;
     }
 
@@ -178,6 +253,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     memoryTokenRef.current = null;
     firebaseUserRef.current = null;
     setUser(null);
+    setSession(null);
+    activeEventIdRef.current = null;
     setGrantedCapabilities(null);
     setRoleLabel('Organizer Staff');
     const auth = getFirebaseAuth();
@@ -195,19 +272,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await hydrateSession();
   }, [hydrateSession]);
 
-  const setDiscoveredCapabilities = useCallback(
-    (caps: Capability[] | null, roleName?: string) => {
-      setGrantedCapabilities(caps ? new Set(caps) : null);
-      if (roleName) {
-        setRoleLabel(roleName);
-      }
+  const syncEditionSession = useCallback(
+    (eventId: string | null) => {
+      activeEventIdRef.current = eventId;
+      if (!session) return;
+      const { caps, label } = buildCapabilitySet(session, eventId);
+      setGrantedCapabilities(caps);
+      setRoleLabel(label);
     },
-    []
+    [session]
   );
 
   const hasCapability = useCallback(
     (cap: Capability) => {
-      if (!grantedCapabilities) return true;
+      if (!grantedCapabilities) return false;
       return grantedCapabilities.has(cap);
     },
     [grantedCapabilities]
@@ -217,6 +295,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       status,
       user,
+      session,
       roleLabel,
       grantedCapabilities,
       firebaseConfigured,
@@ -226,12 +305,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOut,
       refreshProfile,
       markMfaVerified,
-      setDiscoveredCapabilities,
+      syncEditionSession,
       hasCapability
     }),
     [
       status,
       user,
+      session,
       roleLabel,
       grantedCapabilities,
       firebaseConfigured,
@@ -240,7 +320,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOut,
       refreshProfile,
       markMfaVerified,
-      setDiscoveredCapabilities,
+      syncEditionSession,
       hasCapability
     ]
   );

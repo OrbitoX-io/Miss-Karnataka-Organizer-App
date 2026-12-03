@@ -104,21 +104,31 @@ export function ApplicationTrendChart({
           strokeLinejoin="round"
         />
 
-        {points.map((pt, idx) => (
-          <g key={pt.label}>
-            <circle cx={getX(idx)} cy={getY(pt.applications)} r="4" fill="#7955A5" />
-            <circle cx={getX(idx)} cy={getY(pt.verified)} r="3.5" fill="#D5AD6A" />
-            <text
-              x={getX(idx)}
-              y="188"
-              textAnchor="middle"
-              fontSize="10"
-              fill="#988D9D"
-            >
-              {pt.label}
-            </text>
-          </g>
-        ))}
+        {(() => {
+          const labelStride = points.length <= 10 ? 1 : Math.ceil(points.length / 8);
+          const pointRadius = points.length > 24 ? 2 : 4;
+          const verifiedRadius = points.length > 24 ? 1.75 : 3.5;
+          return points.map((pt, idx) => {
+            const showLabel = idx % labelStride === 0 || idx === points.length - 1;
+            return (
+              <g key={`${pt.label}-${idx}`}>
+                <circle cx={getX(idx)} cy={getY(pt.applications)} r={pointRadius} fill="#7955A5" />
+                <circle cx={getX(idx)} cy={getY(pt.verified)} r={verifiedRadius} fill="#D5AD6A" />
+                {showLabel && (
+                  <text
+                    x={getX(idx)}
+                    y="188"
+                    textAnchor="middle"
+                    fontSize="10"
+                    fill="#988D9D"
+                  >
+                    {pt.label}
+                  </text>
+                )}
+              </g>
+            );
+          });
+        })()}
       </svg>
     </div>
   );

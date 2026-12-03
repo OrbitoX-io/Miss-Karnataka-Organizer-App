@@ -1,25 +1,100 @@
-import { apiFetch } from './api/api-client';
+import { apiFetch, apiFetchBlob, apiUploadBinary } from './api/api-client';
 import type {
   CreateSponsorDto,
+  CreateSponsorLogoUploadSessionDto,
   CreateSponsorTierDto,
   PartnerInquiryRecord,
+  PublicMediaAssetRecord,
+  SponsorLogoUploadSessionRecord,
+  SponsorQueryParams,
   SponsorRecord,
-  UpdateLeadDto
+  SponsorTierRecord,
+  UpdateLeadDto,
+  UpdateSponsorDto
 } from './api/types';
+
+function makeIdempotencyKey(prefix: string): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `${prefix}_${crypto.randomUUID()}`;
+  }
+  return `${prefix}_${Date.now()}_${Math.random().toString(16).slice(2)}`;
+}
 
 export const sponsorsService = {
   listPublishedSponsors: (eventId: string) =>
     apiFetch<SponsorRecord[]>(`/public/events/${eventId}/sponsors`, { skipAuth: true }),
+  listSponsorTiers: (eventId: string) =>
+    apiFetch<{ items: SponsorTierRecord[] }>(`/admin/events/${eventId}/sponsor-tiers`),
   createSponsorTier: (eventId: string, dto: CreateSponsorTierDto) =>
-    apiFetch<{ id: string; eventId: string; name: string; displayOrder: number }>(
-      `/admin/events/${eventId}/sponsor-tiers`,
-      { method: 'POST', body: dto }
-    ),
+    apiFetch<SponsorTierRecord>(`/admin/events/${eventId}/sponsor-tiers`, {
+      method: 'POST',
+      body: dto
+    }),
+  listSponsors: (eventId: string, params: SponsorQueryParams = {}) => {
+    const qs = new URLSearchParams();
+    if (params.published !== undefined) qs.set('published', String(params.published));
+    if (params.tierId) qs.set('tierId', params.tierId);
+    if (params.cursor) qs.set('cursor', params.cursor);
+    if (params.limit) qs.set('limit', String(params.limit));
+    const query = qs.toString();
+    return apiFetch<{ items: SponsorRecord[]; nextCursor: string | null }>(
+      `/admin/events/${eventId}/sponsors${query ? `?${query}` : ''}`
+    );
+  },
   createSponsor: (eventId: string, dto: CreateSponsorDto) =>
     apiFetch<SponsorRecord>(`/admin/events/${eventId}/sponsors`, {
       method: 'POST',
       body: dto
     }),
+  updateSponsor: (eventId: string, sponsorId: string, dto: UpdateSponsorDto) =>
+    apiFetch<SponsorRecord>(`/admin/events/${eventId}/sponsors/${sponsorId}`, {
+      method: 'PATCH',
+      body: dto
+    }),
+  createSponsorLogoUploadSession: (
+    eventId: string,
+    dto: CreateSponsorLogoUploadSessionDto,
+    idempotencyKey = makeIdempotencyKey('sponsor_logo')
+  ) =>
+    apiFetch<SponsorLogoUploadSessionRecord>(
+      `/admin/events/${eventId}/sponsors/logo-upload-sessions`,
+      {
+        method: 'POST',
+        idempotencyKey,
+        body: dto
+      }
+    ),
+  uploadSponsorLogoContent: (
+    eventId: string,
+    sessionId: string,
+    payload: Blob | File | ArrayBuffer
+  ) =>
+    apiUploadBinary<{
+      sessionId: string;
+      state: string;
+      receivedBytes: number;
+      sha256: string;
+    }>(
+      `/admin/events/${eventId}/sponsors/logo-upload-sessions/${sessionId}/content`,
+      payload
+    ),
+  completeSponsorLogoUpload: (eventId: string, sessionId: string) =>
+    apiFetch<{
+      sessionId: string;
+      publicAssetId: string;
+      validationState: 'QUARANTINED' | 'VALIDATING' | 'PASSED' | 'FAILED';
+      published: boolean;
+    }>(
+      `/admin/events/${eventId}/sponsors/logo-upload-sessions/${sessionId}/complete`,
+      { method: 'POST' }
+    ),
+  getUnpublishedSponsorPreview: (eventId: string, publicAssetId: string) =>
+    apiFetchBlob(`/admin/events/${eventId}/public-media/${publicAssetId}/content`),
+  publishSponsorMedia: (eventId: string, publicAssetId: string, published: boolean) =>
+    apiFetch<PublicMediaAssetRecord>(
+      `/admin/events/${eventId}/public-media/${publicAssetId}/publication-actions`,
+      { method: 'POST', body: { published } }
+    ),
   publishSponsor: (eventId: string, sponsorId: string, published: boolean) =>
     apiFetch<SponsorRecord>(
       `/admin/events/${eventId}/sponsors/${sponsorId}/publication-actions`,
