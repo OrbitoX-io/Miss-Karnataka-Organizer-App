@@ -1,0 +1,139 @@
+'use client';
+
+import React, { forwardRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+
+export function FormField({
+  label,
+  htmlFor,
+  hint,
+  error,
+  required,
+  children
+}: {
+  label: string;
+  htmlFor?: string;
+  hint?: string;
+  error?: string;
+  required?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <label
+        htmlFor={htmlFor}
+        className="block text-xs font-semibold tracking-wide text-[#49394F]"
+      >
+        {label}
+        {required && <span className="ml-1 text-[#B3261E]">*</span>}
+      </label>
+      {children}
+      {hint && !error && <p className="m-0 text-[11px] text-[var(--muted)]">{hint}</p>}
+      {error && (
+        <p role="alert" className="m-0 text-[11px] font-medium text-[#B3261E]">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+const inputBase =
+  'w-full rounded-[10px] border border-[#E5DCE8] bg-white px-3.5 py-2.5 text-sm text-[var(--ink)] placeholder:text-[#A095A3] transition-colors focus:border-[#7955A5] focus:outline-none disabled:cursor-not-allowed disabled:bg-[#F5F2F6] disabled:opacity-70';
+
+export const TextInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
+  function TextInput({ className = '', ...props }, ref) {
+    return <input ref={ref} className={`${inputBase} ${className}`} {...props} />;
+  }
+);
+
+export const TextAreaField = forwardRef<
+  HTMLTextAreaElement,
+  TextareaHTMLAttributes<HTMLTextAreaElement>
+>(function TextAreaField({ className = '', rows = 3, ...props }, ref) {
+  return <textarea ref={ref} rows={rows} className={`${inputBase} ${className}`} {...props} />;
+});
+
+export const SelectField = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(
+  function SelectField({ className = '', children, ...props }, ref) {
+    return (
+      <select ref={ref} className={`${inputBase} ${className}`} {...props}>
+        {children}
+      </select>
+    );
+  }
+);
+
+export const DateField = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
+  function DateField({ type = 'datetime-local', className = '', ...props }, ref) {
+    return <input ref={ref} type={type} className={`${inputBase} ${className}`} {...props} />;
+  }
+);
+
+export function FormSection({
+  title,
+  description,
+  children
+}: {
+  title: string;
+  description?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="space-y-4 rounded-xl border border-[var(--line)] bg-[#FCFAFC] p-4 sm:p-5">
+      <div>
+        <h3 className="font-editorial m-0 text-lg font-semibold text-[var(--ink)]">{title}</h3>
+        {description && <p className="mt-1 text-xs text-[var(--muted)]">{description}</p>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+export function FormActions({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <div className={`flex flex-wrap items-center justify-end gap-2.5 pt-2 ${className}`}>{children}</div>;
+}
+
+export function PrimaryButton({
+  className = '',
+  children,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      className={`inline-flex items-center justify-center gap-2 rounded-[10px] bg-[#28192F] px-4 py-2.5 text-xs font-semibold text-[#FFF7E8] shadow-[0_5px_12px_rgba(40,25,47,0.14)] transition-colors hover:bg-[#3C2947] disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+      {...props}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function SecondaryButton({
+  className = '',
+  children,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      className={`inline-flex items-center justify-center gap-2 rounded-[10px] border border-[#E5DCE8] bg-white px-4 py-2.5 text-xs font-semibold text-[#5E4A68] transition-colors hover:bg-[#F9F6FA] disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+      {...props}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function DangerButton({
+  className = '',
+  children,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      className={`inline-flex items-center justify-center gap-2 rounded-[10px] bg-[#A24B47] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#8A3B37] disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+      {...props}
+    >
+      {children}
+    </button>
+  );
+}

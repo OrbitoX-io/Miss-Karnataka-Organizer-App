@@ -1,0 +1,386 @@
+'use client';
+
+import React, { useState } from 'react';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Bell, CheckCircle2, Eye, RefreshCw, Send, Users } from 'lucide-react';
+import { useAuth } from '../../providers/auth-provider';
+import { useEdition } from '../../providers/edition-provider';
+import { useToast } from '../../providers/toast-provider';
+import { PermissionGate } from '../../permissions/PermissionGate';
+import { notificationsService } from '../../services/notifications.service';
+import { selectionService } from '../../services/selection.service';
+import { getErrorMessage } from '../../services/api/error-handler';
+import type { NotificationCampaignRecord } from '../../services/api/types';
+import { formatIstDateTime } from '../../lib/format';
+import { PanelCard } from '../../components/cards/Cards';
+import { StepUpDialog } from '../../components/dialogs/StepUpDialog';
+import { AlertBanner, EmptyState } from '../../components/feedback/States';
+import { StatusBadge } from '../../components/feedback/StatusBadge';
+import {
+  FormActions,
+  FormField,
+  PrimaryButton,
+  SecondaryButton,
+  SelectField,
+  TextAreaField,
+  TextInput
+} from '../../components/forms/FormFields';
+import { OrganizerAppShell } from '../../components/shell/OrganizerAppShell';
+import { PageHeader } from '../../components/shell/PageLayout';
+
+const campaignSchema = z.object({
+  title: z.string().trim().min(3).max(120),
+  body: z.string().trim().min(5).max(500),
+  segment: z.enum([
+    'ALL_APPLICANTS',
+    'SUBMITTED_APPLICANTS',
+    'ACTION_REQUIRED',
+    'STAGE_RESULT'
+  ]),
+  stageId: z.string().optional(),
+  stageResult: z.enum(['INVITED', 'ADVANCED']).optional()
+});
+
+type CampaignForm = z.infer<typeof campaignSchema>;
+
+export function NotificationsWorkspace() {
+  const { user } = useAuth();
+  const { selectedEdition, selectedEditionId } = useEdition();
+  const { notify } = useToast();
+
+  const [campaigns, setCampaigns] = useState<NotificationCampaignRecord[]>([]);
+  const [lookupId, setLookupId] = useState('');
+  const [sendCampaignId, setSendCampaignId] = useState<string | null>(null);
+
+  const stagesQuery = useQuery({
+    queryKey: ['admin', 'stages', selectedEditionId],
+    queryFn: () => selectionService.listStages(selectedEditionId!),
+    enabled: Boolean(selectedEditionId)
+  });
+
+  const form = useForm<CampaignForm>({
+    resolver: zodResolver(campaignSchema),
+    defaultValues: {
+      title: '',
+      body: '',
+      segment: 'SUBMITTED_APPLICANTS',
+      stageId: '',
+      stageResult: 'INVITED'
+    }
+  });
+
+  const watchedSegment = form.watch('segment');
+
+  const upsertCampaignState = (record: NotificationCampaignRecord) => {
+    setCampaigns((prev) => [record, ...prev.filter((c) => c.id !== record.id)]);
+  };
+
+  const createMutation = useMutation({
+    mutationFn: (v: CampaignForm) =>
+      notificationsService.createCampaign(selectedEditionId!, {
+        title: v.title,
+        body: v.body,
+        audienceSpec: {
+          segment: v.segment,
+          ...(v.segment === 'STAGE_RESULT' && v.stageId ? { stageId: v.stageId } : {}),
+          ...(v.segment === 'STAGE_RESULT' && v.stageResult ? { stageResult: v.stageResult } : {})
+        }
+      }),
+    onSuccess: (created) => {
+      upsertCampaignState(created);
+      form.reset();
+      notify({
+        title: 'Campaign drafted',
+        description: 'Run Audience Preview next before requesting approval.',
+        tone: 'success'
+      });
+    },
+    onError: (err) => notify({ title: 'Draft creation failed', description: getErrorMessage(err), tone: 'error' })
+  });
+
+  const previewMutation = useMutation({
+    mutationFn: (campaignId: string) =>
+      notificationsService.previewAudience(selectedEditionId!, campaignId),
+    onSuccess: async (res) => {
+      const updated = await notificationsService.getCampaign(selectedEditionId!, res.campaignId);
+      upsertCampaignState(updated);
+      notify({
+        title: `Audience resolved: ${res.resolvedCount} recipients`,
+        tone: 'success'
+      });
+    },
+    onError: (err) => notify({ title: 'Preview failed', description: getErrorMessage(err), tone: 'error' })
+  });
+
+  const approveMutation = useMutation({
+    mutationFn: (campaignId: string) =>
+      notificationsService.approveCampaign(selectedEditionId!, campaignId),
+    onSuccess: (updated) => {
+      upsertCampaignState(updated);
+      notify({ title: 'Campaign approved', tone: 'success' });
+    },
+    onError: (err) => notify({ title: 'Approval rejected', description: getErrorMessage(err), tone: 'error' })
+  });
+
+  const refreshMutation = useMutation({
+    mutationFn: (campaignId: string) =>
+      notificationsService.getCampaign(selectedEditionId!, campaignId),
+    onSuccess: (record) => {
+      upsertCampaignState(record);
+      setLookupId('');
+    },
+    onError: (err) => notify({ title: 'Campaign lookup failed', description: getErrorMessage(err), tone: 'error' })
+  });
+
+  return (
+    <OrganizerAppShell section="Notifications">
+      <PageHeader
+        eyebrow={selectedEdition ? `${selectedEdition.editionLabel} · FCM CAMPAIGNS` : 'NOTIFICATIONS'}
+        title="Notification Campaigns"
+        description="Draft segment-targeted notifications, preview recipient counts, enforce separate-approver governance, and dispatch via worker outbox."
+      />
+
+      {!selectedEditionId ? (
+        <EmptyState
+          showPalace
+          title="Select an edition"
+          description="Choose a Miss Karnataka edition from the top bar to manage notification campaigns."
+        />
+      ) : (
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_1.25fr]">
+          {/* Draft Campaign Form */}
+          <PanelCard
+            title="Draft new campaign"
+            subtitle="Follows strict Draft → Preview → Separate Approval → Step-Up Send workflow."
+          >
+            <PermissionGate
+              capability="NOTIFICATION_DRAFT"
+              fallback={
+                <AlertBanner tone="warning" title="Drafting restricted">
+                  Your role does not include <code>NOTIFICATION_DRAFT</code>.
+                </AlertBanner>
+              }
+            >
+              <form
+                onSubmit={form.handleSubmit((v) => createMutation.mutate(v))}
+                className="space-y-4"
+              >
+                <FormField label="Target audience segment" htmlFor="nt-seg" required>
+                  <SelectField id="nt-seg" {...form.register('segment')}>
+                    <option value="ALL_APPLICANTS">All active applicants</option>
+                    <option value="SUBMITTED_APPLICANTS">Submitted & paid applicants</option>
+                    <option value="ACTION_REQUIRED">Action required (re-upload pending)</option>
+                    <option value="STAGE_RESULT">Selection stage result</option>
+                  </SelectField>
+                </FormField>
+
+                {watchedSegment === 'STAGE_RESULT' && (
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <FormField label="Selection stage" htmlFor="nt-stage">
+                      <SelectField id="nt-stage" {...form.register('stageId')}>
+                        <option value="">Any stage</option>
+                        {(stagesQuery.data ?? []).map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.name}
+                          </option>
+                        ))}
+                      </SelectField>
+                    </FormField>
+                    <FormField label="Stage result" htmlFor="nt-st-res">
+                      <SelectField id="nt-st-res" {...form.register('stageResult')}>
+                        <option value="INVITED">INVITED</option>
+                        <option value="ADVANCED">ADVANCED</option>
+                      </SelectField>
+                    </FormField>
+                  </div>
+                )}
+
+                <FormField
+                  label="Notification title"
+                  htmlFor="nt-title"
+                  error={form.formState.errors.title?.message}
+                  required
+                >
+                  <TextInput
+                    id="nt-title"
+                    placeholder="Bengaluru Audition Check-In Times"
+                    {...form.register('title')}
+                  />
+                </FormField>
+
+                <FormField
+                  label="Message body"
+                  htmlFor="nt-body"
+                  error={form.formState.errors.body?.message}
+                  required
+                >
+                  <TextAreaField
+                    id="nt-body"
+                    rows={4}
+                    placeholder="Please arrive at the venue by 9:00 AM IST with your original ID proof."
+                    {...form.register('body')}
+                  />
+                </FormField>
+
+                <FormActions>
+                  <PrimaryButton type="submit" disabled={createMutation.isPending}>
+                    <Bell className="h-4 w-4" />
+                    {createMutation.isPending ? 'Creating draft…' : 'Create Campaign Draft'}
+                  </PrimaryButton>
+                </FormActions>
+              </form>
+            </PermissionGate>
+          </PanelCard>
+
+          {/* Campaign Lifecycle & Lookup */}
+          <div className="space-y-5">
+            <PanelCard
+              title="Inspect existing campaign by ID"
+              subtitle="Load any campaign created by another organizer to approve or check delivery status."
+            >
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (lookupId.trim()) refreshMutation.mutate(lookupId.trim());
+                }}
+                className="flex flex-wrap gap-2.5"
+              >
+                <div className="min-w-[220px] flex-1">
+                  <TextInput
+                    placeholder="Paste campaign UUID…"
+                    value={lookupId}
+                    onChange={(e) => setLookupId(e.target.value)}
+                  />
+                </div>
+                <SecondaryButton type="submit" disabled={refreshMutation.isPending || !lookupId.trim()}>
+                  Load Campaign
+                </SecondaryButton>
+              </form>
+            </PanelCard>
+
+            <PanelCard title="Campaign lifecycle workspace">
+              {campaigns.length === 0 ? (
+                <EmptyState
+                  title="No campaigns loaded in this session"
+                  description="Draft a new campaign on the left or paste a campaign UUID above to approve, send, or inspect delivery metrics."
+                />
+              ) : (
+                <div className="space-y-4">
+                  {campaigns.map((c) => {
+                    const isSelfDrafter = Boolean(user?.id && c.draftedByUserId === user.id);
+                    return (
+                      <div
+                        key={c.id}
+                        className="space-y-3 rounded-xl border border-[var(--line)] bg-[#FCFAFC] p-4"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div>
+                            <h3 className="font-editorial m-0 text-xl font-semibold text-[var(--ink)]">
+                              {c.title}
+                            </h3>
+                            <p className="mt-0.5 font-mono text-[10px] text-[var(--muted)]">
+                              ID: {c.id} · Segment: {c.audienceSpecJson.segment}
+                            </p>
+                          </div>
+                          <StatusBadge status={c.state} />
+                        </div>
+
+                        <p className="m-0 text-xs text-[#4C3E54]">{c.body}</p>
+
+                        <div className="flex flex-wrap items-center gap-4 text-[11px] text-[var(--muted)]">
+                          <span className="inline-flex items-center gap-1 font-semibold text-[var(--ink)]">
+                            <Users className="h-3.5 w-3.5 text-[#7955A5]" />
+                            Resolved audience: {c.resolvedCount ?? 'Not previewed'}
+                          </span>
+                          <span>Updated: {formatIstDateTime(c.updatedAt)}</span>
+                        </div>
+
+                        <div className="flex flex-wrap gap-2 border-t border-[var(--line)] pt-3">
+                          <SecondaryButton
+                            type="button"
+                            onClick={() => previewMutation.mutate(c.id)}
+                            disabled={previewMutation.isPending}
+                            className="px-3 py-1.5 text-[11px]"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                            Preview Audience
+                          </SecondaryButton>
+
+                          {c.state === 'DRAFT' && (
+                            <PermissionGate capability="NOTIFICATION_APPROVE">
+                              <SecondaryButton
+                                type="button"
+                                disabled={isSelfDrafter || approveMutation.isPending}
+                                title={
+                                  isSelfDrafter
+                                    ? 'Drafter cannot self-approve bulk notifications.'
+                                    : 'Approve campaign'
+                                }
+                                onClick={() => approveMutation.mutate(c.id)}
+                                className="px-3 py-1.5 text-[11px]"
+                              >
+                                <CheckCircle2 className="h-3.5 w-3.5 text-[#438A6C]" />
+                                {isSelfDrafter ? 'Needs Distinct Approver' : 'Approve'}
+                              </SecondaryButton>
+                            </PermissionGate>
+                          )}
+
+                          {c.state === 'APPROVED' && (
+                            <PermissionGate capability="NOTIFICATION_SEND">
+                              <PrimaryButton
+                                type="button"
+                                onClick={() => setSendCampaignId(c.id)}
+                                className="px-3 py-1.5 text-[11px]"
+                              >
+                                <Send className="h-3.5 w-3.5" />
+                                Send Campaign
+                              </PrimaryButton>
+                            </PermissionGate>
+                          )}
+
+                          <SecondaryButton
+                            type="button"
+                            onClick={() => refreshMutation.mutate(c.id)}
+                            className="px-3 py-1.5 text-[11px]"
+                          >
+                            <RefreshCw className="h-3.5 w-3.5" />
+                            Refresh Status
+                          </SecondaryButton>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </PanelCard>
+          </div>
+        </div>
+      )}
+
+      <StepUpDialog
+        open={Boolean(sendCampaignId)}
+        scope="NOTIFICATION_SEND"
+        title="Authorize Bulk Notification Dispatch"
+        description="Enqueues the approved campaign into the worker outbox for FCM push delivery."
+        onClose={() => setSendCampaignId(null)}
+        onVerified={async (token) => {
+          if (!sendCampaignId || !selectedEditionId) return;
+          const updated = await notificationsService.sendCampaign(
+            selectedEditionId,
+            sendCampaignId,
+            token
+          );
+          upsertCampaignState(updated);
+          notify({
+            title: 'Notification campaign dispatched',
+            description: 'Enqueued in worker outbox.',
+            tone: 'success'
+          });
+        }}
+      />
+    </OrganizerAppShell>
+  );
+}

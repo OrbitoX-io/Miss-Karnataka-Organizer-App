@@ -1,0 +1,408 @@
+'use client';
+
+import React, { useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { CalendarDays, Clock, FileText, List, MapPin, Plus } from 'lucide-react';
+import { useEdition } from '../../providers/edition-provider';
+import { useToast } from '../../providers/toast-provider';
+import { PermissionGate } from '../../permissions/PermissionGate';
+import { eventsService } from '../../services/events.service';
+import { getErrorMessage } from '../../services/api/error-handler';
+import { formatIstDateTime, formatIstMonthDay } from '../../lib/format';
+import { PanelCard } from '../../components/cards/Cards';
+import { ModalDialog } from '../../components/dialogs/ConfirmDialog';
+import { EmptyState, ErrorState, LoadingSkeleton } from '../../components/feedback/States';
+import { StatusBadge } from '../../components/feedback/StatusBadge';
+import {
+  DateField,
+  FormActions,
+  FormField,
+  PrimaryButton,
+  SecondaryButton,
+  SelectField,
+  TextAreaField,
+  TextInput
+} from '../../components/forms/FormFields';
+import { OrganizerAppShell } from '../../components/shell/OrganizerAppShell';
+import { PageHeader } from '../../components/shell/PageLayout';
+
+const scheduleSchema = z.object({
+  title: z.string().trim().min(2),
+  description: z.string().optional(),
+  scheduleType: z.string().trim().min(2),
+  startsAt: z.string().min(10),
+  endsAt: z.string().min(10),
+  venueDetails: z.string().optional(),
+  published: z.boolean().optional()
+});
+
+const contentSchema = z.object({
+  slug: z.string().trim().min(2),
+  contentType: z.string().trim().min(2),
+  title: z.string().trim().min(2),
+  summary: z.string().trim().min(2),
+  published: z.boolean().optional()
+});
+
+export function EventsScheduleWorkspace() {
+  const { selectedEdition, selectedEditionId } = useEdition();
+  const { notify } = useToast();
+  const queryClient = useQueryClient();
+
+  const [viewMode, setViewMode] = useState<'timeline' | 'calendar' | 'list'>('timeline');
+  const [modalOpen, setModalOpen] = useState(false);
+  const [contentModalOpen, setContentModalOpen] = useState(false);
+
+  const schedulesQuery = useQuery({
+    queryKey: ['public', 'schedules', selectedEditionId],
+    queryFn: () => eventsService.listPublishedSchedules(selectedEditionId!),
+    enabled: Boolean(selectedEditionId)
+  });
+
+  const form = useForm<z.infer<typeof scheduleSchema>>({
+    resolver: zodResolver(scheduleSchema),
+    defaultValues: {
+      title: '',
+      description: '',
+      scheduleType: 'AUDITION',
+      startsAt: '',
+      endsAt: '',
+      venueDetails: '',
+      published: true
+    }
+  });
+
+  const contentForm = useForm<z.infer<typeof contentSchema>>({
+    resolver: zodResolver(contentSchema),
+    defaultValues: {
+      slug: 'about-edition',
+      contentType: 'ANNOUNCEMENT',
+      title: '',
+      summary: '',
+      published: true
+    }
+  });
+
+  const createMutation = useMutation({
+    mutationFn: (v: z.infer<typeof scheduleSchema>) =>
+      eventsService.createSchedule(selectedEditionId!, {
+        title: v.title,
+        description: v.description?.trim() || undefined,
+        scheduleType: v.scheduleType,
+        startsAt: new Date(v.startsAt).toISOString(),
+        endsAt: new Date(v.endsAt).toISOString(),
+        venueDetails: v.venueDetails?.trim() || undefined,
+        published: Boolean(v.published)
+      }),
+    onSuccess: async (created) => {
+      await queryClient.invalidateQueries({ queryKey: ['public', 'schedules', selectedEditionId] });
+      setModalOpen(false);
+      form.reset();
+      notify({
+        title: `Schedule "${created.title}" created`,
+        tone: 'success'
+      });
+    },
+    onError: (err) => notify({ title: 'Unable to create schedule', description: getErrorMessage(err), tone: 'error' })
+  });
+
+  const contentMutation = useMutation({
+    mutationFn: (v: z.infer<typeof contentSchema>) =>
+      eventsService.upsertContent(selectedEditionId!, {
+        slug: v.slug,
+        contentType: v.contentType,
+        title: v.title,
+        bodyJson: { markdown: v.summary },
+        published: Boolean(v.published)
+      }),
+    onSuccess: (saved) => {
+      setContentModalOpen(false);
+      contentForm.reset();
+      notify({
+        title: `Content "${saved.title}" saved`,
+        description: `Slug: /${saved.slug}`,
+        tone: 'success'
+      });
+    },
+    onError: (err) => notify({ title: 'Unable to save content', description: getErrorMessage(err), tone: 'error' })
+  });
+
+  const schedules = schedulesQuery.data ?? [];
+
+  const groupedByMonth = useMemo(() => {
+    const map = new Map<string, typeof schedules>();
+    for (const s of schedules) {
+      const monthLabel = new Intl.DateTimeFormat('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        month: 'long',
+        year: 'numeric'
+      }).format(new Date(s.startsAt));
+      const arr = map.get(monthLabel) ?? [];
+      arr.push(s);
+      map.set(monthLabel, arr);
+    }
+    return Array.from(map.entries());
+  }, [schedules]);
+
+  return (
+    <OrganizerAppShell section="Events & Schedule">
+      <PageHeader
+        eyebrow={selectedEdition ? `${selectedEdition.editionLabel} · ASIA/KOLKATA (IST)` : 'SCHEDULE'}
+        title="Events & Schedule"
+        description="Publish auditions, bootcamp sessions, editorial updates, and the Grand State Finale directly to the contestant app."
+        actions={
+          <>
+            <PermissionGate capability="CONTENT_MANAGE">
+              <SecondaryButton type="button" onClick={() => setContentModalOpen(true)}>
+                <FileText className="h-3.5 w-3.5" />
+                Publish Content Block
+              </SecondaryButton>
+            </PermissionGate>
+            <PermissionGate capability="SCHEDULE_MANAGE">
+              <PrimaryButton type="button" onClick={() => setModalOpen(true)}>
+                <Plus className="h-3.5 w-3.5" />
+                Add Event Milestone
+              </PrimaryButton>
+            </PermissionGate>
+          </>
+        }
+      />
+
+      {!selectedEditionId ? (
+        <EmptyState
+          showPalace
+          title="Select an edition"
+          description="Choose a Miss Karnataka edition from the top bar to manage schedules."
+        />
+      ) : (
+        <div className="space-y-5">
+          {/* View Mode Switcher */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="inline-flex rounded-xl border border-[var(--line)] bg-white p-1">
+              {(
+                [
+                  ['timeline', 'Timeline', Clock],
+                  ['calendar', 'Month Calendar', CalendarDays],
+                  ['list', 'List View', List]
+                ] as const
+              ).map(([key, label, Icon]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setViewMode(key)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                    viewMode === key
+                      ? 'bg-[#28192F] text-[#FFF7E8]'
+                      : 'text-[#5E4A68] hover:bg-[#FAF7FB]'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  {label}
+                </button>
+              ))}
+            </div>
+            <span className="text-xs text-[var(--muted)]">
+              All timestamps rendered in <code>Asia/Kolkata</code>
+            </span>
+          </div>
+
+          {schedulesQuery.isLoading ? (
+            <LoadingSkeleton className="h-64" />
+          ) : schedulesQuery.error ? (
+            <ErrorState error={schedulesQuery.error} onRetry={() => void schedulesQuery.refetch()} />
+          ) : schedules.length === 0 ? (
+            <EmptyState
+              showPalace
+              title="No published schedule milestones"
+              description="Add audition rounds, grooming bootcamp workshops, and finale dates for contestants."
+            />
+          ) : viewMode === 'timeline' ? (
+            <PanelCard title="Edition milestone timeline">
+              <div className="relative space-y-6 border-l-2 border-[#E3D7EC] pl-6">
+                {schedules.map((item) => {
+                  const dt = formatIstMonthDay(item.startsAt);
+                  return (
+                    <div key={item.id} className="relative">
+                      <span className="absolute -left-[31px] top-1.5 h-3.5 w-3.5 rounded-full border-2 border-white bg-[#7955A5]" />
+                      <div className="flex flex-col justify-between gap-3 rounded-xl border border-[var(--line)] bg-[#FCFAFC] p-4 sm:flex-row sm:items-center">
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="rounded-full bg-[#F1EBF7] px-2.5 py-0.5 text-[10px] font-bold text-[#6E4A97]">
+                              {item.scheduleType}
+                            </span>
+                            <StatusBadge
+                              status={item.published ? 'VERIFIED' : 'DRAFT'}
+                              label={item.published ? 'Published' : 'Draft'}
+                            />
+                          </div>
+                          <h3 className="font-editorial m-0 text-xl font-semibold text-[var(--ink)]">
+                            {item.title}
+                          </h3>
+                          {item.description && (
+                            <p className="m-0 text-xs text-[var(--muted)]">{item.description}</p>
+                          )}
+                          <p className="m-0 flex flex-wrap items-center gap-3 text-[11px] text-[#5C4E63]">
+                            <span>
+                              {formatIstDateTime(item.startsAt)} → {formatIstDateTime(item.endsAt)}
+                            </span>
+                            {item.venueDetails && (
+                              <span className="inline-flex items-center gap-1">
+                                <MapPin className="h-3 w-3 text-[#7955A5]" />
+                                {item.venueDetails}
+                              </span>
+                            )}
+                          </p>
+                        </div>
+                        <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl bg-[#28192F] text-[#F2DFB8]">
+                          <span className="text-[9px] font-bold">{dt.month}</span>
+                          <strong className="font-editorial text-xl leading-none">{dt.day}</strong>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </PanelCard>
+          ) : viewMode === 'calendar' ? (
+            <div className="space-y-5">
+              {groupedByMonth.map(([monthLabel, items]) => (
+                <PanelCard key={monthLabel} title={monthLabel}>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {items.map((item) => {
+                      const dt = formatIstMonthDay(item.startsAt);
+                      return (
+                        <div
+                          key={item.id}
+                          className="flex items-start gap-3 rounded-xl border border-[var(--line)] bg-[#FAF7F2] p-4"
+                        >
+                          <div className="flex h-12 w-11 shrink-0 flex-col items-center justify-center rounded-lg bg-[#F1EBF7] text-[#7955A5]">
+                            <span className="text-[9px] font-bold">{dt.month}</span>
+                            <strong className="font-editorial text-lg leading-none">{dt.day}</strong>
+                          </div>
+                          <div className="min-w-0">
+                            <p className="m-0 font-semibold text-sm text-[var(--ink)]">{item.title}</p>
+                            <p className="mt-1 mb-0 text-[11px] text-[var(--muted)]">
+                              {dt.time} · {item.venueDetails || item.scheduleType}
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </PanelCard>
+              ))}
+            </div>
+          ) : (
+            <PanelCard title="All schedule items" noPadding>
+              <div className="overflow-x-auto px-5 py-4">
+                <table className="w-full min-w-[600px] border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-[var(--line)] bg-[#F8F5F9] text-[10px] font-bold tracking-wider text-[#8E8193] uppercase">
+                      <th className="px-3 py-2.5">Title</th>
+                      <th className="px-3 py-2.5">Type</th>
+                      <th className="px-3 py-2.5">Starts (IST)</th>
+                      <th className="px-3 py-2.5">Ends (IST)</th>
+                      <th className="px-3 py-2.5">Venue</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F0ECF1]">
+                    {schedules.map((s) => (
+                      <tr key={s.id}>
+                        <td className="px-3 py-3 font-semibold text-[var(--ink)]">{s.title}</td>
+                        <td className="px-3 py-3">{s.scheduleType}</td>
+                        <td className="px-3 py-3 tabular-nums">{formatIstDateTime(s.startsAt)}</td>
+                        <td className="px-3 py-3 tabular-nums">{formatIstDateTime(s.endsAt)}</td>
+                        <td className="px-3 py-3 text-[var(--muted)]">{s.venueDetails || '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </PanelCard>
+          )}
+        </div>
+      )}
+
+      {/* Add Schedule Milestone Modal */}
+      <ModalDialog open={modalOpen} onClose={() => setModalOpen(false)} title="Create Event Schedule Item" eyebrow="SCHEDULE_MANAGE">
+        <form onSubmit={form.handleSubmit((v) => createMutation.mutate(v))} className="space-y-4">
+          <FormField label="Event title" htmlFor="ev-title" required>
+            <TextInput id="ev-title" placeholder="Bengaluru Regional Auditions" {...form.register('title')} />
+          </FormField>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <FormField label="Schedule type" htmlFor="ev-type" required>
+              <SelectField id="ev-type" {...form.register('scheduleType')}>
+                <option value="AUDITION">AUDITION</option>
+                <option value="TALENT_ROUND">TALENT_ROUND</option>
+                <option value="BOOTCAMP">BOOTCAMP</option>
+                <option value="FINALE">FINALE</option>
+                <option value="GENERAL">GENERAL</option>
+              </SelectField>
+            </FormField>
+            <FormField label="Venue details" htmlFor="ev-venue">
+              <TextInput id="ev-venue" placeholder="Bengaluru Palace Grounds" {...form.register('venueDetails')} />
+            </FormField>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <FormField label="Starts at (IST)" htmlFor="ev-start" required>
+              <DateField id="ev-start" {...form.register('startsAt')} />
+            </FormField>
+            <FormField label="Ends at (IST)" htmlFor="ev-end" required>
+              <DateField id="ev-end" {...form.register('endsAt')} />
+            </FormField>
+          </div>
+          <FormField label="Description" htmlFor="ev-desc">
+            <TextAreaField id="ev-desc" placeholder="Check-in opens at 9:00 AM IST…" {...form.register('description')} />
+          </FormField>
+          <label className="flex items-center gap-2 text-xs font-medium text-[var(--ink)]">
+            <input type="checkbox" {...form.register('published')} className="accent-[#7955A5]" />
+            <span>Publish immediately to contestant app</span>
+          </label>
+          <FormActions>
+            <SecondaryButton type="button" onClick={() => setModalOpen(false)}>Cancel</SecondaryButton>
+            <PrimaryButton type="submit" disabled={createMutation.isPending}>
+              {createMutation.isPending ? 'Saving…' : 'Create Milestone'}
+            </PrimaryButton>
+          </FormActions>
+        </form>
+      </ModalDialog>
+
+      {/* Upsert Content Modal */}
+      <ModalDialog open={contentModalOpen} onClose={() => setContentModalOpen(false)} title="Upsert Editorial Content Block" eyebrow="CONTENT_MANAGE">
+        <form onSubmit={contentForm.handleSubmit((v) => contentMutation.mutate(v))} className="space-y-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <FormField label="Slug" htmlFor="cnt-slug" required>
+              <TextInput id="cnt-slug" placeholder="about-edition" {...contentForm.register('slug')} />
+            </FormField>
+            <FormField label="Content type" htmlFor="cnt-type" required>
+              <SelectField id="cnt-type" {...contentForm.register('contentType')}>
+                <option value="ANNOUNCEMENT">ANNOUNCEMENT</option>
+                <option value="EDITORIAL">EDITORIAL</option>
+                <option value="FAQ">FAQ</option>
+              </SelectField>
+            </FormField>
+          </div>
+          <FormField label="Title" htmlFor="cnt-title" required>
+            <TextInput id="cnt-title" placeholder="Grand Finale Dress Code & Guidelines" {...contentForm.register('title')} />
+          </FormField>
+          <FormField label="Content body" htmlFor="cnt-body" required>
+            <TextAreaField id="cnt-body" rows={4} placeholder="Markdown or editorial copy…" {...contentForm.register('summary')} />
+          </FormField>
+          <label className="flex items-center gap-2 text-xs font-medium text-[var(--ink)]">
+            <input type="checkbox" {...contentForm.register('published')} className="accent-[#7955A5]" />
+            <span>Published</span>
+          </label>
+          <FormActions>
+            <SecondaryButton type="button" onClick={() => setContentModalOpen(false)}>Cancel</SecondaryButton>
+            <PrimaryButton type="submit" disabled={contentMutation.isPending}>
+              {contentMutation.isPending ? 'Saving…' : 'Save Content'}
+            </PrimaryButton>
+          </FormActions>
+        </form>
+      </ModalDialog>
+    </OrganizerAppShell>
+  );
+}

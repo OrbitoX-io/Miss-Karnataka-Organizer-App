@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     viewBox="0 0 1400 410" role="img" aria-labelledby="palaceTitle palaceDesc">
+  <title id="palaceTitle">Mysore Palace inspired façade</title>
+  <desc id="palaceDesc">A wide, symmetrical gold line-art interpretation of the Mysore Palace façade, with a dominant central dome, flanking domed towers, ornate chhatris, arched windows, colonnades and stepped plinth. Recreated as editable vector artwork from the supplied Miss Karnataka mobile design reference.</desc>
+  <defs>
+    <linearGradient id="palaceGold" x1="0" y1="0" x2="1400" y2="410" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#D7B77E"/>
+      <stop offset=".48" stop-color="#B99050"/>
+      <stop offset="1" stop-color="#E4C995"/>
+    </linearGradient>
+    <linearGradient id="palaceWash" x1="700" y1="45" x2="700" y2="360" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#D8B77D" stop-opacity=".14"/>
+      <stop offset="1" stop-color="#C59D61" stop-opacity=".035"/>
+    </linearGradient>
+    <g id="arched-window" fill="none" stroke="url(#palaceGold)" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M-12 0 V-23 Q0-43 12-23 V0"/>
+      <path d="M-15 0 H15 M0-36 V-3" opacity=".55"/>
+    </g>
+    <g id="small-arched-window" fill="none" stroke="url(#palaceGold)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M-8 0 V-15 Q0-28 8-15 V0 M-10 0 H10"/>
+    </g>
+    <g id="baluster" fill="none" stroke="url(#palaceGold)" stroke-width="1.65" stroke-linecap="round">
+      <path d="M0 0 V-15 M-4-15 H4 M-3-11 Q0-16 3-11 M-3 0 H3"/>
+    </g>
+    <g id="dome-finial" fill="none" stroke="url(#palaceGold)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M0 0 V-14 M-4-10 L0-16 L4-10 M-2-17 H2"/>
+    </g>
+    <g id="chhatri" fill="url(#palaceWash)" stroke="url(#palaceGold)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M-39 0 V-34 Q-39-59 0-72 Q39-59 39-34 V0"/>
+      <path d="M-46-34 Q-39-65 0-78 Q39-65 46-34"/>
+      <path d="M-36-29 H36 M-28-5 V-29 M0-5 V-30 M28-5 V-29"/>
+      <path d="M-24-34 Q0-53 24-34" fill="none"/>
+      <path d="M-43 0 H43 M-34 5 H34" fill="none"/>
+      <path d="M-6-79 L0-88 L6-79" fill="none"/>
+    </g>
+  </defs>
+
+  <!-- Architectural massing -->
+  <g id="palace-massing" fill="url(#palaceWash)" stroke="url(#palaceGold)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Long lower wings and their raised rooflines -->
+    <path d="M54 335 V245 H346 V224 H500 V208 H900 V224 H1054 V245 H1346 V335 Z"/>
+    <path d="M74 245 H346 M1054 245 H1326 M346 224 H500 M900 224 H1054" fill="none"/>
+    <path d="M55 245 L80 230 H320 L346 245 M1054 245 L1080 230 H1320 L1345 245" fill="none"/>
+    <!-- Central palace block -->
+    <path d="M440 335 V178 H960 V335 Z"/>
+    <path d="M420 178 H980 L954 160 H446 Z"/>
+    <path d="M474 160 H926 L900 141 H500 Z"/>
+    <path d="M515 141 H885 L860 124 H540 Z"/>
+    <!-- Main dome drum -->
+    <path d="M615 124 V94 H785 V124"/>
+    <path d="M603 94 H797 L784 82 H616 Z"/>
+    <!-- Central grand dome -->
+    <path d="M622 82 C628 48 653 28 700 19 C747 28 772 48 778 82"/>
+    <path d="M636 82 C644 52 665 37 700 29 C735 37 756 52 764 82" fill="none" stroke-width="1.65"/>
+    <path d="M700 19 V5 M694 9 L700 1 L706 9" fill="none"/>
+    <path d="M626 82 H774" fill="none"/>
+    <!-- Main central drum windows -->
+    <path d="M648 118 V99 Q659 82 670 99 V118 M686 118 V96 Q700 78 714 96 V118 M730 118 V99 Q741 82 752 99 V118" fill="none"/>
+    <!-- Left and right elevated pavilion bases -->
+    <path d="M420 160 V124 H510 V160 M890 160 V124 H980 V160"/>
+    <path d="M408 124 H522 L510 113 H420 Z M878 124 H992 L980 113 H890 Z"/>
+    <path d="M430 113 V94 H500 V113 M900 113 V94 H970 V113"/>
+  </g>
+
+  <!-- Domes and chhatris arranged like the supplied façade reference -->
+  <g id="palace-domes" stroke="url(#palaceGold)" stroke-linecap="round" stroke-linejoin="round">
+    <use xlink:href="#dome-finial" transform="translate(700 4)"/>
+    <use xlink:href="#chhatri" transform="translate(465 112) scale(.82)"/>
+    <use xlink:href="#chhatri" transform="translate(935 112) scale(.82)"/>
+    <use xlink:href="#chhatri" transform="translate(284 226) scale(.68)"/>
+    <use xlink:href="#chhatri" transform="translate(1116 226) scale(.68)"/>
+    <use xlink:href="#chhatri" transform="translate(126 244) scale(.48)"/>
+    <use xlink:href="#chhatri" transform="translate(1274 244) scale(.48)"/>
+  </g>
+
+  <!-- Towered wings, inspired by the multi-storey corner pavilions in the board -->
+  <g id="palace-side-towers" fill="url(#palaceWash)" stroke="url(#palaceGold)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M244 245 V153 H324 V245 Z M232 153 H336 L324 140 H244 Z"/>
+    <path d="M253 140 V96 H315 V140 M241 96 H327 L315 84 H253 Z"/>
+    <path d="M250 84 C256 60 270 48 284 44 C298 48 312 60 318 84 Z"/>
+    <path d="M284 44 V31 M278 37 L284 27 L290 37" fill="none"/>
+    <path d="M1076 245 V153 H1156 V245 Z M1064 153 H1168 L1156 140 H1076 Z"/>
+    <path d="M1085 140 V96 H1147 V140 M1073 96 H1159 L1147 84 H1085 Z"/>
+    <path d="M1082 84 C1088 60 1102 48 1116 44 C1130 48 1144 60 1150 84 Z"/>
+    <path d="M1116 44 V31 M1110 37 L1116 27 L1122 37" fill="none"/>
+    <!-- Lower tower balconies and colonnade -->
+    <path d="M216 185 H352 M1048 185 H1184 M222 204 H346 M1054 204 H1178" fill="none" stroke-width="1.5"/>
+    <path d="M258 245 V201 Q284 174 310 201 V245 M258 202 H310 M270 245 V205 M284 245 V195 M298 245 V205" fill="none"/>
+    <path d="M1090 245 V201 Q1116 174 1142 201 V245 M1090 202 H1142 M1102 245 V205 M1116 245 V195 M1130 245 V205" fill="none"/>
+  </g>
+
+  <!-- Central entrance, grand arches and façade colonnades -->
+  <g id="palace-central-façade" fill="none" stroke="url(#palaceGold)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M642 335 V260 Q642 220 700 198 Q758 220 758 260 V335" stroke-width="3.2"/>
+    <path d="M660 335 V263 Q660 231 700 215 Q740 231 740 263 V335" stroke-width="2"/>
+    <path d="M681 335 V270 Q681 246 700 237 Q719 246 719 270 V335" stroke-width="1.7"/>
+    <path d="M617 335 V267 Q617 239 640 225 M783 335 V267 Q783 239 760 225" stroke-width="2.1"/>
+    <path d="M600 178 V335 M630 178 V335 M770 178 V335 M800 178 V335" stroke-width="2.3"/>
+    <path d="M590 186 H810 M608 203 H792 M590 335 H810" stroke-width="1.7"/>
+    <path d="M650 178 V153 M675 178 V153 M725 178 V153 M750 178 V153" stroke-width="1.5"/>
+    <path d="M650 153 Q662 135 675 153 M725 153 Q738 135 750 153" stroke-width="1.6"/>
+    <!-- Main portal ornament -->
+    <path d="M676 226 Q700 203 724 226 M686 221 Q700 210 714 221 M700 196 V183" stroke-width="1.7"/>
+    <path d="M694 186 L700 178 L706 186" stroke-width="1.7"/>
+  </g>
+
+  <!-- Arcade windows along the left and right wings -->
+  <g id="palace-wing-arcades" fill="none" stroke="url(#palaceGold)" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M75 335 V284 H325 V335 M1075 335 V284 H1325 V335" stroke-width="2.1"/>
+    <path d="M75 284 H325 M1075 284 H1325 M75 306 H325 M1075 306 H1325" stroke-width="1.7"/>
+    <use xlink:href="#arched-window" transform="translate(105 335) scale(1.02)"/>
+    <use xlink:href="#arched-window" transform="translate(151 335) scale(1.02)"/>
+    <use xlink:href="#arched-window" transform="translate(197 335) scale(1.02)"/>
+    <use xlink:href="#arched-window" transform="translate(243 335) scale(1.02)"/>
+    <use xlink:href="#arched-window" transform="translate(289 335) scale(1.02)"/>
+    <use xlink:href="#arched-window" transform="translate(1111 335) scale(1.02)"/>
+    <use xlink:href="#arched-window" transform="translate(1157 335) scale(1.02)"/>
+    <use xlink:href="#arched-window" transform="translate(1203 335) scale(1.02)"/>
+    <use xlink:href="#arched-window" transform="translate(1249 335) scale(1.02)"/>
+    <use xlink:href="#arched-window" transform="translate(1295 335) scale(1.02)"/>
+    <!-- upper wing windows -->
+    <use xlink:href="#small-arched-window" transform="translate(378 245)"/>
+    <use xlink:href="#small-arched-window" transform="translate(414 245)"/>
+    <use xlink:href="#small-arched-window" transform="translate(986 245)"/>
+    <use xlink:href="#small-arched-window" transform="translate(1022 245)"/>
+    <path d="M360 245 V210 H430 V245 M970 245 V210 H1040 V245" stroke-width="1.7"/>
+    <path d="M360 210 H430 M970 210 H1040" stroke-width="1.5"/>
+  </g>
+
+  <!-- Repeated central floor windows and ornamental balustrades -->
+  <g id="palace-upper-windows" fill="none" stroke="url(#palaceGold)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M462 178 V145 H938 V178 M478 145 H922" stroke-width="1.7"/>
+    <use xlink:href="#small-arched-window" transform="translate(490 178) scale(1.15)"/>
+    <use xlink:href="#small-arched-window" transform="translate(535 178) scale(1.15)"/>
+    <use xlink:href="#small-arched-window" transform="translate(580 178) scale(1.15)"/>
+    <use xlink:href="#small-arched-window" transform="translate(820 178) scale(1.15)"/>
+    <use xlink:href="#small-arched-window" transform="translate(865 178) scale(1.15)"/>
+    <use xlink:href="#small-arched-window" transform="translate(910 178) scale(1.15)"/>
+    <path d="M470 141 H930 M490 132 H910" stroke-width="1.25"/>
+    <use xlink:href="#baluster" transform="translate(505 141)"/>
+    <use xlink:href="#baluster" transform="translate(530 141)"/>
+    <use xlink:href="#baluster" transform="translate(555 141)"/>
+    <use xlink:href="#baluster" transform="translate(580 141)"/>
+    <use xlink:href="#baluster" transform="translate(605 141)"/>
+    <use xlink:href="#baluster" transform="translate(630 141)"/>
+    <use xlink:href="#baluster" transform="translate(770 141)"/>
+    <use xlink:href="#baluster" transform="translate(795 141)"/>
+    <use xlink:href="#baluster" transform="translate(820 141)"/>
+    <use xlink:href="#baluster" transform="translate(845 141)"/>
+    <use xlink:href="#baluster" transform="translate(870 141)"/>
+    <use xlink:href="#baluster" transform="translate(895 141)"/>
+  </g>
+
+  <!-- Fine masonry, pilasters and foundation steps -->
+  <g id="palace-architectural-details" fill="none" stroke="url(#palaceGold)" stroke-linecap="round" stroke-linejoin="round" opacity=".9">
+    <path d="M45 336 H1355 M33 350 H1367 M16 363 H1384 M55 375 H1345" stroke-width="2.2"/>
+    <path d="M60 335 V319 M1340 335 V319 M180 335 V320 M1220 335 V320" stroke-width="1.4"/>
+    <path d="M344 245 V335 M356 245 V335 M1044 245 V335 M1056 245 V335" stroke-width="1.7"/>
+    <path d="M440 178 V335 M452 178 V335 M948 178 V335 M960 178 V335" stroke-width="1.7"/>
+    <path d="M500 208 H900 M500 220 H900 M500 232 H900" stroke-width="1.25"/>
+    <path d="M520 208 V232 M548 208 V232 M576 208 V232 M604 208 V232 M632 208 V232 M660 208 V232 M740 208 V232 M768 208 V232 M796 208 V232 M824 208 V232 M852 208 V232 M880 208 V232" stroke-width="1.05" opacity=".7"/>
+    <path d="M64 260 H338 M1062 260 H1336 M82 271 H320 M1080 271 H1318" stroke-width="1.2"/>
+    <path d="M370 224 V244 M402 224 V244 M998 224 V244 M1030 224 V244" stroke-width="1.5"/>
+    <!-- small rooftop finials -->
+    <path d="M126 223 V210 M120 216 L126 207 L132 216 M1274 223 V210 M1268 216 L1274 207 L1280 216" stroke-width="1.6"/>
+  </g>
+
+  <!-- Soft baseline ornament, echoing the delicate footer treatment on the phones -->
+  <g id="palace-baseline" fill="none" stroke="url(#palaceGold)" opacity=".48" stroke-linecap="round">
+    <path d="M95 389 Q700 400 1305 389" stroke-width="1.5"/>
+    <path d="M260 392 Q700 402 1140 392" stroke-width="1"/>
+  </g>
+</svg>

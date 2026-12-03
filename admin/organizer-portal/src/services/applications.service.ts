@@ -1,0 +1,54 @@
+import { apiFetch } from './api/api-client';
+import type {
+  AdminApplicationDetail,
+  AdminDashboardData,
+  ApplicationDecisionDto,
+  ApplicationReviewState,
+  ApplicationState,
+  AssignReviewerDto,
+  PaginatedApplicationsData,
+  ReviewAssignmentRecord
+} from './api/types';
+
+export interface ListApplicationsParams {
+  applicationState?: ApplicationState;
+  reviewState?: ApplicationReviewState;
+  search?: string;
+  cursor?: string;
+  limit?: number;
+}
+
+export const applicationsService = {
+  getDashboard: (eventId: string) =>
+    apiFetch<AdminDashboardData>(`/admin/events/${eventId}/dashboard`),
+  listApplications: (eventId: string, params: ListApplicationsParams = {}) => {
+    const qs = new URLSearchParams();
+    if (params.applicationState) qs.set('applicationState', params.applicationState);
+    if (params.reviewState) qs.set('reviewState', params.reviewState);
+    if (params.search?.trim()) qs.set('search', params.search.trim());
+    if (params.cursor) qs.set('cursor', params.cursor);
+    if (params.limit) qs.set('limit', String(params.limit));
+    const query = qs.toString();
+    return apiFetch<PaginatedApplicationsData>(
+      `/admin/events/${eventId}/applications${query ? `?${query}` : ''}`
+    );
+  },
+  getApplicationDetail: (eventId: string, applicationId: string) =>
+    apiFetch<AdminApplicationDetail>(
+      `/admin/events/${eventId}/applications/${applicationId}`
+    ),
+  assignReviewer: (eventId: string, applicationId: string, dto: AssignReviewerDto) =>
+    apiFetch<ReviewAssignmentRecord>(
+      `/admin/events/${eventId}/applications/${applicationId}/assignments`,
+      { method: 'POST', body: dto }
+    ),
+  decideApplicationReview: (
+    eventId: string,
+    applicationId: string,
+    dto: ApplicationDecisionDto
+  ) =>
+    apiFetch<AdminApplicationDetail>(
+      `/admin/events/${eventId}/applications/${applicationId}/review-decisions`,
+      { method: 'POST', body: dto }
+    )
+};
