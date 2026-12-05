@@ -101,6 +101,17 @@ export function getInitials(name: string | null | undefined, fallback = 'MK'): s
   return `${parts[0][0] ?? ''}${parts[parts.length - 1][0] ?? ''}`.toUpperCase();
 }
 
+function isStrictYouTubeHost(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  return (
+    host === 'youtu.be' ||
+    host === 'youtube.com' ||
+    host.endsWith('.youtube.com') ||
+    host === 'youtube-nocookie.com' ||
+    host.endsWith('.youtube-nocookie.com')
+  );
+}
+
 export function extractYouTubeVideoId(raw: string): string | null {
   const trimmed = raw.trim();
   if (!trimmed) return null;
@@ -109,20 +120,28 @@ export function extractYouTubeVideoId(raw: string): string | null {
   }
   try {
     const url = new URL(trimmed);
-    if (url.hostname.includes('youtu.be')) {
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+      return null;
+    }
+    if (!isStrictYouTubeHost(url.hostname)) {
+      return null;
+    }
+    if (url.hostname.toLowerCase() === 'youtu.be') {
       const id = url.pathname.replace(/^\//, '').split('/')[0];
       return /^[A-Za-z0-9_-]{11}$/.test(id) ? id : null;
     }
-    if (url.hostname.includes('youtube.com')) {
-      const v = url.searchParams.get('v');
-      if (v && /^[A-Za-z0-9_-]{11}$/.test(v)) return v;
-      const liveMatch = url.pathname.match(/\/(?:live|embed|shorts)\/([A-Za-z0-9_-]{11})/);
-      if (liveMatch) return liveMatch[1];
-    }
+    const v = url.searchParams.get('v');
+    if (v && /^[A-Za-z0-9_-]{11}$/.test(v)) return v;
+    const liveMatch = url.pathname.match(/\/(?:live|embed|shorts)\/([A-Za-z0-9_-]{11})/);
+    if (liveMatch) return liveMatch[1];
   } catch {
     return null;
   }
   return null;
+}
+
+export function isValidYouTubeUrl(raw: string): boolean {
+  return extractYouTubeVideoId(raw) !== null;
 }
 
 export function formatBytes(bytes: number | null | undefined): string {
@@ -131,3 +150,75 @@ export function formatBytes(bytes: number | null | undefined): string {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
+
+export function slugifyLabel(value: string): string {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80);
+}
+
+export function deriveEditionLabelFromTitle(title: string): string {
+  const trimmed = title.trim();
+  if (!trimmed) return '';
+  const yearMatch = trimmed.match(/\b(20\d{2})\b/);
+  if (yearMatch) {
+    return `${yearMatch[1]} Edition`;
+  }
+  return trimmed.slice(0, 60);
+}
+
+export function deriveStageCode(name: string): string {
+  const normalized = name
+    .toUpperCase()
+    .trim()
+    .replace(/[^A-Z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 32);
+  return normalized || 'STAGE';
+}
+
+const IST_DATE_TIME_PARTS_FORMATTER = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Kolkata',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false
+});
+
+/**
+ * Formats an ISO timestamp into `YYYY-MM-DDTHH:mm` in Asia/Kolkata (+05:30) for datetime-local inputs.
+ */
+export function formatIstDateTimeInput(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  const parts = IST_DATE_TIME_PARTS_FORMATTER.formatToParts(date);
+  const get = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((part) => part.type === type)?.value ?? '';
+  const hour = get('hour') === '24' ? '00' : get('hour');
+  return `${get('year')}-${get('month')}-${get('day')}T${hour}:${get('minute')}`;
+}
+
+/**
+ * Interprets a `YYYY-MM-DDTHH:mm` datetime-local value as Asia/Kolkata (+05:30) and returns an ISO UTC string.
+ */
+export function parseIstDateTimeInput(localValue: string | null | undefined): string | undefined {
+  const trimmed = localValue?.trim();
+  if (!trimmed) return undefined;
+  if (/[Zz]|[+-]\d{2}:\d{2}$/.test(trimmed)) {
+    const parsed = new Date(trimmed);
+    return Number.isNaN(parsed.getTime()) ? undefined : parsed.toISOString();
+  }
+  const normalized = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(trimmed)
+    ? `${trimmed}:00+05:30`
+    : `${trimmed}+05:30`;
+  const parsed = new Date(normalized);
+  return Number.isNaN(parsed.getTime()) ? undefined : parsed.toISOString();
+}
+
+export const SELECTED_EDITION_STORAGE_KEY = 'mk_selected_edition_id';

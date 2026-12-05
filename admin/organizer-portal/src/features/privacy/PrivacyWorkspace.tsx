@@ -81,9 +81,17 @@ export function PrivacyWorkspace() {
                           {req.requestType}
                         </span>
                         <StatusBadge status={req.state} />
-                        <span className="font-mono text-[10px] text-[var(--muted)]">
-                          User: {req.userId}
+                        <span
+                          className="text-xs font-semibold text-[var(--ink)]"
+                          title={`User ID: ${req.userId}`}
+                        >
+                          {req.user?.displayName || req.user?.email || `Applicant ${req.userId.slice(0, 8)}`}
                         </span>
+                        {req.user?.displayName && req.user?.email && (
+                          <span className="text-[11px] text-[var(--muted)]">
+                            ({req.user.email})
+                          </span>
+                        )}
                       </div>
                       {req.reason && <p className="m-0 text-[#4C3E54]">Reason: {req.reason}</p>}
                       {req.resolutionNotes && (

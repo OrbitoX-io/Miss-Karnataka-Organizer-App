@@ -31,6 +31,24 @@ async function setupApiMocks(page: Page) {
   let slotDecisionCalled = false;
   let identityAccessCalled = false;
 
+  await page.route('**/health/ready', async (route) => {
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        status: 'ok',
+        service: 'mk-api',
+        timestamp: '2027-01-10T09:00:00.000Z',
+        checks: {
+          postgres: 'ok',
+          redis: 'ok',
+          worker: 'ok',
+          workerLastBeatAt: '2027-01-10T09:00:00.000Z'
+        }
+      })
+    });
+  });
+
   await page.route('**/api/v1/**', async (route) => {
     const req = route.request();
     const url = new URL(req.url());
@@ -639,7 +657,11 @@ test('full organizer portal walkthrough, workflows, responsive breakpoints & SVG
   }
   await page.screenshot({ path: path.join(SCREENSHOT_DIR, '01-login-desktop.png'), fullPage: false });
 
-  // Authenticate using bearer token input
+  // Authenticate using bearer token input (switch from Firebase tab when configured)
+  const tokenTab = page.getByRole('button', { name: /^Identity Token$/i });
+  if (await tokenTab.isVisible().catch(() => false)) {
+    await tokenTab.click();
+  }
   await page.getByLabel(/Staff Bearer Identity Token/i).fill('test-bearer-token-super-admin');
   await page.getByRole('button', { name: /Enter Organizer Control Center/i }).click();
 
@@ -671,7 +693,7 @@ test('full organizer portal walkthrough, workflows, responsive breakpoints & SVG
   await page.getByRole('button', { name: /Authorize & View Document/i }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.getByLabel(/Authenticator 6-digit TOTP code/i).fill('123456');
-  await page.getByRole('button', { name: /Verify & Proceed/i }).click();
+  await expect(page.getByRole('dialog')).toBeHidden({ timeout: 10_000 });
   await expect.poll(() => apiChecks.wasIdentityAccessCalled()).toBe(true);
   await expect(page.getByAltText(/Decrypted identity document/i)).toBeVisible();
   await page.screenshot({ path: path.join(SCREENSHOT_DIR, '04-identity-verified.png'), fullPage: false });

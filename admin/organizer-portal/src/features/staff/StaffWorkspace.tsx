@@ -6,11 +6,13 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { KeyRound, Plus, ShieldCheck, UserCheck, UserX } from 'lucide-react';
+import { useAuth } from '../../providers/auth-provider';
 import { useEdition } from '../../providers/edition-provider';
 import { useToast } from '../../providers/toast-provider';
 import { PermissionGate } from '../../permissions/PermissionGate';
 import { ROLE_CAPABILITY_MATRIX } from '../../permissions/capabilities';
 import { staffService } from '../../services/staff.service';
+import { getErrorMessage, isStepUpRequiredError } from '../../services/api/error-handler';
 import type { StaffAssignmentRecord } from '../../services/api/types';
 import { formatIstDateTime, getInitials } from '../../lib/format';
 import { PanelCard } from '../../components/cards/Cards';
@@ -31,7 +33,11 @@ import { PageHeader } from '../../components/shell/PageLayout';
 
 const assignStaffSchema = z.object({
   staffEmail: z.string().trim().email('Enter a valid staff email address'),
-  externalAuthUid: z.string().trim().min(3, 'Firebase UID is required'),
+  externalAuthUid: z
+    .string()
+    .trim()
+    .optional()
+    .refine((val) => !val || val.length >= 3, 'Firebase UID must be at least 3 characters'),
   roleCode: z.string().trim().min(2),
   reason: z.string().trim().min(3, 'Audit reason is required')
 });
@@ -39,6 +45,7 @@ const assignStaffSchema = z.object({
 type AssignStaffForm = z.infer<typeof assignStaffSchema>;
 
 export function StaffWorkspace() {
+  const { getCachedStepUpToken, clearCachedStepUpScope } = useAuth();
   const { selectedEdition, selectedEditionId } = useEdition();
   const { notify } = useToast();
   const queryClient = useQueryClient();
@@ -49,6 +56,31 @@ export function StaffWorkspace() {
     description: string;
     run: (token: string) => Promise<void>;
   } | null>(null);
+
+  const runWithStaffStepUp = async (
+    description: string,
+    run: (token: string) => Promise<void>
+  ) => {
+    const cached = getCachedStepUpToken('STAFF_MANAGE');
+    if (cached) {
+      try {
+        await run(cached);
+        return;
+      } catch (err) {
+        if (isStepUpRequiredError(err)) {
+          clearCachedStepUpScope('STAFF_MANAGE');
+        } else {
+          notify({
+            title: 'Staff governance action failed',
+            description: getErrorMessage(err),
+            tone: 'error'
+          });
+          return;
+        }
+      }
+    }
+    setPendingStepUpAction({ description, run });
+  };
 
   const staffQuery = useQuery({
     queryKey: ['admin', 'staff', selectedEditionId],
@@ -68,11 +100,11 @@ export function StaffWorkspace() {
 
   const handleToggleActive = (member: StaffAssignmentRecord) => {
     const nextActive = !member.active;
-    setPendingStepUpAction({
-      description: `${nextActive ? 'Activate' : 'Deactivate'} staff access for ${
+    void runWithStaffStepUp(
+      `${nextActive ? 'Activate' : 'Deactivate'} staff access for ${
         member.user.adminProfile?.staffEmail || member.user.email || member.userId
       }.`,
-      run: async (token) => {
+      async (token) => {
         await staffService.updateStaff(
           selectedEditionId!,
           member.userId,
@@ -88,15 +120,15 @@ export function StaffWorkspace() {
           tone: 'success'
         });
       }
-    });
+    );
   };
 
   const handleResetMfa = (member: StaffAssignmentRecord) => {
-    setPendingStepUpAction({
-      description: `Revoke verified TOTP factors for ${
+    void runWithStaffStepUp(
+      `Revoke verified TOTP factors for ${
         member.user.adminProfile?.staffEmail || member.userId
       } so they can re-enroll.`,
-      run: async (token) => {
+      async (token) => {
         const res = await staffService.resetStaffMfa(
           selectedEditionId!,
           member.userId,
@@ -109,7 +141,7 @@ export function StaffWorkspace() {
           tone: 'success'
         });
       }
-    });
+    );
   };
 
   return (
@@ -283,17 +315,28 @@ export function StaffWorkspace() {
         <form
           onSubmit={form.handleSubmit((values) => {
             setInviteOpen(false);
-            setPendingStepUpAction({
-              description: `Assign role ${values.roleCode} to ${values.staffEmail}.`,
-              run: async (token) => {
-                await staffService.assignStaff(selectedEditionId!, values, token);
+            void runWithStaffStepUp(
+              `Assign role ${values.roleCode} to ${values.staffEmail}.`,
+              async (token) => {
+                await staffService.assignStaff(
+                  selectedEditionId!,
+                  {
+                    staffEmail: values.staffEmail,
+                    ...(values.externalAuthUid?.trim()
+                      ? { externalAuthUid: values.externalAuthUid.trim() }
+                      : {}),
+                    roleCode: values.roleCode,
+                    reason: values.reason
+                  },
+                  token
+                );
                 await queryClient.invalidateQueries({
                   queryKey: ['admin', 'staff', selectedEditionId]
                 });
                 form.reset();
                 notify({ title: 'Staff role assigned', tone: 'success' });
               }
-            });
+            );
           })}
           className="space-y-4"
         >
@@ -311,14 +354,14 @@ export function StaffWorkspace() {
             />
           </FormField>
           <FormField
-            label="Firebase Auth UID"
+            label="Firebase Auth UID (optional)"
             htmlFor="st-uid"
+            hint="Leave blank to automatically look up or create the Firebase UID from the staff email."
             error={form.formState.errors.externalAuthUid?.message}
-            required
           >
             <TextInput
               id="st-uid"
-              placeholder="Firebase user UID"
+              placeholder="Auto-generated if left blank"
               {...form.register('externalAuthUid')}
             />
           </FormField>

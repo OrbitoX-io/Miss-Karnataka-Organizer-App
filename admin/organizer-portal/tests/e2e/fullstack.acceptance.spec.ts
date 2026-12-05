@@ -90,6 +90,10 @@ function createSamplePngBytes(): Buffer {
 
 async function signInWithToken(page: Page, token: string): Promise<void> {
   await page.goto('/login');
+  const tokenTab = page.getByRole('button', { name: /^Identity Token$/i });
+  if (await tokenTab.isVisible().catch(() => false)) {
+    await tokenTab.click();
+  }
   await page.getByLabel(/Staff Bearer Identity Token/i).fill(token);
   await page.getByRole('button', { name: /Enter Organizer Control Center/i }).click();
 }
@@ -109,10 +113,16 @@ async function navViaSidebar(page: Page, label: string, expectedPath: string): P
 }
 
 async function submitStepUpCode(page: Page, secretBase32: string, stepOffset = 0): Promise<void> {
+  if (stepOffset < 0) {
+    const secInWindow = Math.floor(Date.now() / 1000) % 30;
+    if (secInWindow >= 27) {
+      await page.waitForTimeout((30 - secInWindow) * 1000 + 250);
+    }
+  }
   const code = generateTotpCode(secretBase32, stepOffset);
   await expect(page.locator('#stepup-totp-input')).toBeVisible({ timeout: 10_000 });
   await page.locator('#stepup-totp-input').fill(code);
-  await page.getByRole('button', { name: /Verify & Proceed/i }).click();
+  await expect(page.locator('#stepup-totp-input')).toBeHidden({ timeout: 10_000 });
 }
 
 async function selectEditionById(page: Page, eventId: string): Promise<void> {

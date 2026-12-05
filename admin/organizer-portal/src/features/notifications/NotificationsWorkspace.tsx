@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -58,7 +58,13 @@ export function NotificationsWorkspace() {
   const [cursorStack, setCursorStack] = useState<string[]>([]);
   const currentCursor = cursorStack[cursorStack.length - 1];
   const [lookupId, setLookupId] = useState('');
+  const [showCampaignLookup, setShowCampaignLookup] = useState(false);
   const [sendCampaignId, setSendCampaignId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setCursorStack([]);
+    setSendCampaignId(null);
+  }, [selectedEditionId]);
 
   const campaignsQuery = useQuery({
     queryKey: ['admin', 'notification-campaigns', selectedEditionId, stateFilter, currentCursor],
@@ -68,7 +74,13 @@ export function NotificationsWorkspace() {
         cursor: currentCursor,
         limit: 10
       }),
-    enabled: Boolean(selectedEditionId)
+    enabled: Boolean(selectedEditionId),
+    refetchInterval: (query) => {
+      const hasInFlight = query.state.data?.items?.some(
+        (c) => c.state === 'SENDING' || c.state === 'SCHEDULED'
+      );
+      return hasInFlight ? 3000 : false;
+    }
   });
 
   const stagesQuery = useQuery({
@@ -256,29 +268,53 @@ export function NotificationsWorkspace() {
 
           {/* Campaign Lifecycle & Lookup */}
           <div className="space-y-5">
-            <PanelCard
-              title="Inspect existing campaign by ID"
-              subtitle="Load any campaign created by another organizer to approve or check delivery status."
-            >
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (lookupId.trim()) refreshMutation.mutate(lookupId.trim());
-                }}
-                className="flex flex-wrap gap-2.5"
-              >
-                <div className="min-w-[220px] flex-1">
-                  <TextInput
-                    placeholder="Paste campaign UUID…"
-                    value={lookupId}
-                    onChange={(e) => setLookupId(e.target.value)}
-                  />
-                </div>
-                <SecondaryButton type="submit" disabled={refreshMutation.isPending || !lookupId.trim()}>
-                  Load Campaign
-                </SecondaryButton>
-              </form>
-            </PanelCard>
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowCampaignLookup((v) => !v)}
+                  className="text-[11px] font-semibold text-[#7955A5] underline-offset-2 hover:underline"
+                >
+                  {showCampaignLookup
+                    ? 'Hide campaign ID lookup'
+                    : 'Find campaign by ID (advanced)'}
+                </button>
+                {campaigns.some((c) => c.state === 'SENDING') && (
+                  <span className="text-[11px] text-[#7D5E29]">
+                    Worker delivering queued push batches (~15s outbox poll)…
+                  </span>
+                )}
+              </div>
+
+              {showCampaignLookup && (
+                <PanelCard
+                  title="Inspect existing campaign by ID"
+                  subtitle="Load any campaign created by another organizer to approve or check delivery status."
+                >
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (lookupId.trim()) refreshMutation.mutate(lookupId.trim());
+                    }}
+                    className="flex flex-wrap gap-2.5"
+                  >
+                    <div className="min-w-[220px] flex-1">
+                      <TextInput
+                        placeholder="Paste campaign ID…"
+                        value={lookupId}
+                        onChange={(e) => setLookupId(e.target.value)}
+                      />
+                    </div>
+                    <SecondaryButton
+                      type="submit"
+                      disabled={refreshMutation.isPending || !lookupId.trim()}
+                    >
+                      Load Campaign
+                    </SecondaryButton>
+                  </form>
+                </PanelCard>
+              )}
+            </div>
 
             <PanelCard
               title="Campaign history & delivery"
@@ -332,8 +368,11 @@ export function NotificationsWorkspace() {
                             <h3 className="font-editorial m-0 text-xl font-semibold text-[var(--ink)]">
                               {c.title}
                             </h3>
-                            <p className="mt-0.5 font-mono text-[10px] text-[var(--muted)]">
-                              ID: {c.id} · Segment: {c.audienceSpecJson.segment}
+                            <p
+                              className="mt-0.5 text-[11px] text-[var(--muted)]"
+                              title={`Campaign ID: ${c.id}`}
+                            >
+                              Segment: <span className="font-semibold">{c.audienceSpecJson.segment}</span>
                             </p>
                           </div>
                           <StatusBadge status={c.state} />

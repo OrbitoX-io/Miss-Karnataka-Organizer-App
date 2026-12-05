@@ -1,6 +1,17 @@
 'use client';
 
-import React, { forwardRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import React, {
+  cloneElement,
+  forwardRef,
+  isValidElement,
+  useId,
+  type ButtonHTMLAttributes,
+  type InputHTMLAttributes,
+  type ReactElement,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes
+} from 'react';
 
 export function FormField({
   label,
@@ -17,19 +28,54 @@ export function FormField({
   required?: boolean;
   children: ReactNode;
 }) {
+  const generatedId = useId();
+  const fieldId = htmlFor ?? generatedId;
+  const hintId = hint && !error ? `${fieldId}-hint` : undefined;
+  const errorId = error ? `${fieldId}-error` : undefined;
+
+  let enhancedChild = children;
+  const isDirectFormControl = (el: ReactElement<Record<string, unknown>>) =>
+    el.type === 'input' ||
+    el.type === 'select' ||
+    el.type === 'textarea' ||
+    el.type === TextInput ||
+    el.type === SelectField ||
+    el.type === TextAreaField ||
+    el.type === DateField;
+
+  if (isValidElement<Record<string, unknown>>(children)) {
+    const childElement = children as ReactElement<Record<string, unknown>>;
+    if (isDirectFormControl(childElement)) {
+      const existingDescribedBy =
+        typeof childElement.props['aria-describedby'] === 'string'
+          ? childElement.props['aria-describedby']
+          : undefined;
+      const describedByParts = [existingDescribedBy, errorId ?? hintId].filter(Boolean);
+      enhancedChild = cloneElement(childElement, {
+        id: childElement.props.id ?? fieldId,
+        'aria-invalid': error ? true : childElement.props['aria-invalid'],
+        'aria-describedby': describedByParts.length > 0 ? describedByParts.join(' ') : undefined
+      });
+    }
+  }
+
   return (
     <div className="space-y-1.5">
       <label
-        htmlFor={htmlFor}
+        htmlFor={fieldId}
         className="block text-xs font-semibold tracking-wide text-[#49394F]"
       >
         {label}
         {required && <span className="ml-1 text-[#B3261E]">*</span>}
       </label>
-      {children}
-      {hint && !error && <p className="m-0 text-[11px] text-[var(--muted)]">{hint}</p>}
+      {enhancedChild}
+      {hint && !error && (
+        <p id={hintId} className="m-0 text-[11px] text-[var(--muted)]">
+          {hint}
+        </p>
+      )}
       {error && (
-        <p role="alert" className="m-0 text-[11px] font-medium text-[#B3261E]">
+        <p id={errorId} role="alert" className="m-0 text-[11px] font-medium text-[#B3261E]">
           {error}
         </p>
       )}
@@ -94,12 +140,14 @@ export function FormActions({ children, className = '' }: { children: ReactNode;
 }
 
 export function PrimaryButton({
+  type = 'button',
   className = '',
   children,
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button
+      type={type}
       className={`inline-flex items-center justify-center gap-2 rounded-[10px] bg-[#28192F] px-4 py-2.5 text-xs font-semibold text-[#FFF7E8] shadow-[0_5px_12px_rgba(40,25,47,0.14)] transition-colors hover:bg-[#3C2947] disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
       {...props}
     >
@@ -109,12 +157,14 @@ export function PrimaryButton({
 }
 
 export function SecondaryButton({
+  type = 'button',
   className = '',
   children,
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button
+      type={type}
       className={`inline-flex items-center justify-center gap-2 rounded-[10px] border border-[#E5DCE8] bg-white px-4 py-2.5 text-xs font-semibold text-[#5E4A68] transition-colors hover:bg-[#F9F6FA] disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
       {...props}
     >
@@ -124,12 +174,14 @@ export function SecondaryButton({
 }
 
 export function DangerButton({
+  type = 'button',
   className = '',
   children,
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button
+      type={type}
       className={`inline-flex items-center justify-center gap-2 rounded-[10px] bg-[#A24B47] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#8A3B37] disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
       {...props}
     >

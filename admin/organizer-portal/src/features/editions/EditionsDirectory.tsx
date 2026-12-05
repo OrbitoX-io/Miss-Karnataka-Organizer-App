@@ -1,19 +1,24 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Copy, Crown, ExternalLink, Plus } from 'lucide-react';
+import { Copy, Crown, ExternalLink, Plus, Sparkles } from 'lucide-react';
 import { useEdition } from '../../providers/edition-provider';
 import { useToast } from '../../providers/toast-provider';
 import { PermissionGate } from '../../permissions/PermissionGate';
 import { editionsService } from '../../services/editions.service';
 import { getErrorMessage } from '../../services/api/error-handler';
 import type { PageantEdition } from '../../services/api/types';
-import { formatIstDateTime } from '../../lib/format';
+import {
+  deriveEditionLabelFromTitle,
+  formatIstDateTime,
+  parseIstDateTimeInput,
+  slugifyLabel
+} from '../../lib/format';
 import { EditionBranding } from '../../components/branding/BrandMarks';
 import { PanelCard } from '../../components/cards/Cards';
 import { ModalDialog } from '../../components/dialogs/ConfirmDialog';
@@ -39,7 +44,8 @@ const createEditionSchema = z.object({
     .min(3, 'Slug must be at least 3 characters.')
     .regex(/^[a-z0-9-]+$/, 'Use lowercase letters, numbers, and hyphens only.'),
   registrationOpensAt: z.string().optional(),
-  registrationClosesAt: z.string().optional()
+  registrationClosesAt: z.string().optional(),
+  initializeStarterSetup: z.boolean().optional()
 });
 
 type CreateEditionForm = z.infer<typeof createEditionSchema>;
@@ -49,6 +55,8 @@ export function EditionsDirectory() {
   const { notify } = useToast();
   const queryClient = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
+  const labelManuallyEditedRef = useRef(false);
+  const slugManuallyEditedRef = useRef(false);
 
   const form = useForm<CreateEditionForm>({
     resolver: zodResolver(createEditionSchema),
@@ -57,7 +65,8 @@ export function EditionsDirectory() {
       editionLabel: '',
       publicSlug: '',
       registrationOpensAt: '',
-      registrationClosesAt: ''
+      registrationClosesAt: '',
+      initializeStarterSetup: true
     }
   });
 
@@ -65,19 +74,18 @@ export function EditionsDirectory() {
     mutationFn: (values: CreateEditionForm) =>
       editionsService.createEvent({
         title: values.title,
-        editionLabel: values.editionLabel,
-        publicSlug: values.publicSlug,
-        registrationOpensAt: values.registrationOpensAt
-          ? new Date(values.registrationOpensAt).toISOString()
-          : undefined,
-        registrationClosesAt: values.registrationClosesAt
-          ? new Date(values.registrationClosesAt).toISOString()
-          : undefined
+        editionLabel: values.editionLabel.trim() || undefined,
+        publicSlug: values.publicSlug.trim() || undefined,
+        registrationOpensAt: parseIstDateTimeInput(values.registrationOpensAt),
+        registrationClosesAt: parseIstDateTimeInput(values.registrationClosesAt),
+        initializeStarterSetup: values.initializeStarterSetup ?? false
       }),
     onSuccess: async (created) => {
       await queryClient.invalidateQueries({ queryKey: ['admin', 'editions'] });
       selectEdition(created.id);
       setModalOpen(false);
+      labelManuallyEditedRef.current = false;
+      slugManuallyEditedRef.current = false;
       form.reset();
       notify({
         title: 'Edition created',
@@ -95,13 +103,16 @@ export function EditionsDirectory() {
   });
 
   const openCreateFromTemplate = (source?: PageantEdition) => {
+    labelManuallyEditedRef.current = Boolean(source);
+    slugManuallyEditedRef.current = Boolean(source);
     if (source) {
       form.reset({
         title: `${source.title} (Next)`,
         editionLabel: `${source.editionLabel} Copy`,
         publicSlug: `${source.publicSlug}-copy`,
         registrationOpensAt: '',
-        registrationClosesAt: ''
+        registrationClosesAt: '',
+        initializeStarterSetup: true
       });
     } else {
       form.reset({
@@ -109,7 +120,8 @@ export function EditionsDirectory() {
         editionLabel: '',
         publicSlug: '',
         registrationOpensAt: '',
-        registrationClosesAt: ''
+        registrationClosesAt: '',
+        initializeStarterSetup: true
       });
     }
     setModalOpen(true);
@@ -247,43 +259,92 @@ export function EditionsDirectory() {
             <TextInput
               id="ed-title"
               placeholder="Miss Karnataka 2027"
-              {...form.register('title')}
+              {...form.register('title', {
+                onChange: (event) => {
+                  const nextTitle = event.target.value as string;
+                  if (!labelManuallyEditedRef.current) {
+                    form.setValue('editionLabel', deriveEditionLabelFromTitle(nextTitle), {
+                      shouldValidate: false
+                    });
+                  }
+                  if (!slugManuallyEditedRef.current) {
+                    form.setValue('publicSlug', slugifyLabel(nextTitle), {
+                      shouldValidate: false
+                    });
+                  }
+                }
+              })}
             />
           </FormField>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <FormField
               label="Edition label"
               htmlFor="ed-label"
+              hint="Auto-generated from title; editable."
               error={form.formState.errors.editionLabel?.message}
               required
             >
               <TextInput
                 id="ed-label"
                 placeholder="2027 Edition"
-                {...form.register('editionLabel')}
+                {...form.register('editionLabel', {
+                  onChange: () => {
+                    labelManuallyEditedRef.current = true;
+                  }
+                })}
               />
             </FormField>
             <FormField
               label="Public URL slug"
               htmlFor="ed-slug"
+              hint="Unique public web path identifier."
               error={form.formState.errors.publicSlug?.message}
               required
             >
               <TextInput
                 id="ed-slug"
                 placeholder="miss-karnataka-2027"
-                {...form.register('publicSlug')}
+                {...form.register('publicSlug', {
+                  onChange: () => {
+                    slugManuallyEditedRef.current = true;
+                  }
+                })}
               />
             </FormField>
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <FormField label="Registration opens (IST)" htmlFor="ed-opens">
+            <FormField
+              label="Registration opens (IST)"
+              htmlFor="ed-opens"
+              error={form.formState.errors.registrationOpensAt?.message}
+            >
               <DateField id="ed-opens" {...form.register('registrationOpensAt')} />
             </FormField>
-            <FormField label="Registration closes (IST)" htmlFor="ed-closes">
+            <FormField
+              label="Registration closes (IST)"
+              htmlFor="ed-closes"
+              error={form.formState.errors.registrationClosesAt?.message}
+            >
               <DateField id="ed-closes" {...form.register('registrationClosesAt')} />
             </FormField>
           </div>
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-[#E5DCE8] bg-[#FAF7FB] px-3.5 py-3 text-xs">
+            <input
+              type="checkbox"
+              {...form.register('initializeStarterSetup')}
+              className="mt-0.5 h-3.5 w-3.5 rounded accent-[#28192F]"
+            />
+            <span>
+              <strong className="inline-flex items-center gap-1.5 font-semibold text-[var(--ink)]">
+                <Sparkles className="h-3.5 w-3.5 text-[#A2865A]" />
+                Initialize starter setup
+              </strong>
+              <span className="mt-0.5 block text-[11px] text-[var(--muted)]">
+                Pre-creates Auditions, Bootcamp, and Grand Finale selection stages plus Title &amp;
+                Gold sponsor tiers transactionally.
+              </span>
+            </span>
+          </label>
           <FormActions>
             <SecondaryButton type="button" onClick={() => setModalOpen(false)}>
               Cancel

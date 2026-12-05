@@ -8,7 +8,12 @@ import { useToast } from '../../providers/toast-provider';
 import { livestreamService } from '../../services/livestream.service';
 import { getErrorMessage } from '../../services/api/error-handler';
 import type { BroadcastRecord } from '../../services/api/types';
-import { extractYouTubeVideoId, formatIstDateTime } from '../../lib/format';
+import {
+  extractYouTubeVideoId,
+  formatIstDateTime,
+  formatIstDateTimeInput,
+  parseIstDateTimeInput
+} from '../../lib/format';
 import { PanelCard } from '../../components/cards/Cards';
 import { AlertBanner, EmptyState, ErrorState, LoadingSkeleton } from '../../components/feedback/States';
 import { StatusBadge } from '../../components/feedback/StatusBadge';
@@ -30,14 +35,6 @@ const BROADCAST_STATES: BroadcastRecord['state'][] = [
   'ENDED',
   'REPLAY_AVAILABLE'
 ];
-
-function toLocalInput(iso: string | null): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
 
 export function LiveBroadcastWorkspace() {
   const { selectedEdition, selectedEditionId } = useEdition();
@@ -61,7 +58,7 @@ export function LiveBroadcastWorkspace() {
     setTitle(b.title);
     setRawUrlOrId(b.youtubeVideoId);
     setState(b.state);
-    setPlannedStartAt(toLocalInput(b.plannedStartAt));
+    setPlannedStartAt(formatIstDateTimeInput(b.plannedStartAt));
   }, [broadcastQuery.data]);
 
   const parsedVideoId = extractYouTubeVideoId(rawUrlOrId);
@@ -75,7 +72,7 @@ export function LiveBroadcastWorkspace() {
         youtubeVideoId: parsedVideoId,
         title: title.trim(),
         state,
-        plannedStartAt: plannedStartAt ? new Date(plannedStartAt).toISOString() : undefined
+        plannedStartAt: parseIstDateTimeInput(plannedStartAt)
       });
     },
     onSuccess: async (saved) => {

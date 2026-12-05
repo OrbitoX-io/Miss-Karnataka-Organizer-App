@@ -56,6 +56,7 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
   const [decisionModalOpen, setDecisionModalOpen] = useState(false);
 
   const [assigneeUserId, setAssigneeUserId] = useState('');
+  const [showManualAssigneeId, setShowManualAssigneeId] = useState(false);
   const [assignmentType, setAssignmentType] = useState<'PORTFOLIO_REVIEW' | 'IDENTITY_VERIFICATION'>('PORTFOLIO_REVIEW');
 
   const [decisionOutcome, setDecisionOutcome] = useState<ApplicationDecisionDto['outcome']>('IN_REVIEW');
@@ -71,7 +72,7 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
   const staffQuery = useQuery({
     queryKey: ['admin', 'staff', selectedEditionId],
     queryFn: () => staffService.listStaff(selectedEditionId!),
-    enabled: Boolean(selectedEditionId) && assignModalOpen,
+    enabled: Boolean(selectedEditionId) && (assignModalOpen || tab === 'assignments'),
     retry: false
   });
 
@@ -133,7 +134,13 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
               </SecondaryButton>
             </Link>
             <PermissionGate capability="REVIEW_ASSIGN">
-              <SecondaryButton type="button" onClick={() => setAssignModalOpen(true)}>
+              <SecondaryButton
+                type="button"
+                onClick={() => {
+                  setShowManualAssigneeId(false);
+                  setAssignModalOpen(true);
+                }}
+              >
                 <UserPlus className="h-3.5 w-3.5" />
                 Assign Reviewer
               </SecondaryButton>
@@ -358,24 +365,37 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
                   </p>
                 ) : (
                   <div className="space-y-2.5">
-                    {app.reviewAssignments.map((a) => (
-                      <div
-                        key={a.id}
-                        className="flex items-center justify-between rounded-xl border border-[var(--line)] bg-[#FAF7F2] px-4 py-3 text-xs"
-                      >
-                        <div>
-                          <p className="m-0 font-semibold text-[var(--ink)]">
-                            {a.assignmentType.replace('_', ' ')}
-                          </p>
-                          <p className="mt-0.5 font-mono text-[10px] text-[var(--muted)]">
-                            Assignee: {a.assigneeUserId}
-                          </p>
+                    {app.reviewAssignments.map((a) => {
+                      const matchedStaff = staffQuery.data?.find(
+                        (s) => s.userId === a.assigneeUserId
+                      );
+                      const assigneeDisplay =
+                        matchedStaff?.user.displayName ||
+                        matchedStaff?.user.adminProfile?.staffEmail ||
+                        `Officer ${a.assigneeUserId.slice(0, 8)}`;
+                      return (
+                        <div
+                          key={a.id}
+                          className="flex items-center justify-between rounded-xl border border-[var(--line)] bg-[#FAF7F2] px-4 py-3 text-xs"
+                        >
+                          <div>
+                            <p className="m-0 font-semibold text-[var(--ink)]">
+                              {a.assignmentType.replace('_', ' ')}
+                            </p>
+                            <p
+                              className="mt-0.5 text-[11px] text-[var(--muted)]"
+                              title={a.assigneeUserId}
+                            >
+                              Assignee: <strong className="text-[var(--ink)]">{assigneeDisplay}</strong>
+                              {matchedStaff ? ` · ${matchedStaff.role.name}` : ''}
+                            </p>
+                          </div>
+                          <span className="text-[11px] text-[var(--muted)]">
+                            {formatIstDateTime(a.assignedAt)}
+                          </span>
                         </div>
-                        <span className="text-[11px] text-[var(--muted)]">
-                          {formatIstDateTime(a.assignedAt)}
-                        </span>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </PanelCard>
@@ -463,34 +483,58 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
             </SelectField>
           </FormField>
 
-          {staffQuery.data && staffQuery.data.length > 0 && (
-            <FormField label="Select staff member" htmlFor="assign-staff-select">
+          {staffQuery.data && staffQuery.data.some((s) => s.active) ? (
+            <FormField label="Select staff member" htmlFor="assign-staff-select" required>
               <SelectField
                 id="assign-staff-select"
                 value={assigneeUserId}
                 onChange={(e) => setAssigneeUserId(e.target.value)}
+                required={!showManualAssigneeId}
               >
                 <option value="">Choose staff member…</option>
                 {staffQuery.data
                   .filter((s) => s.active)
                   .map((s) => (
                     <option key={s.id} value={s.userId}>
-                      {s.user.displayName || s.user.adminProfile?.staffEmail || s.userId} ({s.role.name})
+                      {s.user.displayName || s.user.adminProfile?.staffEmail || s.userId.slice(0, 8)} — {s.role.name}
                     </option>
                   ))}
               </SelectField>
             </FormField>
+          ) : (
+            <AlertBanner tone="info" title="No active staff members loaded for this edition">
+              Add reviewers or verifiers in{' '}
+              <Link href="/staff" className="font-semibold underline">
+                Team &amp; Roles
+              </Link>{' '}
+              to assign them by name.
+            </AlertBanner>
           )}
 
-          <FormField label="Assignee User UUID" htmlFor="assign-uuid" required>
-            <TextInput
-              id="assign-uuid"
-              required
-              placeholder="Staff user UUID"
-              value={assigneeUserId}
-              onChange={(e) => setAssigneeUserId(e.target.value)}
-            />
-          </FormField>
+          <div>
+            <button
+              type="button"
+              onClick={() => setShowManualAssigneeId((v) => !v)}
+              className="text-[11px] font-semibold text-[#7955A5] underline-offset-2 hover:underline"
+            >
+              {showManualAssigneeId
+                ? 'Hide manual staff ID override'
+                : 'Or enter staff User ID manually'}
+            </button>
+            {showManualAssigneeId && (
+              <div className="mt-2">
+                <FormField label="Staff User ID (advanced)" htmlFor="assign-uuid" required>
+                  <TextInput
+                    id="assign-uuid"
+                    required
+                    placeholder="Staff user UUID"
+                    value={assigneeUserId}
+                    onChange={(e) => setAssigneeUserId(e.target.value)}
+                  />
+                </FormField>
+              </div>
+            )}
+          </div>
 
           <FormActions>
             <SecondaryButton type="button" onClick={() => setAssignModalOpen(false)}>

@@ -49,7 +49,12 @@ const tierSchema = z.object({
 });
 
 const sponsorSchema = z.object({
-  tierId: z.string().uuid('Select or enter a valid tier UUID'),
+  tierId: z.string().trim().optional(),
+  tierName: z
+    .string()
+    .trim()
+    .optional()
+    .refine((v) => !v || v.length >= 2, 'Tier name must be at least 2 characters'),
   brandName: z.string().trim().min(2),
   description: z.string().optional(),
   websiteUrl: z.string().optional(),
@@ -122,10 +127,18 @@ function SponsorLogoPreview({
     };
   }, [eventId, publicAssetId, validationState]);
 
+  if (validationState === 'FAILED') {
+    return (
+      <div className="flex h-16 items-center justify-center rounded-xl border border-[#E6B8B8] bg-[#FDF2F2] px-3 text-center text-[11px] font-medium text-[#9A3434]">
+        Logo failed security / malware validation. Upload a clean JPEG or PNG file.
+      </div>
+    );
+  }
+
   if (validationState && validationState !== 'PASSED') {
     return (
-      <div className="flex h-16 items-center justify-center rounded-xl border border-dashed border-[#D8CBE0] bg-[#FAF7FB] px-3 text-[11px] text-[var(--muted)]">
-        Logo {validationState.toLowerCase()} — awaiting worker security scan
+      <div className="flex h-16 items-center justify-center rounded-xl border border-dashed border-[#D8CBE0] bg-[#FAF7FB] px-3 text-center text-[11px] text-[var(--muted)]">
+        Logo {validationState.toLowerCase()} — worker security scan usually completes in 5–15 seconds
       </div>
     );
   }
@@ -222,6 +235,7 @@ export function SponsorsWorkspace() {
     resolver: zodResolver(sponsorSchema),
     defaultValues: {
       tierId: '',
+      tierName: '',
       brandName: '',
       description: '',
       websiteUrl: '',
@@ -252,9 +266,15 @@ export function SponsorsWorkspace() {
 
   const saveSponsorMutation = useMutation({
     mutationFn: (v: z.infer<typeof sponsorSchema>) => {
+      const selectedTierId =
+        v.tierId && v.tierId !== '__new__' ? v.tierId.trim() : undefined;
+      const tierPayload = selectedTierId
+        ? { tierId: selectedTierId }
+        : { tierName: v.tierName?.trim() || undefined };
+
       if (editingSponsor) {
         return sponsorsService.updateSponsor(selectedEditionId!, editingSponsor.id, {
-          tierId: v.tierId,
+          ...tierPayload,
           brandName: v.brandName,
           description: v.description?.trim() ?? '',
           websiteUrl: v.websiteUrl?.trim() ?? '',
@@ -263,7 +283,7 @@ export function SponsorsWorkspace() {
         });
       }
       return sponsorsService.createSponsor(selectedEditionId!, {
-        tierId: v.tierId,
+        ...tierPayload,
         brandName: v.brandName,
         description: v.description?.trim() || undefined,
         websiteUrl: v.websiteUrl?.trim() || undefined,
@@ -371,6 +391,55 @@ export function SponsorsWorkspace() {
       notify({ title: 'Unable to attach logo', description: getErrorMessage(err), tone: 'error' })
   });
 
+  useEffect(() => {
+    if (!logoTargetSponsor || !selectedEditionId || !uploadedAssetState) return;
+    if (
+      uploadedAssetState.validationState === 'PASSED' ||
+      uploadedAssetState.validationState === 'FAILED'
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+    let attempts = 0;
+
+    const pollScan = async () => {
+      attempts += 1;
+      try {
+        await sponsorsService.getUnpublishedSponsorPreview(
+          selectedEditionId,
+          uploadedAssetState.publicAssetId
+        );
+        if (!cancelled) {
+          setUploadedAssetState((prev) =>
+            prev ? { ...prev, validationState: 'PASSED' } : null
+          );
+          await invalidateSponsors();
+        }
+      } catch (err) {
+        const message = getErrorMessage(err, '');
+        if (!cancelled && /failed/i.test(message)) {
+          setUploadedAssetState((prev) =>
+            prev ? { ...prev, validationState: 'FAILED' } : null
+          );
+        }
+      }
+    };
+
+    const timer = window.setInterval(() => {
+      if (attempts >= 24) {
+        window.clearInterval(timer);
+        return;
+      }
+      void pollScan();
+    }, 2500);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [logoTargetSponsor, selectedEditionId, uploadedAssetState]);
+
   const updateLeadMutation = useMutation({
     mutationFn: () =>
       sponsorsService.updatePartnerInquiry(selectedEditionId!, editingLead!.id, {
@@ -393,7 +462,8 @@ export function SponsorsWorkspace() {
   const openCreateSponsorModal = () => {
     setEditingSponsor(null);
     sponsorForm.reset({
-      tierId: discoveredTiers[0]?.id ?? '',
+      tierId: discoveredTiers[0]?.id ?? '__new__',
+      tierName: '',
       brandName: '',
       description: '',
       websiteUrl: '',
@@ -407,6 +477,7 @@ export function SponsorsWorkspace() {
     setEditingSponsor(sp);
     sponsorForm.reset({
       tierId: sp.tierId,
+      tierName: '',
       brandName: sp.brandName,
       description: sp.description ?? '',
       websiteUrl: sp.websiteUrl ?? '',
@@ -784,30 +855,41 @@ export function SponsorsWorkspace() {
       >
         <form onSubmit={sponsorForm.handleSubmit((v) => saveSponsorMutation.mutate(v))} className="space-y-4">
           {discoveredTiers.length > 0 && (
-            <FormField label="Select existing tier" htmlFor="sp-tier-select">
+            <FormField label="Sponsor tier" htmlFor="sp-tier-select">
               <SelectField
                 id="sp-tier-select"
-                value={sponsorForm.watch('tierId')}
-                onChange={(e) => sponsorForm.setValue('tierId', e.target.value)}
+                value={sponsorForm.watch('tierId') || '__new__'}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  sponsorForm.setValue('tierId', val);
+                  if (val !== '__new__') {
+                    sponsorForm.setValue('tierName', '');
+                  }
+                }}
               >
-                <option value="">Choose a tier…</option>
                 {discoveredTiers.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name} (order {t.displayOrder})
                   </option>
                 ))}
+                <option value="__new__">+ Create new tier…</option>
               </SelectField>
             </FormField>
           )}
-          <FormField
-            label="Tier UUID"
-            htmlFor="sp-tier-id"
-            error={sponsorForm.formState.errors.tierId?.message}
-            hint="Create a tier first if none is listed above."
-            required
-          >
-            <TextInput id="sp-tier-id" placeholder="Tier UUID" {...sponsorForm.register('tierId')} />
-          </FormField>
+          {(discoveredTiers.length === 0 || sponsorForm.watch('tierId') === '__new__') && (
+            <FormField
+              label={discoveredTiers.length === 0 ? 'Tier name (optional)' : 'New tier name'}
+              htmlFor="sp-tier-name"
+              error={sponsorForm.formState.errors.tierName?.message}
+              hint="Automatically creates the tier if it doesn't exist yet (defaults to General if left blank)."
+            >
+              <TextInput
+                id="sp-tier-name"
+                placeholder="Title Sponsor"
+                {...sponsorForm.register('tierName')}
+              />
+            </FormField>
+          )}
           <FormField
             label="Brand name"
             htmlFor="sp-brand"

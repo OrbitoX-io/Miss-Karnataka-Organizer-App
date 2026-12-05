@@ -140,6 +140,22 @@ export interface PageantEdition {
   registrationClosesAt: string | null;
   activeEligibilityVersionId: string | null;
   activeFeeVersionId: string | null;
+  scheduleCount?: number;
+  publishedScheduleCount?: number;
+  selectionStageCount?: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminContentRecord {
+  id: string;
+  eventId: string;
+  slug: string;
+  contentType: string;
+  title: string;
+  bodyJson: Record<string, unknown>;
+  published: boolean;
+  publishedAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -291,6 +307,7 @@ export interface AdminSessionData {
     hasVerifiedMfa: boolean;
     lastLoginAt: string | null;
     stepUpRequiredForSensitiveActions: boolean;
+    appSessionToken?: string;
   };
   platformCapabilities: Capability[];
   eventCapabilities: Record<string, Capability[]>;
@@ -466,6 +483,11 @@ export interface PaymentOrderRecord {
   capturedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  application?: {
+    id: string;
+    contestantCode: string | null;
+    fullName: string | null;
+  } | null;
   receipt: {
     id: string;
     receiptNumber: string;
@@ -622,4 +644,9 @@ export interface PrivacyRequestRecord {
   resolutionNotes: string | null;
   createdAt: string;
   updatedAt: string;
+  user?: {
+    id: string;
+    displayName: string | null;
+    email: string | null;
+  } | null;
 }

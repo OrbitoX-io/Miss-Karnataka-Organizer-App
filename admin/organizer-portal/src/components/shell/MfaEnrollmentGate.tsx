@@ -7,6 +7,7 @@ import { getErrorMessage } from '../../services/api/error-handler';
 import { useAuth } from '../../providers/auth-provider';
 import { useToast } from '../../providers/toast-provider';
 import { CrownMark, MysorePalaceDecoration } from '../branding/BrandMarks';
+import { TotpEnrollmentDetails } from './TotpEnrollmentDetails';
 import { AlertBanner } from '../feedback/States';
 import { FormField, PrimaryButton, SecondaryButton, TextInput } from '../forms/FormFields';
 
@@ -95,18 +96,11 @@ export function MfaEnrollmentGate() {
             </div>
           ) : (
             <form onSubmit={handleVerify} className="space-y-4">
-              <div className="rounded-xl border border-[var(--line)] bg-[#FAF7F2] p-4 text-xs">
-                <p className="m-0 font-semibold text-[var(--ink)]">
-                  1. Add this setup key to Google Authenticator, 1Password, or Authy:
-                </p>
-                <code className="mt-2 block break-all rounded-lg bg-white px-3 py-2 font-mono text-xs text-[#28192F] select-all">
-                  {enrollment.secretBase32}
-                </code>
-                <p className="mt-2 mb-0 text-[11px] text-[var(--muted)]">
-                  OTPAuth URI:{' '}
-                  <span className="break-all font-mono text-[10px]">{enrollment.otpauthUri}</span>
-                </p>
-              </div>
+              <TotpEnrollmentDetails
+                secretBase32={enrollment.secretBase32}
+                otpauthUri={enrollment.otpauthUri}
+                onUseCode={setTotpCode}
+              />
 
               <FormField label="2. Enter 6-digit verification code" htmlFor="mfa-verify-code" required>
                 <TextInput

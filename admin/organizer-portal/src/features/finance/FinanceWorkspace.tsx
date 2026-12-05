@@ -1,6 +1,7 @@
 'use client';
 
 import React, { Suspense, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -202,6 +203,28 @@ function FinanceWorkspaceInner() {
         )
       },
       {
+        id: 'contestant',
+        header: 'Contestant',
+        accessorFn: (r) => r.application?.fullName || r.application?.contestantCode || r.applicationId,
+        cell: ({ row }) => {
+          const appInfo = row.original.application;
+          return (
+            <Link
+              href={`/contestants/${row.original.applicationId}`}
+              onClick={(e) => e.stopPropagation()}
+              className="group inline-block no-underline"
+            >
+              <span className="block text-xs font-semibold text-[#5E4A68] group-hover:underline">
+                {appInfo?.fullName || 'Contestant Profile'}
+              </span>
+              <span className="block font-mono text-[10px] text-[var(--muted)]">
+                {appInfo?.contestantCode || row.original.applicationId.slice(0, 8)}
+              </span>
+            </Link>
+          );
+        }
+      },
+      {
         id: 'amount',
         header: 'Amount (INR)',
         accessorKey: 'amountPaise',
@@ -355,9 +378,15 @@ function FinanceWorkspaceInner() {
                           </span>
                         </div>
                         <p className="m-0 text-[#5C4E63]">Reason: {refund.reason}</p>
-                        <p className="m-0 font-mono text-[10px] text-[var(--muted)]">
-                          Initiated by: {refund.initiatedByUserId} ·{' '}
-                          {formatIstDateTime(refund.createdAt)}
+                        <p
+                          className="m-0 text-[11px] text-[var(--muted)]"
+                          title={refund.initiatedByUserId}
+                        >
+                          Requested by{' '}
+                          <span className="font-mono">
+                            {refund.initiatedByUserId.slice(0, 8)}
+                          </span>{' '}
+                          · {formatIstDateTime(refund.createdAt)}
                         </p>
                       </div>
                       <PermissionGate capability="REFUND_APPROVE">
@@ -469,8 +498,18 @@ function FinanceWorkspaceInner() {
                 </dd>
               </div>
               <div>
-                <dt className="text-[var(--muted)]">Application UUID</dt>
-                <dd className="m-0 mt-1 font-mono text-[11px]">{activePayment.applicationId}</dd>
+                <dt className="text-[var(--muted)]">Contestant application</dt>
+                <dd className="m-0 mt-1 text-xs font-semibold">
+                  <Link
+                    href={`/contestants/${activePayment.applicationId}`}
+                    className="text-[#7955A5] no-underline hover:underline"
+                  >
+                    {activePayment.application?.fullName ||
+                      activePayment.application?.contestantCode ||
+                      'Open contestant profile'}{' '}
+                    →
+                  </Link>
+                </dd>
               </div>
               <div>
                 <dt className="text-[var(--muted)]">Captured at (IST)</dt>

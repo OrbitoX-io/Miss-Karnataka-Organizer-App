@@ -22,6 +22,7 @@ import {
 } from '../../components/forms/FormFields';
 import { OrganizerAppShell } from '../../components/shell/OrganizerAppShell';
 import { PageHeader, ResponsiveGrid } from '../../components/shell/PageLayout';
+import { TotpEnrollmentDetails } from '../../components/shell/TotpEnrollmentDetails';
 
 export function SettingsWorkspace() {
   const { user, roleLabel, refreshProfile } = useAuth();
@@ -148,12 +149,11 @@ export function SettingsWorkspace() {
                 }}
                 className="space-y-3 rounded-xl border border-[var(--line)] bg-[#FCFAFC] p-4"
               >
-                <p className="m-0 text-xs font-semibold text-[var(--ink)]">
-                  Setup Secret (Base32):
-                </p>
-                <code className="block break-all rounded-lg bg-white px-3 py-2 font-mono text-xs select-all">
-                  {mfaEnrollment.secretBase32}
-                </code>
+                <TotpEnrollmentDetails
+                  secretBase32={mfaEnrollment.secretBase32}
+                  otpauthUri={mfaEnrollment.otpauthUri}
+                  onUseCode={setTotpCode}
+                />
                 <FormField label="Confirm 6-digit TOTP code" htmlFor="set-totp" required>
                   <TextInput
                     id="set-totp"

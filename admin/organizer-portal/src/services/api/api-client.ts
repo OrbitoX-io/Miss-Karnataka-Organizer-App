@@ -17,13 +17,19 @@ export class ApiClientError extends Error {
 }
 
 type TokenProvider = () => Promise<string | null> | string | null;
+type SessionIdProvider = () => string | null;
 type UnauthenticatedHandler = (error: ApiClientError) => void;
 
 let tokenProvider: TokenProvider = () => null;
+let sessionIdProvider: SessionIdProvider = () => null;
 let unauthenticatedHandler: UnauthenticatedHandler | null = null;
 
 export function registerTokenProvider(provider: TokenProvider): void {
   tokenProvider = provider;
+}
+
+export function registerSessionIdProvider(provider: SessionIdProvider): void {
+  sessionIdProvider = provider;
 }
 
 export function registerUnauthenticatedHandler(handler: UnauthenticatedHandler | null): void {
@@ -60,6 +66,10 @@ async function buildHeaders(options: ApiRequestOptions, isJsonBody: boolean): Pr
     const token = options.token ?? (await tokenProvider());
     if (token) {
       headers.Authorization = `Bearer ${token}`;
+    }
+    const adminSessionId = sessionIdProvider();
+    if (adminSessionId) {
+      headers['X-Admin-Session-Id'] = adminSessionId;
     }
   }
 

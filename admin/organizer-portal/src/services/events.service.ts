@@ -38,6 +38,39 @@ export const eventsService = {
         body: dto
       }
     ),
+  listContent: (
+    eventId: string,
+    query: {
+      contentType?: string;
+      published?: boolean;
+      search?: string;
+      cursor?: string;
+      limit?: number;
+    } = {}
+  ) => {
+    const params = new URLSearchParams();
+    if (query.contentType) params.set('contentType', query.contentType);
+    if (typeof query.published === 'boolean') params.set('published', String(query.published));
+    if (query.search) params.set('search', query.search);
+    if (query.cursor) params.set('cursor', query.cursor);
+    if (query.limit) params.set('limit', String(query.limit));
+    const qs = params.toString() ? `?${params.toString()}` : '';
+    return apiFetch<{
+      items: Array<{
+        id: string;
+        eventId: string;
+        slug: string;
+        contentType: string;
+        title: string;
+        bodyJson: Record<string, unknown>;
+        published: boolean;
+        publishedAt: string | null;
+        createdAt: string;
+        updatedAt: string;
+      }>;
+      nextCursor: string | null;
+    }>(`/admin/events/${eventId}/content${qs}`);
+  },
   upsertContent: (eventId: string, dto: UpsertContentDto) =>
     apiFetch<{
       id: string;

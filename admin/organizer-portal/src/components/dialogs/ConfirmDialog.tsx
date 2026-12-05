@@ -1,10 +1,13 @@
 'use client';
 
-import React, { useEffect, type ReactNode } from 'react';
+import React, { useEffect, useId, useRef, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { MOTION } from '../../design-tokens';
 import { DangerButton, PrimaryButton, SecondaryButton } from '../forms/FormFields';
+
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export function ModalDialog({
   open,
@@ -23,15 +26,57 @@ export function ModalDialog({
   children: ReactNode;
   maxWidthClass?: string;
 }) {
+  const titleId = useId();
+  const panelRef = useRef<HTMLElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+
   useEffect(() => {
     if (!open) return;
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const focusTimer = window.setTimeout(() => {
+      const panel = panelRef.current;
+      if (!panel) return;
+      const focusable = panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR);
+      if (focusable.length > 0 && !panel.contains(document.activeElement)) {
+        focusable[0].focus();
+      } else if (!panel.contains(document.activeElement)) {
+        panel.focus();
+      }
+    }, 0);
+
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        event.preventDefault();
         onClose();
+        return;
+      }
+      if (event.key === 'Tab' && panelRef.current) {
+        const focusable = Array.from(
+          panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+        );
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+
+    return () => {
+      window.clearTimeout(focusTimer);
+      window.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = prevOverflow;
+      previousFocusRef.current?.focus?.();
+    };
   }, [open, onClose]);
 
   return (
@@ -45,14 +90,16 @@ export function ModalDialog({
           }}
         >
           <motion.section
+            ref={panelRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
-            aria-labelledby="modal-dialog-title"
+            aria-labelledby={titleId}
             initial={MOTION.dialogPanel.initial}
             animate={MOTION.dialogPanel.animate}
             exit={MOTION.dialogPanel.exit}
             transition={MOTION.dialogPanel.transition}
-            className={`w-full ${maxWidthClass} max-h-[90vh] overflow-y-auto rounded-[18px] border border-[var(--line)] bg-[var(--white)] p-6 shadow-[var(--shadow-dialog)]`}
+            className={`w-full ${maxWidthClass} max-h-[90vh] overflow-y-auto rounded-[18px] border border-[var(--line)] bg-[var(--white)] p-6 shadow-[var(--shadow-dialog)] outline-none`}
           >
             <div className="flex items-start justify-between gap-4">
               <div>
@@ -62,7 +109,7 @@ export function ModalDialog({
                   </p>
                 )}
                 <h2
-                  id="modal-dialog-title"
+                  id={titleId}
                   className="font-editorial m-0 text-2xl font-semibold text-[var(--ink)]"
                 >
                   {title}

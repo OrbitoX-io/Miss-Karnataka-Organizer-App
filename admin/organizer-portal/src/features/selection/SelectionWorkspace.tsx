@@ -1,12 +1,12 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Award, Crown, Plus, Sparkles } from 'lucide-react';
+import { Award, Crown, Plus, Search, Sparkles } from 'lucide-react';
 import { useEdition } from '../../providers/edition-provider';
 import { useToast } from '../../providers/toast-provider';
 import { PermissionGate } from '../../permissions/PermissionGate';
@@ -17,7 +17,7 @@ import type {
   ApplicationListItem,
   SetStageResultDto
 } from '../../services/api/types';
-import { getInitials } from '../../lib/format';
+import { deriveStageCode, getInitials } from '../../lib/format';
 import { PanelCard } from '../../components/cards/Cards';
 import { ModalDialog } from '../../components/dialogs/ConfirmDialog';
 import { EmptyState, ErrorState, LoadingSkeleton } from '../../components/feedback/States';
@@ -60,6 +60,15 @@ const FINAL_OUTCOMES: NonNullable<SetStageResultDto['finalOutcome']>[] = [
   'NOT_SELECTED'
 ];
 
+const REASON_CODE_PRESETS = [
+  'JURY_SHORTLIST',
+  'HIGH_SCORES',
+  'FINALIST_SELECTED',
+  'PANEL_RECOMMENDED',
+  'WAITLISTED',
+  'ABSENT_NO_SHOW'
+];
+
 export function SelectionWorkspace() {
   const { selectedEdition, selectedEditionId } = useEdition();
   const { notify } = useToast();
@@ -68,12 +77,23 @@ export function SelectionWorkspace() {
   const [stageModalOpen, setStageModalOpen] = useState(false);
   const [selectedContestant, setSelectedContestant] = useState<ApplicationListItem | null>(null);
   const [stageFilter, setStageFilter] = useState<string>('ALL');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [cursor, setCursor] = useState<string | undefined>(undefined);
+  const [cursorHistory, setCursorHistory] = useState<Array<string | undefined>>([]);
+  const stageCodeManuallyEditedRef = useRef(false);
 
   const [targetStageId, setTargetStageId] = useState('');
   const [stageResult, setStageResult] = useState<SetStageResultDto['result']>('INVITED');
   const [finalOutcome, setFinalOutcome] = useState<NonNullable<SetStageResultDto['finalOutcome']>>('NONE');
   const [reasonCode, setReasonCode] = useState('');
   const [notes, setNotes] = useState('');
+
+  useEffect(() => {
+    setCursor(undefined);
+    setCursorHistory([]);
+    setTargetStageId('');
+    setSelectedContestant(null);
+  }, [selectedEditionId]);
 
   const stageForm = useForm<CreateStageForm>({
     resolver: zodResolver(createStageSchema),
@@ -92,10 +112,12 @@ export function SelectionWorkspace() {
   });
 
   const appsQuery = useQuery({
-    queryKey: ['admin', 'applications', selectedEditionId, 'selection'],
+    queryKey: ['admin', 'applications', selectedEditionId, 'selection', searchTerm, cursor],
     queryFn: () =>
       applicationsService.listApplications(selectedEditionId!, {
         applicationState: 'SUBMITTED',
+        search: searchTerm.trim() || undefined,
+        cursor,
         limit: 50
       }),
     enabled: Boolean(selectedEditionId)
@@ -107,6 +129,7 @@ export function SelectionWorkspace() {
     onSuccess: async (created) => {
       await queryClient.invalidateQueries({ queryKey: ['admin', 'stages', selectedEditionId] });
       setStageModalOpen(false);
+      stageCodeManuallyEditedRef.current = false;
       stageForm.reset();
       notify({
         title: 'Selection stage added',
@@ -140,6 +163,20 @@ export function SelectionWorkspace() {
 
   const stages = stagesQuery.data ?? [];
   const contestants = appsQuery.data?.items ?? [];
+  const nextCursor = appsQuery.data?.nextCursor ?? null;
+
+  const openAddStageModal = () => {
+    const nextOrder =
+      stages.length > 0 ? Math.max(...stages.map((s) => s.displayOrder)) + 1 : 1;
+    stageCodeManuallyEditedRef.current = false;
+    stageForm.reset({
+      code: '',
+      name: '',
+      displayOrder: nextOrder,
+      isFinalStage: false
+    });
+    setStageModalOpen(true);
+  };
 
   const filteredContestants = useMemo(() => {
     if (stageFilter === 'ALL') return contestants;
@@ -151,15 +188,20 @@ export function SelectionWorkspace() {
 
   const openDecisionModal = (contestant: ApplicationListItem) => {
     setSelectedContestant(contestant);
-    if (stages.length > 0 && !targetStageId) {
-      setTargetStageId(stages[0].id);
-    }
+    const preferredStage =
+      contestant.currentSelectionStageId &&
+      stages.some((s) => s.id === contestant.currentSelectionStageId)
+        ? contestant.currentSelectionStageId
+        : stages[0]?.id ?? '';
+    setTargetStageId(preferredStage);
     setStageResult(
       (contestant.currentSelectionResult as SetStageResultDto['result']) || 'INVITED'
     );
     setFinalOutcome(
       (contestant.finalOutcome as NonNullable<SetStageResultDto['finalOutcome']>) || 'NONE'
     );
+    setReasonCode('');
+    setNotes('');
   };
 
   return (
@@ -170,7 +212,7 @@ export function SelectionWorkspace() {
         description="Configure edition selection rounds (auditions, bootcamp, finale) and record server-validated contestant progression."
         actions={
           <PermissionGate capability="EVENT_CONFIGURE">
-            <PrimaryButton type="button" onClick={() => setStageModalOpen(true)}>
+            <PrimaryButton type="button" onClick={openAddStageModal}>
               <Plus className="h-4 w-4" />
               Add Selection Stage
             </PrimaryButton>
@@ -236,20 +278,39 @@ export function SelectionWorkspace() {
             title="Submitted contestants progression"
             subtitle="All selection changes follow server-validated state transitions."
             action={
-              <SelectField
-                aria-label="Filter contestants by selection result"
-                value={stageFilter}
-                onChange={(e) => setStageFilter(e.target.value)}
-                className="h-9 w-48 py-1 text-xs"
-              >
-                <option value="ALL">All results</option>
-                <option value="UNASSIGNED">Not yet evaluated</option>
-                {STAGE_RESULTS.map((r) => (
-                  <option key={r} value={r}>
-                    {r}
-                  </option>
-                ))}
-              </SelectField>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative">
+                  <Search
+                    className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-[var(--muted)]"
+                    aria-hidden="true"
+                  />
+                  <TextInput
+                    aria-label="Search contestants by name or code"
+                    value={searchTerm}
+                    onChange={(e) => {
+                      setSearchTerm(e.target.value);
+                      setCursor(undefined);
+                      setCursorHistory([]);
+                    }}
+                    placeholder="Search contestant…"
+                    className="h-9 w-44 py-1 pl-8 text-xs"
+                  />
+                </div>
+                <SelectField
+                  aria-label="Filter contestants by selection result"
+                  value={stageFilter}
+                  onChange={(e) => setStageFilter(e.target.value)}
+                  className="h-9 w-44 py-1 text-xs"
+                >
+                  <option value="ALL">All results</option>
+                  <option value="UNASSIGNED">Not yet evaluated</option>
+                  {STAGE_RESULTS.map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </SelectField>
+              </div>
             }
             noPadding
           >
@@ -342,6 +403,35 @@ export function SelectionWorkspace() {
                     ))}
                   </tbody>
                 </table>
+                {(cursorHistory.length > 0 || nextCursor) && (
+                  <div className="mt-3 flex items-center justify-end gap-2 border-t border-[var(--line)] pt-3">
+                    <SecondaryButton
+                      type="button"
+                      disabled={cursorHistory.length === 0}
+                      onClick={() => {
+                        const prev = [...cursorHistory];
+                        const previousCursor = prev.pop();
+                        setCursorHistory(prev);
+                        setCursor(previousCursor);
+                      }}
+                      className="px-3 py-1.5 text-[11px]"
+                    >
+                      Previous
+                    </SecondaryButton>
+                    <SecondaryButton
+                      type="button"
+                      disabled={!nextCursor}
+                      onClick={() => {
+                        if (!nextCursor) return;
+                        setCursorHistory((prev) => [...prev, cursor]);
+                        setCursor(nextCursor);
+                      }}
+                      className="px-3 py-1.5 text-[11px]"
+                    >
+                      Next page
+                    </SecondaryButton>
+                  </div>
+                )}
               </div>
             )}
           </PanelCard>
@@ -359,17 +449,43 @@ export function SelectionWorkspace() {
           onSubmit={stageForm.handleSubmit((values) => createStageMutation.mutate(values))}
           className="space-y-4"
         >
+          <FormField
+            label="Stage display name"
+            htmlFor="st-name"
+            error={stageForm.formState.errors.name?.message}
+            required
+          >
+            <TextInput
+              id="st-name"
+              placeholder="Bootcamp & Mentorship"
+              {...stageForm.register('name', {
+                onChange: (event) => {
+                  const nextName = event.target.value as string;
+                  if (!stageCodeManuallyEditedRef.current) {
+                    stageForm.setValue('code', deriveStageCode(nextName), {
+                      shouldValidate: false
+                    });
+                  }
+                }
+              })}
+            />
+          </FormField>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <FormField
               label="Stage code"
               htmlFor="st-code"
+              hint="Auto-generated from name; editable."
               error={stageForm.formState.errors.code?.message}
               required
             >
               <TextInput
                 id="st-code"
                 placeholder="BOOTCAMP"
-                {...stageForm.register('code')}
+                {...stageForm.register('code', {
+                  onChange: () => {
+                    stageCodeManuallyEditedRef.current = true;
+                  }
+                })}
               />
             </FormField>
             <FormField
@@ -385,18 +501,6 @@ export function SelectionWorkspace() {
               />
             </FormField>
           </div>
-          <FormField
-            label="Stage display name"
-            htmlFor="st-name"
-            error={stageForm.formState.errors.name?.message}
-            required
-          >
-            <TextInput
-              id="st-name"
-              placeholder="Bootcamp & Mentorship"
-              {...stageForm.register('name')}
-            />
-          </FormField>
           <label className="flex items-center gap-2 text-xs font-medium text-[var(--ink)]">
             <input
               type="checkbox"
@@ -479,7 +583,11 @@ export function SelectionWorkspace() {
             </FormField>
           </div>
 
-          <FormField label="Reason code (optional)" htmlFor="sel-reason">
+          <FormField
+            label="Reason code (optional)"
+            htmlFor="sel-reason"
+            hint="Tap a quick preset below or enter a custom code."
+          >
             <TextInput
               id="sel-reason"
               placeholder="e.g. JURY_SHORTLIST"
@@ -487,6 +595,22 @@ export function SelectionWorkspace() {
               onChange={(e) => setReasonCode(e.target.value)}
             />
           </FormField>
+          <div className="flex flex-wrap gap-1.5">
+            {REASON_CODE_PRESETS.map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => setReasonCode(preset)}
+                className={`rounded-full border px-2.5 py-1 font-mono text-[10px] font-medium transition-colors ${
+                  reasonCode === preset
+                    ? 'border-[#7955A5] bg-[#28192F] text-[#FFF7E8]'
+                    : 'border-[var(--line)] bg-[#FAF7FB] text-[#5E4A68] hover:border-[#CBB4DF]'
+                }`}
+              >
+                {preset}
+              </button>
+            ))}
+          </div>
 
           <FormField label="Jury / selection notes (optional)" htmlFor="sel-notes">
             <TextAreaField

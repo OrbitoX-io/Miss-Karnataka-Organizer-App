@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
+  deriveEditionLabelFromTitle,
+  deriveStageCode,
   extractYouTubeVideoId,
   formatBytes,
   formatCompactInrFromPaise,
   formatInrFromPaise,
   formatIstDate,
+  formatIstDateTimeInput,
   formatIstMonthDay,
-  getInitials
+  getInitials,
+  isValidYouTubeUrl,
+  parseIstDateTimeInput,
+  slugifyLabel
 } from '../../src/lib/format';
 
 describe('format utilities', () => {
@@ -33,7 +39,23 @@ describe('format utilities', () => {
     expect(extractYouTubeVideoId('https://youtu.be/dQw4w9WgXcQ?t=10')).toBe('dQw4w9WgXcQ');
     expect(extractYouTubeVideoId('https://youtube.com/live/dQw4w9WgXcQ')).toBe('dQw4w9WgXcQ');
     expect(extractYouTubeVideoId('https://example.com/not-youtube')).toBeNull();
+    expect(extractYouTubeVideoId('https://evil-youtube.com/watch?v=dQw4w9WgXcQ')).toBeNull();
+    expect(extractYouTubeVideoId('https://youtu.be.evil.com/dQw4w9WgXcQ')).toBeNull();
+    expect(isValidYouTubeUrl('https://youtube-nocookie.com/embed/dQw4w9WgXcQ')).toBe(true);
+    expect(isValidYouTubeUrl('https://notyoutube.example/watch?v=dQw4w9WgXcQ')).toBe(false);
     expect(extractYouTubeVideoId('short')).toBeNull();
+  });
+
+  it('derives edition labels, slugs, stage codes, and parses/formats IST timestamps', () => {
+    expect(deriveEditionLabelFromTitle('Miss Karnataka 2027')).toBe('2027 Edition');
+    expect(slugifyLabel('Miss Karnataka 2027 — Bengaluru!')).toBe(
+      'miss-karnataka-2027-bengaluru'
+    );
+    expect(deriveStageCode('Bootcamp & Mentorship')).toBe('BOOTCAMP_MENTORSHIP');
+
+    const iso = '2027-01-17T04:30:00.000Z'; // 10:00 AM IST
+    expect(formatIstDateTimeInput(iso)).toBe('2027-01-17T10:00');
+    expect(parseIstDateTimeInput('2027-01-17T10:00')).toBe('2027-01-17T04:30:00.000Z');
   });
 
   it('generates initials and formats byte sizes', () => {

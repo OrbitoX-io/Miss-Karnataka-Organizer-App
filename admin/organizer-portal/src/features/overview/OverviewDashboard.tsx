@@ -7,6 +7,7 @@ import {
   AlertCircle,
   CalendarDays,
   CheckCircle2,
+  Circle,
   Clock,
   CreditCard,
   FileCheck2,
@@ -173,6 +174,48 @@ export function OverviewDashboard() {
     [overview, recentApps]
   );
 
+  const readinessSteps = useMemo(() => {
+    if (!selectedEdition) return [];
+    const stageCount = stagesQuery.data?.length ?? selectedEdition.selectionStageCount ?? 0;
+    const publishedSchedulesCount =
+      selectedEdition.publishedScheduleCount ?? schedulesQuery.data?.length ?? 0;
+
+    return [
+      {
+        id: 'eligibility',
+        label: 'Eligibility Rules Published',
+        done: Boolean(selectedEdition.activeEligibilityVersionId),
+        href: `/editions/${selectedEdition.id}`
+      },
+      {
+        id: 'fees',
+        label: 'Registration Fee Set',
+        done: Boolean(selectedEdition.activeFeeVersionId),
+        href: `/editions/${selectedEdition.id}`
+      },
+      {
+        id: 'stages',
+        label: `Selection Stages (${stageCount})`,
+        done: stageCount > 0,
+        href: '/selection'
+      },
+      {
+        id: 'schedules',
+        label: `Published Schedule (${publishedSchedulesCount})`,
+        done: publishedSchedulesCount > 0,
+        href: '/events'
+      },
+      {
+        id: 'open',
+        label: `Edition Live (${selectedEdition.state})`,
+        done: selectedEdition.state !== 'DRAFT',
+        href: `/editions/${selectedEdition.id}`
+      }
+    ];
+  }, [selectedEdition, stagesQuery.data?.length, schedulesQuery.data?.length]);
+
+  const completedReadinessCount = readinessSteps.filter((s) => s.done).length;
+
   const trendPoints = useMemo<TrendSeriesPoint[]>(() => {
     if (analyticsTrendsQuery.data) {
       return analyticsTrendsQuery.data.points.map((pt) => {
@@ -272,6 +315,45 @@ export function OverviewDashboard() {
               error={dashboardQuery.error}
               onRetry={() => void dashboardQuery.refetch()}
             />
+          )}
+
+          {selectedEdition && (
+            <PanelCard
+              title="Edition launch readiness"
+              subtitle="Live checklist derived from edition eligibility, fees, selection rounds, schedules, and publication state."
+              action={
+                <span
+                  className={`rounded-full px-3 py-1 text-[11px] font-semibold ${
+                    completedReadinessCount === readinessSteps.length
+                      ? 'bg-[#E9F3ED] text-[#2C5B44]'
+                      : 'bg-[#FBF6EC] text-[#8E6526]'
+                  }`}
+                >
+                  {completedReadinessCount} / {readinessSteps.length} Complete
+                </span>
+              }
+            >
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+                {readinessSteps.map((step) => (
+                  <Link
+                    key={step.id}
+                    href={step.href}
+                    className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-xs no-underline transition-colors ${
+                      step.done
+                        ? 'border-[#C9E2D4] bg-[#F5FBF7] text-[#2C5B44] hover:border-[#9CCBB0]'
+                        : 'border-[var(--line)] bg-[#FCFAFC] text-[#5E4A68] hover:border-[#D5AD6A]'
+                    }`}
+                  >
+                    {step.done ? (
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-[#438A6C]" />
+                    ) : (
+                      <Circle className="h-4 w-4 shrink-0 text-[#B7A9C0]" />
+                    )}
+                    <span className="font-medium leading-tight">{step.label}</span>
+                  </Link>
+                ))}
+              </div>
+            </PanelCard>
           )}
 
           {/* Key Metric Cards — strictly live backend counts */}

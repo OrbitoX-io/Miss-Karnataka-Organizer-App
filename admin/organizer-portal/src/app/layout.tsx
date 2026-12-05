@@ -1,19 +1,54 @@
 import type { Metadata } from 'next';
-import { Cormorant_Garamond, Manrope } from 'next/font/google';
+import localFont from 'next/font/local';
 import type { ReactNode } from 'react';
 import { AppProviders } from '../providers/app-providers';
 import './globals.css';
 
-const cormorant = Cormorant_Garamond({
-  subsets: ['latin'],
-  weight: ['500', '600', '700'],
+const cormorant = localFont({
+  src: [
+    {
+      path: '../../node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-500-normal.woff2',
+      weight: '500',
+      style: 'normal'
+    },
+    {
+      path: '../../node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-600-normal.woff2',
+      weight: '600',
+      style: 'normal'
+    },
+    {
+      path: '../../node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-700-normal.woff2',
+      weight: '700',
+      style: 'normal'
+    }
+  ],
   variable: '--font-display',
   display: 'swap'
 });
 
-const manrope = Manrope({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+const manrope = localFont({
+  src: [
+    {
+      path: '../../node_modules/@fontsource/manrope/files/manrope-latin-400-normal.woff2',
+      weight: '400',
+      style: 'normal'
+    },
+    {
+      path: '../../node_modules/@fontsource/manrope/files/manrope-latin-500-normal.woff2',
+      weight: '500',
+      style: 'normal'
+    },
+    {
+      path: '../../node_modules/@fontsource/manrope/files/manrope-latin-600-normal.woff2',
+      weight: '600',
+      style: 'normal'
+    },
+    {
+      path: '../../node_modules/@fontsource/manrope/files/manrope-latin-700-normal.woff2',
+      weight: '700',
+      style: 'normal'
+    }
+  ],
   variable: '--font-sans',
   display: 'swap'
 });

@@ -43,6 +43,7 @@ export function ReportsWorkspace() {
   const [cursorStack, setCursorStack] = useState<string[]>([]);
   const currentCursor = cursorStack[cursorStack.length - 1];
   const [lookupJobId, setLookupJobId] = useState('');
+  const [showJobLookup, setShowJobLookup] = useState(false);
   const [pendingExportType, setPendingExportType] = useState<
     'APPLICATIONS_CSV' | 'PAYMENTS_CSV' | null
   >(null);
@@ -301,29 +302,46 @@ export function ReportsWorkspace() {
                 </SelectField>
               </div>
 
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (lookupJobId.trim()) void handleRefreshJob(lookupJobId.trim());
-                }}
-                className="mb-4 flex gap-2"
-              >
-                <div className="flex-1">
-                  <FormField label="Look up export job UUID" htmlFor="exp-lookup">
-                    <TextInput
-                      id="exp-lookup"
-                      placeholder="Paste export job UUID…"
-                      value={lookupJobId}
-                      onChange={(e) => setLookupJobId(e.target.value)}
-                    />
-                  </FormField>
-                </div>
-                <div className="self-end">
-                  <SecondaryButton type="submit" disabled={!lookupJobId.trim()}>
-                    Check Status
-                  </SecondaryButton>
-                </div>
-              </form>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowJobLookup((v) => !v)}
+                  className="text-[11px] font-semibold text-[#7955A5] underline-offset-2 hover:underline"
+                >
+                  {showJobLookup ? 'Hide ID lookup' : 'Find export job by ID'}
+                </button>
+                {exportJobs.some((j) => j.state === 'PENDING' || j.state === 'PROCESSING') && (
+                  <span className="text-[11px] text-[#7D5E29]">
+                    Worker processing queue (~15s outbox poll)…
+                  </span>
+                )}
+              </div>
+
+              {showJobLookup && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (lookupJobId.trim()) void handleRefreshJob(lookupJobId.trim());
+                  }}
+                  className="mb-4 flex gap-2"
+                >
+                  <div className="flex-1">
+                    <FormField label="Export Job ID" htmlFor="exp-lookup">
+                      <TextInput
+                        id="exp-lookup"
+                        placeholder="Paste export job ID…"
+                        value={lookupJobId}
+                        onChange={(e) => setLookupJobId(e.target.value)}
+                      />
+                    </FormField>
+                  </div>
+                  <div className="self-end">
+                    <SecondaryButton type="submit" disabled={!lookupJobId.trim()}>
+                      Check Status
+                    </SecondaryButton>
+                  </div>
+                </form>
+              )}
 
               {exportsQuery.isLoading ? (
                 <LoadingSkeleton className="h-36" />
@@ -352,9 +370,13 @@ export function ReportsWorkspace() {
                           Job {job.id.slice(0, 8)} · Created {formatIstDateTime(job.createdAt)}
                           {job.completedAt ? ` · Done ${formatIstDateTime(job.completedAt)}` : ''}
                         </p>
-                        {job.requester && (
+                        {(job.requester || job.requestedById) && (
                           <p className="m-0 text-[11px] text-[var(--muted)]">
-                            Requested by {job.requester.displayName || job.requester.staffEmail || job.requestedById.slice(0, 8)}
+                            Requested by{' '}
+                            {job.requester?.displayName ||
+                              job.requester?.staffEmail ||
+                              job.requestedById?.slice(0, 8) ||
+                              'Organizer'}
                             {job.expiresAt ? ` · Expires ${formatIstDateTime(job.expiresAt)}` : ''}
                           </p>
                         )}

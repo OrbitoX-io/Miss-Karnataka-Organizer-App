@@ -185,6 +185,10 @@ async function main() {
   process.env.QUARANTINE_ROOT = quarantineRoot;
   process.env.EXPORTS_ROOT = exportsRoot;
   process.env.RECEIPTS_ROOT = receiptsRoot;
+  delete process.env.ID_DOC_WRAPPING_PUBLIC_KEY_FILE;
+  delete process.env.ID_DOC_UNWRAPPING_PRIVATE_KEY_FILE;
+  delete process.env.ID_DOC_UNWRAPPING_KEYS_DIR;
+  delete process.env.ID_DOC_UNWRAPPING_KEYS_JSON;
   process.env.ID_DOC_WRAPPING_PUBLIC_KEY = publicKey;
   process.env.ID_DOC_UNWRAPPING_PRIVATE_KEY = privateKey;
   process.env.DISK_CIRCUIT_BREAKER_PERCENT = '100';
@@ -765,16 +769,19 @@ async function main() {
   await app.listen(3100, '127.0.0.1');
 
   // Boot real Redis + BullMQ Workers (MediaValidation, Exports, Notifications, OutboxDispatcher)
+  const bullPrefix = process.env.BULLMQ_PREFIX?.trim() || 'mk';
   const redisConn = new IORedis({
     host: process.env.REDIS_HOST,
     port: Number(process.env.REDIS_PORT),
+    username: process.env.REDIS_USERNAME || undefined,
+    password: process.env.REDIS_PASSWORD || undefined,
     maxRetriesPerRequest: null
   });
 
   const queues = new Map<string, Queue>([
-    ['media-validation', new Queue('media-validation', { connection: redisConn })],
-    ['exports', new Queue('exports', { connection: redisConn })],
-    ['notifications', new Queue('notifications', { connection: redisConn })]
+    ['media-validation', new Queue('media-validation', { connection: redisConn, prefix: bullPrefix })],
+    ['exports', new Queue('exports', { connection: redisConn, prefix: bullPrefix })],
+    ['notifications', new Queue('notifications', { connection: redisConn, prefix: bullPrefix })]
   ]);
   const outbox = new OutboxDispatcherProcessor(workerPrisma, queues);
   const outboxTimer = setInterval(() => {
@@ -789,28 +796,32 @@ async function main() {
     keyVersion: 'v1'
   });
   const exportsProcessor = new ExportsProcessor(workerPrisma, exportsRoot);
-  const notificationsProcessor = new NotificationsProcessor(workerPrisma, {
-    sendBatch: async (tokens: string[]) => ({
-      successCount: tokens.length,
-      failureCount: 0,
-      invalidTokens: []
-    })
-  });
+  const notificationsProcessor = new NotificationsProcessor(
+    workerPrisma,
+    {
+      sendMulticast: async (tokens: string[]) => ({
+        successCount: tokens.length,
+        failureCount: 0,
+        results: tokens.map((token) => ({ token, ok: true }))
+      })
+    },
+    () => true
+  );
 
   const mediaWorker = new Worker(
     'media-validation',
     async (job) => mediaProcessor.process(job.data),
-    { connection: redisConn }
+    { connection: redisConn, prefix: bullPrefix }
   );
   const exportsWorker = new Worker(
     'exports',
     async (job) => exportsProcessor.process(job.data),
-    { connection: redisConn }
+    { connection: redisConn, prefix: bullPrefix }
   );
   const notificationsWorker = new Worker(
     'notifications',
     async (job) => notificationsProcessor.process(job.data),
-    { connection: redisConn }
+    { connection: redisConn, prefix: bullPrefix }
   );
 
   await fs.writeFile(

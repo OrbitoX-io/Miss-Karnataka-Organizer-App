@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -12,8 +12,14 @@ import { useToast } from '../../providers/toast-provider';
 import { PermissionGate } from '../../permissions/PermissionGate';
 import { eventsService } from '../../services/events.service';
 import { getErrorMessage } from '../../services/api/error-handler';
-import type { EventScheduleRecord } from '../../services/api/types';
-import { formatIstDateTime, formatIstMonthDay } from '../../lib/format';
+import type { AdminContentRecord, EventScheduleRecord } from '../../services/api/types';
+import {
+  formatIstDateTime,
+  formatIstDateTimeInput,
+  formatIstMonthDay,
+  parseIstDateTimeInput,
+  slugifyLabel
+} from '../../lib/format';
 import { PanelCard } from '../../components/cards/Cards';
 import { ModalDialog } from '../../components/dialogs/ConfirmDialog';
 import { EmptyState, ErrorState, LoadingSkeleton } from '../../components/feedback/States';
@@ -49,28 +55,29 @@ const contentSchema = z.object({
   published: z.boolean().optional()
 });
 
-function toDateTimeLocal(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
 export function EventsScheduleWorkspace() {
   const { hasCapability } = useAuth();
   const { selectedEdition, selectedEditionId } = useEdition();
   const { notify } = useToast();
   const queryClient = useQueryClient();
 
-  const [viewMode, setViewMode] = useState<'timeline' | 'calendar' | 'list'>('timeline');
+  const [viewMode, setViewMode] = useState<'timeline' | 'calendar' | 'list' | 'content'>('timeline');
   const [publishedFilter, setPublishedFilter] = useState<'' | 'true' | 'false'>('');
   const [cursorStack, setCursorStack] = useState<string[]>([]);
   const currentCursor = cursorStack[cursorStack.length - 1];
   const [modalOpen, setModalOpen] = useState(false);
   const [editingSchedule, setEditingSchedule] = useState<EventScheduleRecord | null>(null);
   const [contentModalOpen, setContentModalOpen] = useState(false);
+  const [editingContentSlug, setEditingContentSlug] = useState<string | null>(null);
+  const contentSlugEditedRef = useRef(false);
 
   const canReadAdminSchedules = hasCapability('EVENT_READ');
+
+  useEffect(() => {
+    setCursorStack([]);
+    setEditingSchedule(null);
+    setEditingContentSlug(null);
+  }, [selectedEditionId]);
 
   const schedulesQuery = useQuery({
     queryKey: ['admin', 'schedules', selectedEditionId, publishedFilter, currentCursor],
@@ -84,6 +91,12 @@ export function EventsScheduleWorkspace() {
         limit: 50
       }),
     enabled: Boolean(selectedEditionId) && canReadAdminSchedules
+  });
+
+  const contentQuery = useQuery({
+    queryKey: ['admin', 'content', selectedEditionId],
+    queryFn: () => eventsService.listContent(selectedEditionId!, { limit: 100 }),
+    enabled: Boolean(selectedEditionId) && canReadAdminSchedules && viewMode === 'content'
   });
 
   const form = useForm<z.infer<typeof scheduleSchema>>({
@@ -102,7 +115,7 @@ export function EventsScheduleWorkspace() {
   const contentForm = useForm<z.infer<typeof contentSchema>>({
     resolver: zodResolver(contentSchema),
     defaultValues: {
-      slug: 'about-edition',
+      slug: '',
       contentType: 'ANNOUNCEMENT',
       title: '',
       summary: '',
@@ -130,18 +143,53 @@ export function EventsScheduleWorkspace() {
       title: item.title,
       description: item.description ?? '',
       scheduleType: item.scheduleType,
-      startsAt: toDateTimeLocal(item.startsAt),
-      endsAt: toDateTimeLocal(item.endsAt),
+      startsAt: formatIstDateTimeInput(item.startsAt),
+      endsAt: formatIstDateTimeInput(item.endsAt),
       venueDetails: item.venueDetails ?? '',
       published: item.published
     });
     setModalOpen(true);
   };
 
+  const openNewContentModal = () => {
+    setEditingContentSlug(null);
+    contentSlugEditedRef.current = false;
+    contentForm.reset({
+      slug: '',
+      contentType: 'ANNOUNCEMENT',
+      title: '',
+      summary: '',
+      published: true
+    });
+    setContentModalOpen(true);
+  };
+
+  const openEditContentModal = (block: AdminContentRecord) => {
+    setEditingContentSlug(block.slug);
+    contentSlugEditedRef.current = true;
+    const rawMarkdown =
+      typeof block.bodyJson?.markdown === 'string'
+        ? block.bodyJson.markdown
+        : typeof block.bodyJson?.body === 'string'
+          ? block.bodyJson.body
+          : JSON.stringify(block.bodyJson ?? {});
+    contentForm.reset({
+      slug: block.slug,
+      contentType: block.contentType,
+      title: block.title,
+      summary: rawMarkdown,
+      published: block.published
+    });
+    setContentModalOpen(true);
+  };
+
   const saveMutation = useMutation({
     mutationFn: async (v: z.infer<typeof scheduleSchema>) => {
-      const startsAtIso = new Date(v.startsAt).toISOString();
-      const endsAtIso = new Date(v.endsAt).toISOString();
+      const startsAtIso = parseIstDateTimeInput(v.startsAt);
+      const endsAtIso = parseIstDateTimeInput(v.endsAt);
+      if (!startsAtIso || !endsAtIso) {
+        throw new Error('Provide valid IST start and end timestamps.');
+      }
       if (new Date(endsAtIso) < new Date(startsAtIso)) {
         throw new Error('End time must be after or equal to start time.');
       }
@@ -169,7 +217,8 @@ export function EventsScheduleWorkspace() {
     onSuccess: async (saved) => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['admin', 'schedules', selectedEditionId] }),
-        queryClient.invalidateQueries({ queryKey: ['public', 'schedules', selectedEditionId] })
+        queryClient.invalidateQueries({ queryKey: ['public', 'schedules', selectedEditionId] }),
+        queryClient.invalidateQueries({ queryKey: ['admin', 'editions'] })
       ]);
       setModalOpen(false);
       setEditingSchedule(null);
@@ -198,8 +247,10 @@ export function EventsScheduleWorkspace() {
         bodyJson: { markdown: v.summary },
         published: Boolean(v.published)
       }),
-    onSuccess: (saved) => {
+    onSuccess: async (saved) => {
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'content', selectedEditionId] });
       setContentModalOpen(false);
+      setEditingContentSlug(null);
       contentForm.reset();
       notify({
         title: `Content "${saved.title}" saved`,
@@ -211,6 +262,7 @@ export function EventsScheduleWorkspace() {
   });
 
   const schedules = schedulesQuery.data?.items ?? [];
+  const nextScheduleCursor = schedulesQuery.data?.nextCursor ?? null;
   const scheduleTimezone = schedulesQuery.data?.timezone || 'Asia/Kolkata';
 
   const groupedByMonth = useMemo(() => {
@@ -237,7 +289,7 @@ export function EventsScheduleWorkspace() {
         actions={
           <>
             <PermissionGate capability="CONTENT_MANAGE">
-              <SecondaryButton type="button" onClick={() => setContentModalOpen(true)}>
+              <SecondaryButton type="button" onClick={openNewContentModal}>
                 <FileText className="h-3.5 w-3.5" />
                 Publish Content Block
               </SecondaryButton>
@@ -267,7 +319,8 @@ export function EventsScheduleWorkspace() {
                 [
                   ['timeline', 'Timeline', Clock],
                   ['calendar', 'Month Calendar', CalendarDays],
-                  ['list', 'List View', List]
+                  ['list', 'List View', List],
+                  ['content', 'Editorial Content', FileText]
                 ] as const
               ).map(([key, label, Icon]) => (
                 <button
@@ -305,7 +358,76 @@ export function EventsScheduleWorkspace() {
             </div>
           </div>
 
-          {schedulesQuery.isLoading ? (
+          {viewMode === 'content' ? (
+            <PanelCard
+              title="Editorial content & FAQ blocks"
+              subtitle="Create or edit public announcements, editorial pages, and contestant FAQs."
+              action={
+                <PermissionGate capability="CONTENT_MANAGE">
+                  <SecondaryButton
+                    type="button"
+                    onClick={openNewContentModal}
+                    className="px-3 py-1.5 text-[11px]"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    New Content Block
+                  </SecondaryButton>
+                </PermissionGate>
+              }
+            >
+              {contentQuery.isLoading ? (
+                <LoadingSkeleton className="h-44" />
+              ) : contentQuery.error ? (
+                <ErrorState error={contentQuery.error} onRetry={() => void contentQuery.refetch()} />
+              ) : (contentQuery.data?.items.length ?? 0) === 0 ? (
+                <EmptyState
+                  showPalace
+                  title="No editorial content blocks yet"
+                  description="Create announcements, FAQs, or guidelines to power the contestant mobile app."
+                />
+              ) : (
+                <div className="space-y-3">
+                  {contentQuery.data!.items.map((block) => (
+                    <div
+                      key={block.id}
+                      className="flex flex-col justify-between gap-3 rounded-xl border border-[var(--line)] bg-[#FCFAFC] p-4 sm:flex-row sm:items-center"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded-full bg-[#F1EBF7] px-2.5 py-0.5 text-[10px] font-bold text-[#6E4A97]">
+                            {block.contentType}
+                          </span>
+                          <StatusBadge
+                            status={block.published ? 'VERIFIED' : 'DRAFT'}
+                            label={block.published ? 'Published' : 'Draft'}
+                          />
+                          <span className="font-mono text-[10px] text-[var(--muted)]">
+                            /{block.slug}
+                          </span>
+                        </div>
+                        <h3 className="font-editorial m-0 text-lg font-semibold text-[var(--ink)]">
+                          {block.title}
+                        </h3>
+                        <p className="m-0 text-[11px] text-[var(--muted)]">
+                          Updated {formatIstDateTime(block.updatedAt)}
+                        </p>
+                      </div>
+                      <PermissionGate capability="CONTENT_MANAGE">
+                        <SecondaryButton
+                          type="button"
+                          onClick={() => openEditContentModal(block)}
+                          className="shrink-0 px-3 py-1.5 text-[11px]"
+                        >
+                          <Edit3 className="h-3.5 w-3.5" />
+                          Edit Content
+                        </SecondaryButton>
+                      </PermissionGate>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </PanelCard>
+          ) : schedulesQuery.isLoading ? (
             <LoadingSkeleton className="h-64" />
           ) : schedulesQuery.error ? (
             <ErrorState error={schedulesQuery.error} onRetry={() => void schedulesQuery.refetch()} />
@@ -450,6 +572,30 @@ export function EventsScheduleWorkspace() {
               </div>
             </PanelCard>
           )}
+          {viewMode !== 'content' && (cursorStack.length > 0 || nextScheduleCursor) && (
+            <div className="flex items-center justify-end gap-2">
+              <SecondaryButton
+                type="button"
+                disabled={cursorStack.length === 0}
+                onClick={() => setCursorStack((prev) => prev.slice(0, -1))}
+                className="px-3 py-1.5 text-xs"
+              >
+                Previous
+              </SecondaryButton>
+              <SecondaryButton
+                type="button"
+                disabled={!nextScheduleCursor}
+                onClick={() => {
+                  if (nextScheduleCursor) {
+                    setCursorStack((prev) => [...prev, nextScheduleCursor]);
+                  }
+                }}
+                className="px-3 py-1.5 text-xs"
+              >
+                Next page
+              </SecondaryButton>
+            </div>
+          )}
         </div>
       )}
 
@@ -464,11 +610,21 @@ export function EventsScheduleWorkspace() {
         eyebrow="SCHEDULE_MANAGE"
       >
         <form onSubmit={form.handleSubmit((v) => saveMutation.mutate(v))} className="space-y-4">
-          <FormField label="Event title" htmlFor="ev-title" required>
+          <FormField
+            label="Event title"
+            htmlFor="ev-title"
+            error={form.formState.errors.title?.message}
+            required
+          >
             <TextInput id="ev-title" placeholder="Bengaluru Regional Auditions" {...form.register('title')} />
           </FormField>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <FormField label="Schedule type" htmlFor="ev-type" required>
+            <FormField
+              label="Schedule type"
+              htmlFor="ev-type"
+              error={form.formState.errors.scheduleType?.message}
+              required
+            >
               <SelectField id="ev-type" {...form.register('scheduleType')}>
                 <option value="AUDITION">AUDITION</option>
                 <option value="TALENT_ROUND">TALENT_ROUND</option>
@@ -477,19 +633,37 @@ export function EventsScheduleWorkspace() {
                 <option value="GENERAL">GENERAL</option>
               </SelectField>
             </FormField>
-            <FormField label="Venue details" htmlFor="ev-venue">
+            <FormField
+              label="Venue details"
+              htmlFor="ev-venue"
+              error={form.formState.errors.venueDetails?.message}
+            >
               <TextInput id="ev-venue" placeholder="Bengaluru Palace Grounds" {...form.register('venueDetails')} />
             </FormField>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <FormField label="Starts at (IST)" htmlFor="ev-start" required>
+            <FormField
+              label="Starts at (IST)"
+              htmlFor="ev-start"
+              error={form.formState.errors.startsAt?.message}
+              required
+            >
               <DateField id="ev-start" {...form.register('startsAt')} />
             </FormField>
-            <FormField label="Ends at (IST)" htmlFor="ev-end" required>
+            <FormField
+              label="Ends at (IST)"
+              htmlFor="ev-end"
+              error={form.formState.errors.endsAt?.message}
+              required
+            >
               <DateField id="ev-end" {...form.register('endsAt')} />
             </FormField>
           </div>
-          <FormField label="Description" htmlFor="ev-desc">
+          <FormField
+            label="Description"
+            htmlFor="ev-desc"
+            error={form.formState.errors.description?.message}
+          >
             <TextAreaField id="ev-desc" placeholder="Check-in opens at 9:00 AM IST…" {...form.register('description')} />
           </FormField>
           <label className="flex items-center gap-2 text-xs font-medium text-[var(--ink)]">
@@ -518,13 +692,66 @@ export function EventsScheduleWorkspace() {
       </ModalDialog>
 
       {/* Upsert Content Modal */}
-      <ModalDialog open={contentModalOpen} onClose={() => setContentModalOpen(false)} title="Upsert Editorial Content Block" eyebrow="CONTENT_MANAGE">
+      <ModalDialog
+        open={contentModalOpen}
+        onClose={() => {
+          setContentModalOpen(false);
+          setEditingContentSlug(null);
+        }}
+        title={editingContentSlug ? 'Edit Editorial Content Block' : 'Publish Editorial Content Block'}
+        eyebrow="CONTENT_MANAGE"
+      >
         <form onSubmit={contentForm.handleSubmit((v) => contentMutation.mutate(v))} className="space-y-4">
+          <FormField
+            label="Title"
+            htmlFor="cnt-title"
+            error={contentForm.formState.errors.title?.message}
+            required
+          >
+            <TextInput
+              id="cnt-title"
+              placeholder="Grand Finale Dress Code & Guidelines"
+              {...contentForm.register('title', {
+                onChange: (event) => {
+                  const nextTitle = event.target.value as string;
+                  if (!contentSlugEditedRef.current) {
+                    contentForm.setValue('slug', slugifyLabel(nextTitle), {
+                      shouldValidate: false
+                    });
+                  }
+                }
+              })}
+            />
+          </FormField>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <FormField label="Slug" htmlFor="cnt-slug" required>
-              <TextInput id="cnt-slug" placeholder="about-edition" {...contentForm.register('slug')} />
+            <FormField
+              label="Slug"
+              htmlFor="cnt-slug"
+              hint={
+                editingContentSlug
+                  ? 'Existing block slug'
+                  : 'Auto-generated from title; editable.'
+              }
+              error={contentForm.formState.errors.slug?.message}
+              required
+            >
+              <TextInput
+                id="cnt-slug"
+                placeholder="about-edition"
+                readOnly={Boolean(editingContentSlug)}
+                {...contentForm.register('slug', {
+                  onChange: () => {
+                    contentSlugEditedRef.current = true;
+                  }
+                })}
+              />
             </FormField>
-            <FormField label="Content type" htmlFor="cnt-type" required>
+            <FormField
+              label="Content type"
+              htmlFor="cnt-type"
+              error={contentForm.formState.errors.contentType?.message}
+              required
+            >
               <SelectField id="cnt-type" {...contentForm.register('contentType')}>
                 <option value="ANNOUNCEMENT">ANNOUNCEMENT</option>
                 <option value="EDITORIAL">EDITORIAL</option>
@@ -532,10 +759,12 @@ export function EventsScheduleWorkspace() {
               </SelectField>
             </FormField>
           </div>
-          <FormField label="Title" htmlFor="cnt-title" required>
-            <TextInput id="cnt-title" placeholder="Grand Finale Dress Code & Guidelines" {...contentForm.register('title')} />
-          </FormField>
-          <FormField label="Content body" htmlFor="cnt-body" required>
+          <FormField
+            label="Content body"
+            htmlFor="cnt-body"
+            error={contentForm.formState.errors.summary?.message}
+            required
+          >
             <TextAreaField id="cnt-body" rows={4} placeholder="Markdown or editorial copy…" {...contentForm.register('summary')} />
           </FormField>
           <label className="flex items-center gap-2 text-xs font-medium text-[var(--ink)]">
@@ -543,7 +772,15 @@ export function EventsScheduleWorkspace() {
             <span>Published</span>
           </label>
           <FormActions>
-            <SecondaryButton type="button" onClick={() => setContentModalOpen(false)}>Cancel</SecondaryButton>
+            <SecondaryButton
+              type="button"
+              onClick={() => {
+                setContentModalOpen(false);
+                setEditingContentSlug(null);
+              }}
+            >
+              Cancel
+            </SecondaryButton>
             <PrimaryButton type="submit" disabled={contentMutation.isPending}>
               {contentMutation.isPending ? 'Saving…' : 'Save Content'}
             </PrimaryButton>

@@ -119,6 +119,16 @@ function ApplicationsListInner({ mode }: { mode: 'contestants' | 'applications' 
     return () => window.clearTimeout(t);
   }, [search]);
 
+  const urlSearch = searchParams.get('search') ?? '';
+  useEffect(() => {
+    setSearch((prev) => (prev === urlSearch ? prev : urlSearch));
+    setDebouncedSearch((prev) => (prev === urlSearch ? prev : urlSearch));
+  }, [urlSearch]);
+
+  useEffect(() => {
+    setCursorStack([]);
+  }, [selectedEditionId]);
+
   useEffect(() => {
     const params = new URLSearchParams();
     if (debouncedSearch.trim()) params.set('search', debouncedSearch.trim());

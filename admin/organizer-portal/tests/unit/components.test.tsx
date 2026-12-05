@@ -59,8 +59,9 @@ describe('reusable UI components', () => {
     );
 
     const input = screen.getByLabelText(/Authenticator 6-digit TOTP code/i);
+    fireEvent.change(input, { target: { value: '65432' } });
+    expect(screen.getByRole('button', { name: /Verify & Proceed/i })).toBeDisabled();
     fireEvent.change(input, { target: { value: '654321' } });
-    fireEvent.click(screen.getByRole('button', { name: /Verify & Proceed/i }));
 
     await waitFor(() => {
       expect(issueSpy).toHaveBeenCalledWith({

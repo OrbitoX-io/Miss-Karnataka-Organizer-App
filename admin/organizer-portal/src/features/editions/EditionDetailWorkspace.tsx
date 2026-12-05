@@ -7,12 +7,23 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { ArrowLeft, CheckCircle2, Crown, ShieldCheck } from 'lucide-react';
+import { useAuth } from '../../providers/auth-provider';
 import { useEdition } from '../../providers/edition-provider';
 import { useToast } from '../../providers/toast-provider';
 import { editionsService } from '../../services/editions.service';
-import { getErrorMessage } from '../../services/api/error-handler';
+import { getErrorMessage, isStepUpRequiredError } from '../../services/api/error-handler';
 import type { EditionState } from '../../services/api/types';
-import { formatInrFromPaise, formatIstDateTime } from '../../lib/format';
+import {
+  formatInrFromPaise,
+  formatIstDateTime,
+  formatIstDateTimeInput,
+  parseIstDateTimeInput
+} from '../../lib/format';
+import {
+  calculateFeeBreakdown,
+  formatPaiseToRupeeInput,
+  type GstFeeMode
+} from '../../lib/money';
 import { MysorePalaceDecoration } from '../../components/branding/BrandMarks';
 import { PanelCard } from '../../components/cards/Cards';
 import { StepUpDialog, type StepUpScope } from '../../components/dialogs/StepUpDialog';
@@ -50,36 +61,67 @@ const updateSchema = z.object({
   registrationClosesAt: z.string().optional()
 });
 
+const NATIONALITY_OPTIONS: Array<{ value: string; label: string }> = [
+  { value: 'INDIAN_CITIZEN', label: 'Indian Citizen' },
+  { value: 'OCI_HOLDER', label: 'OCI Cardholder' },
+  { value: 'NRI', label: 'Non-Resident Indian (NRI)' }
+];
+
+const DECLARATION_OPTIONS: Array<{ value: string; label: string }> = [
+  { value: 'ELIGIBILITY_TRUE', label: 'Confirms all eligibility information is truthful' },
+  { value: 'TERMS_AND_PRIVACY', label: 'Accepts terms, guidelines & privacy notice' },
+  { value: 'ORIGINAL_PHOTOS', label: 'Confirms submitted photos are recent & unedited' }
+];
+
+const DOCUMENT_TYPE_OPTIONS: Array<{ value: string; label: string }> = [
+  { value: 'AADHAAR', label: 'Aadhaar Card' },
+  { value: 'PASSPORT', label: 'Indian Passport' },
+  { value: 'VOTER_ID', label: 'Voter ID (EPIC)' },
+  { value: 'DRIVING_LICENSE', label: 'Driving License' }
+];
+
+const KARNATAKA_RULE_OPTIONS: Array<{ value: string; label: string }> = [
+  {
+    value: 'BIRTH_OR_NATIVE_OR_RESIDENCE_OR_DOMICILE',
+    label: 'Auto-qualify Karnataka birth, native, residence, or domicile'
+  },
+  {
+    value: 'STRICT_OR_MANUAL_DOMICILE',
+    label: 'Require manual verifier review for domicile-only evidence'
+  }
+];
+
+const MARITAL_RULE_OPTIONS: Array<{ value: string; label: string }> = [
+  { value: 'UNMARRIED', label: 'Unmarried only (UNMARRIED)' },
+  { value: 'SINGLE', label: 'Single (SINGLE)' }
+];
+
 const eligibilitySchema = z.object({
   ageMinYears: z.coerce.number().int().min(16).max(40),
   ageMaxYears: z.coerce.number().int().min(18).max(50),
   ageCutoffDate: z.string().min(10, 'Select cutoff date'),
   minHeightCm: z.coerce.number().int().min(120).max(220),
-  nationalityCategories: z.string().min(2),
-  maritalStatusRule: z.string().min(2),
-  karnatakaRule: z.string().min(2),
-  requiredDeclarations: z.string().min(2),
-  requiredDocumentTypes: z.string().min(2),
-  rulesTextVersion: z.string().min(2)
+  nationalityCategories: z.array(z.string()).min(1, 'Select at least one nationality category.'),
+  maritalStatusRule: z.string().min(2, 'Select marital eligibility rule.'),
+  karnatakaRule: z.string().min(2, 'Select Karnataka connection rule.'),
+  requiredDeclarations: z.array(z.string()).min(1, 'Select at least one required declaration.'),
+  requiredDocumentTypes: z.array(z.string()).min(1, 'Select at least one identity document type.'),
+  rulesTextVersion: z.string().min(2, 'Version code is required.')
 });
 
 const feeSchema = z.object({
-  baseAmountPaise: z.coerce.number().int().min(0),
-  taxAmountPaise: z.coerce.number().int().min(0),
-  taxTreatment: z.string().trim().min(2),
-  legalIssuerName: z.string().trim().min(2),
+  gstMode: z.enum(['GST_18_EXCLUSIVE', 'GST_18_INCLUSIVE', 'EXEMPT', 'CUSTOM']),
+  amountRupees: z
+    .string()
+    .trim()
+    .regex(/^\d+(?:\.\d{1,2})?$/, 'Enter a valid non-negative INR amount (max 2 decimals).'),
+  customTaxRupees: z.string().optional(),
+  legalIssuerName: z.string().trim().min(2, 'Legal issuer name is required.'),
   gstNumber: z.string().optional()
 });
 
-function toDateTimeLocal(iso: string | null): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
 export function EditionDetailWorkspace({ eventId }: { eventId: string }) {
+  const { getCachedStepUpToken, clearCachedStepUpScope } = useAuth();
   const { editions, selectEdition, isLoading, error, refetchEditions } = useEdition();
   const { notify } = useToast();
   const queryClient = useQueryClient();
@@ -131,8 +173,8 @@ export function EditionDetailWorkspace({ eventId }: { eventId: string }) {
     configForm.reset({
       title: edition.title,
       editionLabel: edition.editionLabel,
-      registrationOpensAt: toDateTimeLocal(edition.registrationOpensAt),
-      registrationClosesAt: toDateTimeLocal(edition.registrationClosesAt)
+      registrationOpensAt: formatIstDateTimeInput(edition.registrationOpensAt),
+      registrationClosesAt: formatIstDateTimeInput(edition.registrationClosesAt)
     });
   }, [edition, configForm]);
 
@@ -143,11 +185,11 @@ export function EditionDetailWorkspace({ eventId }: { eventId: string }) {
       ageMaxYears: 27,
       ageCutoffDate: '2027-01-01',
       minHeightCm: 160,
-      nationalityCategories: 'INDIAN_CITIZEN, OCI_HOLDER',
+      nationalityCategories: ['INDIAN_CITIZEN', 'OCI_HOLDER'],
       maritalStatusRule: 'UNMARRIED',
       karnatakaRule: 'BIRTH_OR_NATIVE_OR_RESIDENCE_OR_DOMICILE',
-      requiredDeclarations: 'ELIGIBILITY_TRUE, TERMS_AND_PRIVACY, ORIGINAL_PHOTOS',
-      requiredDocumentTypes: 'AADHAAR, PASSPORT, VOTER_ID',
+      requiredDeclarations: ['ELIGIBILITY_TRUE', 'TERMS_AND_PRIVACY', 'ORIGINAL_PHOTOS'],
+      requiredDocumentTypes: ['AADHAAR', 'PASSPORT', 'VOTER_ID'],
       rulesTextVersion: 'v2027.1'
     }
   });
@@ -155,25 +197,106 @@ export function EditionDetailWorkspace({ eventId }: { eventId: string }) {
   const feeForm = useForm<z.infer<typeof feeSchema>>({
     resolver: zodResolver(feeSchema),
     defaultValues: {
-      baseAmountPaise: 250000,
-      taxAmountPaise: 45000,
-      taxTreatment: 'GST_18_EXCLUSIVE',
+      gstMode: 'GST_18_EXCLUSIVE',
+      amountRupees: '2500',
+      customTaxRupees: '0',
       legalIssuerName: 'Miss Karnataka Pageant Operations',
       gstNumber: ''
     }
   });
+
+  const latestEligibilitySnapshot =
+    rulesQuery.data ?? eligibilityHistoryQuery.data?.items?.[0] ?? null;
+
+  useEffect(() => {
+    if (!latestEligibilitySnapshot || eligForm.formState.isDirty) return;
+    eligForm.reset({
+      ageMinYears: latestEligibilitySnapshot.ageMinYears,
+      ageMaxYears: latestEligibilitySnapshot.ageMaxYears,
+      ageCutoffDate: latestEligibilitySnapshot.ageCutoffDate.slice(0, 10),
+      minHeightCm: latestEligibilitySnapshot.minHeightCm,
+      nationalityCategories:
+        latestEligibilitySnapshot.nationalityCategories.length > 0
+          ? latestEligibilitySnapshot.nationalityCategories
+          : ['INDIAN_CITIZEN'],
+      maritalStatusRule: latestEligibilitySnapshot.maritalStatusRule || 'UNMARRIED',
+      karnatakaRule:
+        latestEligibilitySnapshot.karnatakaRule || 'BIRTH_OR_NATIVE_OR_RESIDENCE_OR_DOMICILE',
+      requiredDeclarations:
+        latestEligibilitySnapshot.requiredDeclarations.length > 0
+          ? latestEligibilitySnapshot.requiredDeclarations
+          : ['ELIGIBILITY_TRUE'],
+      requiredDocumentTypes:
+        latestEligibilitySnapshot.requiredDocumentTypes.length > 0
+          ? latestEligibilitySnapshot.requiredDocumentTypes
+          : ['AADHAAR'],
+      rulesTextVersion: latestEligibilitySnapshot.rulesTextVersion || 'v2027.1'
+    });
+  }, [eligForm, latestEligibilitySnapshot]);
+
+  const activeOrLatestFee =
+    feeHistoryQuery.data?.items.find((f) => f.isActive) ?? feeHistoryQuery.data?.items?.[0] ?? null;
+
+  useEffect(() => {
+    if (!activeOrLatestFee || feeForm.formState.isDirty) return;
+    const mode: GstFeeMode =
+      activeOrLatestFee.taxTreatment === 'GST_18_INCLUSIVE' ||
+      activeOrLatestFee.taxTreatment === 'GST_18_EXCLUSIVE' ||
+      activeOrLatestFee.taxTreatment === 'EXEMPT' ||
+      activeOrLatestFee.taxTreatment === 'CUSTOM'
+        ? activeOrLatestFee.taxTreatment
+        : activeOrLatestFee.taxAmountPaise === 0
+          ? 'EXEMPT'
+          : 'CUSTOM';
+    const primaryRupees =
+      mode === 'GST_18_INCLUSIVE'
+        ? formatPaiseToRupeeInput(activeOrLatestFee.totalAmountPaise)
+        : formatPaiseToRupeeInput(activeOrLatestFee.baseAmountPaise);
+    feeForm.reset({
+      gstMode: mode,
+      amountRupees: primaryRupees,
+      customTaxRupees: formatPaiseToRupeeInput(activeOrLatestFee.taxAmountPaise),
+      legalIssuerName: activeOrLatestFee.legalIssuerName,
+      gstNumber: activeOrLatestFee.gstNumber ?? ''
+    });
+  }, [activeOrLatestFee, feeForm]);
+
+  const runWithStepUp = async (
+    scope: StepUpScope,
+    description: string,
+    action: (token: string) => Promise<void>
+  ) => {
+    if (scope === 'EVENT_CONFIGURE') {
+      const cached = getCachedStepUpToken(scope);
+      if (cached) {
+        try {
+          await action(cached);
+          return;
+        } catch (err) {
+          if (isStepUpRequiredError(err)) {
+            clearCachedStepUpScope(scope);
+          } else {
+            notify({ title: 'Action failed', description: getErrorMessage(err), tone: 'error' });
+            return;
+          }
+        }
+      }
+    }
+    setStepUpState({
+      open: true,
+      scope,
+      description,
+      onVerified: action
+    });
+  };
 
   const updateMutation = useMutation({
     mutationFn: (values: z.infer<typeof updateSchema>) =>
       editionsService.updateEvent(eventId, {
         title: values.title,
         editionLabel: values.editionLabel,
-        registrationOpensAt: values.registrationOpensAt
-          ? new Date(values.registrationOpensAt).toISOString()
-          : undefined,
-        registrationClosesAt: values.registrationClosesAt
-          ? new Date(values.registrationClosesAt).toISOString()
-          : undefined
+        registrationOpensAt: parseIstDateTimeInput(values.registrationOpensAt),
+        registrationClosesAt: parseIstDateTimeInput(values.registrationClosesAt)
       }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['admin', 'editions'] });
@@ -189,15 +312,16 @@ export function EditionDetailWorkspace({ eventId }: { eventId: string }) {
         ageMaxYears: values.ageMaxYears,
         ageCutoffDate: values.ageCutoffDate,
         minHeightCm: values.minHeightCm,
-        nationalityCategories: values.nationalityCategories.split(',').map((s) => s.trim()).filter(Boolean),
+        nationalityCategories: values.nationalityCategories,
         maritalStatusRule: values.maritalStatusRule.trim(),
         karnatakaRule: values.karnatakaRule.trim(),
-        requiredDeclarations: values.requiredDeclarations.split(',').map((s) => s.trim()).filter(Boolean),
-        requiredDocumentTypes: values.requiredDocumentTypes.split(',').map((s) => s.trim()).filter(Boolean),
+        requiredDeclarations: values.requiredDeclarations,
+        requiredDocumentTypes: values.requiredDocumentTypes,
         rulesTextVersion: values.rulesTextVersion.trim()
       }),
-    onSuccess: (created) => {
+    onSuccess: async (created) => {
       setDraftEligibilityId(created.id);
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'eligibility-versions', eventId] });
       notify({
         title: `Eligibility v${created.versionNumber} drafted`,
         description: 'Publish this snapshot with step-up verification to activate it for contestants.',
@@ -207,8 +331,35 @@ export function EditionDetailWorkspace({ eventId }: { eventId: string }) {
     onError: (err) => notify({ title: 'Draft creation failed', description: getErrorMessage(err), tone: 'error' })
   });
 
-  const watchedBase = feeForm.watch('baseAmountPaise') || 0;
-  const watchedTax = feeForm.watch('taxAmountPaise') || 0;
+  const watchedGstMode = feeForm.watch('gstMode');
+  const watchedAmountRupees = feeForm.watch('amountRupees');
+  const watchedCustomTaxRupees = feeForm.watch('customTaxRupees');
+
+  let liveFeePreview: { baseAmountPaise: number; taxAmountPaise: number; totalAmountPaise: number } | null = null;
+  try {
+    liveFeePreview = calculateFeeBreakdown({
+      mode: watchedGstMode,
+      amountRupees: watchedAmountRupees || '0',
+      customTaxRupees: watchedCustomTaxRupees
+    });
+  } catch {
+    liveFeePreview = null;
+  }
+
+  const watchedNationalities = eligForm.watch('nationalityCategories') ?? [];
+  const watchedDeclarations = eligForm.watch('requiredDeclarations') ?? [];
+  const watchedDocTypes = eligForm.watch('requiredDocumentTypes') ?? [];
+
+  const toggleEligArrayItem = (
+    field: 'nationalityCategories' | 'requiredDeclarations' | 'requiredDocumentTypes',
+    value: string
+  ) => {
+    const current = eligForm.getValues(field);
+    const next = current.includes(value)
+      ? current.filter((item) => item !== value)
+      : [...current, value];
+    eligForm.setValue(field, next, { shouldDirty: true, shouldValidate: true });
+  };
 
   return (
     <OrganizerAppShell section="Pageant Editions" detail={edition?.editionLabel || eventId.slice(0, 8)}>
@@ -291,14 +442,28 @@ export function EditionDetailWorkspace({ eventId }: { eventId: string }) {
                     </div>
                     <div>
                       <dt className="text-[var(--muted)]">Active eligibility version</dt>
-                      <dd className="m-0 mt-1 font-mono text-[11px] text-[var(--ink)]">
-                        {edition.activeEligibilityVersionId || 'Not published'}
+                      <dd
+                        className="m-0 mt-1 font-semibold text-[var(--ink)]"
+                        title={edition.activeEligibilityVersionId || undefined}
+                      >
+                        {rulesQuery.data
+                          ? `v${rulesQuery.data.versionNumber} (${rulesQuery.data.rulesTextVersion})`
+                          : edition.activeEligibilityVersionId
+                            ? 'Published'
+                            : 'Not published'}
                       </dd>
                     </div>
                     <div>
                       <dt className="text-[var(--muted)]">Active fee version</dt>
-                      <dd className="m-0 mt-1 font-mono text-[11px] text-[var(--ink)]">
-                        {edition.activeFeeVersionId || 'Not configured'}
+                      <dd
+                        className="m-0 mt-1 font-semibold text-[var(--ink)]"
+                        title={edition.activeFeeVersionId || undefined}
+                      >
+                        {activeOrLatestFee
+                          ? `v${activeOrLatestFee.versionNumber} · ${formatInrFromPaise(activeOrLatestFee.totalAmountPaise)}`
+                          : edition.activeFeeVersionId
+                            ? 'Configured'
+                            : 'Not configured'}
                       </dd>
                     </div>
                   </dl>
@@ -370,18 +535,36 @@ export function EditionDetailWorkspace({ eventId }: { eventId: string }) {
                 className="max-w-2xl space-y-4"
               >
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <FormField label="Edition title" htmlFor="cfg-title" required>
+                  <FormField
+                    label="Edition title"
+                    htmlFor="cfg-title"
+                    error={configForm.formState.errors.title?.message}
+                    required
+                  >
                     <TextInput id="cfg-title" {...configForm.register('title')} />
                   </FormField>
-                  <FormField label="Edition label" htmlFor="cfg-label" required>
+                  <FormField
+                    label="Edition label"
+                    htmlFor="cfg-label"
+                    error={configForm.formState.errors.editionLabel?.message}
+                    required
+                  >
                     <TextInput id="cfg-label" {...configForm.register('editionLabel')} />
                   </FormField>
                 </div>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <FormField label="Registration opens (IST)" htmlFor="cfg-opens">
+                  <FormField
+                    label="Registration opens (IST)"
+                    htmlFor="cfg-opens"
+                    error={configForm.formState.errors.registrationOpensAt?.message}
+                  >
                     <DateField id="cfg-opens" {...configForm.register('registrationOpensAt')} />
                   </FormField>
-                  <FormField label="Registration closes (IST)" htmlFor="cfg-closes">
+                  <FormField
+                    label="Registration closes (IST)"
+                    htmlFor="cfg-closes"
+                    error={configForm.formState.errors.registrationClosesAt?.message}
+                  >
                     <DateField id="cfg-closes" {...configForm.register('registrationClosesAt')} />
                   </FormField>
                 </div>
@@ -441,18 +624,17 @@ export function EditionDetailWorkspace({ eventId }: { eventId: string }) {
                     <p className="m-0 font-semibold text-[#2C5B44]">
                       New draft version ready to publish
                     </p>
-                    <p className="mt-1 font-mono text-[11px] text-[#356F52]">
-                      Version ID: {draftEligibilityId}
+                    <p className="mt-1 text-[11px] text-[#356F52]">
+                      Step-up verification activates this rule snapshot for contestants.
                     </p>
                     <PrimaryButton
                       type="button"
                       className="mt-3"
                       onClick={() =>
-                        setStepUpState({
-                          open: true,
-                          scope: 'EVENT_CONFIGURE',
-                          description: 'Publish this immutable eligibility rule version for contestants.',
-                          onVerified: async (token) => {
+                        void runWithStepUp(
+                          'EVENT_CONFIGURE',
+                          'Publish this immutable eligibility rule version for contestants.',
+                          async (token) => {
                             await editionsService.publishEligibilityVersion(
                               eventId,
                               draftEligibilityId,
@@ -473,7 +655,7 @@ export function EditionDetailWorkspace({ eventId }: { eventId: string }) {
                               tone: 'success'
                             });
                           }
-                        })
+                        )
                       }
                     >
                       <CheckCircle2 className="h-4 w-4" />
@@ -511,13 +693,54 @@ export function EditionDetailWorkspace({ eventId }: { eventId: string }) {
                                 : 'Draft'}
                             </p>
                           </div>
-                          {ver.isActive ? (
-                            <StatusBadge status="VERIFIED" label="Active" />
-                          ) : ver.publishedAt ? (
-                            <StatusBadge status="COMPLETED" label="Historical" />
-                          ) : (
-                            <StatusBadge status="DRAFT" label="Draft" />
-                          )}
+                          <div className="flex items-center gap-2">
+                            {ver.isActive ? (
+                              <StatusBadge status="VERIFIED" label="Active" />
+                            ) : ver.publishedAt ? (
+                              <StatusBadge status="COMPLETED" label="Historical" />
+                            ) : (
+                              <>
+                                <StatusBadge status="DRAFT" label="Draft" />
+                                <SecondaryButton
+                                  type="button"
+                                  className="px-2.5 py-1 text-[11px]"
+                                  onClick={() =>
+                                    void runWithStepUp(
+                                      'EVENT_CONFIGURE',
+                                      `Publish eligibility v${ver.versionNumber} (${ver.rulesTextVersion}).`,
+                                      async (token) => {
+                                        await editionsService.publishEligibilityVersion(
+                                          eventId,
+                                          ver.id,
+                                          token
+                                        );
+                                        if (draftEligibilityId === ver.id) {
+                                          setDraftEligibilityId(null);
+                                        }
+                                        await Promise.all([
+                                          queryClient.invalidateQueries({
+                                            queryKey: ['admin', 'editions']
+                                          }),
+                                          queryClient.invalidateQueries({
+                                            queryKey: ['public', 'eligibility-rules', eventId]
+                                          }),
+                                          queryClient.invalidateQueries({
+                                            queryKey: ['admin', 'eligibility-versions', eventId]
+                                          })
+                                        ]);
+                                        notify({
+                                          title: `Eligibility v${ver.versionNumber} published`,
+                                          tone: 'success'
+                                        });
+                                      }
+                                    )
+                                  }
+                                >
+                                  Publish
+                                </SecondaryButton>
+                              </>
+                            )}
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -534,56 +757,168 @@ export function EditionDetailWorkspace({ eventId }: { eventId: string }) {
                   className="space-y-4"
                 >
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    <FormField label="Min age" htmlFor="el-min-age" required>
+                    <FormField
+                      label="Min age"
+                      htmlFor="el-min-age"
+                      error={eligForm.formState.errors.ageMinYears?.message}
+                      required
+                    >
                       <TextInput id="el-min-age" type="number" {...eligForm.register('ageMinYears')} />
                     </FormField>
-                    <FormField label="Max age" htmlFor="el-max-age" required>
+                    <FormField
+                      label="Max age"
+                      htmlFor="el-max-age"
+                      error={eligForm.formState.errors.ageMaxYears?.message}
+                      required
+                    >
                       <TextInput id="el-max-age" type="number" {...eligForm.register('ageMaxYears')} />
                     </FormField>
-                    <FormField label="Min height (cm)" htmlFor="el-height" required>
+                    <FormField
+                      label="Min height (cm)"
+                      htmlFor="el-height"
+                      error={eligForm.formState.errors.minHeightCm?.message}
+                      required
+                    >
                       <TextInput id="el-height" type="number" {...eligForm.register('minHeightCm')} />
                     </FormField>
                   </div>
 
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <FormField label="Age cutoff date" htmlFor="el-cutoff" required>
+                    <FormField
+                      label="Age cutoff date"
+                      htmlFor="el-cutoff"
+                      error={eligForm.formState.errors.ageCutoffDate?.message}
+                      required
+                    >
                       <DateField id="el-cutoff" type="date" {...eligForm.register('ageCutoffDate')} />
                     </FormField>
-                    <FormField label="Rules text version" htmlFor="el-ver" required>
+                    <FormField
+                      label="Rules text version"
+                      htmlFor="el-ver"
+                      error={eligForm.formState.errors.rulesTextVersion?.message}
+                      required
+                    >
                       <TextInput id="el-ver" {...eligForm.register('rulesTextVersion')} />
                     </FormField>
                   </div>
 
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <FormField label="Marital status rule" htmlFor="el-marital" required>
-                      <TextInput id="el-marital" {...eligForm.register('maritalStatusRule')} />
+                    <FormField
+                      label="Marital status rule"
+                      htmlFor="el-marital"
+                      error={eligForm.formState.errors.maritalStatusRule?.message}
+                      required
+                    >
+                      <SelectField id="el-marital" {...eligForm.register('maritalStatusRule')}>
+                        {MARITAL_RULE_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </SelectField>
                     </FormField>
-                    <FormField label="Karnataka connection rule" htmlFor="el-ka" required>
-                      <TextInput id="el-ka" {...eligForm.register('karnatakaRule')} />
+                    <FormField
+                      label="Karnataka connection rule"
+                      htmlFor="el-ka"
+                      error={eligForm.formState.errors.karnatakaRule?.message}
+                      required
+                    >
+                      <SelectField id="el-ka" {...eligForm.register('karnatakaRule')}>
+                        {KARNATAKA_RULE_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </SelectField>
                     </FormField>
                   </div>
 
-                  <FormField
-                    label="Nationality categories (comma-separated)"
-                    htmlFor="el-nat"
-                    required
-                  >
-                    <TextInput id="el-nat" {...eligForm.register('nationalityCategories')} />
-                  </FormField>
-                  <FormField
-                    label="Required declarations (comma-separated)"
-                    htmlFor="el-decl"
-                    required
-                  >
-                    <TextInput id="el-decl" {...eligForm.register('requiredDeclarations')} />
-                  </FormField>
-                  <FormField
-                    label="Required ID document types (comma-separated)"
-                    htmlFor="el-docs"
-                    required
-                  >
-                    <TextInput id="el-docs" {...eligForm.register('requiredDocumentTypes')} />
-                  </FormField>
+                  <div className="space-y-1.5">
+                    <span className="block text-xs font-semibold tracking-wide text-[#49394F]">
+                      Accepted nationality categories <span className="text-[#B3261E]">*</span>
+                    </span>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                      {NATIONALITY_OPTIONS.map((opt) => (
+                        <label
+                          key={opt.value}
+                          className="flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--line)] bg-white px-3 py-2 text-xs"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={watchedNationalities.includes(opt.value)}
+                            onChange={() =>
+                              toggleEligArrayItem('nationalityCategories', opt.value)
+                            }
+                            className="accent-[#28192F]"
+                          />
+                          <span>{opt.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                    {eligForm.formState.errors.nationalityCategories?.message && (
+                      <p role="alert" className="m-0 text-[11px] font-medium text-[#B3261E]">
+                        {eligForm.formState.errors.nationalityCategories.message}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <span className="block text-xs font-semibold tracking-wide text-[#49394F]">
+                      Required contestant declarations <span className="text-[#B3261E]">*</span>
+                    </span>
+                    <div className="space-y-1.5">
+                      {DECLARATION_OPTIONS.map((opt) => (
+                        <label
+                          key={opt.value}
+                          className="flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--line)] bg-white px-3 py-2 text-xs"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={watchedDeclarations.includes(opt.value)}
+                            onChange={() =>
+                              toggleEligArrayItem('requiredDeclarations', opt.value)
+                            }
+                            className="accent-[#28192F]"
+                          />
+                          <span>{opt.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                    {eligForm.formState.errors.requiredDeclarations?.message && (
+                      <p role="alert" className="m-0 text-[11px] font-medium text-[#B3261E]">
+                        {eligForm.formState.errors.requiredDeclarations.message}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <span className="block text-xs font-semibold tracking-wide text-[#49394F]">
+                      Accepted identity documents <span className="text-[#B3261E]">*</span>
+                    </span>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      {DOCUMENT_TYPE_OPTIONS.map((opt) => (
+                        <label
+                          key={opt.value}
+                          className="flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--line)] bg-white px-3 py-2 text-xs"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={watchedDocTypes.includes(opt.value)}
+                            onChange={() =>
+                              toggleEligArrayItem('requiredDocumentTypes', opt.value)
+                            }
+                            className="accent-[#28192F]"
+                          />
+                          <span>{opt.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                    {eligForm.formState.errors.requiredDocumentTypes?.message && (
+                      <p role="alert" className="m-0 text-[11px] font-medium text-[#B3261E]">
+                        {eligForm.formState.errors.requiredDocumentTypes.message}
+                      </p>
+                    )}
+                  </div>
 
                   <FormActions>
                     <PrimaryButton type="submit" disabled={createEligMutation.isPending}>
@@ -599,23 +934,27 @@ export function EditionDetailWorkspace({ eventId }: { eventId: string }) {
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.15fr_1fr]">
               <PanelCard
                 title="Registration fee snapshot"
-                subtitle="Creates and activates a new immutable INR registration fee version. Existing paid orders retain their historical snapshot."
+                subtitle="Enter amounts in Indian Rupees (₹). Creates and activates an immutable fee version while preserving historical paid checkouts."
               >
                 <form
                   onSubmit={feeForm.handleSubmit((values) => {
-                    setStepUpState({
-                      open: true,
-                      scope: 'EVENT_CONFIGURE',
-                      description: `Create and activate registration fee (${formatInrFromPaise(
-                        values.baseAmountPaise + values.taxAmountPaise
+                    const breakdown = calculateFeeBreakdown({
+                      mode: values.gstMode,
+                      amountRupees: values.amountRupees,
+                      customTaxRupees: values.customTaxRupees
+                    });
+                    void runWithStepUp(
+                      'EVENT_CONFIGURE',
+                      `Create and activate registration fee (${formatInrFromPaise(
+                        breakdown.totalAmountPaise
                       )}) for ${edition.title}.`,
-                      onVerified: async (token) => {
+                      async (token) => {
                         const created = await editionsService.createFeeVersion(
                           eventId,
                           {
-                            baseAmountPaise: values.baseAmountPaise,
-                            taxAmountPaise: values.taxAmountPaise,
-                            taxTreatment: values.taxTreatment,
+                            baseAmountPaise: breakdown.baseAmountPaise,
+                            taxAmountPaise: breakdown.taxAmountPaise,
+                            taxTreatment: values.gstMode,
                             legalIssuerName: values.legalIssuerName,
                             gstNumber: values.gstNumber?.trim() || undefined
                           },
@@ -631,36 +970,108 @@ export function EditionDetailWorkspace({ eventId }: { eventId: string }) {
                           tone: 'success'
                         });
                       }
-                    });
+                    );
                   })}
                   className="max-w-2xl space-y-4"
                 >
-                  <FormSection title="Fee breakdown (in Paise)">
+                  <FormSection title="INR Fee Builder">
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <FormField label="Base amount (paise)" htmlFor="fee-base" required>
-                        <TextInput id="fee-base" type="number" {...feeForm.register('baseAmountPaise')} />
+                      <FormField
+                        label="GST calculation mode"
+                        htmlFor="fee-gst-mode"
+                        error={feeForm.formState.errors.gstMode?.message}
+                        required
+                      >
+                        <SelectField id="fee-gst-mode" {...feeForm.register('gstMode')}>
+                          <option value="GST_18_EXCLUSIVE">18% GST Exclusive (+18%)</option>
+                          <option value="GST_18_INCLUSIVE">18% GST Inclusive (Tax Included)</option>
+                          <option value="EXEMPT">Tax Exempt (0%)</option>
+                          <option value="CUSTOM">Custom Tax Amount (₹)</option>
+                        </SelectField>
                       </FormField>
-                      <FormField label="Tax / GST (paise)" htmlFor="fee-tax" required>
-                        <TextInput id="fee-tax" type="number" {...feeForm.register('taxAmountPaise')} />
+
+                      <FormField
+                        label={
+                          watchedGstMode === 'GST_18_INCLUSIVE'
+                            ? 'Total payable amount (₹)'
+                            : 'Base fee amount (₹)'
+                        }
+                        htmlFor="fee-rupees"
+                        error={feeForm.formState.errors.amountRupees?.message}
+                        required
+                      >
+                        <TextInput
+                          id="fee-rupees"
+                          inputMode="decimal"
+                          placeholder="2500.00"
+                          {...feeForm.register('amountRupees')}
+                        />
                       </FormField>
                     </div>
+
+                    {watchedGstMode === 'CUSTOM' && (
+                      <FormField
+                        label="Custom GST / tax amount (₹)"
+                        htmlFor="fee-custom-tax"
+                        error={feeForm.formState.errors.customTaxRupees?.message}
+                      >
+                        <TextInput
+                          id="fee-custom-tax"
+                          inputMode="decimal"
+                          placeholder="0.00"
+                          {...feeForm.register('customTaxRupees')}
+                        />
+                      </FormField>
+                    )}
+
                     <div className="rounded-xl border border-[var(--line)] bg-white px-4 py-3 text-xs">
-                      Total registration fee:{' '}
-                      <strong className="font-editorial text-lg text-[var(--ink)]">
-                        {formatInrFromPaise(Number(watchedBase) + Number(watchedTax))}
-                      </strong>
+                      {liveFeePreview ? (
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="space-y-0.5 text-[var(--muted)]">
+                            <span>
+                              Base:{' '}
+                              <strong className="text-[var(--ink)]">
+                                {formatInrFromPaise(liveFeePreview.baseAmountPaise)}
+                              </strong>{' '}
+                              + GST:{' '}
+                              <strong className="text-[var(--ink)]">
+                                {formatInrFromPaise(liveFeePreview.taxAmountPaise)}
+                              </strong>
+                            </span>
+                            <p className="m-0 font-mono text-[10px]">
+                              Stored breakdown: {liveFeePreview.baseAmountPaise} +{' '}
+                              {liveFeePreview.taxAmountPaise} = {liveFeePreview.totalAmountPaise}{' '}
+                              paise
+                            </p>
+                          </div>
+                          <strong className="font-editorial text-xl text-[var(--ink)]">
+                            {formatInrFromPaise(liveFeePreview.totalAmountPaise)}
+                          </strong>
+                        </div>
+                      ) : (
+                        <span className="text-[#B3261E]">
+                          Enter valid non-negative INR amounts with up to 2 decimal places.
+                        </span>
+                      )}
                     </div>
+
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <FormField label="Tax treatment" htmlFor="fee-treat" required>
-                        <TextInput id="fee-treat" {...feeForm.register('taxTreatment')} />
-                      </FormField>
-                      <FormField label="Legal issuer name" htmlFor="fee-issuer" required>
+                      <FormField
+                        label="Legal issuer name"
+                        htmlFor="fee-issuer"
+                        error={feeForm.formState.errors.legalIssuerName?.message}
+                        required
+                      >
                         <TextInput id="fee-issuer" {...feeForm.register('legalIssuerName')} />
                       </FormField>
+                      <FormField
+                        label="GSTIN (optional)"
+                        htmlFor="fee-gst"
+                        error={feeForm.formState.errors.gstNumber?.message}
+                      >
+                        <TextInput id="fee-gst" placeholder="29AAAAA0000A1Z5" {...feeForm.register('gstNumber')} />
+                      </FormField>
                     </div>
-                    <FormField label="GSTIN (optional)" htmlFor="fee-gst">
-                      <TextInput id="fee-gst" placeholder="29AAAAA0000A1Z5" {...feeForm.register('gstNumber')} />
-                    </FormField>
                   </FormSection>
 
                   <FormActions>

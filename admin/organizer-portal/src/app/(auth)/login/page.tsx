@@ -10,7 +10,7 @@ import { AlertBanner } from '../../../components/feedback/States';
 import { FormField, PrimaryButton, TextInput } from '../../../components/forms/FormFields';
 
 function LoginFormContent() {
-  const { status, firebaseConfigured, signInWithFirebase, signInWithBearerToken } = useAuth();
+  const { status, firebaseConfigured, authError, signInWithFirebase, signInWithBearerToken } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextPath = searchParams.get('next') || '/overview';
@@ -130,14 +130,28 @@ function LoginFormContent() {
             </div>
           )}
 
-          {(error || status === 'disabled') && (
+          {(error || authError || status === 'disabled') && (
             <div className="mt-4">
               <AlertBanner
                 tone="danger"
                 title={status === 'disabled' ? 'Account unavailable' : 'Sign-in failed'}
               >
-                {error ||
-                  'Your administrator account is disabled or lacks active organizer permissions. Contact a platform administrator.'}
+                {status === 'disabled' ? (
+                  <>
+                    Your administrator account is disabled or has not been assigned an organizer role
+                    yet. Ask a Super Admin to add your email in <strong>Team &amp; Roles</strong>.
+                    {process.env.NODE_ENV !== 'production' && (
+                      <span className="mt-1 block text-[11px] opacity-90">
+                        Local dev tip: new accounts can also be provisioned by running the staff
+                        invite flow or bootstrap script.
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  error ||
+                  authError ||
+                  'Unable to authenticate organizer credentials.'
+                )}
               </AlertBanner>
             </div>
           )}
