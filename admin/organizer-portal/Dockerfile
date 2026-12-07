@@ -18,8 +18,7 @@ COPY packages/design-tokens ./packages/design-tokens
 COPY packages/shared-types ./packages/shared-types
 COPY packages/validation ./packages/validation
 COPY apps/admin/organizer-portal ./apps/admin/organizer-portal
-RUN pnpm --filter @mk/api-contracts build \
-  && pnpm --filter @mk/organizer-portal build
+RUN pnpm --filter @mk/organizer-portal... build
 
 FROM node:22-bookworm-slim AS runner
 WORKDIR /app
