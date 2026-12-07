@@ -377,6 +377,7 @@ function PortfolioReviewInner() {
                                 onClick={() => {
                                   setFeedbackModal({ asset, outcome: 'REUPLOAD_REQUESTED' });
                                   setFeedbackText(asset.reviewFeedback || '');
+                                  setReasonCode('');
                                 }}
                                 className="px-2.5 py-2 text-[11px]"
                               >
@@ -398,6 +399,7 @@ function PortfolioReviewInner() {
                                 onClick={() => {
                                   setFeedbackModal({ asset, outcome: 'REJECTED' });
                                   setFeedbackText('');
+                                  setReasonCode('');
                                 }}
                                 className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#A24B47] hover:underline"
                               >
@@ -420,7 +422,11 @@ function PortfolioReviewInner() {
       {/* Feedback / Re-upload Dialog */}
       <ModalDialog
         open={Boolean(feedbackModal)}
-        onClose={() => setFeedbackModal(null)}
+        onClose={() => {
+          setFeedbackModal(null);
+          setFeedbackText('');
+          setReasonCode('');
+        }}
         title={
           feedbackModal?.outcome === 'REUPLOAD_REQUESTED'
             ? 'Request Slot Re-upload'
@@ -464,7 +470,14 @@ function PortfolioReviewInner() {
             />
           </FormField>
           <FormActions>
-            <SecondaryButton type="button" onClick={() => setFeedbackModal(null)}>
+            <SecondaryButton
+              type="button"
+              onClick={() => {
+                setFeedbackModal(null);
+                setFeedbackText('');
+                setReasonCode('');
+              }}
+            >
               Cancel
             </SecondaryButton>
             {feedbackModal?.outcome === 'REJECTED' ? (

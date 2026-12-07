@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ColumnDef } from '@tanstack/react-table';
 import { StatusBadge } from '../../src/components/feedback/StatusBadge';
 import { DataTable } from '../../src/components/tables/DataTable';
+import { ModalDialog } from '../../src/components/dialogs/ConfirmDialog';
 import { StepUpDialog } from '../../src/components/dialogs/StepUpDialog';
 import { SecureImageViewer } from '../../src/components/media/SecureImageViewer';
 import { authService } from '../../src/services/auth.service';
@@ -101,5 +102,54 @@ describe('reusable UI components', () => {
     unmount();
     expect(createSpy).toHaveBeenCalledTimes(1);
     expect(revokeSpy).toHaveBeenCalledWith('blob:mock-object-url');
+  });
+
+  it('keeps focus on inputs/textareas inside ModalDialog when parent state updates with inline onClose', async () => {
+    function Harness() {
+      const [open, setOpen] = React.useState(false);
+      const [reason, setReason] = React.useState('');
+      const [feedback, setFeedback] = React.useState('');
+      return (
+        <div>
+          <button type="button" onClick={() => setOpen(true)}>
+            Reject
+          </button>
+          <ModalDialog
+            open={open}
+            onClose={() => setOpen(false)}
+            title="Reject Portfolio Photograph"
+          >
+            <input
+              aria-label="Reason code"
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+            />
+            <textarea
+              aria-label="Applicant-facing feedback"
+              value={feedback}
+              onChange={(e) => setFeedback(e.target.value)}
+            />
+          </ModalDialog>
+        </div>
+      );
+    }
+
+    render(<Harness />);
+    const rejectBtn = screen.getByRole('button', { name: 'Reject' });
+    rejectBtn.focus();
+    fireEvent.click(rejectBtn);
+
+    const textarea = await screen.findByLabelText('Applicant-facing feedback');
+    textarea.focus();
+    expect(document.activeElement).toBe(textarea);
+
+    fireEvent.change(textarea, { target: { value: 'B' } });
+    await new Promise((r) => setTimeout(r, 10));
+    expect(document.activeElement).toBe(textarea);
+
+    fireEvent.change(textarea, { target: { value: 'Blurry photo' } });
+    await new Promise((r) => setTimeout(r, 10));
+    expect(document.activeElement).toBe(textarea);
+    expect(textarea).toHaveValue('Blurry photo');
   });
 });
