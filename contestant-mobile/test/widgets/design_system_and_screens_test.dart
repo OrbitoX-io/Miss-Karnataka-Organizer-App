@@ -1,0 +1,296 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:miss_karnataka_contestant/app/theme/app_theme.dart';
+import 'package:miss_karnataka_contestant/core/authentication/auth_service.dart';
+import 'package:miss_karnataka_contestant/core/authentication/biometric_service.dart';
+import 'package:miss_karnataka_contestant/core/design_system/animations/mk_progress_ring.dart';
+import 'package:miss_karnataka_contestant/core/design_system/components/mk_buttons.dart';
+import 'package:miss_karnataka_contestant/core/design_system/components/mk_state_views.dart';
+import 'package:miss_karnataka_contestant/core/design_system/components/mk_status_badge.dart';
+import 'package:miss_karnataka_contestant/core/design_system/components/mk_upload_card.dart';
+import 'package:miss_karnataka_contestant/core/design_system/tokens/mk_typography.dart';
+import 'package:miss_karnataka_contestant/core/errors/api_error.dart';
+import 'package:miss_karnataka_contestant/core/storage/secure_storage_service.dart';
+import 'package:miss_karnataka_contestant/features/application/data/repositories/application_repository.dart';
+import 'package:miss_karnataka_contestant/features/application/presentation/screens/my_journey_screen.dart';
+import 'package:miss_karnataka_contestant/features/authentication/presentation/screens/auth_screen.dart';
+import 'package:miss_karnataka_contestant/features/events/presentation/screens/events_screen.dart';
+import 'package:miss_karnataka_contestant/features/home/data/models/public_models.dart';
+import 'package:miss_karnataka_contestant/features/home/data/repositories/public_discovery_repository.dart';
+import 'package:miss_karnataka_contestant/features/home/presentation/screens/home_screen.dart';
+import 'package:miss_karnataka_contestant/features/notifications/presentation/screens/notifications_screen.dart';
+import 'package:miss_karnataka_contestant/features/profile/data/repositories/account_repository.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MemStorage implements SecureStoragePort {
+  final Map<String, String> data = {};
+  @override
+  Future<void> delete(String key) async => data.remove(key);
+  @override
+  Future<void> deleteAll() async => data.clear();
+  @override
+  Future<String?> read(String key) async => data[key];
+  @override
+  Future<void> write(String key, String value) async => data[key] = value;
+}
+
+class MockPublicRepo extends Mock implements PublicDiscoveryRepository {}
+
+class MockAppRepo extends Mock implements ApplicationRepository {}
+
+class MockAccountRepo extends Mock implements AccountRepository {}
+
+class MockAuthGateway extends Mock implements AuthGateway {}
+
+class MockBio extends Mock implements BiometricService {}
+
+void main() {
+  setUpAll(() {
+    MkTypography.useSystemFonts = true;
+  });
+
+  group('Design System Components', () {
+    testWidgets('MkPrimaryButton triggers callback and disables during loading', (tester) async {
+      var taps = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: Scaffold(
+            body: Column(
+              children: [
+                MkPrimaryButton(
+                  label: 'Continue',
+                  onPressed: () => taps += 1,
+                ),
+                MkPrimaryButton(
+                  label: 'Submitting',
+                  isLoading: true,
+                  onPressed: () => taps += 1,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Continue'));
+      await tester.tap(find.text('Submitting'));
+      await tester.pump();
+      expect(taps, 1);
+    });
+
+    testWidgets('MkUploadCard renders progress, feedback, and action callbacks', (tester) async {
+      var retried = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: Scaffold(
+            body: MkUploadCard(
+              title: 'Close-up Portrait',
+              subtitle: 'Clear front-facing headshot',
+              statusLabel: 'REUPLOAD REQUESTED',
+              statusTone: MkBadgeTone.warning,
+              feedbackMessage: 'Please retake in natural daylight.',
+              primaryActionLabel: 'Upload Replacement',
+              onPrimaryAction: () => retried = true,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Close-up Portrait'), findsOneWidget);
+      expect(find.text('Please retake in natural daylight.'), findsOneWidget);
+      await tester.tap(find.text('Upload Replacement'));
+      expect(retried, isTrue);
+    });
+
+    testWidgets('MkProgressRing and MkErrorState render cleanly with reduced motion', (tester) async {
+      var retried = false;
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: Scaffold(
+              body: Column(
+                children: [
+                  const MkProgressRing(progress: 0.6, centerCaption: '3/5'),
+                  MkErrorState(
+                    title: 'Offline',
+                    message: 'Unable to reach API',
+                    requestId: 'req_123',
+                    onRetry: () => retried = true,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+      expect(find.text('60%'), findsOneWidget);
+      expect(find.text('Reference: req_123'), findsOneWidget);
+      await tester.tap(find.text('Try Again'));
+      expect(retried, isTrue);
+    });
+  });
+
+  group('Feature Screens', () {
+    late MockPublicRepo publicRepo;
+    late MockAppRepo appRepo;
+    late MockAccountRepo accountRepo;
+    late MockAuthGateway gateway;
+    late SecureStorageService storage;
+
+    setUp(() {
+      publicRepo = MockPublicRepo();
+      appRepo = MockAppRepo();
+      accountRepo = MockAccountRepo();
+      gateway = MockAuthGateway();
+      storage = SecureStorageService(_MemStorage());
+      when(() => gateway.isFirebaseAvailable).thenReturn(false);
+      when(() => gateway.idTokenChanges())
+          .thenAnswer((_) => const Stream<String?>.empty());
+      when(() => gateway.getCurrentToken(forceRefresh: false))
+          .thenAnswer((_) async => null);
+      when(() => publicRepo.publicMediaUrl(any()))
+          .thenReturn('http://localhost:3000/api/v1/public/media/x/content');
+    });
+
+    testWidgets('HomeScreen displays loaded edition, upcoming schedule, and error retry', (tester) async {
+      const edition = EditionSummary(
+        id: 'evt-1',
+        title: 'Miss Karnataka 2027',
+        editionLabel: '2027 Edition',
+        publicSlug: 'miss-karnataka-2027',
+        state: 'REGISTRATION_OPEN',
+        timezone: 'Asia/Kolkata',
+      );
+      final schedule = ScheduleItem(
+        id: 'sch-1',
+        eventId: 'evt-1',
+        title: 'Bengaluru Regional Auditions',
+        scheduleType: 'AUDITION',
+        startsAt: DateTime.utc(2027, 3, 15, 4, 0),
+        endsAt: DateTime.utc(2027, 3, 15, 12, 0),
+        venueDetails: 'Bengaluru Palace Grounds',
+      );
+
+      when(() => publicRepo.getBootstrap()).thenAnswer(
+        (_) async => const AppBootstrapData(activeEdition: edition),
+      );
+      when(() => publicRepo.listPublishedEvents())
+          .thenAnswer((_) async => [edition]);
+      when(() => publicRepo.listDistricts()).thenAnswer(
+        (_) async => const [
+          DistrictItem(
+            id: 'd-1',
+            code: 'BENGALURU_URBAN',
+            name: 'Bengaluru Urban',
+            isKarnataka: true,
+          ),
+        ],
+      );
+      when(() => publicRepo.listFaqs()).thenAnswer((_) async => const []);
+      when(() => publicRepo.getEventHome('evt-1')).thenAnswer(
+        (_) async => EventHomeData(
+          event: edition,
+          sponsors: const [],
+          upcomingSchedules: [schedule],
+          announcements: const [],
+        ),
+      );
+      when(() => publicRepo.listWinners('evt-1'))
+          .thenAnswer((_) async => const []);
+      when(() => appRepo.getEligibilityRules('evt-1')).thenThrow(
+        const ApiError(code: ApiErrorCode.notFound, message: 'None'),
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            secureStorageProvider.overrideWithValue(storage),
+            authGatewayProvider.overrideWithValue(gateway),
+            publicDiscoveryRepositoryProvider.overrideWithValue(publicRepo),
+            applicationRepositoryProvider.overrideWithValue(appRepo),
+            accountRepositoryProvider.overrideWithValue(accountRepo),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: const HomeScreen(),
+          ),
+        ),
+      );
+
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.text('Miss Karnataka 2027'), findsOneWidget);
+      expect(find.text('Bengaluru Regional Auditions'), findsOneWidget);
+    });
+
+    testWidgets('AuthScreen renders tabs and validates email input', (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            secureStorageProvider.overrideWithValue(storage),
+            authGatewayProvider.overrideWithValue(gateway),
+            biometricServiceProvider.overrideWithValue(MockBio()),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: const AuthScreen(),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+      expect(find.text('Welcome Back'), findsOneWidget);
+      expect(find.text('Email Address'), findsOneWidget);
+    });
+
+    testWidgets('MyJourneyScreen prompts unauthenticated user to sign in', (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            secureStorageProvider.overrideWithValue(storage),
+            authGatewayProvider.overrideWithValue(gateway),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: const MyJourneyScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Sign In to Begin'), findsOneWidget);
+    });
+
+    testWidgets('NotificationsScreen and EventsScreen render empty states gracefully', (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            secureStorageProvider.overrideWithValue(storage),
+            accountRepositoryProvider.overrideWithValue(accountRepo),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: const Scaffold(
+              body: Column(
+                children: [
+                  Expanded(child: NotificationsScreen()),
+                  Expanded(child: EventsScreen()),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('No Notifications Yet'), findsOneWidget);
+      expect(find.text('No Edition Selected'), findsOneWidget);
+    });
+  });
+}

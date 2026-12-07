@@ -1,0 +1,270 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../core/authentication/auth_provider.dart';
+import '../../core/authentication/auth_session.dart';
+import '../../core/design_system/animations/mk_page_transitions.dart';
+import '../../core/design_system/components/mk_bottom_nav.dart';
+import '../../core/localization/app_strings.dart';
+import '../../features/application/presentation/screens/eligibility_screen.dart';
+import '../../features/application/presentation/screens/my_journey_screen.dart';
+import '../../features/application/presentation/screens/registration_wizard_screen.dart';
+import '../../features/authentication/presentation/screens/auth_screen.dart';
+import '../../features/authentication/presentation/screens/biometric_lock_screen.dart';
+import '../../features/documents/presentation/screens/documents_screen.dart';
+import '../../features/events/presentation/screens/event_detail_screen.dart';
+import '../../features/events/presentation/screens/events_screen.dart';
+import '../../features/home/presentation/screens/home_screen.dart';
+import '../../features/live/presentation/screens/live_experience_screen.dart';
+import '../../features/notifications/presentation/screens/notifications_screen.dart';
+import '../../features/notifications/presentation/view_models/notifications_view_model.dart';
+import '../../features/onboarding/presentation/screens/onboarding_screen.dart';
+import '../../features/onboarding/presentation/screens/splash_screen.dart';
+import '../../features/payments/presentation/screens/payments_screen.dart';
+import '../../features/portfolio/presentation/screens/portfolio_studio_screen.dart';
+import '../../features/profile/presentation/screens/profile_screen.dart';
+import 'route_paths.dart';
+
+class _RouterRefreshNotifier extends ChangeNotifier {
+  _RouterRefreshNotifier(this.ref) {
+    ref.listen<AuthSession>(authProvider, (_, __) => notifyListeners());
+  }
+  final Ref ref;
+}
+
+final appRouterProvider = Provider<GoRouter>((ref) {
+  final refreshNotifier = _RouterRefreshNotifier(ref);
+
+  return GoRouter(
+    initialLocation: RoutePaths.splash,
+    refreshListenable: refreshNotifier,
+    redirect: (context, state) {
+      final auth = ref.read(authProvider);
+      final loc = state.matchedLocation;
+
+      if (auth.status == AuthStatus.lockedBiometric &&
+          loc != RoutePaths.biometricLock) {
+        return RoutePaths.biometricLock;
+      }
+
+      if (auth.status == AuthStatus.authenticated &&
+          (loc == RoutePaths.auth || loc == RoutePaths.biometricLock)) {
+        final from = state.uri.queryParameters['from'];
+        if (from != null && from.startsWith('/')) return from;
+        return RoutePaths.home;
+      }
+
+      final protectedPaths = {
+        RoutePaths.eligibility,
+        RoutePaths.registration,
+        RoutePaths.portfolio,
+        RoutePaths.documents,
+        RoutePaths.payment,
+        RoutePaths.profile,
+      };
+
+      if (protectedPaths.contains(loc) && !auth.isAuthenticated) {
+        final encoded = Uri.encodeComponent(state.uri.toString());
+        return '${RoutePaths.auth}?from=$encoded';
+      }
+
+      return null;
+    },
+    routes: [
+      GoRoute(
+        path: RoutePaths.splash,
+        pageBuilder: (context, state) => MkPageTransitions.fadeThrough(
+          key: state.pageKey,
+          child: const SplashScreen(),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.onboarding,
+        pageBuilder: (context, state) => MkPageTransitions.fadeThrough(
+          key: state.pageKey,
+          child: const OnboardingScreen(),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.auth,
+        pageBuilder: (context, state) => MkPageTransitions.sharedAxisHorizontal(
+          key: state.pageKey,
+          child: AuthScreen(
+            redirectAfterLogin: state.uri.queryParameters['from'],
+          ),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.biometricLock,
+        pageBuilder: (context, state) => MkPageTransitions.fadeThrough(
+          key: state.pageKey,
+          child: const BiometricLockScreen(),
+        ),
+      ),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) {
+          return _ContestantShellScaffold(navigationShell: navigationShell);
+        },
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: RoutePaths.home,
+                builder: (context, state) => const HomeScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: RoutePaths.journey,
+                builder: (context, state) => const MyJourneyScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'eligibility',
+                    pageBuilder: (context, state) =>
+                        MkPageTransitions.sharedAxisHorizontal(
+                      key: state.pageKey,
+                      child: const EligibilityScreen(),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'registration',
+                    pageBuilder: (context, state) =>
+                        MkPageTransitions.sharedAxisHorizontal(
+                      key: state.pageKey,
+                      child: const RegistrationWizardScreen(),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'portfolio',
+                    pageBuilder: (context, state) =>
+                        MkPageTransitions.sharedAxisHorizontal(
+                      key: state.pageKey,
+                      child: const PortfolioStudioScreen(),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'documents',
+                    pageBuilder: (context, state) =>
+                        MkPageTransitions.sharedAxisHorizontal(
+                      key: state.pageKey,
+                      child: const DocumentsScreen(),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'payment',
+                    pageBuilder: (context, state) =>
+                        MkPageTransitions.sharedAxisHorizontal(
+                      key: state.pageKey,
+                      child: const PaymentsScreen(),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: RoutePaths.events,
+                builder: (context, state) => const EventsScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'detail/:scheduleId',
+                    pageBuilder: (context, state) =>
+                        MkPageTransitions.sharedAxisHorizontal(
+                      key: state.pageKey,
+                      child: EventDetailScreen(
+                        scheduleId: state.pathParameters['scheduleId'] ?? '',
+                      ),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'live',
+                    pageBuilder: (context, state) =>
+                        MkPageTransitions.sharedAxisHorizontal(
+                      key: state.pageKey,
+                      child: const LiveExperienceScreen(),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: RoutePaths.notifications,
+                builder: (context, state) => const NotificationsScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: RoutePaths.profile,
+                builder: (context, state) => const ProfileScreen(),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ],
+  );
+});
+
+class _ContestantShellScaffold extends ConsumerWidget {
+  const _ContestantShellScaffold({required this.navigationShell});
+
+  final StatefulNavigationShell navigationShell;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = ref.watch(appStringsProvider);
+    final unreadCount = ref.watch(
+      notificationsViewModelProvider.select((s) => s.unreadCount),
+    );
+
+    return Scaffold(
+      body: navigationShell,
+      bottomNavigationBar: MkBottomNavBar(
+        currentIndex: navigationShell.currentIndex,
+        onTap: (index) {
+          navigationShell.goBranch(
+            index,
+            initialLocation: index == navigationShell.currentIndex,
+          );
+        },
+        destinations: [
+          MkNavDestination(
+            label: strings.navHome,
+            icon: Icons.home_outlined,
+            selectedIcon: Icons.home_rounded,
+          ),
+          MkNavDestination(
+            label: strings.navJourney,
+            icon: Icons.auto_awesome_outlined,
+            selectedIcon: Icons.auto_awesome_rounded,
+          ),
+          MkNavDestination(
+            label: strings.navEvents,
+            icon: Icons.calendar_month_outlined,
+            selectedIcon: Icons.calendar_month_rounded,
+          ),
+          MkNavDestination(
+            label: strings.navAlerts,
+            icon: Icons.notifications_outlined,
+            selectedIcon: Icons.notifications_rounded,
+            badgeCount: unreadCount,
+          ),
+          MkNavDestination(
+            label: strings.navProfile,
+            icon: Icons.person_outline_rounded,
+            selectedIcon: Icons.person_rounded,
+          ),
+        ],
+      ),
+    );
+  }
+}

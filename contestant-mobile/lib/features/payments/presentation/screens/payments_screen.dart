@@ -1,0 +1,325 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import '../../../../app/router/route_paths.dart';
+import '../../../../core/authentication/auth_provider.dart';
+import '../../../../core/design_system/components/mk_app_bar.dart';
+import '../../../../core/design_system/components/mk_buttons.dart';
+import '../../../../core/design_system/components/mk_cards.dart';
+import '../../../../core/design_system/components/mk_dialogs.dart';
+import '../../../../core/design_system/components/mk_state_views.dart';
+import '../../../../core/design_system/components/mk_status_badge.dart';
+import '../../../../core/design_system/tokens/mk_colors.dart';
+import '../../../../core/design_system/tokens/mk_spacing.dart';
+import '../../../../core/design_system/tokens/mk_typography.dart';
+import '../../../../core/state/async_state.dart';
+import '../../../application/presentation/view_models/application_view_model.dart';
+import '../../../home/presentation/view_models/home_view_model.dart';
+import '../view_models/payments_view_model.dart';
+
+class PaymentsScreen extends ConsumerStatefulWidget {
+  const PaymentsScreen({super.key});
+
+  @override
+  ConsumerState<PaymentsScreen> createState() => _PaymentsScreenState();
+}
+
+class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
+  final _inrFormat = NumberFormat.currency(
+    locale: 'en_IN',
+    symbol: '₹',
+    decimalDigits: 2,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _initOrderIfNeeded());
+  }
+
+  Future<void> _initOrderIfNeeded() async {
+    final appData = ref.read(applicationViewModelProvider).dataOrNull;
+    final app = appData?.application;
+    if (app != null && app.isPaymentRequired) {
+      await ref.read(paymentsViewModelProvider.notifier).prepareOrder(
+            eventId: appData!.eventId,
+            applicationId: app.id,
+          );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final appData = ref.watch(applicationViewModelProvider).dataOrNull;
+    final app = appData?.application;
+    final homeData = ref.watch(homeViewModelProvider).dataOrNull;
+    final editionTitle = homeData?.selectedEdition.title ?? 'Miss Karnataka';
+    final payState = ref.watch(paymentsViewModelProvider);
+    final payData = payState.dataOrNull;
+    final auth = ref.watch(authProvider);
+
+    return Scaffold(
+      appBar: const MkAppBar(
+        title: 'Registration Payment',
+        subtitle: 'INR Checkout',
+      ),
+      body: app == null
+          ? MkEmptyState(
+              title: 'No Active Application',
+              message:
+                  'Complete your application draft and media uploads before initiating payment.',
+              actionLabel: 'Go to My Journey',
+              onAction: () => context.go(RoutePaths.journey),
+            )
+          : ListView(
+              padding: MkSpacing.screenPadding,
+              children: [
+                MkRoyalCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'AUTHORITATIVE SERVER CHECKOUT',
+                        style: MkTypography.eyebrow.copyWith(
+                          color: MkColors.champagneGold,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        payData?.authoritativeAmountPaise != null
+                            ? _inrFormat.format(
+                                payData!.authoritativeAmountPaise! / 100.0,
+                              )
+                            : 'Fee Locked on Server',
+                        style: MkTypography.heroDisplay.copyWith(
+                          color: MkColors.ivory,
+                          fontSize: 34,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        payData?.authoritativeAmountPaise != null
+                            ? 'Total registration fee in INR (inclusive of applicable edition tax rules). Final payment state is verified exclusively by Miss Karnataka servers.'
+                            : 'Exact INR registration fee and applicable GST are fetched directly from the edition’s active fee version when your payment order is prepared.',
+                        style: MkTypography.body.copyWith(
+                          color: MkColors.inkOnDarkMuted,
+                        ),
+                      ),
+                      const SizedBox(height: MkSpacing.sm),
+                      MkStatusBadge(
+                        label: app.isSubmitted
+                            ? 'CAPTURED & SUBMITTED'
+                            : (payData?.status?.state ??
+                                    app.applicationState)
+                                .replaceAll('_', ' '),
+                        tone: app.isSubmitted || payData?.isCaptured == true
+                            ? MkBadgeTone.success
+                            : payData?.status?.isFailed == true
+                                ? MkBadgeTone.error
+                                : MkBadgeTone.gold,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: MkSpacing.md),
+                if (payState is RecoverableErrorState<PaymentFlowData>)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: MkSpacing.md),
+                    child: MkCard(
+                      backgroundColor: MkColors.errorPale,
+                      borderColor: MkColors.error.withValues(alpha: 0.35),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            payState.error.message,
+                            style: MkTypography.body.copyWith(
+                              color: MkColors.error,
+                            ),
+                          ),
+                          if (payState.error.requestId != null)
+                            Text(
+                              'Ref: ${payState.error.requestId}',
+                              style: MkTypography.caption,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                if (app.isEditable) ...[
+                  MkCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Application Not Yet Locked',
+                          style: MkTypography.cardTitle,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Please complete all 5 checklist steps in My Journey and lock your application before initiating payment.',
+                          style: MkTypography.body.copyWith(
+                            color: MkColors.inkSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: MkSpacing.md),
+                        MkPrimaryButton(
+                          label: 'Review & Lock in My Journey',
+                          onPressed: () => context.go(RoutePaths.journey),
+                        ),
+                      ],
+                    ),
+                  ),
+                ] else if (app.isPaymentRequired &&
+                    payData?.isCaptured != true) ...[
+                  MkCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Razorpay Order Details', style: MkTypography.cardTitle),
+                        const SizedBox(height: MkSpacing.xs),
+                        _kvRow(
+                          'Order ID',
+                          payData?.order?.providerOrderId ?? 'Preparing...',
+                        ),
+                        _kvRow('Currency', payData?.currency ?? 'INR'),
+                        _kvRow(
+                          'Status',
+                          payData?.status?.state ?? 'READY',
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: MkSpacing.md),
+                  MkPrimaryButton(
+                    label: payData?.status?.isFailed == true
+                        ? 'Retry Razorpay Payment'
+                        : 'Pay with Razorpay',
+                    icon: Icons.lock_outline_rounded,
+                    isLoading: payState.isSubmitting,
+                    onPressed: () async {
+                      final ok = await ref
+                          .read(paymentsViewModelProvider.notifier)
+                          .launchAndVerifyCheckout(
+                            eventId: appData!.eventId,
+                            applicationId: app.id,
+                            editionTitle: editionTitle,
+                            prefillContact: auth.phoneNumber,
+                            prefillEmail: auth.email,
+                          );
+                      if (!context.mounted) return;
+                      if (ok) {
+                        await ref
+                            .read(applicationViewModelProvider.notifier)
+                            .loadForEvent(
+                              appData.eventId,
+                              isAuthenticated: true,
+                            );
+                        if (!context.mounted) return;
+                        await MkDialogs.showSheet<void>(
+                          context,
+                          title: 'Payment Verified',
+                          child: MkSuccessSheet(
+                            title: 'Registration Confirmed!',
+                            message:
+                                'Your registration payment was verified and your contestant code has been issued.',
+                            actionLabel: 'View My Journey',
+                            onAction: () {
+                              Navigator.of(context).pop();
+                              context.go(RoutePaths.journey);
+                            },
+                          ),
+                        );
+                      }
+                    },
+                  ),
+                  if (payData?.order != null) ...[
+                    const SizedBox(height: MkSpacing.sm),
+                    MkSecondaryButton(
+                      label: 'Refresh Server Payment Status',
+                      icon: Icons.refresh_rounded,
+                      onPressed: payState.isSubmitting
+                          ? null
+                          : () => ref
+                              .read(paymentsViewModelProvider.notifier)
+                              .refreshStatus(payData!.order!.paymentId),
+                    ),
+                  ],
+                ] else if (app.isSubmitted || payData?.isCaptured == true) ...[
+                  MkCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.receipt_long_outlined,
+                              color: MkColors.success,
+                            ),
+                            const SizedBox(width: MkSpacing.xs),
+                            Text(
+                              'Official Payment Receipt',
+                              style: MkTypography.cardTitle,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: MkSpacing.xs),
+                        _kvRow(
+                          'Contestant Code',
+                          app.contestantCode ?? 'Allocated',
+                        ),
+                        if (payData?.status?.receipt != null)
+                          _kvRow(
+                            'Receipt Number',
+                            payData!.status!.receipt!.receiptNumber,
+                          ),
+                        const SizedBox(height: MkSpacing.md),
+                        if (payData?.status?.id != null)
+                          MkPrimaryButton(
+                            label: 'Download PDF Receipt',
+                            icon: Icons.picture_as_pdf_outlined,
+                            onPressed: () async {
+                              final bytes = await ref
+                                  .read(paymentsViewModelProvider.notifier)
+                                  .fetchReceipt(payData!.status!.id);
+                              if (!context.mounted) return;
+                              if (bytes != null && bytes.isNotEmpty) {
+                                MkDialogs.showSnackBar(
+                                  context,
+                                  'Official PDF receipt fetched (${(bytes.length / 1024).round()} KB).',
+                                );
+                              } else {
+                                MkDialogs.showSnackBar(
+                                  context,
+                                  'Receipt is still being generated by worker. Try again shortly.',
+                                  isError: true,
+                                );
+                              }
+                            },
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+    );
+  }
+
+  Widget _kvRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Text(label, style: MkTypography.caption),
+          const Spacer(),
+          Text(
+            value,
+            style: MkTypography.bodyMedium.copyWith(fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+    );
+  }
+}

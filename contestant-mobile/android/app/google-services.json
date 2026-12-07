@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "607046494324",
+    "project_id": "miss-karnataka-demo-01",
+    "storage_bucket": "miss-karnataka-demo-01.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:607046494324:android:6b9d64a4b307f754500921",
+        "android_client_info": {
+          "package_name": "in.misskarnataka.miss_karnataka_contestant"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "607046494324-1epeo1p9uoeql3te56jk9e2gjs1qb9r9.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB3umbX3JPsehsAhVbkx79RCwEpaQ3JQ8U"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "607046494324-1epeo1p9uoeql3te56jk9e2gjs1qb9r9.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

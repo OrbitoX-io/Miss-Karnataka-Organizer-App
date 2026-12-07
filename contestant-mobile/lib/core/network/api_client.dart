@@ -1,0 +1,201 @@
+import 'dart:typed_data';
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
+import '../config/app_environment.dart';
+import '../errors/error_mapper.dart';
+import 'api_envelope.dart';
+import 'interceptors.dart';
+
+/// Centralized Dio-backed API client respecting OpenAPI envelopes, App Check,
+/// correlation IDs, Idempotency-Key, upload progress, and error mapping.
+class ApiClient {
+  ApiClient({
+    required Dio dio,
+    required this.baseUrl,
+  }) : _dio = dio;
+
+  final Dio _dio;
+  final String baseUrl;
+  static const _uuid = Uuid();
+
+  String generateIdempotencyKey() => _uuid.v4();
+
+  String buildPublicMediaUrl(String publicAssetId) =>
+      '$baseUrl/public/media/$publicAssetId/content';
+
+  Future<T> get<T>(
+    String path, {
+    required T Function(dynamic json) parser,
+    Map<String, dynamic>? queryParameters,
+    bool requiresAuth = true,
+    CancelToken? cancelToken,
+  }) async {
+    try {
+      final response = await _dio.get<dynamic>(
+        path,
+        queryParameters: queryParameters,
+        cancelToken: cancelToken,
+        options: Options(extra: {'requiresAuth': requiresAuth}),
+      );
+      return ApiEnvelope.parse<T>(response.data, parser).data;
+    } on DioException catch (e) {
+      throw ErrorMapper.fromDioException(e);
+    }
+  }
+
+  Future<T> post<T>(
+    String path, {
+    required T Function(dynamic json) parser,
+    Object? data,
+    bool requiresAuth = true,
+    bool idempotent = false,
+    String? idempotencyKey,
+    CancelToken? cancelToken,
+  }) async {
+    try {
+      final headers = <String, dynamic>{};
+      if (idempotent) {
+        headers['Idempotency-Key'] = idempotencyKey ?? generateIdempotencyKey();
+      }
+      final response = await _dio.post<dynamic>(
+        path,
+        data: data,
+        cancelToken: cancelToken,
+        options: Options(
+          headers: headers,
+          extra: {'requiresAuth': requiresAuth},
+        ),
+      );
+      return ApiEnvelope.parse<T>(response.data, parser).data;
+    } on DioException catch (e) {
+      throw ErrorMapper.fromDioException(e);
+    }
+  }
+
+  Future<T> patch<T>(
+    String path, {
+    required T Function(dynamic json) parser,
+    Object? data,
+    bool requiresAuth = true,
+    CancelToken? cancelToken,
+  }) async {
+    try {
+      final response = await _dio.patch<dynamic>(
+        path,
+        data: data,
+        cancelToken: cancelToken,
+        options: Options(extra: {'requiresAuth': requiresAuth}),
+      );
+      return ApiEnvelope.parse<T>(response.data, parser).data;
+    } on DioException catch (e) {
+      throw ErrorMapper.fromDioException(e);
+    }
+  }
+
+  Future<void> delete(
+    String path, {
+    bool requiresAuth = true,
+    CancelToken? cancelToken,
+  }) async {
+    try {
+      await _dio.delete<dynamic>(
+        path,
+        cancelToken: cancelToken,
+        options: Options(extra: {'requiresAuth': requiresAuth}),
+      );
+    } on DioException catch (e) {
+      throw ErrorMapper.fromDioException(e);
+    }
+  }
+
+  /// Streams raw JPEG/PNG/PDF bytes to `PUT /media-upload-sessions/:sessionId/content`.
+  Future<T> putBinary<T>(
+    String path, {
+    required Uint8List bytes,
+    required T Function(dynamic json) parser,
+    ProgressCallback? onSendProgress,
+    CancelToken? cancelToken,
+  }) async {
+    try {
+      final response = await _dio.put<dynamic>(
+        path,
+        data: Stream.fromIterable([bytes]),
+        cancelToken: cancelToken,
+        onSendProgress: onSendProgress,
+        options: Options(
+          headers: {
+            Headers.contentTypeHeader: 'application/octet-stream',
+            Headers.contentLengthHeader: bytes.length,
+          },
+          extra: {'requiresAuth': true},
+        ),
+      );
+      return ApiEnvelope.parse<T>(response.data, parser).data;
+    } on DioException catch (e) {
+      throw ErrorMapper.fromDioException(e);
+    }
+  }
+
+  /// Downloads private decrypted asset or PDF receipt bytes strictly in-memory.
+  Future<Uint8List> getBytes(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+    bool requiresAuth = true,
+    CancelToken? cancelToken,
+  }) async {
+    try {
+      final response = await _dio.get<List<int>>(
+        path,
+        queryParameters: queryParameters,
+        cancelToken: cancelToken,
+        options: Options(
+          responseType: ResponseType.bytes,
+          headers: {'Cache-Control': 'no-store'},
+          extra: {'requiresAuth': requiresAuth},
+        ),
+      );
+      return Uint8List.fromList(response.data ?? const <int>[]);
+    } on DioException catch (e) {
+      throw ErrorMapper.fromDioException(e);
+    }
+  }
+}
+
+final tokenProviderCallbackProvider = Provider<TokenProvider>((ref) {
+  return ({bool forceRefresh = false}) async => null;
+});
+
+final appCheckProviderCallbackProvider = Provider<AppCheckTokenProvider>((ref) {
+  return () async => null;
+});
+
+final sessionExpiredCallbackProvider = Provider<SessionExpiredHandler>((ref) {
+  return () async {};
+});
+
+final apiClientProvider = Provider<ApiClient>((ref) {
+  final env = ref.watch(appEnvironmentProvider);
+  final dio = Dio(
+    BaseOptions(
+      baseUrl: env.apiBaseUrl,
+      connectTimeout: env.connectTimeout,
+      receiveTimeout: env.receiveTimeout,
+      sendTimeout: env.sendTimeout,
+      validateStatus: (status) => status != null && status >= 200 && status < 300,
+    ),
+  );
+
+  dio.interceptors.addAll([
+    CorrelationIdInterceptor(),
+    AppCheckInterceptor(ref.watch(appCheckProviderCallbackProvider)),
+    AuthInterceptor(
+      dio: dio,
+      tokenProvider: ref.watch(tokenProviderCallbackProvider),
+      onSessionExpired: ref.watch(sessionExpiredCallbackProvider),
+    ),
+    SafeRetryInterceptor(dio),
+  ]);
+
+  return ApiClient(dio: dio, baseUrl: env.apiBaseUrl);
+});

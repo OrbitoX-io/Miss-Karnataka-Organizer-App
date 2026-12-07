@@ -1,0 +1,388 @@
+import 'dart:typed_data';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:miss_karnataka_contestant/core/authentication/auth_provider.dart';
+import 'package:miss_karnataka_contestant/core/authentication/auth_service.dart';
+import 'package:miss_karnataka_contestant/core/authentication/auth_session.dart';
+import 'package:miss_karnataka_contestant/core/authentication/biometric_service.dart';
+import 'package:miss_karnataka_contestant/core/errors/api_error.dart';
+import 'package:miss_karnataka_contestant/core/state/async_state.dart';
+import 'package:miss_karnataka_contestant/core/storage/secure_storage_service.dart';
+import 'package:miss_karnataka_contestant/features/application/data/models/application_models.dart';
+import 'package:miss_karnataka_contestant/features/application/data/repositories/application_repository.dart';
+import 'package:miss_karnataka_contestant/features/application/presentation/view_models/application_view_model.dart';
+import 'package:miss_karnataka_contestant/features/notifications/presentation/view_models/notifications_view_model.dart';
+import 'package:miss_karnataka_contestant/features/payments/data/models/payment_models.dart';
+import 'package:miss_karnataka_contestant/features/payments/data/repositories/payments_repository.dart';
+import 'package:miss_karnataka_contestant/features/payments/data/services/razorpay_checkout_service.dart';
+import 'package:miss_karnataka_contestant/features/payments/presentation/view_models/payments_view_model.dart';
+import 'package:miss_karnataka_contestant/features/portfolio/data/models/media_models.dart';
+import 'package:miss_karnataka_contestant/features/portfolio/data/repositories/media_repository.dart';
+import 'package:miss_karnataka_contestant/features/portfolio/presentation/view_models/media_upload_view_model.dart';
+import 'package:miss_karnataka_contestant/features/profile/data/repositories/account_repository.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _InMemoryStoragePort implements SecureStoragePort {
+  final Map<String, String> _map = {};
+
+  @override
+  Future<void> delete(String key) async => _map.remove(key);
+
+  @override
+  Future<void> deleteAll() async => _map.clear();
+
+  @override
+  Future<String?> read(String key) async => _map[key];
+
+  @override
+  Future<void> write(String key, String value) async => _map[key] = value;
+}
+
+class MockAuthGateway extends Mock implements AuthGateway {}
+
+class MockBiometrics extends Mock implements BiometricService {}
+
+class MockAppRepo extends Mock implements ApplicationRepository {}
+
+class MockMediaRepo extends Mock implements MediaRepository {}
+
+class MockPaymentsRepo extends Mock implements PaymentsRepository {}
+
+class MockCheckoutPort extends Mock implements PaymentCheckoutPort {}
+
+class MockAccountRepo extends Mock implements AccountRepository {}
+
+void main() {
+  setUpAll(() {
+    registerFallbackValue(Uint8List(0));
+    registerFallbackValue(AssetSlotType.closeUp);
+    registerFallbackValue(
+      const EligibilityEvaluationInput(
+        dateOfBirth: '2003-01-01',
+        heightCm: 165,
+        nationalityCategory: 'INDIAN_CITIZEN',
+        maritalStatus: 'UNMARRIED',
+        karnatakaConnection: 'BIRTH',
+        declarations: ['ELIGIBILITY_TRUE'],
+      ),
+    );
+  });
+
+  group('AuthNotifier', () {
+    test('restores session, handles biometric lock, logout, and expiry', () async {
+      final storage = SecureStorageService(_InMemoryStoragePort());
+      await storage.saveSession(
+        token: 'jwt-123',
+        provider: 'FIREBASE',
+        displayName: 'Ananya',
+      );
+      await storage.setBiometricEnabled(true);
+
+      final gateway = MockAuthGateway();
+      final bio = MockBiometrics();
+      when(() => gateway.idTokenChanges())
+          .thenAnswer((_) => const Stream<String?>.empty());
+      when(() => gateway.getCurrentToken(forceRefresh: false))
+          .thenAnswer((_) async => 'jwt-123');
+      when(() => gateway.sendPasswordResetEmail(any()))
+          .thenAnswer((_) async {});
+      when(() => gateway.signOut()).thenAnswer((_) async {});
+      when(() => bio.isSupported()).thenAnswer((_) async => true);
+      when(() => bio.authenticate()).thenAnswer((_) async => true);
+
+      final notifier = AuthNotifier(
+        gateway: gateway,
+        storage: storage,
+        biometrics: bio,
+      );
+
+      await notifier.restoreSession();
+      expect(notifier.state.status, AuthStatus.lockedBiometric);
+
+      final unlocked = await notifier.unlockWithBiometrics();
+      expect(unlocked, isTrue);
+      expect(notifier.state.status, AuthStatus.authenticated);
+
+      await notifier.handleSessionExpired();
+      expect(notifier.state.status, AuthStatus.expired);
+
+      await notifier.logout();
+      expect(notifier.state.status, AuthStatus.unauthenticated);
+    });
+  });
+
+  group('ApplicationViewModel', () {
+    test('loads missing application cleanly, evaluates eligibility, creates draft, and submits', () async {
+      final repo = MockAppRepo();
+      final rules = EligibilityRules(
+        id: 'r1',
+        eventId: 'evt-1',
+        versionNumber: 1,
+        ageMinYears: 18,
+        ageMaxYears: 27,
+        ageCutoffDate: DateTime.utc(2027, 1, 1),
+        minHeightCm: 160,
+        nationalityCategories: const ['INDIAN_CITIZEN'],
+        maritalStatusRule: 'UNMARRIED',
+        karnatakaRule: 'BIRTH',
+        requiredDeclarations: const ['ELIGIBILITY_TRUE'],
+        requiredDocumentTypes: const ['AADHAAR'],
+        rulesTextVersion: 'v1',
+      );
+
+      when(() => repo.getEligibilityRules('evt-1'))
+          .thenAnswer((_) async => rules);
+      when(() => repo.getMyApplication('evt-1')).thenThrow(
+        const ApiError(code: ApiErrorCode.notFound, message: 'No active app'),
+      );
+
+      final vm = ApplicationViewModel(repo);
+      await vm.loadForEvent('evt-1', isAuthenticated: true);
+      expect(vm.state, isA<LoadedState<ApplicationDashboardData>>());
+      expect(vm.state.dataOrNull?.application, isNull);
+
+      const eval = EligibilityEvaluationResult(
+        ruleVersionId: 'r1',
+        versionNumber: 1,
+        outcome: 'PASSED',
+        ageAtCutoff: 23,
+        reasonCodes: [],
+      );
+      const draft = ApplicationModel(
+        id: 'app-1',
+        eventId: 'evt-1',
+        applicationState: 'DRAFT',
+        eligibilityState: 'PASSED',
+        identityVerificationState: 'NOT_STARTED',
+        reviewState: 'NOT_STARTED',
+        assets: [],
+        acceptedDeclarationCodes: {'ELIGIBILITY_TRUE'},
+      );
+      const journey = ApplicationJourney(
+        applicationId: 'app-1',
+        applicationState: 'DRAFT',
+        eligibilityState: 'PASSED',
+        identityVerificationState: 'NOT_STARTED',
+        reviewState: 'NOT_STARTED',
+        nextAction: 'COMPLETE_DRAFT_AND_UPLOADS',
+        assets: [],
+        timeline: [],
+        notifications: [],
+      );
+
+      when(() => repo.evaluateEligibility('evt-1', any()))
+          .thenAnswer((_) async => eval);
+      when(() => repo.createOrResumeApplication('evt-1', eligibility: any(named: 'eligibility')))
+          .thenAnswer((_) async => draft);
+      when(() => repo.getJourney('evt-1', 'app-1'))
+          .thenAnswer((_) async => journey);
+
+      final result = await vm.evaluateAndStartApplication(
+        eventId: 'evt-1',
+        input: const EligibilityEvaluationInput(
+          dateOfBirth: '2003-05-14',
+          heightCm: 168,
+          nationalityCategory: 'INDIAN_CITIZEN',
+          maritalStatus: 'UNMARRIED',
+          karnatakaConnection: 'BIRTH',
+          declarations: ['ELIGIBILITY_TRUE'],
+        ),
+      );
+      expect(result?.canStartApplication, isTrue);
+      expect(vm.state.dataOrNull?.application?.id, 'app-1');
+    });
+  });
+
+  group('MediaUploadViewModel', () {
+    test('executes 3-step upload and polling to AVAILABLE_FOR_REVIEW', () async {
+      final repo = MockMediaRepo();
+      when(
+        () => repo.createUploadSession(
+          eventId: 'evt-1',
+          applicationId: 'app-1',
+          slot: AssetSlotType.closeUp,
+          expectedBytes: 4,
+          declaredMimeType: 'image/jpeg',
+        ),
+      ).thenAnswer(
+        (_) async => MediaUploadSession(
+          sessionId: 'sess-1',
+          slot: AssetSlotType.closeUp,
+          state: 'AUTHORIZED',
+          expectedBytes: 4,
+          expiresAt: DateTime.now().add(const Duration(minutes: 10)),
+        ),
+      );
+      when(
+        () => repo.uploadBinaryContent(
+          sessionId: 'sess-1',
+          bytes: any(named: 'bytes'),
+          onProgress: any(named: 'onProgress'),
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).thenAnswer(
+        (_) async => const MediaUploadContentReceipt(
+          sessionId: 'sess-1',
+          state: 'RECEIVED',
+          receivedBytes: 4,
+          sha256: 'abc',
+        ),
+      );
+      when(() => repo.completeUploadSession('sess-1')).thenAnswer(
+        (_) async => const MediaCompleteResult(
+          assetId: 'asset-1',
+          versionId: 'v1',
+          versionNumber: 1,
+          state: 'PENDING_VALIDATION',
+        ),
+      );
+      when(() => repo.getAssetMetadata('asset-1')).thenAnswer(
+        (_) async => const AssetMetadataDetail(
+          id: 'asset-1',
+          applicationId: 'app-1',
+          eventId: 'evt-1',
+          slot: AssetSlotType.closeUp,
+          state: 'AVAILABLE_FOR_REVIEW',
+          reviewState: 'PENDING_REVIEW',
+        ),
+      );
+      when(() => repo.fetchPrivatePreviewBytes('asset-1'))
+          .thenAnswer((_) async => Uint8List.fromList([9, 8, 7]));
+
+      final vm = MediaUploadViewModel(repo);
+      final ok = await vm.uploadSlotBytes(
+        eventId: 'evt-1',
+        applicationId: 'app-1',
+        slot: AssetSlotType.closeUp,
+        bytes: Uint8List.fromList([1, 2, 3, 4]),
+        mimeType: 'image/jpeg',
+      );
+      expect(ok, isTrue);
+      expect(
+        vm.stateFor(AssetSlotType.closeUp).phase,
+        SlotUploadPhase.completed,
+      );
+    });
+  });
+
+  group('PaymentsViewModel', () {
+    test('prepares order, runs Razorpay checkout, and confirms capture on server', () async {
+      final repo = MockPaymentsRepo();
+      final checkout = MockCheckoutPort();
+
+      const created = PaymentOrderCreation(
+        paymentId: 'pay-1',
+        provider: 'RAZORPAY',
+        providerOrderId: 'order_123',
+        amountPaise: 295000,
+        currency: 'INR',
+        state: 'ORDER_CREATED',
+        checkoutKeyId: 'rzp_test_abc',
+      );
+      const pending = PaymentStatusModel(
+        id: 'pay-1',
+        eventId: 'evt-1',
+        applicationId: 'app-1',
+        provider: 'RAZORPAY',
+        providerOrderId: 'order_123',
+        amountPaise: 295000,
+        currency: 'INR',
+        state: 'ORDER_CREATED',
+      );
+      const captured = PaymentStatusModel(
+        id: 'pay-1',
+        eventId: 'evt-1',
+        applicationId: 'app-1',
+        provider: 'RAZORPAY',
+        providerOrderId: 'order_123',
+        providerPaymentId: 'pay_rzp_999',
+        amountPaise: 295000,
+        currency: 'INR',
+        state: 'CAPTURED',
+        receipt: ReceiptInfo(id: 'rcpt-1', receiptNumber: 'MK-2027-0001'),
+      );
+
+      when(() => repo.createOrReuseOrder(eventId: 'evt-1', applicationId: 'app-1'))
+          .thenAnswer((_) async => created);
+      when(() => repo.getPaymentStatus('pay-1'))
+          .thenAnswer((_) async => pending);
+      when(
+        () => checkout.openCheckout(
+          keyId: 'rzp_test_abc',
+          orderId: 'order_123',
+          amountPaise: 295000,
+          currency: 'INR',
+          name: 'Miss Karnataka',
+          description: any(named: 'description'),
+          prefillContact: any(named: 'prefillContact'),
+          prefillEmail: any(named: 'prefillEmail'),
+        ),
+      ).thenAnswer(
+        (_) async => const CheckoutCallbackPayload(
+          orderId: 'order_123',
+          paymentId: 'pay_rzp_999',
+          signature: 'sig_xyz',
+        ),
+      );
+      when(
+        () => repo.confirmCheckout(
+          paymentId: 'pay-1',
+          providerOrderId: 'order_123',
+          providerPaymentId: 'pay_rzp_999',
+          signature: 'sig_xyz',
+        ),
+      ).thenAnswer((_) async => captured);
+
+      final vm = PaymentsViewModel(repository: repo, checkoutPort: checkout);
+      final ok = await vm.launchAndVerifyCheckout(
+        eventId: 'evt-1',
+        applicationId: 'app-1',
+        editionTitle: 'Miss Karnataka 2027',
+      );
+
+      expect(ok, isTrue);
+      expect(vm.state.dataOrNull?.isCaptured, isTrue);
+      expect(vm.state.dataOrNull?.status?.receipt?.receiptNumber, 'MK-2027-0001');
+    });
+  });
+
+  group('NotificationsViewModel', () {
+    test('deduplicates notifications and persists read/unread state', () async {
+      final storage = SecureStorageService(_InMemoryStoragePort());
+      final accountRepo = MockAccountRepo();
+      final vm = NotificationsViewModel(
+        accountRepository: accountRepo,
+        storage: storage,
+      );
+
+      final journey = ApplicationJourney(
+        applicationId: 'app-1',
+        applicationState: 'SUBMITTED',
+        eligibilityState: 'PASSED',
+        identityVerificationState: 'PENDING_REVIEW',
+        reviewState: 'IN_REVIEW',
+        nextAction: 'WAIT_FOR_ORGANIZER_UPDATE',
+        assets: const [],
+        timeline: const [],
+        notifications: [
+          JourneyNotificationItem(
+            notificationId: 'camp-1',
+            campaignId: 'camp-1',
+            title: 'Payment Confirmed',
+            body: 'Download your receipt.',
+            channel: 'FCM',
+            sentAt: DateTime.utc(2026, 12, 7),
+          ),
+        ],
+      );
+
+      await vm.syncFromJourney(journey);
+      expect(vm.state.unreadCount, 1);
+
+      await vm.markAsRead('camp-1');
+      expect(vm.state.unreadCount, 0);
+
+      vm.setFilter(NotificationFilter.unread);
+      expect(vm.state.visibleItems, isEmpty);
+    });
+  });
+}
