@@ -364,7 +364,7 @@ export function OverviewDashboard() {
               note="All draft & submitted records"
               icon={<Users className="h-4 w-4" />}
               tone="violet"
-              href="/applications"
+              href="/contestants"
               loading={analyticsOverviewQuery.isLoading || dashboardQuery.isLoading}
             />
             <MetricCard
@@ -455,7 +455,7 @@ export function OverviewDashboard() {
               }
               icon={<CheckCircle2 className="h-4 w-4" />}
               tone="green"
-              href="/applications?reviewState=VERIFIED"
+              href="/contestants?reviewState=VERIFIED"
               loading={analyticsOverviewQuery.isLoading || appsQuery.isLoading}
             />
             <MetricCard
@@ -582,7 +582,7 @@ export function OverviewDashboard() {
               subtitle="Latest contestant submissions and current review status"
               action={
                 <Link
-                  href="/applications"
+                  href="/contestants"
                   className="text-xs font-semibold text-[#7955A5] no-underline hover:underline"
                 >
                   View all →

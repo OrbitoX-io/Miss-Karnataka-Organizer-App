@@ -95,7 +95,7 @@ export function GlobalSearch() {
     event.preventDefault();
     const cleaned = term.trim();
     if (!cleaned) return;
-    router.push(`/applications?search=${encodeURIComponent(cleaned)}`);
+    router.push(`/contestants?search=${encodeURIComponent(cleaned)}`);
   };
 
   return (

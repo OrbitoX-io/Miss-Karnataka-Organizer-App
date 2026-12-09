@@ -744,7 +744,6 @@ test('full organizer portal walkthrough, workflows, responsive breakpoints & SVG
   const routes = [
     { link: 'Pageant Editions', heading: /Pageant Editions/i },
     { link: 'Contestants', heading: /Contestants Directory/i },
-    { link: 'Applications', heading: /Applications Queue/i },
     { link: 'Selection & Shortlisting', heading: /Selection & Shortlisting/i },
     { link: 'Sponsors & Partners', heading: /Sponsors & Partners/i },
     { link: 'Events & Schedule', heading: /Events & Schedule/i },

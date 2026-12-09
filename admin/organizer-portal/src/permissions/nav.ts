@@ -6,7 +6,6 @@ export type NavIconKey =
   | 'overview'
   | 'editions'
   | 'contestants'
-  | 'applications'
   | 'portfolio'
   | 'identity'
   | 'selection'
@@ -63,16 +62,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     icon: 'contestants',
     group: 'core',
     requiredCapability: 'APPLICATION_READ',
-    description: 'Search contestant profiles, Karnataka connections, and KYC status.'
-  },
-  {
-    id: 'applications',
-    label: 'Applications',
-    href: '/applications',
-    icon: 'applications',
-    group: 'core',
-    requiredCapability: 'APPLICATION_READ',
-    description: 'Filter submissions, review readiness, and assign reviewers.'
+    description: 'Search contestants & applications, review readiness, Karnataka connections, KYC, and assign reviewers.'
   },
   {
     id: 'portfolio-review',

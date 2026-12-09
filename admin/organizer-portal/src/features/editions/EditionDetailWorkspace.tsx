@@ -853,7 +853,7 @@ export function EditionDetailWorkspace({ eventId }: { eventId: string }) {
           {activeTab === 'operations' && (
             <ResponsiveGrid cols={3}>
               {[
-                { label: 'Contestants & Applications', href: '/applications', desc: 'Applicant roster, search, and assignments' },
+                { label: 'Contestants & Applications', href: '/contestants', desc: 'Applicant roster, search, and assignments' },
                 { label: 'Events & Schedule', href: '/events', desc: 'Auditions, bootcamp, and finale calendar' },
                 { label: 'Sponsors & Partners', href: '/sponsors', desc: 'Tiers, sponsors, and partnership leads' },
                 { label: 'Notifications', href: '/notifications', desc: 'Segment campaigns and dual approval' },
