@@ -342,7 +342,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               children: [
                                 Row(
                                   children: [
-                                    if (w.photoAssetId != null)
+                                    if (w.photoAssetId != null &&
+                                        w.photoAssetId!.isNotEmpty)
                                       ClipRRect(
                                         borderRadius: MkRadii.pillAll,
                                         child: CachedNetworkImage(
@@ -352,6 +353,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                           width: 44,
                                           height: 44,
                                           fit: BoxFit.cover,
+                                          errorWidget: (_, __, ___) =>
+                                              const CircleAvatar(
+                                            radius: 22,
+                                            backgroundColor:
+                                                MkColors.deepPlumElevated,
+                                            child: MkCrownEmblem(size: 22),
+                                          ),
                                         ),
                                       )
                                     else
@@ -435,7 +443,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   )
                 else
                   SizedBox(
-                    height: 118,
+                    height: 124,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       itemCount: data.homeFeed.sponsors.length,
@@ -446,18 +454,30 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         return SizedBox(
                           width: 170,
                           child: MkCard(
+                            onTap: () => _showSponsorDetailSheet(context, s, repo),
                             padding: const EdgeInsets.all(MkSpacing.sm),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                if (s.logoAssetId != null)
+                                if (s.logoAssetId != null &&
+                                    s.logoAssetId!.isNotEmpty)
                                   SizedBox(
                                     height: 38,
                                     child: CachedNetworkImage(
                                       imageUrl:
                                           repo.publicMediaUrl(s.logoAssetId!),
                                       fit: BoxFit.contain,
+                                      placeholder: (_, __) => const Icon(
+                                        Icons.diamond_outlined,
+                                        color: MkColors.goldText,
+                                        size: 26,
+                                      ),
+                                      errorWidget: (_, __, ___) => const Icon(
+                                        Icons.diamond_outlined,
+                                        color: MkColors.goldText,
+                                        size: 26,
+                                      ),
                                     ),
                                   )
                                 else
@@ -493,6 +513,106 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ]),
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  void _showSponsorDetailSheet(
+    BuildContext context,
+    SponsorItem sponsor,
+    PublicDiscoveryRepository repo,
+  ) {
+    MkDialogs.showSheet<void>(
+      context,
+      eyebrow: (sponsor.tierName ?? 'OFFICIAL PATRON').toUpperCase(),
+      title: sponsor.brandName,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (sponsor.logoAssetId != null && sponsor.logoAssetId!.isNotEmpty)
+            Container(
+              height: 72,
+              padding: const EdgeInsets.all(MkSpacing.sm),
+              decoration: BoxDecoration(
+                color: MkColors.ivory,
+                borderRadius: MkRadii.lgAll,
+                border: Border.all(color: MkColors.border),
+              ),
+              child: CachedNetworkImage(
+                imageUrl: repo.publicMediaUrl(sponsor.logoAssetId!),
+                fit: BoxFit.contain,
+                placeholder: (_, __) => const Icon(
+                  Icons.diamond_outlined,
+                  color: MkColors.goldText,
+                  size: 32,
+                ),
+                errorWidget: (_, __, ___) => const Icon(
+                  Icons.diamond_outlined,
+                  color: MkColors.goldText,
+                  size: 32,
+                ),
+              ),
+            )
+          else
+            const Icon(
+              Icons.diamond_outlined,
+              color: MkColors.goldText,
+              size: 36,
+            ),
+          if (sponsor.description != null &&
+              sponsor.description!.trim().isNotEmpty) ...[
+            const SizedBox(height: MkSpacing.md),
+            Text(
+              sponsor.description!,
+              style: MkTypography.body.copyWith(color: MkColors.inkSecondary),
+            ),
+          ],
+          if (sponsor.websiteUrl != null &&
+              sponsor.websiteUrl!.trim().isNotEmpty) ...[
+            const SizedBox(height: MkSpacing.md),
+            Row(
+              children: [
+                const Icon(
+                  Icons.language_rounded,
+                  size: 16,
+                  color: MkColors.deepPlum,
+                ),
+                const SizedBox(width: MkSpacing.xs),
+                Expanded(
+                  child: Text(
+                    sponsor.websiteUrl!,
+                    style: MkTypography.caption.copyWith(
+                      color: MkColors.deepPlum,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          if (sponsor.instagramUrl != null &&
+              sponsor.instagramUrl!.trim().isNotEmpty) ...[
+            const SizedBox(height: MkSpacing.xs),
+            Row(
+              children: [
+                const Icon(
+                  Icons.camera_alt_outlined,
+                  size: 16,
+                  color: MkColors.deepPlum,
+                ),
+                const SizedBox(width: MkSpacing.xs),
+                Expanded(
+                  child: Text(
+                    sponsor.instagramUrl!,
+                    style: MkTypography.caption.copyWith(
+                      color: MkColors.deepPlum,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
