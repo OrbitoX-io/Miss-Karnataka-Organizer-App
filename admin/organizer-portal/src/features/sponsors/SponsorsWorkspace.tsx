@@ -87,7 +87,7 @@ function SponsorLogoPreview({
   const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
-    if (validationState !== 'PASSED') {
+    if (validationState && validationState !== 'PASSED') {
       setObjectUrl((prev) => {
         if (prev) URL.revokeObjectURL(prev);
         return null;
@@ -340,13 +340,14 @@ export function SponsorsWorkspace() {
 
   const uploadLogoMutation = useMutation({
     mutationFn: async ({ sponsor, file }: { sponsor: SponsorRecord; file: File }) => {
-      if (file.type !== 'image/jpeg' && file.type !== 'image/png') {
+      const normalizedMime = file.type === 'image/jpg' ? 'image/jpeg' : file.type;
+      if (normalizedMime !== 'image/jpeg' && normalizedMime !== 'image/png') {
         throw new Error('Only JPEG and PNG sponsor logos are allowed.');
       }
       const session = await sponsorsService.createSponsorLogoUploadSession(
         selectedEditionId!,
         {
-          declaredMimeType: file.type,
+          declaredMimeType: normalizedMime,
           expectedBytes: file.size,
           sponsorId: sponsor.id
         }
@@ -532,11 +533,10 @@ export function SponsorsWorkspace() {
                   role="tab"
                   aria-selected={tab === key}
                   onClick={() => setTab(key)}
-                  className={`rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
-                    tab === key
+                  className={`rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${tab === key
                       ? 'bg-[#28192F] text-[#FFF7E8]'
                       : 'border border-[var(--line)] bg-white text-[#5E4A68] hover:bg-[#FAF7FB]'
-                  }`}
+                    }`}
                 >
                   {label}
                 </button>
@@ -986,7 +986,14 @@ export function SponsorsWorkspace() {
                         setUploadedAssetState((prev) =>
                           prev ? { ...prev, validationState: 'PASSED' } : null
                         );
-                      } catch {
+                        await invalidateSponsors();
+                      } catch (err) {
+                        const message = getErrorMessage(err, '');
+                        if (/failed/i.test(message)) {
+                          setUploadedAssetState((prev) =>
+                            prev ? { ...prev, validationState: 'FAILED' } : null
+                          );
+                        }
                         await invalidateSponsors();
                       }
                     }}
