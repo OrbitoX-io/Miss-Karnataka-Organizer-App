@@ -189,6 +189,42 @@ void main() {
       );
       expect(result?.canStartApplication, isTrue);
       expect(vm.state.dataOrNull?.application?.id, 'app-1');
+
+      const submittedFree = ApplicationModel(
+        id: 'app-1',
+        eventId: 'evt-1',
+        contestantCode: 'MK27-FREE01',
+        applicationState: 'SUBMITTED',
+        eligibilityState: 'PASSED',
+        identityVerificationState: 'NOT_STARTED',
+        reviewState: 'NOT_STARTED',
+        assets: [],
+        acceptedDeclarationCodes: {'ELIGIBILITY_TRUE'},
+      );
+      when(() => repo.submitForPayment('evt-1', 'app-1'))
+          .thenAnswer((_) async => submittedFree);
+      when(() => repo.getJourney('evt-1', 'app-1')).thenAnswer(
+        (_) async => const ApplicationJourney(
+          applicationId: 'app-1',
+          contestantCode: 'MK27-FREE01',
+          applicationState: 'SUBMITTED',
+          eligibilityState: 'PASSED',
+          identityVerificationState: 'NOT_STARTED',
+          reviewState: 'NOT_STARTED',
+          nextAction: 'WAIT_FOR_ORGANIZER_UPDATE',
+          assets: [],
+          timeline: [],
+          notifications: [],
+        ),
+      );
+
+      final submittedOk = await vm.submitForPayment(
+        eventId: 'evt-1',
+        applicationId: 'app-1',
+      );
+      expect(submittedOk, isTrue);
+      expect(vm.state.dataOrNull?.application?.isSubmitted, isTrue);
+      expect(vm.state.dataOrNull?.application?.contestantCode, 'MK27-FREE01');
     });
   });
 

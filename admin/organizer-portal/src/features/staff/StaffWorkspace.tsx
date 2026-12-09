@@ -5,19 +5,17 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { KeyRound, Plus, ShieldCheck, UserCheck, UserX } from 'lucide-react';
-import { useAuth } from '../../providers/auth-provider';
+import { Plus, ShieldCheck, UserCheck, UserX } from 'lucide-react';
 import { useEdition } from '../../providers/edition-provider';
 import { useToast } from '../../providers/toast-provider';
 import { PermissionGate } from '../../permissions/PermissionGate';
 import { ROLE_CAPABILITY_MATRIX } from '../../permissions/capabilities';
 import { staffService } from '../../services/staff.service';
-import { getErrorMessage, isStepUpRequiredError } from '../../services/api/error-handler';
+import { getErrorMessage } from '../../services/api/error-handler';
 import type { StaffAssignmentRecord } from '../../services/api/types';
 import { formatIstDateTime, getInitials } from '../../lib/format';
 import { PanelCard } from '../../components/cards/Cards';
-import { ModalDialog } from '../../components/dialogs/ConfirmDialog';
-import { StepUpDialog } from '../../components/dialogs/StepUpDialog';
+import { ConfirmDialog, ModalDialog } from '../../components/dialogs/ConfirmDialog';
 import { EmptyState, ErrorState, LoadingSkeleton } from '../../components/feedback/States';
 import { StatusBadge } from '../../components/feedback/StatusBadge';
 import {
@@ -45,42 +43,20 @@ const assignStaffSchema = z.object({
 type AssignStaffForm = z.infer<typeof assignStaffSchema>;
 
 export function StaffWorkspace() {
-  const { getCachedStepUpToken, clearCachedStepUpScope } = useAuth();
   const { selectedEdition, selectedEditionId } = useEdition();
   const { notify } = useToast();
   const queryClient = useQueryClient();
 
   const [tab, setTab] = useState<'directory' | 'matrix'>('directory');
   const [inviteOpen, setInviteOpen] = useState(false);
-  const [pendingStepUpAction, setPendingStepUpAction] = useState<{
+  const [confirmBusy, setConfirmBusy] = useState(false);
+  const [pendingConfirmAction, setPendingConfirmAction] = useState<{
+    title: string;
     description: string;
-    run: (token: string) => Promise<void>;
+    confirmLabel: string;
+    destructive?: boolean;
+    run: () => Promise<void>;
   } | null>(null);
-
-  const runWithStaffStepUp = async (
-    description: string,
-    run: (token: string) => Promise<void>
-  ) => {
-    const cached = getCachedStepUpToken('STAFF_MANAGE');
-    if (cached) {
-      try {
-        await run(cached);
-        return;
-      } catch (err) {
-        if (isStepUpRequiredError(err)) {
-          clearCachedStepUpScope('STAFF_MANAGE');
-        } else {
-          notify({
-            title: 'Staff governance action failed',
-            description: getErrorMessage(err),
-            tone: 'error'
-          });
-          return;
-        }
-      }
-    }
-    setPendingStepUpAction({ description, run });
-  };
 
   const staffQuery = useQuery({
     queryKey: ['admin', 'staff', selectedEditionId],
@@ -100,48 +76,25 @@ export function StaffWorkspace() {
 
   const handleToggleActive = (member: StaffAssignmentRecord) => {
     const nextActive = !member.active;
-    void runWithStaffStepUp(
-      `${nextActive ? 'Activate' : 'Deactivate'} staff access for ${
+    setPendingConfirmAction({
+      title: nextActive ? 'Activate Staff Member' : 'Deactivate Staff Member',
+      description: `${nextActive ? 'Restore' : 'Revoke'} organizer portal access for ${
         member.user.adminProfile?.staffEmail || member.user.email || member.userId
-      }.`,
-      async (token) => {
-        await staffService.updateStaff(
-          selectedEditionId!,
-          member.userId,
-          {
-            active: nextActive,
-            reason: `Staff ${nextActive ? 'activated' : 'deactivated'} from Organizer Portal`
-          },
-          token
-        );
+      }?`,
+      confirmLabel: nextActive ? 'Activate Staff' : 'Deactivate Staff',
+      destructive: !nextActive,
+      run: async () => {
+        await staffService.updateStaff(selectedEditionId!, member.userId, {
+          active: nextActive,
+          reason: `Staff ${nextActive ? 'activated' : 'deactivated'} from Organizer Portal`
+        });
         await queryClient.invalidateQueries({ queryKey: ['admin', 'staff', selectedEditionId] });
         notify({
           title: `Staff access ${nextActive ? 'activated' : 'deactivated'}`,
           tone: 'success'
         });
       }
-    );
-  };
-
-  const handleResetMfa = (member: StaffAssignmentRecord) => {
-    void runWithStaffStepUp(
-      `Revoke verified TOTP factors for ${
-        member.user.adminProfile?.staffEmail || member.userId
-      } so they can re-enroll.`,
-      async (token) => {
-        const res = await staffService.resetStaffMfa(
-          selectedEditionId!,
-          member.userId,
-          'Controlled MFA re-enrollment requested by administrator',
-          token
-        );
-        notify({
-          title: 'Staff MFA reset completed',
-          description: `${res.revokedFactors} factor(s) revoked.`,
-          tone: 'success'
-        });
-      }
-    );
+    });
   };
 
   return (
@@ -149,7 +102,7 @@ export function StaffWorkspace() {
       <PageHeader
         eyebrow={selectedEdition ? `${selectedEdition.editionLabel} · RBAC GOVERNANCE` : 'STAFF'}
         title="Staff & Permissions"
-        description="Manage edition-scoped organizer roles, activation status, TOTP MFA resets, and capability assignments."
+        description="Manage edition-scoped organizer roles, activation status, and capability assignments."
         actions={
           <PermissionGate capability="STAFF_MANAGE">
             <PrimaryButton type="button" onClick={() => setInviteOpen(true)}>
@@ -198,7 +151,7 @@ export function StaffWorkspace() {
           </div>
 
           {tab === 'directory' && (
-            <PanelCard title="Assigned edition staff" subtitle="All staff mutations require step-up MFA under STAFF_MANAGE.">
+            <PanelCard title="Assigned edition staff" subtitle="Staff assignments and status changes are audit-logged under STAFF_MANAGE.">
               {staffQuery.isLoading ? (
                 <LoadingSkeleton className="h-44" />
               ) : staffQuery.error ? (
@@ -241,14 +194,6 @@ export function StaffWorkspace() {
 
                         <PermissionGate capability="STAFF_MANAGE">
                           <div className="flex flex-wrap gap-2">
-                            <SecondaryButton
-                              type="button"
-                              onClick={() => handleResetMfa(member)}
-                              className="px-3 py-1.5 text-[11px]"
-                            >
-                              <KeyRound className="h-3.5 w-3.5" />
-                              Reset MFA
-                            </SecondaryButton>
                             <SecondaryButton
                               type="button"
                               onClick={() => handleToggleActive(member)}
@@ -315,28 +260,26 @@ export function StaffWorkspace() {
         <form
           onSubmit={form.handleSubmit((values) => {
             setInviteOpen(false);
-            void runWithStaffStepUp(
-              `Assign role ${values.roleCode} to ${values.staffEmail}.`,
-              async (token) => {
-                await staffService.assignStaff(
-                  selectedEditionId!,
-                  {
-                    staffEmail: values.staffEmail,
-                    ...(values.externalAuthUid?.trim()
-                      ? { externalAuthUid: values.externalAuthUid.trim() }
-                      : {}),
-                    roleCode: values.roleCode,
-                    reason: values.reason
-                  },
-                  token
-                );
+            setPendingConfirmAction({
+              title: 'Confirm Staff Role Assignment',
+              description: `Grant role ${values.roleCode} to ${values.staffEmail} for this edition?`,
+              confirmLabel: 'Assign Role',
+              run: async () => {
+                await staffService.assignStaff(selectedEditionId!, {
+                  staffEmail: values.staffEmail,
+                  ...(values.externalAuthUid?.trim()
+                    ? { externalAuthUid: values.externalAuthUid.trim() }
+                    : {}),
+                  roleCode: values.roleCode,
+                  reason: values.reason
+                });
                 await queryClient.invalidateQueries({
                   queryKey: ['admin', 'staff', selectedEditionId]
                 });
                 form.reset();
                 notify({ title: 'Staff role assigned', tone: 'success' });
               }
-            );
+            });
           })}
           className="space-y-4"
         >
@@ -392,21 +335,34 @@ export function StaffWorkspace() {
             </SecondaryButton>
             <PrimaryButton type="submit">
               <ShieldCheck className="h-4 w-4" />
-              Verify & Assign
+              Continue &amp; Assign
             </PrimaryButton>
           </FormActions>
         </form>
       </ModalDialog>
 
-      <StepUpDialog
-        open={Boolean(pendingStepUpAction)}
-        scope="STAFF_MANAGE"
-        title="Authorize Staff Governance Action"
-        description={pendingStepUpAction?.description || ''}
-        onClose={() => setPendingStepUpAction(null)}
-        onVerified={async (token) => {
-          if (pendingStepUpAction) {
-            await pendingStepUpAction.run(token);
+      <ConfirmDialog
+        open={Boolean(pendingConfirmAction)}
+        title={pendingConfirmAction?.title || 'Confirm Staff Action'}
+        description={pendingConfirmAction?.description || ''}
+        confirmLabel={pendingConfirmAction?.confirmLabel || 'Confirm'}
+        destructive={pendingConfirmAction?.destructive}
+        loading={confirmBusy}
+        onClose={() => setPendingConfirmAction(null)}
+        onConfirm={async () => {
+          if (!pendingConfirmAction) return;
+          setConfirmBusy(true);
+          try {
+            await pendingConfirmAction.run();
+            setPendingConfirmAction(null);
+          } catch (err) {
+            notify({
+              title: 'Staff governance action failed',
+              description: getErrorMessage(err),
+              tone: 'error'
+            });
+          } finally {
+            setConfirmBusy(false);
           }
         }}
       />

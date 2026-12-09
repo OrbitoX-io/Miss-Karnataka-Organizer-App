@@ -12,7 +12,6 @@ import { SecondaryButton } from '../forms/FormFields';
 import { MobileNavigationDrawer, Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 import { PageContainer, PageFooter } from './PageLayout';
-import { MfaEnrollmentGate } from './MfaEnrollmentGate';
 
 const SIDEBAR_COLLAPSED_STORAGE_KEY = 'mk_sidebar_collapsed';
 
@@ -77,10 +76,6 @@ export function OrganizerAppShell({
         </p>
       </div>
     );
-  }
-
-  if (status === 'mfa_required') {
-    return <MfaEnrollmentGate />;
   }
 
   if (status === 'disabled') {

@@ -49,12 +49,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (homeState is InitialState<HomeDashboardData>) {
       await ref.read(homeViewModelProvider.notifier).load();
     }
-    final eventId = ref.read(selectedEditionIdProvider);
+    final selectedEdition =
+        ref.read(homeViewModelProvider).dataOrNull?.selectedEdition;
+    final eventId = selectedEdition?.id;
     final isAuth = ref.read(authProvider).isAuthenticated;
     if (eventId != null) {
-      await ref
-          .read(applicationViewModelProvider.notifier)
-          .loadForEvent(eventId, isAuthenticated: isAuth);
+      await ref.read(applicationViewModelProvider.notifier).loadForEvent(
+            eventId,
+            isAuthenticated: isAuth,
+            activeFeeTotalPaise: selectedEdition?.activeFeeTotalPaise,
+          );
       final journey =
           ref.read(applicationViewModelProvider).dataOrNull?.journey;
       await ref
@@ -188,7 +192,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         context.push(RoutePaths.eligibility);
                         return;
                       }
-                      if (application.isPaymentRequired) {
+                      if (application.isPaymentRequired && !edition.isFreeEntry) {
                         context.push(RoutePaths.payment);
                         return;
                       }
@@ -737,6 +741,18 @@ class _ParallaxHeroHeader extends StatelessWidget {
                           : MkBadgeTone.plum,
                       compact: true,
                     ),
+                    if (edition.formattedFeeLabel != null) ...[
+                      const SizedBox(width: MkSpacing.xs),
+                      MkStatusBadge(
+                        label: edition.isFreeEntry
+                            ? 'FREE ENTRY'
+                            : 'FEE ${edition.formattedFeeLabel}',
+                        tone: edition.isFreeEntry
+                            ? MkBadgeTone.success
+                            : MkBadgeTone.gold,
+                        compact: true,
+                      ),
+                    ],
                     if (editions.length > 1) ...[
                       const SizedBox(width: MkSpacing.xs),
                       PopupMenuButton<String>(
@@ -846,26 +862,46 @@ class _PrimaryActionSpotlight extends StatelessWidget {
         : application == null
             ? (
                 'Ready to Register?',
-                'Complete the official edition eligibility check to start your Miss Karnataka draft.',
+                edition.isFreeEntry
+                    ? 'Free registration for this edition. Complete the official eligibility check to start your draft.'
+                    : 'Complete the official edition eligibility check to start your Miss Karnataka draft.',
                 strings.startJourney,
               )
             : application.isPaymentRequired
-                ? (
-                    'Payment Required to Submit',
-                    'Your draft and media are locked. Complete Razorpay registration fee to receive your contestant code.',
-                    'Complete Payment',
-                  )
-                : application.isSubmitted
+                ? (edition.isFreeEntry
                     ? (
-                        'Application Submitted',
-                        'Contestant Code: ${application.contestantCode ?? 'Pending'} • Review: ${application.reviewState}',
-                        'Track My Journey',
+                        'Ready to Submit (Free)',
+                        'Registration fee is now ₹0 for this edition. Tap to complete submission and receive your contestant code.',
+                        'Complete Free Submission',
                       )
                     : (
-                        'Application Draft In Progress',
-                        'Next: ${_humanNextAction(nextActionCode)}',
-                        strings.continueJourney,
-                      );
+                        'Payment Required to Submit',
+                        'Your draft and media are locked. Complete Razorpay registration fee to receive your contestant code.',
+                        'Complete Payment',
+                      ))
+                : application.isManualEligibilityReview
+                    ? (
+                        'Eligibility Under Review',
+                        'Your domicile/eligibility evidence is awaiting organizer verification.',
+                        'View My Journey',
+                      )
+                    : application.isWithdrawnOrRequested
+                        ? (
+                            'Application ${application.applicationState.replaceAll('_', ' ')}',
+                            'View your recorded application timeline and notifications.',
+                            'View Details',
+                          )
+                        : application.isSubmitted
+                            ? (
+                                'Application Submitted',
+                                'Contestant Code: ${application.contestantCode ?? 'Pending'} • Review: ${application.reviewState}',
+                                'Track My Journey',
+                              )
+                            : (
+                                'Application Draft In Progress',
+                                'Step $completed/$total • Next: ${_humanNextAction(nextActionCode, isFreeEntry: edition.isFreeEntry)}',
+                                strings.continueJourney,
+                              );
 
     return MkCard(
       borderColor: MkColors.champagneGold.withValues(alpha: 0.4),
@@ -913,14 +949,15 @@ class _PrimaryActionSpotlight extends StatelessWidget {
     );
   }
 
-  String _humanNextAction(String? code) {
+  String _humanNextAction(String? code, {bool isFreeEntry = false}) {
     return switch (code) {
       'COMPLETE_DRAFT_AND_UPLOADS' =>
         'Complete personal details, 4 portfolio photos & ID document',
       'AWAIT_ELIGIBILITY_REVIEW' =>
         'Awaiting organizer eligibility verification',
-      'COMPLETE_REGISTRATION_PAYMENT' =>
-        'Complete registration fee checkout',
+      'COMPLETE_REGISTRATION_PAYMENT' => isFreeEntry
+          ? 'Submit your locked application'
+          : 'Complete registration fee checkout',
       'REUPLOAD_FLAGGED_MEDIA' =>
         'Replace flagged portfolio or ID asset',
       _ => 'Continue your application checklist',

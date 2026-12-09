@@ -4,10 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ColumnDef } from '@tanstack/react-table';
 import { StatusBadge } from '../../src/components/feedback/StatusBadge';
 import { DataTable } from '../../src/components/tables/DataTable';
-import { ModalDialog } from '../../src/components/dialogs/ConfirmDialog';
-import { StepUpDialog } from '../../src/components/dialogs/StepUpDialog';
+import { ConfirmDialog, ModalDialog } from '../../src/components/dialogs/ConfirmDialog';
 import { SecureImageViewer } from '../../src/components/media/SecureImageViewer';
-import { authService } from '../../src/services/auth.service';
 import { portfolioService } from '../../src/services/portfolio.service';
 
 describe('reusable UI components', () => {
@@ -38,39 +36,26 @@ describe('reusable UI components', () => {
     expect(screen.getByText('No applicants yet')).toBeInTheDocument();
   });
 
-  it('validates 6-digit TOTP and submits step-up token in StepUpDialog', async () => {
-    const issueSpy = vi.spyOn(authService, 'issueStepUp').mockResolvedValue({
-      stepUpToken: 'stepup-token-999',
-      jti: '11111111-1111-1111-1111-111111111111',
-      scope: 'IDENTITY_ACCESS',
-      singleUse: true,
-      expiresInSeconds: 300
-    });
-    const onVerified = vi.fn().mockResolvedValue(undefined);
+  it('renders ConfirmDialog and invokes onConfirm for high-risk actions without TOTP', async () => {
+    const onConfirm = vi.fn().mockResolvedValue(undefined);
     const onClose = vi.fn();
 
     render(
-      <StepUpDialog
+      <ConfirmDialog
         open
-        scope="IDENTITY_ACCESS"
-        description="Authorize viewing identity proof."
+        title="Approve Refund"
+        description="Execute Razorpay refund under dual control."
+        confirmLabel="Approve & Execute"
+        destructive
         onClose={onClose}
-        onVerified={onVerified}
+        onConfirm={onConfirm}
       />
     );
 
-    const input = screen.getByLabelText(/Authenticator 6-digit TOTP code/i);
-    fireEvent.change(input, { target: { value: '65432' } });
-    expect(screen.getByRole('button', { name: /Verify & Proceed/i })).toBeDisabled();
-    fireEvent.change(input, { target: { value: '654321' } });
+    fireEvent.click(screen.getByRole('button', { name: /Approve & Execute/i }));
 
     await waitFor(() => {
-      expect(issueSpy).toHaveBeenCalledWith({
-        totpCode: '654321',
-        scope: 'IDENTITY_ACCESS',
-        singleUse: true
-      });
-      expect(onVerified).toHaveBeenCalledWith('stepup-token-999');
+      expect(onConfirm).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -151,5 +136,38 @@ describe('reusable UI components', () => {
     await new Promise((r) => setTimeout(r, 10));
     expect(document.activeElement).toBe(textarea);
     expect(textarea).toHaveValue('Blurry photo');
+  });
+
+  it('coalesces single-use preIssuedTicket fetches across React StrictMode double-mounts', async () => {
+    vi.restoreAllMocks();
+    const createSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:strict-url');
+    const revokeSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    const blobSpy = vi
+      .spyOn(portfolioService, 'fetchProtectedAssetBlob')
+      .mockResolvedValue({
+        blob: new Blob(['id-doc-bytes'], { type: 'image/jpeg' }),
+        contentType: 'image/jpeg'
+      });
+
+    const { unmount } = render(
+      <React.StrictMode>
+        <SecureImageViewer
+          assetId="id-asset-1"
+          alt="Government ID proof"
+          variant="original"
+          purpose="Verify Aadhaar"
+          preIssuedTicket="single-use-ticket-xyz"
+        />
+      </React.StrictMode>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByAltText('Government ID proof')).toBeInTheDocument();
+    });
+
+    expect(blobSpy).toHaveBeenCalledTimes(1);
+    expect(createSpy).toHaveBeenCalled();
+    unmount();
+    expect(revokeSpy).toHaveBeenCalled();
   });
 });

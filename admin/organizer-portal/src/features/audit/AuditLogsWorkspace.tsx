@@ -118,7 +118,7 @@ export function AuditLogsWorkspace() {
       <PageHeader
         eyebrow={selectedEdition ? `${selectedEdition.editionLabel} · APPEND-ONLY TRAIL` : 'AUDIT LOGS'}
         title="Security & Business Audit Logs"
-        description="Read-only, append-only ledger of administrative reviews, step-up authorizations, refunds, and governance actions."
+        description="Read-only, append-only ledger of administrative reviews, refunds, fee updates, and governance actions."
         actions={
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C9E2D4] bg-[#E9F3ED] px-3 py-1.5 text-xs font-semibold text-[#2C5B44]">
             <ShieldCheck className="h-3.5 w-3.5" />

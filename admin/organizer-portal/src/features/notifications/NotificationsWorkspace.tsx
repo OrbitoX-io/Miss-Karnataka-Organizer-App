@@ -16,7 +16,7 @@ import { getErrorMessage } from '../../services/api/error-handler';
 import type { NotificationCampaignQueryParams } from '../../services/api/types';
 import { formatIstDateTime } from '../../lib/format';
 import { PanelCard } from '../../components/cards/Cards';
-import { StepUpDialog } from '../../components/dialogs/StepUpDialog';
+import { ConfirmDialog } from '../../components/dialogs/ConfirmDialog';
 import { AlertBanner, EmptyState, ErrorState, LoadingSkeleton } from '../../components/feedback/States';
 import { StatusBadge } from '../../components/feedback/StatusBadge';
 import {
@@ -60,6 +60,7 @@ export function NotificationsWorkspace() {
   const [lookupId, setLookupId] = useState('');
   const [showCampaignLookup, setShowCampaignLookup] = useState(false);
   const [sendCampaignId, setSendCampaignId] = useState<string | null>(null);
+  const [sendingCampaign, setSendingCampaign] = useState(false);
 
   useEffect(() => {
     setCursorStack([]);
@@ -485,25 +486,34 @@ export function NotificationsWorkspace() {
         </div>
       )}
 
-      <StepUpDialog
+      <ConfirmDialog
         open={Boolean(sendCampaignId)}
-        scope="NOTIFICATION_SEND"
-        title="Authorize Bulk Notification Dispatch"
-        description="Enqueues the approved campaign into the worker outbox for FCM push delivery."
+        title="Confirm Bulk Notification Dispatch"
+        description="Enqueues the approved campaign into the worker outbox for delivery."
+        confirmLabel="Dispatch Campaign"
+        loading={sendingCampaign}
         onClose={() => setSendCampaignId(null)}
-        onVerified={async (token) => {
+        onConfirm={async () => {
           if (!sendCampaignId || !selectedEditionId) return;
-          await notificationsService.sendCampaign(
-            selectedEditionId,
-            sendCampaignId,
-            token
-          );
-          await invalidateCampaigns();
-          notify({
-            title: 'Notification campaign dispatched',
-            description: 'Enqueued in worker outbox.',
-            tone: 'success'
-          });
+          setSendingCampaign(true);
+          try {
+            await notificationsService.sendCampaign(selectedEditionId, sendCampaignId);
+            await invalidateCampaigns();
+            setSendCampaignId(null);
+            notify({
+              title: 'Notification campaign dispatched',
+              description: 'Enqueued in worker outbox.',
+              tone: 'success'
+            });
+          } catch (err) {
+            notify({
+              title: 'Dispatch failed',
+              description: getErrorMessage(err),
+              tone: 'error'
+            });
+          } finally {
+            setSendingCampaign(false);
+          }
         }}
       />
     </OrganizerAppShell>

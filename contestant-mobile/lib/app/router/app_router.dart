@@ -15,6 +15,7 @@ import '../../features/documents/presentation/screens/documents_screen.dart';
 import '../../features/events/presentation/screens/event_detail_screen.dart';
 import '../../features/events/presentation/screens/events_screen.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
+import '../../features/identity_profile/presentation/screens/identity_profile_form_screen.dart';
 import '../../features/live/presentation/screens/live_experience_screen.dart';
 import '../../features/notifications/presentation/screens/notifications_screen.dart';
 import '../../features/notifications/presentation/view_models/notifications_view_model.dart';
@@ -61,6 +62,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         RoutePaths.documents,
         RoutePaths.payment,
         RoutePaths.profile,
+        RoutePaths.governmentIdProfile,
       };
 
       if (protectedPaths.contains(loc) && !auth.isAuthenticated) {
@@ -122,40 +124,35 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: 'eligibility',
-                    pageBuilder: (context, state) =>
-                        MkPageTransitions.sharedAxisHorizontal(
+                    pageBuilder: (context, state) => MkPageTransitions.goldPage(
                       key: state.pageKey,
                       child: const EligibilityScreen(),
                     ),
                   ),
                   GoRoute(
                     path: 'registration',
-                    pageBuilder: (context, state) =>
-                        MkPageTransitions.sharedAxisHorizontal(
+                    pageBuilder: (context, state) => MkPageTransitions.goldPage(
                       key: state.pageKey,
                       child: const RegistrationWizardScreen(),
                     ),
                   ),
                   GoRoute(
                     path: 'portfolio',
-                    pageBuilder: (context, state) =>
-                        MkPageTransitions.sharedAxisHorizontal(
+                    pageBuilder: (context, state) => MkPageTransitions.goldPage(
                       key: state.pageKey,
                       child: const PortfolioStudioScreen(),
                     ),
                   ),
                   GoRoute(
                     path: 'documents',
-                    pageBuilder: (context, state) =>
-                        MkPageTransitions.sharedAxisHorizontal(
+                    pageBuilder: (context, state) => MkPageTransitions.goldPage(
                       key: state.pageKey,
                       child: const DocumentsScreen(),
                     ),
                   ),
                   GoRoute(
                     path: 'payment',
-                    pageBuilder: (context, state) =>
-                        MkPageTransitions.sharedAxisHorizontal(
+                    pageBuilder: (context, state) => MkPageTransitions.goldPage(
                       key: state.pageKey,
                       child: const PaymentsScreen(),
                     ),
@@ -205,6 +202,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: RoutePaths.profile,
                 builder: (context, state) => const ProfileScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'government-id',
+                    pageBuilder: (context, state) =>
+                        MkPageTransitions.sharedAxisHorizontal(
+                      key: state.pageKey,
+                      child: const IdentityProfileFormScreen(),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

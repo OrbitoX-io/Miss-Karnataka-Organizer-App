@@ -15,6 +15,7 @@ class ApplicationDashboardData {
     this.application,
     this.journey,
     this.lastEligibilityResult,
+    this.activeFeeTotalPaise,
   });
 
   final String eventId;
@@ -22,15 +23,22 @@ class ApplicationDashboardData {
   final ApplicationModel? application;
   final ApplicationJourney? journey;
   final EligibilityEvaluationResult? lastEligibilityResult;
+  final int? activeFeeTotalPaise;
 
-  ApplicationChecklistSummary get checklist =>
-      ApplicationChecklistSummary.build(application, rules);
+  ApplicationChecklistSummary get checklist => ApplicationChecklistSummary.build(
+        application,
+        rules,
+        activeFeeTotalPaise: activeFeeTotalPaise,
+      );
+
+  bool get isFreeEdition => activeFeeTotalPaise == 0;
 
   ApplicationDashboardData copyWith({
     EligibilityRules? rules,
     ApplicationModel? application,
     ApplicationJourney? journey,
     EligibilityEvaluationResult? lastEligibilityResult,
+    int? activeFeeTotalPaise,
     bool clearApplication = false,
   }) {
     return ApplicationDashboardData(
@@ -40,6 +48,7 @@ class ApplicationDashboardData {
       journey: clearApplication ? null : (journey ?? this.journey),
       lastEligibilityResult:
           lastEligibilityResult ?? this.lastEligibilityResult,
+      activeFeeTotalPaise: activeFeeTotalPaise ?? this.activeFeeTotalPaise,
     );
   }
 }
@@ -53,8 +62,11 @@ class ApplicationViewModel
   Future<void> loadForEvent(
     String eventId, {
     required bool isAuthenticated,
+    int? activeFeeTotalPaise,
   }) async {
     final prev = state.dataOrNull;
+    final resolvedFeePaise = activeFeeTotalPaise ??
+        (prev?.eventId == eventId ? prev?.activeFeeTotalPaise : null);
     if (prev == null || prev.eventId != eventId) {
       state = const LoadingState(message: 'Syncing application status...');
     }
@@ -72,7 +84,11 @@ class ApplicationViewModel
 
     if (!isAuthenticated) {
       state = LoadedState(
-        ApplicationDashboardData(eventId: eventId, rules: rules),
+        ApplicationDashboardData(
+          eventId: eventId,
+          rules: rules,
+          activeFeeTotalPaise: resolvedFeePaise,
+        ),
       );
       return;
     }
@@ -89,13 +105,18 @@ class ApplicationViewModel
           rules: rules,
           application: app,
           journey: journey,
+          activeFeeTotalPaise: resolvedFeePaise,
         ),
       );
     } catch (err) {
       final apiErr = ErrorMapper.fromObject(err);
       if (apiErr.code == ApiErrorCode.notFound) {
         state = LoadedState(
-          ApplicationDashboardData(eventId: eventId, rules: rules),
+          ApplicationDashboardData(
+            eventId: eventId,
+            rules: rules,
+            activeFeeTotalPaise: resolvedFeePaise,
+          ),
         );
       } else {
         state = RecoverableErrorState(apiErr, previousData: prev);
@@ -171,6 +192,44 @@ class ApplicationViewModel
     }
   }
 
+  Future<bool> attachIdentityEvidence({
+    required String eventId,
+    required String applicationId,
+    required String identityVersionId,
+    required bool confirmationAccepted,
+    String policyVersion = 'v2027.1',
+  }) async {
+    final current = state.dataOrNull ?? ApplicationDashboardData(eventId: eventId);
+    state = SubmittingState(
+      data: current,
+      message: 'Linking KYC to application...',
+    );
+    try {
+      final updated = await _repo.attachIdentityEvidence(
+        eventId: eventId,
+        applicationId: applicationId,
+        identityVersionId: identityVersionId,
+        confirmationAccepted: confirmationAccepted,
+        policyVersion: policyVersion,
+      );
+      ApplicationJourney? journey;
+      try {
+        journey = await _repo.getJourney(eventId, updated.id);
+      } catch (_) {}
+      state = SuccessState(
+        current.copyWith(application: updated, journey: journey),
+        message: 'KYC linked to application.',
+      );
+      return true;
+    } catch (err) {
+      state = RecoverableErrorState(
+        ErrorMapper.fromObject(err),
+        previousData: current,
+      );
+      return false;
+    }
+  }
+
   Future<bool> submitForPayment({
     required String eventId,
     required String applicationId,
@@ -186,7 +245,9 @@ class ApplicationViewModel
       final journey = await _repo.getJourney(eventId, locked.id);
       state = SuccessState(
         current.copyWith(application: locked, journey: journey),
-        message: 'Application locked for registration fee payment.',
+        message: locked.applicationState == 'SUBMITTED'
+            ? 'Registration fee waived! Application submitted cleanly.'
+            : 'Application locked for registration fee payment.',
       );
       return true;
     } catch (err) {

@@ -19,6 +19,9 @@ import '../../../../core/localization/app_strings.dart';
 import '../../../../core/state/async_state.dart';
 import '../../../application/presentation/view_models/application_view_model.dart';
 import '../../../home/presentation/view_models/home_view_model.dart';
+import '../../../identity_profile/data/models/identity_profile_models.dart';
+import '../../../identity_profile/presentation/view_models/identity_profile_view_model.dart';
+import '../../../identity_profile/presentation/widgets/government_id_card.dart';
 import '../../../notifications/presentation/view_models/notifications_view_model.dart';
 import '../view_models/profile_view_model.dart';
 
@@ -36,6 +39,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (ref.read(authProvider).isAuthenticated) {
         ref.read(profileViewModelProvider.notifier).load();
+        ref.read(identityProfileViewModelProvider.notifier).load(silent: true);
       }
     });
   }
@@ -82,10 +86,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   ) {
     final account = data.account;
     final notifier = ref.read(profileViewModelProvider.notifier);
+    final appData = ref.watch(applicationViewModelProvider).dataOrNull;
+    final app = appData?.application;
+    final checklist = appData?.checklist;
+    final idProfile = ref.watch(identityProfileViewModelProvider).dataOrNull ??
+        GovernmentIdProfile.empty();
 
     return RefreshIndicator(
       color: MkColors.deepPlum,
-      onRefresh: notifier.load,
+      onRefresh: () async {
+        await notifier.load();
+        await ref
+            .read(identityProfileViewModelProvider.notifier)
+            .load(silent: true);
+      },
       child: ListView(
         padding: MkSpacing.screenPadding,
         children: [
@@ -141,6 +155,57 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               ],
             ),
+          ),
+          if (app != null && checklist != null) ...[
+            const SizedBox(height: MkSpacing.md),
+            MkCard(
+              onTap: () => context.go(RoutePaths.journey),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('APPLICATION TRACKER', style: MkTypography.eyebrow),
+                        const SizedBox(height: 4),
+                        Text(
+                          checklist.currentStep != null
+                              ? 'Step ${checklist.activeStepNumber} of ${checklist.totalCount} • ${checklist.currentStep!.title}'
+                              : 'All ${checklist.totalCount} steps complete • ${app.contestantCode ?? app.applicationState}',
+                          style: MkTypography.bodyMedium.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Status: ${app.applicationState.replaceAll('_', ' ')} • KYC: ${app.identityVerificationState.replaceAll('_', ' ')}',
+                          style: MkTypography.caption,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: MkColors.inkMuted,
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: MkSpacing.lg),
+
+          Text('MY KYC · IDENTITY VERIFICATION', style: MkTypography.eyebrow),
+          const SizedBox(height: MkSpacing.xs),
+          GovernmentIdCard(
+            profile: idProfile,
+            onAddOrEdit: () => context.push(RoutePaths.governmentIdProfile),
+            onViewDocument: idProfile.exists && idProfile.currentVersion != null
+                ? () => _previewIdentityDocument(
+                      context,
+                      idProfile.currentVersion!.id,
+                      idProfile.currentVersion!.hasBackSide,
+                    )
+                : null,
           ),
           const SizedBox(height: MkSpacing.lg),
 
@@ -311,11 +376,68 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   .read(notificationsViewModelProvider.notifier)
                   .unregisterPushOnLogout();
               ref.read(applicationViewModelProvider.notifier).clear();
+              ref.read(identityProfileViewModelProvider.notifier).clearSensitiveMemory();
               await ref.read(authProvider.notifier).logout();
               if (context.mounted) context.go(RoutePaths.home);
             },
           ),
           const SizedBox(height: MkSpacing.xl),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _previewIdentityDocument(
+    BuildContext context,
+    String versionId,
+    bool hasBackSide,
+  ) async {
+    final notifier = ref.read(identityProfileViewModelProvider.notifier);
+    final bytes = await notifier.loadPreviewBytes(versionId: versionId, side: 'FRONT');
+    if (!context.mounted) return;
+    if (bytes == null) {
+      MkDialogs.showSnackBar(
+        context,
+        'Unable to load encrypted Government ID preview.',
+        isError: true,
+      );
+      return;
+    }
+    final isPdf = bytes.length >= 4 &&
+        bytes[0] == 0x25 &&
+        bytes[1] == 0x50 &&
+        bytes[2] == 0x44 &&
+        bytes[3] == 0x46;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: MkColors.pearlWhite,
+        title: const Text('Government ID Proof'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (isPdf)
+              Text(
+                'PDF document verified (${(bytes.length / 1024).round()} KB). Held strictly in volatile memory.',
+                style: MkTypography.body,
+              )
+            else
+              Image.memory(bytes, fit: BoxFit.contain),
+            if (hasBackSide) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Back side also stored encrypted.',
+                style: MkTypography.caption,
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Close'),
+          ),
         ],
       ),
     );

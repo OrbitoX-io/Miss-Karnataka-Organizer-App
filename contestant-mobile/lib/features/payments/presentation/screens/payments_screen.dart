@@ -41,7 +41,10 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
   Future<void> _initOrderIfNeeded() async {
     final appData = ref.read(applicationViewModelProvider).dataOrNull;
     final app = appData?.application;
-    if (app != null && app.isPaymentRequired) {
+    final edition = ref.read(homeViewModelProvider).dataOrNull?.selectedEdition;
+    final isFreeEdition =
+        (edition?.isFreeEntry ?? false) || (appData?.isFreeEdition ?? false);
+    if (app != null && app.isPaymentRequired && !isFreeEdition) {
       await ref.read(paymentsViewModelProvider.notifier).prepareOrder(
             eventId: appData!.eventId,
             applicationId: app.id,
@@ -54,7 +57,10 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
     final appData = ref.watch(applicationViewModelProvider).dataOrNull;
     final app = appData?.application;
     final homeData = ref.watch(homeViewModelProvider).dataOrNull;
-    final editionTitle = homeData?.selectedEdition.title ?? 'Miss Karnataka';
+    final selectedEdition = homeData?.selectedEdition;
+    final editionTitle = selectedEdition?.title ?? 'Miss Karnataka';
+    final isFreeEdition = (selectedEdition?.isFreeEntry ?? false) ||
+        (appData?.isFreeEdition ?? false);
     final payState = ref.watch(paymentsViewModelProvider);
     final payData = payState.dataOrNull;
     final auth = ref.watch(authProvider);
@@ -87,11 +93,14 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        payData?.authoritativeAmountPaise != null
-                            ? _inrFormat.format(
-                                payData!.authoritativeAmountPaise! / 100.0,
-                              )
-                            : 'Fee Locked on Server',
+                        isFreeEdition
+                            ? '₹0.00 (Free Entry)'
+                            : payData?.authoritativeAmountPaise != null
+                                ? _inrFormat.format(
+                                    payData!.authoritativeAmountPaise! / 100.0,
+                                  )
+                                : (selectedEdition?.formattedFeeLabel ??
+                                    'Fee Locked on Server'),
                         style: MkTypography.heroDisplay.copyWith(
                           color: MkColors.ivory,
                           fontSize: 34,
@@ -99,9 +108,11 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        payData?.authoritativeAmountPaise != null
-                            ? 'Total registration fee in INR (inclusive of applicable edition tax rules). Final payment state is verified exclusively by Miss Karnataka servers.'
-                            : 'Exact INR registration fee and applicable GST are fetched directly from the edition’s active fee version when your payment order is prepared.',
+                        isFreeEdition
+                            ? 'Registration fee is waived (₹0) for this edition. Submitting your completed application assigns your contestant code immediately.'
+                            : payData?.authoritativeAmountPaise != null
+                                ? 'Total registration fee in INR (inclusive of applicable edition tax rules). Final payment state is verified exclusively by Miss Karnataka servers.'
+                                : 'Exact INR registration fee and applicable GST are fetched directly from the edition’s active fee version when your payment order is prepared.',
                         style: MkTypography.body.copyWith(
                           color: MkColors.inkOnDarkMuted,
                         ),
@@ -109,7 +120,9 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                       const SizedBox(height: MkSpacing.sm),
                       MkStatusBadge(
                         label: app.isSubmitted
-                            ? 'CAPTURED & SUBMITTED'
+                            ? (isFreeEdition
+                                ? 'SUBMITTED · FEE WAIVED'
+                                : 'CAPTURED & SUBMITTED')
                             : (payData?.status?.state ??
                                     app.applicationState)
                                 .replaceAll('_', ' '),
@@ -153,20 +166,67 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Application Not Yet Locked',
+                          isFreeEdition
+                              ? 'No Payment Required'
+                              : 'Application Not Yet Locked',
                           style: MkTypography.cardTitle,
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'Please complete all 5 checklist steps in My Journey and lock your application before initiating payment.',
+                          isFreeEdition
+                              ? 'Complete your profile, 4 portfolio photos, and ID document in My Journey, then submit directly without payment.'
+                              : 'Please complete all 5 checklist steps in My Journey and lock your application before initiating payment.',
                           style: MkTypography.body.copyWith(
                             color: MkColors.inkSecondary,
                           ),
                         ),
                         const SizedBox(height: MkSpacing.md),
                         MkPrimaryButton(
-                          label: 'Review & Lock in My Journey',
+                          label: isFreeEdition
+                              ? 'Complete & Submit in My Journey'
+                              : 'Review & Lock in My Journey',
                           onPressed: () => context.go(RoutePaths.journey),
+                        ),
+                      ],
+                    ),
+                  ),
+                ] else if (app.isPaymentRequired && isFreeEdition) ...[
+                  MkCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Fee Waived — Ready to Submit',
+                          style: MkTypography.cardTitle,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'The organizer set this edition’s registration fee to ₹0. Submit now to receive your contestant code without payment.',
+                          style: MkTypography.body.copyWith(
+                            color: MkColors.inkSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: MkSpacing.md),
+                        MkPrimaryButton(
+                          label: 'Complete Free Submission',
+                          icon: Icons.check_circle_outline_rounded,
+                          isLoading:
+                              ref.watch(applicationViewModelProvider).isSubmitting,
+                          onPressed: () async {
+                            final ok = await ref
+                                .read(applicationViewModelProvider.notifier)
+                                .submitForPayment(
+                                  eventId: appData!.eventId,
+                                  applicationId: app.id,
+                                );
+                            if (!context.mounted) return;
+                            if (ok) {
+                              MkDialogs.showSnackBar(
+                                context,
+                                'Application submitted! Your contestant code has been issued.',
+                              );
+                            }
+                          },
                         ),
                       ],
                     ),
@@ -259,7 +319,9 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                             ),
                             const SizedBox(width: MkSpacing.xs),
                             Text(
-                              'Official Payment Receipt',
+                              isFreeEdition && payData?.status?.id == null
+                                  ? 'Free Edition Submission Confirmed'
+                                  : 'Official Payment Receipt',
                               style: MkTypography.cardTitle,
                             ),
                           ],

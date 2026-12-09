@@ -17,14 +17,6 @@ const { IDENTITY_VERIFIER } = require(join(
   REPO_ROOT,
   'services/api/dist/src/auth/identity-verifier.port'
 ));
-const {
-  encryptTotpSecret,
-  generateTotpSecretBase32
-} = require(join(REPO_ROOT, 'services/api/dist/src/admin/auth/totp'));
-const { getTotpEncryptionKey } = require(join(
-  REPO_ROOT,
-  'services/api/dist/src/common/config-validation'
-));
 const { createTestPngBuffer } = require(join(
   REPO_ROOT,
   'services/api/dist/test/test-helpers'
@@ -59,8 +51,7 @@ const TOKENS = {
   contentMgr: 'fs-tok-content',
   notifMgr: 'fs-tok-notif',
   reportViewer: 'fs-tok-report',
-  disabledAdmin: 'fs-tok-disabled',
-  noMfaAdmin: 'fs-tok-nomfa'
+  disabledAdmin: 'fs-tok-disabled'
 } as const;
 
 class ControlledFirebaseVerifier {
@@ -118,11 +109,6 @@ class ControlledFirebaseVerifier {
         externalUid: 'fs-disabled-uid',
         email: 'fs-disabled@misskarnataka.in',
         displayName: 'Disabled Officer'
-      },
-      [TOKENS.noMfaAdmin]: {
-        externalUid: 'fs-nomfa-uid',
-        email: 'fs-nomfa@misskarnataka.in',
-        displayName: 'Pending MFA Officer'
       }
     };
     const found = map[token];
@@ -178,8 +164,6 @@ async function main() {
     process.env.ADMIN_SESSION_SECRET || randomBytes(32).toString('hex');
   process.env.MEDIA_TICKET_SECRET =
     process.env.MEDIA_TICKET_SECRET || randomBytes(32).toString('hex');
-  process.env.ADMIN_TOTP_ENCRYPTION_KEY =
-    process.env.ADMIN_TOTP_ENCRYPTION_KEY || randomBytes(32).toString('hex');
   process.env.MEDIA_ROOT = mediaRoot;
   process.env.PUBLIC_MEDIA_ROOT = publicMediaRoot;
   process.env.QUARANTINE_ROOT = quarantineRoot;
@@ -229,7 +213,6 @@ async function main() {
     scopeType: 'PLATFORM' | 'EVENT';
     eventId: string | null;
     active?: boolean;
-    mfa?: boolean;
   }) => {
     const user = await migratorPrisma.user.upsert({
       where: {
@@ -258,13 +241,13 @@ async function main() {
       update: {
         staffEmail: opts.email,
         active: opts.active ?? true,
-        mfaEnforced: true
+        mfaEnforced: false
       },
       create: {
         userId: user.id,
         staffEmail: opts.email,
         active: opts.active ?? true,
-        mfaEnforced: true
+        mfaEnforced: false
       }
     });
 
@@ -297,31 +280,7 @@ async function main() {
       });
     }
 
-    await migratorPrisma.adminMfaFactor.updateMany({
-      where: { adminUserId: user.id, revokedAt: null },
-      data: { revokedAt: new Date() }
-    });
-
-    let totpSecret: string | null = null;
-    if (opts.mfa !== false) {
-      totpSecret = generateTotpSecretBase32();
-      await migratorPrisma.adminMfaFactor.create({
-        data: {
-          adminUserId: user.id,
-          factorType: 'TOTP',
-          encryptedSecret: encryptTotpSecret(
-            totpSecret,
-            getTotpEncryptionKey(),
-            user.id
-          ),
-          keyVersion: 'v1',
-          verified: true,
-          lastUsedAt: new Date()
-        }
-      });
-    }
-
-    return { userId: user.id, totpSecret };
+    return { userId: user.id };
   };
 
   // Seed editions
@@ -431,7 +390,7 @@ async function main() {
     'DASHBOARD_READ', 'EVENT_READ', 'REPORT_READ'
   ]);
 
-  const superInfo = await upsertStaff({
+  await upsertStaff({
     uid: 'fs-super-uid',
     email: 'fs-super@misskarnataka.in',
     displayName: 'Priya Nair',
@@ -447,7 +406,7 @@ async function main() {
     scopeType: 'EVENT',
     eventId: ev1.id
   });
-  const portfolioInfo = await upsertStaff({
+  await upsertStaff({
     uid: 'fs-portfolio-uid',
     email: 'fs-portfolio@misskarnataka.in',
     displayName: 'Meera Shetty',
@@ -455,7 +414,7 @@ async function main() {
     scopeType: 'EVENT',
     eventId: ev1.id
   });
-  const idInfo = await upsertStaff({
+  await upsertStaff({
     uid: 'fs-id-uid',
     email: 'fs-id@misskarnataka.in',
     displayName: 'Vikram Rao',
@@ -463,7 +422,7 @@ async function main() {
     scopeType: 'EVENT',
     eventId: ev1.id
   });
-  const financeInfo = await upsertStaff({
+  await upsertStaff({
     uid: 'fs-finance-uid',
     email: 'fs-finance@misskarnataka.in',
     displayName: 'Anil Deshmukh',
@@ -487,7 +446,7 @@ async function main() {
     scopeType: 'EVENT',
     eventId: ev1.id
   });
-  const notifInfo = await upsertStaff({
+  await upsertStaff({
     uid: 'fs-notif-uid',
     email: 'fs-notif@misskarnataka.in',
     displayName: 'Deepak Hegde',
@@ -511,15 +470,6 @@ async function main() {
     scopeType: 'EVENT',
     eventId: ev1.id,
     active: false
-  });
-  await upsertStaff({
-    uid: 'fs-nomfa-uid',
-    email: 'fs-nomfa@misskarnataka.in',
-    displayName: 'Pending MFA Officer',
-    roleId: eventMgrRole.id,
-    scopeType: 'EVENT',
-    eventId: ev1.id,
-    mfa: false
   });
 
   // Districts & Stages
@@ -842,13 +792,7 @@ async function main() {
         stage1Id: stage1.id,
         stage2Id: stage2.id,
         districts: { bengaluruId: bengaluru.id, mysuruId: mysuru.id },
-        tokens: TOKENS,
-        secrets: {
-          superAdmin: superInfo.totpSecret,
-          idVerifier: idInfo.totpSecret,
-          financeMgr: financeInfo.totpSecret,
-          notifMgr: notifInfo.totpSecret
-        }
+        tokens: TOKENS
       },
       null,
       2

@@ -12,6 +12,7 @@ class RoutePaths {
   static const String events = '/events';
   static const String notifications = '/notifications';
   static const String profile = '/profile';
+  static const String governmentIdProfile = '/profile/government-id';
 
   // Nested contestant routes
   static const String eligibility = '/journey/eligibility';

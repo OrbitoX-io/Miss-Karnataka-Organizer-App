@@ -23,7 +23,7 @@ function LoginFormContent() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (status === 'authenticated' || status === 'mfa_required') {
+    if (status === 'authenticated') {
       router.replace(nextPath.startsWith('/') ? nextPath : '/overview');
     }
   }, [status, router, nextPath]);
@@ -58,8 +58,8 @@ function LoginFormContent() {
             Manage editions, contestant verification, and pageant operations in one sovereign workspace.
           </h1>
           <p className="mt-4 max-w-md text-sm leading-relaxed text-[#C8BDCE]">
-            Protected by Firebase Identity, TOTP multi-factor authentication, scoped role capabilities,
-            and step-up authorization for sensitive contestant media and finance operations.
+            Protected by Firebase Identity, server-tracked administrator sessions, scoped role
+            capabilities, and immutable audit logging across contestant media and finance operations.
           </p>
         </div>
 

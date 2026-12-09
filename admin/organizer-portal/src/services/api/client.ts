@@ -18,7 +18,6 @@ export async function apiFetch<T>(
   options: {
     method?: string;
     token?: string;
-    stepUpToken?: string;
     body?: unknown;
   } = {}
 ): Promise<T> {
@@ -28,9 +27,6 @@ export async function apiFetch<T>(
   };
   if (options.token) {
     headers.Authorization = `Bearer ${options.token}`;
-  }
-  if (options.stepUpToken) {
-    headers['X-Step-Up-Token'] = options.stepUpToken;
   }
 
   const res = await fetch(`${API_BASE_URL}${path}`, {

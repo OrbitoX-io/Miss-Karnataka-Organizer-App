@@ -1,5 +1,4 @@
 import { test, expect, type Page } from '@playwright/test';
-import { createHmac } from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { PrismaClient } from '@mk/database';
@@ -36,48 +35,7 @@ interface HarnessState {
     notifMgr: string;
     reportViewer: string;
     disabledAdmin: string;
-    noMfaAdmin: string;
   };
-  secrets: {
-    superAdmin: string;
-    idVerifier: string;
-    financeMgr: string;
-    notifMgr: string;
-  };
-}
-
-const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-
-function decodeBase32(input: string): Buffer {
-  const cleaned = input.toUpperCase().replace(/=+$/, '').replace(/\s+/g, '');
-  let bits = 0;
-  let value = 0;
-  const out: number[] = [];
-  for (const char of cleaned) {
-    const idx = BASE32_ALPHABET.indexOf(char);
-    if (idx === -1) throw new Error('Invalid base32 character');
-    value = (value << 5) | idx;
-    bits += 5;
-    if (bits >= 8) {
-      out.push((value >>> (bits - 8)) & 0xff);
-      bits -= 8;
-    }
-  }
-  return Buffer.from(out);
-}
-
-function generateTotpCode(secretBase32: string, stepOffset = 0): string {
-  const counter = Math.floor(Date.now() / 1000 / 30) + stepOffset;
-  const counterBuf = Buffer.alloc(8);
-  counterBuf.writeBigUInt64BE(BigInt(counter));
-  const hmac = createHmac('sha1', decodeBase32(secretBase32)).update(counterBuf).digest();
-  const offset = hmac[hmac.length - 1]! & 0x0f;
-  const binary =
-    ((hmac[offset]! & 0x7f) << 24) |
-    ((hmac[offset + 1]! & 0xff) << 16) |
-    ((hmac[offset + 2]! & 0xff) << 8) |
-    (hmac[offset + 3]! & 0xff);
-  return String(binary % 1_000_000).padStart(6, '0');
 }
 
 function createSamplePngBytes(): Buffer {
@@ -110,19 +68,6 @@ async function navViaSidebar(page: Page, label: string, expectedPath: string): P
     .getByRole('link', { name: label, exact: true })
     .click();
   await expect(page).toHaveURL(new RegExp(expectedPath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
-}
-
-async function submitStepUpCode(page: Page, secretBase32: string, stepOffset = 0): Promise<void> {
-  if (stepOffset < 0) {
-    const secInWindow = Math.floor(Date.now() / 1000) % 30;
-    if (secInWindow >= 27) {
-      await page.waitForTimeout((30 - secInWindow) * 1000 + 250);
-    }
-  }
-  const code = generateTotpCode(secretBase32, stepOffset);
-  await expect(page.locator('#stepup-totp-input')).toBeVisible({ timeout: 10_000 });
-  await page.locator('#stepup-totp-input').fill(code);
-  await expect(page.locator('#stepup-totp-input')).toBeHidden({ timeout: 10_000 });
 }
 
 async function selectEditionById(page: Page, eventId: string): Promise<void> {
@@ -161,21 +106,14 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
     }
   });
 
-  test('Workflow 1: 9 RBAC roles, disabled & unverified-MFA gates, zero /staff probing, and cross-edition isolation', async ({
+  test('Workflow 1: 9 RBAC roles, disabled admin gate, zero /staff probing, and cross-edition isolation', async ({
     page
   }) => {
     // 1. Disabled admin is blocked cleanly on login without loops
     await signInWithToken(page, state.tokens.disabledAdmin);
     await expect(page.getByText(/Account unavailable|disabled/i).first()).toBeVisible({ timeout: 10_000 });
 
-    // 2. Unverified MFA admin lands on TOTP enrollment gate
-    await signInWithToken(page, state.tokens.noMfaAdmin);
-    await expect(
-      page.getByRole('heading', { name: /Organizer MFA Enrollment Required/i })
-    ).toBeVisible({ timeout: 10_000 });
-    await page.getByRole('button', { name: /Sign out/i }).click();
-
-    // 3. Portfolio Reviewer without STAFF_READ signs in via /admin/auth/session (no /staff probe!)
+    // 2. Portfolio Reviewer without STAFF_READ signs in via /admin/auth/session (no /staff probe!)
     const staffRequests: number[] = [];
     const sessionRequests: number[] = [];
     const onResponse = (res: { url: () => string; status: () => number }) => {
@@ -217,8 +155,8 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
       hiddenNav: string;
     }> = [
       { token: state.tokens.eventMgr, visibleNav: 'Pageant Editions', hiddenNav: 'Staff & Permissions' },
-      { token: state.tokens.idVerifier, visibleNav: 'Identity Verification', hiddenNav: 'Payments & Refunds' },
-      { token: state.tokens.financeMgr, visibleNav: 'Payments & Refunds', hiddenNav: 'Identity Verification' },
+      { token: state.tokens.idVerifier, visibleNav: 'KYC Verification', hiddenNav: 'Payments & Refunds' },
+      { token: state.tokens.financeMgr, visibleNav: 'Payments & Refunds', hiddenNav: 'KYC Verification' },
       { token: state.tokens.sponsorMgr, visibleNav: 'Sponsors & Partners', hiddenNav: 'Payments & Refunds' },
       { token: state.tokens.contentMgr, visibleNav: 'Events & Schedule', hiddenNav: 'Staff & Permissions' },
       { token: state.tokens.notifMgr, visibleNav: 'Notifications', hiddenNav: 'Payments & Refunds' },
@@ -348,24 +286,23 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
     expect(pageErrors).toEqual([]);
   });
 
-  test('Workflow 5: Identity Verification with real TOTP step-up, decrypted Aadhaar view, verification & AssetAccessLog audit', async ({
+  test('Workflow 5: Identity Verification with decrypted Aadhaar view, verification & AssetAccessLog audit', async ({
     page
   }) => {
     const pageErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
     await signInWithToken(page, state.tokens.idVerifier);
-    await navViaSidebar(page, 'Identity Verification', '/identity-verification');
+    await navViaSidebar(page, 'KYC Verification', '/identity-verification');
 
     await expect(page.getByText(/Ananya Sharma/i).first()).toBeVisible();
     await page.getByRole('button', { name: /Ananya Sharma/i }).first().click();
 
-    // Enter audit access purpose and authorize via real TOTP step-up (-30s window step to allow immediate second step-up)
-    await page.locator('#id-access-purpose').fill('Verify Aadhaar DOB and legal name match application.');
-    await page.getByRole('button', { name: /Authorize & View Document/i }).click();
-    await submitStepUpCode(page, state.secrets.idVerifier, -1);
+    // Enter audit access purpose and authorize directly via RBAC
+    await page.getByLabel(/Audit access purpose/i).fill('Verify Aadhaar DOB and legal name match application.');
+    await page.getByRole('button', { name: /^View KYC Document$/i }).click();
 
-    const idImg = page.getByRole('img', { name: /Decrypted identity document/i });
+    const idImg = page.getByRole('img', { name: /KYC document.*for/i });
     await expect(idImg).toBeVisible({ timeout: 15_000 });
     await expect
       .poll(async () => idImg.evaluate((el: HTMLImageElement) => el.naturalWidth), {
@@ -373,11 +310,10 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
       })
       .toBeGreaterThan(0);
 
-    // Verify identity decision using next TOTP window step
-    await page.locator('#id-masked').fill('XXXX-XXXX-4321');
-    await page.locator('#id-notes').fill('Legal name and DOB match Aadhaar scan cleanly.');
-    await page.getByRole('button', { name: /Submit Verification/i }).click();
-    await submitStepUpCode(page, state.secrets.idVerifier, 0);
+    // Verify identity decision directly
+    await page.getByLabel(/Masked ID number/i).fill('XXXX-XXXX-4321');
+    await page.getByLabel(/Verification note/i).fill('Legal name and DOB match Aadhaar scan cleanly.');
+    await page.getByRole('button', { name: /^Verify KYC$/i }).click();
 
     await expect(page.getByText(/VERIFIED/i).first()).toBeVisible({ timeout: 10_000 });
     await page.screenshot({
@@ -394,7 +330,7 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
     expect(pageErrors).toEqual([]);
   });
 
-  test('Workflow 6: Finance pending refund rejection with reason + real TOTP step-up & permanent REJECTED closure', async ({
+  test('Workflow 6: Finance pending refund rejection with reason + confirmation & permanent REJECTED closure', async ({
     page
   }) => {
     const pageErrors: string[] = [];
@@ -409,8 +345,8 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
     await page
       .locator('#rej-reason')
       .fill('Verified single settlement only; duplicate refund claim is ineligible.');
-    await page.getByRole('button', { name: /Continue to Step-Up MFA/i }).click();
-    await submitStepUpCode(page, state.secrets.financeMgr, 0);
+    await page.getByRole('button', { name: /Review Rejection/i }).click();
+    await page.getByRole('dialog').getByRole('button', { name: /^Reject Refund$/i }).click();
 
     await expect(page.getByText(/Refund request rejected|REJECTED/i).first()).toBeVisible({
       timeout: 10_000
@@ -431,22 +367,11 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
     });
     expect(refundRow?.state).toBe('REJECTED');
 
-    const stepUpRes = await page.request.post(`${API_BASE}/admin/auth/step-up`, {
-      headers: { Authorization: `Bearer ${state.tokens.financeMgr}` },
-      data: {
-        totpCode: generateTotpCode(state.secrets.financeMgr, 1),
-        scope: 'REFUND_APPROVE',
-        singleUse: true
-      }
-    });
-    expect(stepUpRes.ok()).toBe(true);
-    const stepUpBody = (await stepUpRes.json()) as { data: { stepUpToken: string } };
     const replayApprove = await page.request.post(
       `${API_BASE}/admin/events/${state.event1Id}/refunds/${state.pendingRefundId}/approval`,
       {
         headers: {
           Authorization: `Bearer ${state.tokens.financeMgr}`,
-          'x-step-up-token': stepUpBody.data.stepUpToken,
           'x-idempotency-key': `reject-check-${Date.now()}`
         },
         data: {}
@@ -558,7 +483,7 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
     expect(pageErrors).toEqual([]);
   });
 
-  test('Workflow 9: Notifications campaign create + preview + distinct second approver + step-up send + worker delivery + reload', async ({
+  test('Workflow 9: Notifications campaign create + preview + distinct second approver + confirm send + worker delivery + reload', async ({
     page
   }) => {
     const pageErrors: string[] = [];
@@ -581,7 +506,7 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
     await expect(page.getByText(/Needs Distinct Approver/i).first()).toBeVisible();
     await signOutPortal(page);
 
-    // Step B: Notification Manager signs in, sees persisted draft, approves & sends with TOTP step-up
+    // Step B: Notification Manager signs in, sees persisted draft, approves & dispatches via confirmation dialog
     await signInWithToken(page, state.tokens.notifMgr);
     await navViaSidebar(page, 'Notifications', '/notifications');
     await expect(page.getByText(/Grand Finale Reporting Call/i).first()).toBeVisible({
@@ -593,7 +518,7 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
       timeout: 10_000
     });
     await page.getByRole('button', { name: /Send Campaign/i }).first().click();
-    await submitStepUpCode(page, state.secrets.notifMgr, 0);
+    await page.getByRole('dialog').getByRole('button', { name: /Dispatch Campaign/i }).click();
 
     await expect
       .poll(
@@ -629,7 +554,6 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
     await navViaSidebar(page, 'Reports & Exports', '/reports');
 
     await page.getByRole('button', { name: /Export Applications/i }).click();
-    await submitStepUpCode(page, state.secrets.superAdmin, -1);
 
     await expect(page.getByRole('button', { name: /Download CSV/i }).first()).toBeVisible({
       timeout: 20_000

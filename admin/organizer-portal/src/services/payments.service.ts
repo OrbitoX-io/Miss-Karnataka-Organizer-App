@@ -23,16 +23,15 @@ export const paymentsService = {
       `/admin/events/${eventId}/payments/${paymentId}/refunds`,
       { method: 'POST', body: dto }
     ),
-  approveRefund: (eventId: string, refundId: string, stepUpToken: string) =>
+  approveRefund: (eventId: string, refundId: string) =>
     apiFetch<PaymentRefundRecord>(
       `/admin/events/${eventId}/refunds/${refundId}/approval`,
-      { method: 'POST', stepUpToken }
+      { method: 'POST' }
     ),
   rejectRefund: (
     eventId: string,
     refundId: string,
     reason: string,
-    stepUpToken: string,
     idempotencyKey = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
       ? `refund_rej_${crypto.randomUUID()}`
       : `refund_rej_${Date.now()}_${Math.random().toString(16).slice(2)}`
@@ -41,7 +40,6 @@ export const paymentsService = {
       `/admin/events/${eventId}/refunds/${refundId}/rejection`,
       {
         method: 'POST',
-        stepUpToken,
         idempotencyKey,
         body: { reason }
       }

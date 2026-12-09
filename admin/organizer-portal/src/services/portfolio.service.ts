@@ -38,10 +38,12 @@ export const portfolioService = {
   fetchProtectedAssetBlob: async (
     assetId: string,
     ticket: string,
-    variant: 'preview' | 'original' = 'preview'
+    variant: 'preview' | 'original' = 'preview',
+    side?: 'FRONT' | 'BACK'
   ) => {
+    const sideQs = side ? `&side=${side}` : '';
     return apiFetchBlob(
-      `/assets/${assetId}/content?ticket=${encodeURIComponent(ticket)}&variant=${variant}`,
+      `/assets/${assetId}/content?ticket=${encodeURIComponent(ticket)}&variant=${variant}${sideQs}`,
       { skipAuth: true }
     );
   }

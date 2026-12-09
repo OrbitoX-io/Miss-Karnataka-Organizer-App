@@ -30,31 +30,12 @@ import {
   isPermissionError
 } from '../services/api/error-handler';
 import { authService } from '../services/auth.service';
-import type { AdminSessionData, AdminStepUpData, MeProfile } from '../services/api/types';
-
-export const REUSABLE_STEPUP_SCOPES = new Set(['STAFF_MANAGE', 'EVENT_CONFIGURE']);
-const STEPUP_EXPIRY_BUFFER_MS = 10_000;
-
-interface CachedStepUpEntry {
-  stepUpToken: string;
-  jti: string;
-  scope: string;
-  expiresAt: string;
-  expiresAtMs: number;
-  authTimeSeconds: number | null;
-}
-
-export interface ActiveStepUpSummary {
-  scope: string;
-  expiresAt: string;
-  expiresAtMs: number;
-}
+import type { AdminSessionData, MeProfile } from '../services/api/types';
 
 export type AuthStatus =
   | 'loading'
   | 'unauthenticated'
   | 'authenticated'
-  | 'mfa_required'
   | 'disabled';
 
 interface AuthContextValue {
@@ -70,14 +51,8 @@ interface AuthContextValue {
   signInWithBearerToken: (token: string) => Promise<void>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
-  markMfaVerified: () => Promise<void>;
   syncEditionSession: (eventId: string | null) => void;
   hasCapability: (cap: Capability) => boolean;
-  getCachedStepUpToken: (scope: string) => string | null;
-  cacheStepUpToken: (data: AdminStepUpData) => void;
-  clearCachedStepUpScope: (scope: string) => void;
-  revokeAllStepUps: () => Promise<void>;
-  activeStepUpScopes: ActiveStepUpSummary[];
 }
 
 function buildCapabilitySet(
@@ -86,9 +61,6 @@ function buildCapabilitySet(
 ): { caps: ReadonlySet<Capability>; label: string } {
   if (!sessionData.admin.active || sessionData.restrictions.includes('ADMIN_DISABLED')) {
     return { caps: new Set<Capability>(), label: 'Disabled Administrator' };
-  }
-  if (sessionData.restrictions.includes('MFA_ENROLLMENT_REQUIRED')) {
-    return { caps: new Set<Capability>(), label: 'MFA Setup Required' };
   }
 
   const merged = new Set<Capability>(sessionData.platformCapabilities);
@@ -104,13 +76,17 @@ function buildCapabilitySet(
     }
   }
 
-  const relevantRoles = sessionData.assignedRoles.filter(
-    (r) => r.scopeType === 'PLATFORM' || !eventId || r.eventId === eventId
-  );
-  const roleNames = Array.from(new Set(relevantRoles.map((r) => r.roleName)));
-  const label = roleNames.length > 0 ? roleNames.join(' · ') : 'Organizer Staff';
+  const primaryRole =
+    (eventId
+      ? sessionData.assignedRoles.find(
+          (r) => r.scopeType === 'PLATFORM' || r.eventId === eventId
+        )
+      : sessionData.assignedRoles[0]) ?? sessionData.assignedRoles[0];
 
-  return { caps: merged, label };
+  return {
+    caps: merged,
+    label: primaryRole?.roleName || 'Organizer Staff'
+  };
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -125,40 +101,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [roleLabel, setRoleLabel] = useState<string>('Organizer Staff');
   const [grantedCapabilities, setGrantedCapabilities] = useState<ReadonlySet<Capability> | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
-  const [activeStepUpScopes, setActiveStepUpScopes] = useState<ActiveStepUpSummary[]>([]);
 
-  // Sensitive bearer, server application session, and step-up tokens stay strictly in memory.
+  // Sensitive bearer and server application session tokens stay strictly in memory.
   const memoryTokenRef = useRef<string | null>(null);
   const firebaseUserRef = useRef<FirebaseUser | null>(null);
   const lastFirebaseUidRef = useRef<string | null>(null);
   const appSessionIdRef = useRef<string | null>(null);
-  const stepUpCacheRef = useRef<Map<string, CachedStepUpEntry>>(new Map());
   const inFlightHydrationRef = useRef<Promise<{ status: AuthStatus; error?: unknown }> | null>(
     null
   );
   const currentUserIdRef = useRef<string | null>(null);
-
-  const syncStepUpSnapshot = useCallback(() => {
-    const now = Date.now();
-    const summaries: ActiveStepUpSummary[] = [];
-    for (const [key, entry] of stepUpCacheRef.current.entries()) {
-      if (entry.expiresAtMs - now <= STEPUP_EXPIRY_BUFFER_MS) {
-        stepUpCacheRef.current.delete(key);
-        continue;
-      }
-      summaries.push({
-        scope: entry.scope,
-        expiresAt: entry.expiresAt,
-        expiresAtMs: entry.expiresAtMs
-      });
-    }
-    setActiveStepUpScopes(summaries);
-  }, []);
-
-  const clearCachedStepUpsLocal = useCallback(() => {
-    stepUpCacheRef.current.clear();
-    setActiveStepUpScopes([]);
-  }, []);
 
   const getToken = useCallback(async (): Promise<string | null> => {
     if (firebaseUserRef.current) {
@@ -175,7 +127,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       currentUserIdRef.current = null;
       lastFirebaseUidRef.current = null;
       appSessionIdRef.current = null;
-      clearCachedStepUpsLocal();
       setUser(null);
       setSession(null);
       setGrantedCapabilities(null);
@@ -185,7 +136,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       registerSessionIdProvider(() => null);
       registerUnauthenticatedHandler(null);
     };
-  }, [clearCachedStepUpsLocal, getToken]);
+  }, [getToken]);
 
   const hydrateSession = useCallback(
     async (throwOnError = false, establishSession = false) => {
@@ -202,7 +153,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!token) {
           currentUserIdRef.current = null;
           appSessionIdRef.current = null;
-          clearCachedStepUpsLocal();
           setUser(null);
           setStatus('unauthenticated');
           return { status: 'unauthenticated' };
@@ -215,12 +165,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             authService.getMe().catch(() => null)
           ]);
 
-          if (
-            currentUserIdRef.current &&
-            currentUserIdRef.current !== sessionData.user.id
-          ) {
-            clearCachedStepUpsLocal();
-          }
           currentUserIdRef.current = sessionData.user.id;
           if (sessionData.admin.appSessionToken) {
             appSessionIdRef.current = sessionData.admin.appSessionToken;
@@ -258,13 +202,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             return { status: 'disabled' };
           }
 
-          if (sessionData.restrictions.includes('MFA_ENROLLMENT_REQUIRED')) {
-            setGrantedCapabilities(new Set());
-            setRoleLabel('MFA Setup Required');
-            setStatus('mfa_required');
-            return { status: 'mfa_required' };
-          }
-
           const { caps, label } = buildCapabilitySet(sessionData, activeEventIdRef.current);
           setGrantedCapabilities(caps);
           setRoleLabel(label);
@@ -273,7 +210,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } catch (err) {
           setSession(null);
           setGrantedCapabilities(new Set());
-          clearCachedStepUpsLocal();
           if (isPermissionError(err)) {
             setUser(null);
             setStatus('disabled');
@@ -296,7 +232,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw result.error;
       }
     },
-    [clearCachedStepUpsLocal, getToken]
+    [getToken]
   );
 
   useEffect(() => {
@@ -329,13 +265,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       lastFirebaseUidRef.current = fbUser.uid;
       if (uidChanged) {
         appSessionIdRef.current = null;
-        clearCachedStepUpsLocal();
       }
       await hydrateSession(false, uidChanged);
     });
 
     return () => unsubscribe();
-  }, [clearCachedStepUpsLocal, firebaseConfigured, hydrateSession]);
+  }, [firebaseConfigured, hydrateSession]);
 
   const signInWithFirebase = useCallback(
     async (email: string, password: string) => {
@@ -346,14 +281,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setAuthError(null);
       setStatus('loading');
       appSessionIdRef.current = null;
-      clearCachedStepUpsLocal();
       const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
       firebaseUserRef.current = cred.user;
       lastFirebaseUidRef.current = cred.user.uid;
       await cred.user.getIdToken(true);
       await hydrateSession(true, true);
     },
-    [clearCachedStepUpsLocal, hydrateSession]
+    [hydrateSession]
   );
 
   const signInWithBearerToken = useCallback(
@@ -365,84 +299,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setAuthError(null);
       setStatus('loading');
       appSessionIdRef.current = null;
-      clearCachedStepUpsLocal();
       firebaseUserRef.current = null;
       lastFirebaseUidRef.current = null;
       memoryTokenRef.current = trimmed;
       await hydrateSession(true, true);
     },
-    [clearCachedStepUpsLocal, hydrateSession]
-  );
-
-  const revokeAllStepUps = useCallback(async () => {
-    const entries = Array.from(stepUpCacheRef.current.values());
-    clearCachedStepUpsLocal();
-    if (entries.length === 0) return;
-    await Promise.allSettled(
-      entries.map((entry) => authService.revokeStepUp({ jti: entry.jti }))
-    );
-  }, [clearCachedStepUpsLocal]);
-
-  const getCachedStepUpToken = useCallback(
-    (scope: string): string | null => {
-      if (!REUSABLE_STEPUP_SCOPES.has(scope)) return null;
-      const uid = currentUserIdRef.current ?? session?.user.id;
-      if (!uid) return null;
-      const key = `${uid}:${scope}`;
-      const entry = stepUpCacheRef.current.get(key);
-      if (!entry) return null;
-      if (entry.expiresAtMs - Date.now() <= STEPUP_EXPIRY_BUFFER_MS) {
-        stepUpCacheRef.current.delete(key);
-        syncStepUpSnapshot();
-        return null;
-      }
-      return entry.stepUpToken;
-    },
-    [session?.user.id, syncStepUpSnapshot]
-  );
-
-  const cacheStepUpToken = useCallback(
-    (data: AdminStepUpData) => {
-      if (data.singleUse || !REUSABLE_STEPUP_SCOPES.has(data.scope)) {
-        return;
-      }
-      const uid = currentUserIdRef.current ?? session?.user.id;
-      if (!uid) return;
-      const parsedExpiresAt =
-        data.expiresAt && !Number.isNaN(new Date(data.expiresAt).getTime())
-          ? new Date(data.expiresAt).getTime()
-          : Date.now() + data.expiresInSeconds * 1000;
-      const expiresAtIso =
-        data.expiresAt ?? new Date(parsedExpiresAt).toISOString();
-      stepUpCacheRef.current.set(`${uid}:${data.scope}`, {
-        stepUpToken: data.stepUpToken,
-        jti: data.jti,
-        scope: data.scope,
-        expiresAt: expiresAtIso,
-        expiresAtMs: parsedExpiresAt,
-        authTimeSeconds: null
-      });
-      syncStepUpSnapshot();
-    },
-    [session?.user.id, syncStepUpSnapshot]
-  );
-
-  const clearCachedStepUpScope = useCallback(
-    (scope: string) => {
-      const uid = currentUserIdRef.current ?? session?.user.id;
-      if (!uid) return;
-      if (stepUpCacheRef.current.delete(`${uid}:${scope}`)) {
-        syncStepUpSnapshot();
-      }
-    },
-    [session?.user.id, syncStepUpSnapshot]
+    [hydrateSession]
   );
 
   const signOut = useCallback(async () => {
-    await Promise.allSettled([
-      revokeAllStepUps(),
-      authService.logoutSession()
-    ]);
+    await authService.logoutSession().catch(() => undefined);
     memoryTokenRef.current = null;
     firebaseUserRef.current = null;
     lastFirebaseUidRef.current = null;
@@ -467,13 +333,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await firebaseSignOut(auth).catch(() => undefined);
     }
     setStatus('unauthenticated');
-  }, [queryClient, revokeAllStepUps]);
+  }, [queryClient]);
 
   const refreshProfile = useCallback(async () => {
-    await hydrateSession();
-  }, [hydrateSession]);
-
-  const markMfaVerified = useCallback(async () => {
     await hydrateSession();
   }, [hydrateSession]);
 
@@ -510,14 +372,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signInWithBearerToken,
       signOut,
       refreshProfile,
-      markMfaVerified,
       syncEditionSession,
-      hasCapability,
-      getCachedStepUpToken,
-      cacheStepUpToken,
-      clearCachedStepUpScope,
-      revokeAllStepUps,
-      activeStepUpScopes
+      hasCapability
     }),
     [
       status,
@@ -531,14 +387,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signInWithBearerToken,
       signOut,
       refreshProfile,
-      markMfaVerified,
       syncEditionSession,
-      hasCapability,
-      getCachedStepUpToken,
-      cacheStepUpToken,
-      clearCachedStepUpScope,
-      revokeAllStepUps,
-      activeStepUpScopes
+      hasCapability
     ]
   );
 

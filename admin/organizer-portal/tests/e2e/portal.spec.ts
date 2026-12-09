@@ -70,10 +70,10 @@ async function setupApiMocks(page: Page) {
           admin: {
             active: true,
             staffEmail: 'priya@misskarnataka.in',
-            mfaEnforced: true,
-            hasVerifiedMfa: true,
+            mfaEnforced: false,
+            hasVerifiedMfa: false,
             lastLoginAt: '2027-01-10T09:00:00.000Z',
-            stepUpRequiredForSensitiveActions: true
+            stepUpRequiredForSensitiveActions: false
           },
           platformCapabilities: [
             'DASHBOARD_READ', 'EVENT_READ', 'EVENT_CREATE', 'EVENT_CONFIGURE', 'EVENT_PUBLISH',
@@ -118,21 +118,6 @@ async function setupApiMocks(page: Page) {
           createdAt: '2027-01-01T00:00:00.000Z',
           updatedAt: '2027-01-10T00:00:00.000Z',
           consents: []
-        })
-      });
-    }
-
-    if (p === '/admin/auth/step-up' && method === 'POST') {
-      const body = JSON.parse(req.postData() || '{}');
-      return route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: envelope({
-          stepUpToken: `stepup_${body.scope || 'GENERAL'}`,
-          jti: '99999999-9999-4999-8999-999999999999',
-          scope: body.scope || 'GENERAL',
-          singleUse: true,
-          expiresInSeconds: 300
         })
       });
     }
@@ -251,7 +236,59 @@ async function setupApiMocks(page: Page) {
             { id: 'asset-id', slot: 'IDENTITY_DOCUMENT', state: 'AVAILABLE_FOR_REVIEW', reviewState: 'PENDING_REVIEW', reviewFeedback: null, updatedAt: '2027-01-10T07:00:00.000Z' }
           ],
           reviews: [],
-          reviewAssignments: []
+          reviewAssignments: [],
+          statusEvents: [
+            {
+              id: 'ev-1',
+              dimension: 'APPLICATION',
+              fromState: 'PAYMENT_REQUIRED',
+              toState: 'SUBMITTED',
+              publicMessage: 'Application submitted successfully.',
+              createdAt: '2027-01-10T07:30:00.000Z',
+              actor: null
+            }
+          ],
+          eligibilityVersion: {
+            id: 'elig-1',
+            versionNumber: 1,
+            ageMinYears: 18,
+            ageMaxYears: 27,
+            ageCutoffDate: '2027-12-31',
+            minHeightCm: 160
+          },
+          currentStage: {
+            id: STAGE_ID,
+            code: 'AUDITION',
+            name: 'Bengaluru Auditions',
+            isFinalStage: false
+          },
+          readiness: {
+            isReadyForApproval: false,
+            blockers: ['Government ID verification must be VERIFIED.'],
+            checks: {
+              notWithdrawn: true,
+              eligibilityPassed: true,
+              identityVerified: false,
+              portfolioApprovedCount: slotDecisionCalled ? 2 : 1,
+              portfolioTotalCount: 4,
+              submitted: true,
+              profileComplete: true,
+              declarationsAccepted: true
+            }
+          }
+        })
+      });
+    }
+
+    if (p === `/admin/events/${EVENT_ID}/applications/${APP_ID}` && method === 'PATCH') {
+      const body = JSON.parse(req.postData() || '{}');
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: envelope({
+          id: APP_ID,
+          fullName: body.fullName || 'Ananya Sharma',
+          preferredDisplayName: body.preferredDisplayName ?? 'Ananya S.'
         })
       });
     }
@@ -625,6 +662,7 @@ async function setupApiMocks(page: Page) {
 test('full organizer portal walkthrough, workflows, responsive breakpoints & SVG assets', async ({
   page
 }) => {
+  test.setTimeout(180_000);
   fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
   const consoleErrors: string[] = [];
   const pageErrors: string[] = [];
@@ -680,27 +718,24 @@ test('full organizer portal walkthrough, workflows, responsive breakpoints & SVG
 
   // 3. Portfolio Review workflow
   await page.getByRole('link', { name: 'Portfolio Review', exact: true }).click();
-  await expect(page.getByRole('heading', { name: /Portfolio Review Workspace/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Portfolio Review Workspace/i })).toBeVisible({ timeout: 25_000 });
   await expect(page.getByAltText(/Close-Up/i)).toBeVisible();
   await page.screenshot({ path: path.join(SCREENSHOT_DIR, '03-portfolio-review.png'), fullPage: false });
 
   await page.getByRole('button', { name: 'Approve' }).first().click();
   await expect.poll(() => apiChecks.wasSlotDecisionCalled()).toBe(true);
 
-  // 4. Identity Verification Step-Up workflow
-  await page.getByRole('link', { name: 'Identity Verification', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: /Identity Verification/i })).toBeVisible();
-  await page.getByRole('button', { name: /Authorize & View Document/i }).click();
-  await expect(page.getByRole('dialog')).toBeVisible();
-  await page.getByLabel(/Authenticator 6-digit TOTP code/i).fill('123456');
-  await expect(page.getByRole('dialog')).toBeHidden({ timeout: 10_000 });
+  // 4. KYC Verification workflow (direct authorization via RBAC, no TOTP step-up)
+  await page.getByRole('link', { name: 'KYC Verification', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: /KYC Verification/i })).toBeVisible({ timeout: 25_000 });
+  await page.getByRole('button', { name: /^View KYC Document$/i }).click();
   await expect.poll(() => apiChecks.wasIdentityAccessCalled()).toBe(true);
-  await expect(page.getByAltText(/Decrypted identity document/i)).toBeVisible();
+  await expect(page.getByAltText(/KYC document.*for/i)).toBeVisible();
   await page.screenshot({ path: path.join(SCREENSHOT_DIR, '04-identity-verified.png'), fullPage: false });
 
   // 5. Payments & Two-Person Refund Control
   await page.getByRole('link', { name: 'Payments & Refunds', exact: true }).click();
-  await expect(page.getByRole('heading', { name: /Payments & Refunds/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Payments & Refunds/i })).toBeVisible({ timeout: 25_000 });
   await expect(page.getByRole('button', { name: /Awaiting Second Approver/i })).toBeDisabled();
   await expect(page.getByRole('button', { name: /Approve & Execute/i })).toBeEnabled();
   await page.screenshot({ path: path.join(SCREENSHOT_DIR, '05-finance-refunds.png'), fullPage: false });
@@ -724,12 +759,31 @@ test('full organizer portal walkthrough, workflows, responsive breakpoints & SVG
 
   for (const r of routes) {
     await page.getByRole('link', { name: r.link, exact: true }).click();
-    await expect(page.getByRole('heading', { level: 1, name: r.heading })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: r.heading })).toBeVisible({ timeout: 25_000 });
     const hasOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth
     );
     expect(hasOverflow, `No horizontal overflow on ${r.link} at 1440px`).toBe(false);
   }
+
+  // 6b. Walk through Redesigned Contestants Directory & 5-Tab Profile Workspace
+  await page.getByRole('link', { name: 'Contestants', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: /Contestants Directory/i })).toBeVisible();
+  await page.getByRole('button', { name: /More Filters/i }).click();
+  await page.getByRole('link', { name: /Open Profile/i }).first().click();
+  await expect(page.getByRole('heading', { level: 1, name: /Ananya Sharma/i })).toBeVisible({ timeout: 25_000 });
+  await expect(page.getByText(/Verification readiness/i)).toBeVisible();
+  await page.getByRole('tab', { name: /Portfolio/i }).click();
+  await expect(page.getByText('Close-Up Portrait')).toBeVisible();
+  await page.getByRole('tab', { name: /KYC & Assignments/i }).click();
+  await expect(page.getByRole('button', { name: /^View KYC Document$/i })).toBeVisible();
+  await page.getByRole('tab', { name: /Review & Decision History/i }).click();
+  await expect(page.getByText(/Application submitted successfully\./i)).toBeVisible();
+  const profileOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth
+  );
+  expect(profileOverflow, 'No horizontal overflow on Contestant Profile at 1440px').toBe(false);
+  await page.screenshot({ path: path.join(SCREENSHOT_DIR, '05b-contestant-profile.png'), fullPage: false });
 
   // 7. Tablet 768px & Mobile 390px responsiveness + drawer check
   await page.getByRole('link', { name: 'Overview', exact: true }).click();

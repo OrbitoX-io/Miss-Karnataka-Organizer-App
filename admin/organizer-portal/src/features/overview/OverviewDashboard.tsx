@@ -390,15 +390,45 @@ export function OverviewDashboard() {
               loading={analyticsOverviewQuery.isLoading || dashboardQuery.isLoading}
             />
             <MetricCard
-              title="Pending ID verification"
+              title="Pending KYC verification"
               value={overview?.pendingIdentityCount ?? dashboardQuery.data?.pendingIdCount ?? 0}
-              note="Step-up officer queue"
+              note="KYC (identity document verification) queue"
               icon={<ShieldCheck className="h-4 w-4" />}
               tone="crimson"
               href="/identity-verification"
               loading={analyticsOverviewQuery.isLoading || dashboardQuery.isLoading}
             />
           </ResponsiveGrid>
+
+          {dashboardQuery.data?.kycCounts && (
+            <PanelCard
+              title="KYC status breakdown"
+              subtitle="KYC (identity document verification) across active applications. Click a status to open filtered contestants."
+            >
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { filter: 'NOT_STARTED', label: 'KYC Missing', count: dashboardQuery.data.kycCounts.notStarted },
+                  { filter: 'INCOMPLETE', label: 'KYC Incomplete', count: dashboardQuery.data.kycCounts.incomplete },
+                  { filter: 'PENDING_REVIEW', label: 'KYC Pending', count: dashboardQuery.data.kycCounts.pendingReview },
+                  { filter: 'UNDER_REVIEW', label: 'KYC Under Review', count: dashboardQuery.data.kycCounts.underReview },
+                  { filter: 'REUPLOAD_REQUESTED', label: 'KYC Action Required', count: dashboardQuery.data.kycCounts.actionRequired },
+                  { filter: 'VERIFIED', label: 'KYC Verified', count: dashboardQuery.data.kycCounts.verified },
+                  { filter: 'REJECTED', label: 'KYC Not Approved', count: dashboardQuery.data.kycCounts.rejected }
+                ].map((chip) => (
+                  <Link
+                    key={chip.filter}
+                    href={`/contestants?identityVerificationState=${chip.filter}`}
+                    className="inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-[#FCFAFC] px-3 py-1.5 text-xs font-semibold text-[#4B3A54] no-underline transition-colors hover:border-[#CBB8D9] hover:bg-[#F5EFF9]"
+                  >
+                    <span>{chip.label}</span>
+                    <span className="rounded-full bg-[#EFE7FA] px-2 py-0.5 text-[11px] font-bold text-[#5E3E82]">
+                      {chip.count}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </PanelCard>
+          )}
 
           {/* Secondary Operational Metrics */}
           <ResponsiveGrid cols={4}>

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:miss_karnataka_contestant/app/theme/app_theme.dart';
 import 'package:miss_karnataka_contestant/core/authentication/auth_service.dart';
 import 'package:miss_karnataka_contestant/core/authentication/biometric_service.dart';
+import 'package:miss_karnataka_contestant/core/design_system/animations/mk_crown_animations.dart';
 import 'package:miss_karnataka_contestant/core/design_system/animations/mk_progress_ring.dart';
 import 'package:miss_karnataka_contestant/core/design_system/components/mk_buttons.dart';
 import 'package:miss_karnataka_contestant/core/design_system/components/mk_state_views.dart';
@@ -135,6 +136,33 @@ void main() {
       await tester.tap(find.text('Try Again'));
       expect(retried, isTrue);
     });
+
+    testWidgets('Crown Path animations render and settle under reduced motion', (tester) async {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: const Scaffold(
+              body: Column(
+                children: [
+                  StaggeredEntrance(
+                    index: 0,
+                    child: GoldShimmer(
+                      child: DrawCheck(checked: true),
+                    ),
+                  ),
+                  DrawCheck(checked: false),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+    });
   });
 
   group('Feature Screens', () {
@@ -264,8 +292,10 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
-      expect(find.text('Sign In to Begin'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.text('YOUR CROWN AWAITS'), findsOneWidget);
+      expect(find.text('Step Into the Spotlight'), findsOneWidget);
+      expect(find.text('Sign In / Register'), findsOneWidget);
     });
 
     testWidgets('NotificationsScreen and EventsScreen render empty states gracefully', (tester) async {

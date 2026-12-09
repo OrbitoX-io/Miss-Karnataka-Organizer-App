@@ -63,7 +63,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     icon: 'contestants',
     group: 'core',
     requiredCapability: 'APPLICATION_READ',
-    description: 'Search contestant profiles, Karnataka connections, and verification status.'
+    description: 'Search contestant profiles, Karnataka connections, and KYC status.'
   },
   {
     id: 'applications',
@@ -85,12 +85,12 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   },
   {
     id: 'identity-verification',
-    label: 'Identity Verification',
+    label: 'KYC Verification',
     href: '/identity-verification',
     icon: 'identity',
     group: 'core',
     requiredCapability: 'IDENTITY_DOCUMENT_READ',
-    description: 'Step-up authorized workspace for audited identity document verification.'
+    description: 'Audited workspace for KYC (identity document verification).'
   },
   {
     id: 'selection',
@@ -153,7 +153,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     icon: 'reports',
     group: 'administration',
     requiredCapability: 'REPORT_READ',
-    description: 'Operational insights and step-up authorized CSV export generation.'
+    description: 'Operational insights and authorized CSV export generation.'
   },
   {
     id: 'staff',
@@ -189,7 +189,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     icon: 'settings',
     group: 'administration',
     requiredCapability: 'DASHBOARD_READ',
-    description: 'Organizer profile, TOTP MFA enrollment, step-up session controls, and edition config.'
+    description: 'Organizer profile, active session security, and edition config.'
   }
 ];
 

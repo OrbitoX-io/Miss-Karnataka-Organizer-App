@@ -13,6 +13,8 @@ class MkTimelineItem extends StatelessWidget {
     this.isHighlighted = false,
     this.isLast = false,
     this.badgeText,
+    this.dotColor,
+    this.onDark = false,
   });
 
   final String title;
@@ -21,10 +23,13 @@ class MkTimelineItem extends StatelessWidget {
   final bool isHighlighted;
   final bool isLast;
   final String? badgeText;
+  final Color? dotColor;
+  final bool onDark;
 
   @override
   Widget build(BuildContext context) {
-    final dotColor = isHighlighted ? MkColors.champagneGold : MkColors.deepPlum;
+    final resolvedDotColor =
+        dotColor ?? (isHighlighted ? MkColors.champagneGold : MkColors.deepPlum);
 
     return IntrinsicHeight(
       child: Row(
@@ -40,11 +45,13 @@ class MkTimelineItem extends StatelessWidget {
                   height: 12,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: dotColor,
+                    color: resolvedDotColor,
                     border: Border.all(
-                      color: isHighlighted
-                          ? MkColors.goldLight
-                          : MkColors.amethystPale,
+                      color: dotColor != null
+                          ? dotColor!.withValues(alpha: 0.25)
+                          : (isHighlighted
+                              ? MkColors.goldLight
+                              : MkColors.amethystPale),
                       width: 2.5,
                     ),
                   ),
@@ -54,7 +61,8 @@ class MkTimelineItem extends StatelessWidget {
                     child: Container(
                       width: 1.5,
                       margin: const EdgeInsets.symmetric(vertical: 4),
-                      color: MkColors.borderStrong,
+                      color:
+                          onDark ? MkColors.goldBorder : MkColors.borderStrong,
                     ),
                   ),
               ],
@@ -74,7 +82,7 @@ class MkTimelineItem extends StatelessWidget {
                           title,
                           style: MkTypography.bodyMedium.copyWith(
                             fontWeight: FontWeight.w600,
-                            color: MkColors.ink,
+                            color: onDark ? MkColors.ivory : MkColors.ink,
                           ),
                         ),
                       ),
@@ -85,7 +93,10 @@ class MkTimelineItem extends StatelessWidget {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: MkColors.goldPale,
+                            color: onDark
+                                ? MkColors.champagneGold
+                                    .withValues(alpha: 0.16)
+                                : MkColors.goldPale,
                             borderRadius: MkRadii.pillAll,
                           ),
                           child: Text(
@@ -93,16 +104,31 @@ class MkTimelineItem extends StatelessWidget {
                             style: MkTypography.caption.copyWith(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
-                              color: MkColors.goldText,
+                              color: onDark
+                                  ? MkColors.champagneGold
+                                  : MkColors.goldText,
                             ),
                           ),
                         ),
                     ],
                   ),
                   const SizedBox(height: 3),
-                  Text(subtitle, style: MkTypography.body.copyWith(fontSize: 13)),
+                  Text(
+                    subtitle,
+                    style: MkTypography.body.copyWith(
+                      fontSize: 13,
+                      color: onDark ? MkColors.inkOnDarkMuted : MkColors.ink,
+                    ),
+                  ),
                   const SizedBox(height: 3),
-                  Text(timestamp, style: MkTypography.caption),
+                  Text(
+                    timestamp,
+                    style: MkTypography.caption.copyWith(
+                      color: onDark
+                          ? MkColors.champagneGold
+                          : MkColors.inkMuted,
+                    ),
+                  ),
                 ],
               ),
             ),

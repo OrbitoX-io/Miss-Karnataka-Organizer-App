@@ -4,13 +4,37 @@ import type { Capability } from '@mk/shared-types';
 export type ApiSchemas = components['schemas'];
 export type ApiPaths = paths;
 
-export type AdminDashboardData = ApiSchemas['AdminDashboardData'];
+export type CanonicalKycStatus =
+  | 'NOT_STARTED'
+  | 'INCOMPLETE'
+  | 'PENDING_REVIEW'
+  | 'UNDER_REVIEW'
+  | 'ACTION_REQUIRED'
+  | 'VERIFIED'
+  | 'REJECTED';
+
+export interface DashboardKycCounts {
+  notStarted: number;
+  incomplete: number;
+  pendingReview: number;
+  underReview: number;
+  actionRequired: number;
+  verified: number;
+  rejected: number;
+}
+
+export type AdminDashboardData = ApiSchemas['AdminDashboardData'] & {
+  kycCounts?: DashboardKycCounts;
+};
 export type PaginatedApplicationsBase = ApiSchemas['PaginatedApplicationsData'];
 export type ApplicationListItem = PaginatedApplicationsBase['items'][number] & {
   currentSelectionStageId?: string | null;
   currentDistrictId?: string | null;
   currentDistrict?: { id: string; code: string; name: string } | null;
   latestPaymentState?: PaymentState;
+  kycStatus?: CanonicalKycStatus;
+  kycLabel?: string;
+  kycDisplayMessage?: string;
 };
 export type PaginatedApplicationsData = {
   items: ApplicationListItem[];
@@ -37,16 +61,16 @@ export type ApplicationTrendsQueryParams = NonNullable<
 
 export type PaginatedAuditLogsData = ApiSchemas['PaginatedAuditLogsData'];
 export type AuditLogItem = PaginatedAuditLogsData['items'][number];
-export type AdminMfaEnrollData = ApiSchemas['AdminMfaEnrollData'];
-export type AdminStepUpData = ApiSchemas['AdminStepUpData'];
 
 export type CreateEventDto = ApiSchemas['CreateEventDto'];
 export type UpdateEventDto = ApiSchemas['UpdateEventDto'];
 export type PublicationActionDto = ApiSchemas['PublicationActionDto'];
 export type CreateEligibilityVersionDto = ApiSchemas['CreateEligibilityVersionDto'];
 export type CreateFeeVersionDto = ApiSchemas['CreateFeeVersionDto'];
+export type UpdateFeeVersionDto = ApiSchemas['UpdateFeeVersionDto'];
 export type AssignReviewerDto = ApiSchemas['AssignReviewerDto'];
 export type PortfolioDecisionDto = ApiSchemas['PortfolioDecisionDto'];
+export type UpdateAdminApplicationDto = ApiSchemas['UpdateAdminApplicationDto'];
 export type IdentityAccessDto = ApiSchemas['IdentityAccessDto'];
 export type IdentityVerificationDto = ApiSchemas['IdentityVerificationDto'];
 export type ApplicationDecisionDto = ApiSchemas['ApplicationDecisionDto'];
@@ -89,9 +113,11 @@ export type ApplicationReviewState =
 export type IdentityVerificationState =
   | 'NOT_STARTED'
   | 'PENDING_REVIEW'
+  | 'UNDER_REVIEW'
   | 'VERIFIED'
   | 'REUPLOAD_REQUESTED'
   | 'REJECTED';
+export type IdentityFilterValue = IdentityVerificationState | 'INCOMPLETE';
 export type AssetSlot =
   | 'CLOSE_UP'
   | 'MID_LENGTH'
@@ -190,7 +216,36 @@ export interface ApplicationAssetSummary {
   state: string;
   reviewState: string;
   reviewFeedback: string | null;
+  currentVersionId?: string | null;
+  currentVersionNumber?: number | null;
+  hasBackSide?: boolean;
+  sourceIdentityVersionId?: string | null;
   updatedAt: string;
+}
+
+export interface ApplicationStatusEventRecord {
+  id: string;
+  dimension: string;
+  fromState: string | null;
+  toState: string;
+  publicMessage: string | null;
+  actorUserId: string | null;
+  createdAt: string;
+}
+
+export interface ApplicationVerificationReadiness {
+  isReadyForApproval: boolean;
+  blockers: string[];
+  checks: {
+    notWithdrawn: boolean;
+    eligibilityPassed: boolean;
+    identityVerified: boolean;
+    portfolioApprovedCount: number;
+    portfolioTotalCount: number;
+    submitted: boolean;
+    profileComplete: boolean;
+    declarationsAccepted: boolean;
+  };
 }
 
 export interface ApplicationReviewRecord {
@@ -199,6 +254,7 @@ export interface ApplicationReviewRecord {
   reviewerId: string;
   scope: string;
   targetAssetId: string | null;
+  targetVersionId?: string | null;
   outcome: string;
   reasonCode: string | null;
   notes: string | null;
@@ -253,6 +309,49 @@ export interface AdminApplicationDetail {
   assets: ApplicationAssetSummary[];
   reviews: ApplicationReviewRecord[];
   reviewAssignments: ReviewAssignmentRecord[];
+  statusEvents?: ApplicationStatusEventRecord[];
+  currentStage?: {
+    id: string;
+    code: string;
+    name: string;
+    isFinalStage: boolean;
+  } | null;
+  eligibilityVersion?: {
+    id: string;
+    versionNumber: number;
+    ageMinYears: number;
+    ageMaxYears: number;
+    ageCutoffDate: string;
+    minHeightCm: number;
+  } | null;
+  readiness?: ApplicationVerificationReadiness;
+  kycStatus?: CanonicalKycStatus;
+  kycLabel?: string;
+  kycDisplayMessage?: string;
+  profileKyc?: {
+    exists: boolean;
+    verificationState: string;
+    kycStatus: CanonicalKycStatus;
+    kycLabel: string;
+    kycDisplayMessage: string;
+    currentVersionId?: string | null;
+    currentVersionNumber?: number | null;
+    documentType?: string | null;
+    maskedIdNumber?: string | null;
+    verifiedAt?: string | null;
+    reviewNotes?: string | null;
+    updatedAt?: string | null;
+  } | null;
+  privateDetails?: {
+    identityProfileVersionId?: string | null;
+    idDocumentType?: string | null;
+    maskedIdNumber?: string | null;
+    idVerifiedByUserId?: string | null;
+    idVerifiedAt?: string | null;
+    idVerificationNotes?: string | null;
+    identityReuseConfirmedAt?: string | null;
+    identityReusePolicyVersion?: string | null;
+  } | null;
 }
 
 export interface AssetVersionRecord {
@@ -262,6 +361,8 @@ export interface AssetVersionRecord {
   sizeBytes: number;
   sha256: string;
   validationState: string;
+  sourceIdentityVersionId?: string | null;
+  hasBackSide?: boolean;
   uploadedAt: string;
   validatedAt: string | null;
 }
@@ -430,6 +531,8 @@ export interface FeeVersionItem {
   publishedAt: string | null;
   createdAt: string;
   isActive: boolean;
+  paymentOrdersCount?: number;
+  isEditable?: boolean;
 }
 
 export interface SponsorTierRecord {

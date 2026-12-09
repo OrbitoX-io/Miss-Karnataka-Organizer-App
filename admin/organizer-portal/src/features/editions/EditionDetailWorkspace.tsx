@@ -7,11 +7,10 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { ArrowLeft, CheckCircle2, Crown, ShieldCheck } from 'lucide-react';
-import { useAuth } from '../../providers/auth-provider';
 import { useEdition } from '../../providers/edition-provider';
 import { useToast } from '../../providers/toast-provider';
 import { editionsService } from '../../services/editions.service';
-import { getErrorMessage, isStepUpRequiredError } from '../../services/api/error-handler';
+import { getErrorMessage } from '../../services/api/error-handler';
 import type { EditionState } from '../../services/api/types';
 import {
   formatInrFromPaise,
@@ -19,14 +18,10 @@ import {
   formatIstDateTimeInput,
   parseIstDateTimeInput
 } from '../../lib/format';
-import {
-  calculateFeeBreakdown,
-  formatPaiseToRupeeInput,
-  type GstFeeMode
-} from '../../lib/money';
 import { MysorePalaceDecoration } from '../../components/branding/BrandMarks';
 import { PanelCard } from '../../components/cards/Cards';
-import { StepUpDialog, type StepUpScope } from '../../components/dialogs/StepUpDialog';
+import { FeeConfigurationCard } from '../../components/finance/FeeConfigurationCard';
+import { ConfirmDialog } from '../../components/dialogs/ConfirmDialog';
 import { AlertBanner, ErrorState, LoadingSkeleton } from '../../components/feedback/States';
 import { StatusBadge } from '../../components/feedback/StatusBadge';
 import {
@@ -109,19 +104,7 @@ const eligibilitySchema = z.object({
   rulesTextVersion: z.string().min(2, 'Version code is required.')
 });
 
-const feeSchema = z.object({
-  gstMode: z.enum(['GST_18_EXCLUSIVE', 'GST_18_INCLUSIVE', 'EXEMPT', 'CUSTOM']),
-  amountRupees: z
-    .string()
-    .trim()
-    .regex(/^\d+(?:\.\d{1,2})?$/, 'Enter a valid non-negative INR amount (max 2 decimals).'),
-  customTaxRupees: z.string().optional(),
-  legalIssuerName: z.string().trim().min(2, 'Legal issuer name is required.'),
-  gstNumber: z.string().optional()
-});
-
 export function EditionDetailWorkspace({ eventId }: { eventId: string }) {
-  const { getCachedStepUpToken, clearCachedStepUpScope } = useAuth();
   const { editions, selectEdition, isLoading, error, refetchEditions } = useEdition();
   const { notify } = useToast();
   const queryClient = useQueryClient();
@@ -129,12 +112,14 @@ export function EditionDetailWorkspace({ eventId }: { eventId: string }) {
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
   const [targetState, setTargetState] = useState<EditionState>('REGISTRATION_OPEN');
   const [draftEligibilityId, setDraftEligibilityId] = useState<string | null>(null);
-  const [stepUpState, setStepUpState] = useState<{
+  const [confirmState, setConfirmState] = useState<{
     open: boolean;
-    scope: StepUpScope;
+    title: string;
     description: string;
-    onVerified: (token: string) => Promise<void>;
+    confirmLabel: string;
+    onConfirm: () => Promise<void>;
   } | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
 
   useEffect(() => {
     selectEdition(eventId);
@@ -194,17 +179,6 @@ export function EditionDetailWorkspace({ eventId }: { eventId: string }) {
     }
   });
 
-  const feeForm = useForm<z.infer<typeof feeSchema>>({
-    resolver: zodResolver(feeSchema),
-    defaultValues: {
-      gstMode: 'GST_18_EXCLUSIVE',
-      amountRupees: '2500',
-      customTaxRupees: '0',
-      legalIssuerName: 'Miss Karnataka Pageant Operations',
-      gstNumber: ''
-    }
-  });
-
   const latestEligibilitySnapshot =
     rulesQuery.data ?? eligibilityHistoryQuery.data?.items?.[0] ?? null;
 
@@ -236,59 +210,6 @@ export function EditionDetailWorkspace({ eventId }: { eventId: string }) {
 
   const activeOrLatestFee =
     feeHistoryQuery.data?.items.find((f) => f.isActive) ?? feeHistoryQuery.data?.items?.[0] ?? null;
-
-  useEffect(() => {
-    if (!activeOrLatestFee || feeForm.formState.isDirty) return;
-    const mode: GstFeeMode =
-      activeOrLatestFee.taxTreatment === 'GST_18_INCLUSIVE' ||
-      activeOrLatestFee.taxTreatment === 'GST_18_EXCLUSIVE' ||
-      activeOrLatestFee.taxTreatment === 'EXEMPT' ||
-      activeOrLatestFee.taxTreatment === 'CUSTOM'
-        ? activeOrLatestFee.taxTreatment
-        : activeOrLatestFee.taxAmountPaise === 0
-          ? 'EXEMPT'
-          : 'CUSTOM';
-    const primaryRupees =
-      mode === 'GST_18_INCLUSIVE'
-        ? formatPaiseToRupeeInput(activeOrLatestFee.totalAmountPaise)
-        : formatPaiseToRupeeInput(activeOrLatestFee.baseAmountPaise);
-    feeForm.reset({
-      gstMode: mode,
-      amountRupees: primaryRupees,
-      customTaxRupees: formatPaiseToRupeeInput(activeOrLatestFee.taxAmountPaise),
-      legalIssuerName: activeOrLatestFee.legalIssuerName,
-      gstNumber: activeOrLatestFee.gstNumber ?? ''
-    });
-  }, [activeOrLatestFee, feeForm]);
-
-  const runWithStepUp = async (
-    scope: StepUpScope,
-    description: string,
-    action: (token: string) => Promise<void>
-  ) => {
-    if (scope === 'EVENT_CONFIGURE') {
-      const cached = getCachedStepUpToken(scope);
-      if (cached) {
-        try {
-          await action(cached);
-          return;
-        } catch (err) {
-          if (isStepUpRequiredError(err)) {
-            clearCachedStepUpScope(scope);
-          } else {
-            notify({ title: 'Action failed', description: getErrorMessage(err), tone: 'error' });
-            return;
-          }
-        }
-      }
-    }
-    setStepUpState({
-      open: true,
-      scope,
-      description,
-      onVerified: action
-    });
-  };
 
   const updateMutation = useMutation({
     mutationFn: (values: z.infer<typeof updateSchema>) =>
@@ -324,27 +245,12 @@ export function EditionDetailWorkspace({ eventId }: { eventId: string }) {
       await queryClient.invalidateQueries({ queryKey: ['admin', 'eligibility-versions', eventId] });
       notify({
         title: `Eligibility v${created.versionNumber} drafted`,
-        description: 'Publish this snapshot with step-up verification to activate it for contestants.',
+        description: 'Click Publish to activate this rule snapshot for contestants.',
         tone: 'success'
       });
     },
     onError: (err) => notify({ title: 'Draft creation failed', description: getErrorMessage(err), tone: 'error' })
   });
-
-  const watchedGstMode = feeForm.watch('gstMode');
-  const watchedAmountRupees = feeForm.watch('amountRupees');
-  const watchedCustomTaxRupees = feeForm.watch('customTaxRupees');
-
-  let liveFeePreview: { baseAmountPaise: number; taxAmountPaise: number; totalAmountPaise: number } | null = null;
-  try {
-    liveFeePreview = calculateFeeBreakdown({
-      mode: watchedGstMode,
-      amountRupees: watchedAmountRupees || '0',
-      customTaxRupees: watchedCustomTaxRupees
-    });
-  } catch {
-    liveFeePreview = null;
-  }
 
   const watchedNationalities = eligForm.watch('nationalityCategories') ?? [];
   const watchedDeclarations = eligForm.watch('requiredDeclarations') ?? [];
@@ -423,7 +329,7 @@ export function EditionDetailWorkspace({ eventId }: { eventId: string }) {
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.4fr_1fr]">
               <PanelCard
                 title="Edition lifecycle & publication"
-                subtitle="Transitioning edition state requires step-up TOTP verification under EVENT_PUBLISH."
+                subtitle="Transitioning edition state requires explicit confirmation under EVENT_PUBLISH."
                 action={<StatusBadge status={edition.state} />}
               >
                 <div className="space-y-4">
@@ -460,7 +366,11 @@ export function EditionDetailWorkspace({ eventId }: { eventId: string }) {
                         title={edition.activeFeeVersionId || undefined}
                       >
                         {activeOrLatestFee
-                          ? `v${activeOrLatestFee.versionNumber} · ${formatInrFromPaise(activeOrLatestFee.totalAmountPaise)}`
+                          ? `v${activeOrLatestFee.versionNumber} · ${
+                              activeOrLatestFee.totalAmountPaise === 0
+                                ? 'Free · ₹0'
+                                : formatInrFromPaise(activeOrLatestFee.totalAmountPaise)
+                            }`
                           : edition.activeFeeVersionId
                             ? 'Configured'
                             : 'Not configured'}
@@ -487,12 +397,13 @@ export function EditionDetailWorkspace({ eventId }: { eventId: string }) {
                     <PrimaryButton
                       type="button"
                       onClick={() =>
-                        setStepUpState({
+                        setConfirmState({
                           open: true,
-                          scope: 'EVENT_PUBLISH',
-                          description: `Authorize transitioning ${edition.title} to ${targetState}.`,
-                          onVerified: async (token) => {
-                            await editionsService.publishAction(eventId, targetState, token);
+                          title: 'Confirm Publication State Transition',
+                          description: `Transition "${edition.title}" from ${edition.state} to ${targetState}?`,
+                          confirmLabel: `Apply ${targetState}`,
+                          onConfirm: async () => {
+                            await editionsService.publishAction(eventId, targetState);
                             await queryClient.invalidateQueries({ queryKey: ['admin', 'editions'] });
                             notify({
                               title: 'Publication state updated',
@@ -625,38 +536,39 @@ export function EditionDetailWorkspace({ eventId }: { eventId: string }) {
                       New draft version ready to publish
                     </p>
                     <p className="mt-1 text-[11px] text-[#356F52]">
-                      Step-up verification activates this rule snapshot for contestants.
+                      Publishing activates this immutable rule snapshot for contestants.
                     </p>
                     <PrimaryButton
                       type="button"
                       className="mt-3"
-                      onClick={() =>
-                        void runWithStepUp(
-                          'EVENT_CONFIGURE',
-                          'Publish this immutable eligibility rule version for contestants.',
-                          async (token) => {
-                            await editionsService.publishEligibilityVersion(
-                              eventId,
-                              draftEligibilityId,
-                              token
-                            );
-                            setDraftEligibilityId(null);
-                            await Promise.all([
-                              queryClient.invalidateQueries({ queryKey: ['admin', 'editions'] }),
-                              queryClient.invalidateQueries({
-                                queryKey: ['public', 'eligibility-rules', eventId]
-                              }),
-                              queryClient.invalidateQueries({
-                                queryKey: ['admin', 'eligibility-versions', eventId]
-                              })
-                            ]);
-                            notify({
-                              title: 'Eligibility version published',
-                              tone: 'success'
-                            });
-                          }
-                        )
-                      }
+                      onClick={async () => {
+                        try {
+                          await editionsService.publishEligibilityVersion(
+                            eventId,
+                            draftEligibilityId
+                          );
+                          setDraftEligibilityId(null);
+                          await Promise.all([
+                            queryClient.invalidateQueries({ queryKey: ['admin', 'editions'] }),
+                            queryClient.invalidateQueries({
+                              queryKey: ['public', 'eligibility-rules', eventId]
+                            }),
+                            queryClient.invalidateQueries({
+                              queryKey: ['admin', 'eligibility-versions', eventId]
+                            })
+                          ]);
+                          notify({
+                            title: 'Eligibility version published',
+                            tone: 'success'
+                          });
+                        } catch (err) {
+                          notify({
+                            title: 'Publish failed',
+                            description: getErrorMessage(err),
+                            tone: 'error'
+                          });
+                        }
+                      }}
                     >
                       <CheckCircle2 className="h-4 w-4" />
                       Publish Version
@@ -704,37 +616,38 @@ export function EditionDetailWorkspace({ eventId }: { eventId: string }) {
                                 <SecondaryButton
                                   type="button"
                                   className="px-2.5 py-1 text-[11px]"
-                                  onClick={() =>
-                                    void runWithStepUp(
-                                      'EVENT_CONFIGURE',
-                                      `Publish eligibility v${ver.versionNumber} (${ver.rulesTextVersion}).`,
-                                      async (token) => {
-                                        await editionsService.publishEligibilityVersion(
-                                          eventId,
-                                          ver.id,
-                                          token
-                                        );
-                                        if (draftEligibilityId === ver.id) {
-                                          setDraftEligibilityId(null);
-                                        }
-                                        await Promise.all([
-                                          queryClient.invalidateQueries({
-                                            queryKey: ['admin', 'editions']
-                                          }),
-                                          queryClient.invalidateQueries({
-                                            queryKey: ['public', 'eligibility-rules', eventId]
-                                          }),
-                                          queryClient.invalidateQueries({
-                                            queryKey: ['admin', 'eligibility-versions', eventId]
-                                          })
-                                        ]);
-                                        notify({
-                                          title: `Eligibility v${ver.versionNumber} published`,
-                                          tone: 'success'
-                                        });
+                                  onClick={async () => {
+                                    try {
+                                      await editionsService.publishEligibilityVersion(
+                                        eventId,
+                                        ver.id
+                                      );
+                                      if (draftEligibilityId === ver.id) {
+                                        setDraftEligibilityId(null);
                                       }
-                                    )
-                                  }
+                                      await Promise.all([
+                                        queryClient.invalidateQueries({
+                                          queryKey: ['admin', 'editions']
+                                        }),
+                                        queryClient.invalidateQueries({
+                                          queryKey: ['public', 'eligibility-rules', eventId]
+                                        }),
+                                        queryClient.invalidateQueries({
+                                          queryKey: ['admin', 'eligibility-versions', eventId]
+                                        })
+                                      ]);
+                                      notify({
+                                        title: `Eligibility v${ver.versionNumber} published`,
+                                        tone: 'success'
+                                      });
+                                    } catch (err) {
+                                      notify({
+                                        title: 'Publish failed',
+                                        description: getErrorMessage(err),
+                                        tone: 'error'
+                                      });
+                                    }
+                                  }}
                                 >
                                   Publish
                                 </SecondaryButton>
@@ -931,201 +844,10 @@ export function EditionDetailWorkspace({ eventId }: { eventId: string }) {
           )}
 
           {activeTab === 'fees' && (
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.15fr_1fr]">
-              <PanelCard
-                title="Registration fee snapshot"
-                subtitle="Enter amounts in Indian Rupees (₹). Creates and activates an immutable fee version while preserving historical paid checkouts."
-              >
-                <form
-                  onSubmit={feeForm.handleSubmit((values) => {
-                    const breakdown = calculateFeeBreakdown({
-                      mode: values.gstMode,
-                      amountRupees: values.amountRupees,
-                      customTaxRupees: values.customTaxRupees
-                    });
-                    void runWithStepUp(
-                      'EVENT_CONFIGURE',
-                      `Create and activate registration fee (${formatInrFromPaise(
-                        breakdown.totalAmountPaise
-                      )}) for ${edition.title}.`,
-                      async (token) => {
-                        const created = await editionsService.createFeeVersion(
-                          eventId,
-                          {
-                            baseAmountPaise: breakdown.baseAmountPaise,
-                            taxAmountPaise: breakdown.taxAmountPaise,
-                            taxTreatment: values.gstMode,
-                            legalIssuerName: values.legalIssuerName,
-                            gstNumber: values.gstNumber?.trim() || undefined
-                          },
-                          token
-                        );
-                        await Promise.all([
-                          queryClient.invalidateQueries({ queryKey: ['admin', 'editions'] }),
-                          queryClient.invalidateQueries({ queryKey: ['admin', 'fee-versions', eventId] })
-                        ]);
-                        notify({
-                          title: `Fee v${created.versionNumber} activated`,
-                          description: `Total payable: ${formatInrFromPaise(created.totalAmountPaise)}`,
-                          tone: 'success'
-                        });
-                      }
-                    );
-                  })}
-                  className="max-w-2xl space-y-4"
-                >
-                  <FormSection title="INR Fee Builder">
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <FormField
-                        label="GST calculation mode"
-                        htmlFor="fee-gst-mode"
-                        error={feeForm.formState.errors.gstMode?.message}
-                        required
-                      >
-                        <SelectField id="fee-gst-mode" {...feeForm.register('gstMode')}>
-                          <option value="GST_18_EXCLUSIVE">18% GST Exclusive (+18%)</option>
-                          <option value="GST_18_INCLUSIVE">18% GST Inclusive (Tax Included)</option>
-                          <option value="EXEMPT">Tax Exempt (0%)</option>
-                          <option value="CUSTOM">Custom Tax Amount (₹)</option>
-                        </SelectField>
-                      </FormField>
-
-                      <FormField
-                        label={
-                          watchedGstMode === 'GST_18_INCLUSIVE'
-                            ? 'Total payable amount (₹)'
-                            : 'Base fee amount (₹)'
-                        }
-                        htmlFor="fee-rupees"
-                        error={feeForm.formState.errors.amountRupees?.message}
-                        required
-                      >
-                        <TextInput
-                          id="fee-rupees"
-                          inputMode="decimal"
-                          placeholder="2500.00"
-                          {...feeForm.register('amountRupees')}
-                        />
-                      </FormField>
-                    </div>
-
-                    {watchedGstMode === 'CUSTOM' && (
-                      <FormField
-                        label="Custom GST / tax amount (₹)"
-                        htmlFor="fee-custom-tax"
-                        error={feeForm.formState.errors.customTaxRupees?.message}
-                      >
-                        <TextInput
-                          id="fee-custom-tax"
-                          inputMode="decimal"
-                          placeholder="0.00"
-                          {...feeForm.register('customTaxRupees')}
-                        />
-                      </FormField>
-                    )}
-
-                    <div className="rounded-xl border border-[var(--line)] bg-white px-4 py-3 text-xs">
-                      {liveFeePreview ? (
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="space-y-0.5 text-[var(--muted)]">
-                            <span>
-                              Base:{' '}
-                              <strong className="text-[var(--ink)]">
-                                {formatInrFromPaise(liveFeePreview.baseAmountPaise)}
-                              </strong>{' '}
-                              + GST:{' '}
-                              <strong className="text-[var(--ink)]">
-                                {formatInrFromPaise(liveFeePreview.taxAmountPaise)}
-                              </strong>
-                            </span>
-                            <p className="m-0 font-mono text-[10px]">
-                              Stored breakdown: {liveFeePreview.baseAmountPaise} +{' '}
-                              {liveFeePreview.taxAmountPaise} = {liveFeePreview.totalAmountPaise}{' '}
-                              paise
-                            </p>
-                          </div>
-                          <strong className="font-editorial text-xl text-[var(--ink)]">
-                            {formatInrFromPaise(liveFeePreview.totalAmountPaise)}
-                          </strong>
-                        </div>
-                      ) : (
-                        <span className="text-[#B3261E]">
-                          Enter valid non-negative INR amounts with up to 2 decimal places.
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <FormField
-                        label="Legal issuer name"
-                        htmlFor="fee-issuer"
-                        error={feeForm.formState.errors.legalIssuerName?.message}
-                        required
-                      >
-                        <TextInput id="fee-issuer" {...feeForm.register('legalIssuerName')} />
-                      </FormField>
-                      <FormField
-                        label="GSTIN (optional)"
-                        htmlFor="fee-gst"
-                        error={feeForm.formState.errors.gstNumber?.message}
-                      >
-                        <TextInput id="fee-gst" placeholder="29AAAAA0000A1Z5" {...feeForm.register('gstNumber')} />
-                      </FormField>
-                    </div>
-                  </FormSection>
-
-                  <FormActions>
-                    <PrimaryButton type="submit">
-                      <ShieldCheck className="h-4 w-4" />
-                      Create & Activate Fee Version
-                    </PrimaryButton>
-                  </FormActions>
-                </form>
-              </PanelCard>
-
-              <PanelCard
-                title="Fee version history"
-                subtitle="Previously paid Razorpay orders preserve the fee version locked at checkout."
-              >
-                {feeHistoryQuery.isLoading ? (
-                  <LoadingSkeleton className="h-36" />
-                ) : (feeHistoryQuery.data?.items.length ?? 0) === 0 ? (
-                  <p className="m-0 text-xs text-[var(--muted)]">No fee versions created yet.</p>
-                ) : (
-                  <div className="space-y-2.5">
-                    {feeHistoryQuery.data!.items.map((fee) => (
-                      <div
-                        key={fee.id}
-                        className="flex items-start justify-between gap-2 rounded-xl border border-[var(--line)] bg-[#FCFAFC] p-3 text-xs"
-                      >
-                        <div className="space-y-0.5">
-                          <div className="flex items-center gap-2">
-                            <strong>v{fee.versionNumber}</strong>
-                            <span>·</span>
-                            <strong className="text-[var(--ink)]">
-                              {formatInrFromPaise(fee.totalAmountPaise)}
-                            </strong>
-                          </div>
-                          <p className="m-0 text-[11px] text-[var(--muted)]">
-                            Base {formatInrFromPaise(fee.baseAmountPaise)} + Tax{' '}
-                            {formatInrFromPaise(fee.taxAmountPaise)} ({fee.taxTreatment})
-                          </p>
-                          <p className="m-0 text-[10px] text-[var(--muted)]">
-                            Issuer: {fee.legalIssuerName}
-                            {fee.gstNumber ? ` · GSTIN ${fee.gstNumber}` : ''} ·{' '}
-                            {formatIstDateTime(fee.publishedAt || fee.createdAt)}
-                          </p>
-                        </div>
-                        <StatusBadge
-                          status={fee.isActive ? 'VERIFIED' : 'COMPLETED'}
-                          label={fee.isActive ? 'Active' : 'Historical'}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </PanelCard>
-            </div>
+            <FeeConfigurationCard
+              eventId={eventId}
+              editionLabel={edition.editionLabel}
+            />
           )}
 
           {activeTab === 'operations' && (
@@ -1149,13 +871,29 @@ export function EditionDetailWorkspace({ eventId }: { eventId: string }) {
         </div>
       )}
 
-      {stepUpState && (
-        <StepUpDialog
-          open={stepUpState.open}
-          scope={stepUpState.scope}
-          description={stepUpState.description}
-          onClose={() => setStepUpState(null)}
-          onVerified={stepUpState.onVerified}
+      {confirmState && (
+        <ConfirmDialog
+          open={confirmState.open}
+          title={confirmState.title}
+          description={confirmState.description}
+          confirmLabel={confirmState.confirmLabel}
+          loading={confirmBusy}
+          onClose={() => setConfirmState(null)}
+          onConfirm={async () => {
+            setConfirmBusy(true);
+            try {
+              await confirmState.onConfirm();
+              setConfirmState(null);
+            } catch (err) {
+              notify({
+                title: 'Action failed',
+                description: getErrorMessage(err),
+                tone: 'error'
+              });
+            } finally {
+              setConfirmBusy(false);
+            }
+          }}
         />
       )}
     </OrganizerAppShell>

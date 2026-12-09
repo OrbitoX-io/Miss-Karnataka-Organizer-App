@@ -13,19 +13,3 @@ export function getErrorMessage(error: unknown, fallback = 'Something went wrong
 export function isPermissionError(error: unknown): boolean {
   return error instanceof ApiClientError && (error.status === 403 || error.code === 'PERMISSION_DENIED');
 }
-
-export function isMfaEnrollmentRequiredError(error: unknown): boolean {
-  return (
-    error instanceof ApiClientError &&
-    error.code === 'PERMISSION_DENIED' &&
-    error.message.toLowerCase().includes('mfa enrollment')
-  );
-}
-
-export function isStepUpRequiredError(error: unknown): boolean {
-  return (
-    error instanceof ApiClientError &&
-    error.code === 'PERMISSION_DENIED' &&
-    error.message.toLowerCase().includes('step-up')
-  );
-}

@@ -95,6 +95,29 @@ class MkTypography {
         color: MkColors.goldText,
       );
 
+  static TextStyle get displayName => useSystemFonts
+      ? const TextStyle(
+          fontFamily: 'Georgia',
+          fontSize: 32,
+          height: 1.1,
+          letterSpacing: -0.5,
+          color: MkColors.ivory,
+        )
+      : GoogleFonts.carattere(
+          fontSize: 32,
+          height: 1.1,
+          letterSpacing: -0.5,
+          color: MkColors.ivory,
+        );
+
+  static TextStyle get editorialEyebrow => bodyFont(
+        fontSize: 11,
+        fontWeight: FontWeight.w700,
+        height: 1.2,
+        letterSpacing: 2.4,
+        color: MkColors.champagneGold,
+      );
+
   static TextStyle get body => bodyFont(
         fontSize: 14,
         fontWeight: FontWeight.w400,

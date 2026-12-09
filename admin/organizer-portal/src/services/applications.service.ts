@@ -6,7 +6,8 @@ import type {
   ApplicationQueryParams,
   AssignReviewerDto,
   PaginatedApplicationsData,
-  ReviewAssignmentRecord
+  ReviewAssignmentRecord,
+  UpdateAdminApplicationDto
 } from './api/types';
 
 export type ListApplicationsParams = ApplicationQueryParams;
@@ -37,6 +38,15 @@ export const applicationsService = {
   getApplicationDetail: (eventId: string, applicationId: string) =>
     apiFetch<AdminApplicationDetail>(
       `/admin/events/${eventId}/applications/${applicationId}`
+    ),
+  updateApplicationDetails: (
+    eventId: string,
+    applicationId: string,
+    dto: UpdateAdminApplicationDto
+  ) =>
+    apiFetch<AdminApplicationDetail>(
+      `/admin/events/${eventId}/applications/${applicationId}`,
+      { method: 'PATCH', body: dto }
     ),
   assignReviewer: (eventId: string, applicationId: string, dto: AssignReviewerDto) =>
     apiFetch<ReviewAssignmentRecord>(

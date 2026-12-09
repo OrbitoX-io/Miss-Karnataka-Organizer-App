@@ -12,7 +12,6 @@ import { getErrorMessage } from '../../services/api/error-handler';
 import type { ExportJobQueryParams, ExportJobRecord } from '../../services/api/types';
 import { formatCompactInrFromPaise, formatIstDateTime } from '../../lib/format';
 import { MetricCard, PanelCard } from '../../components/cards/Cards';
-import { StepUpDialog } from '../../components/dialogs/StepUpDialog';
 import { AlertBanner, EmptyState, ErrorState, LoadingSkeleton } from '../../components/feedback/States';
 import { StatusBadge } from '../../components/feedback/StatusBadge';
 import {
@@ -44,9 +43,27 @@ export function ReportsWorkspace() {
   const currentCursor = cursorStack[cursorStack.length - 1];
   const [lookupJobId, setLookupJobId] = useState('');
   const [showJobLookup, setShowJobLookup] = useState(false);
-  const [pendingExportType, setPendingExportType] = useState<
+  const [creatingExportType, setCreatingExportType] = useState<
     'APPLICATIONS_CSV' | 'PAYMENTS_CSV' | null
   >(null);
+
+  const handleCreateExport = async (exportType: 'APPLICATIONS_CSV' | 'PAYMENTS_CSV') => {
+    if (!selectedEditionId || creatingExportType) return;
+    setCreatingExportType(exportType);
+    try {
+      const job = await reportsService.createExportJob(selectedEditionId, exportType);
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'exports', selectedEditionId] });
+      notify({
+        title: 'Export job queued',
+        description: `Job ${job.id.slice(0, 8)} is processing in the background worker.`,
+        tone: 'success'
+      });
+    } catch (err) {
+      notify({ title: 'Export failed', description: getErrorMessage(err), tone: 'error' });
+    } finally {
+      setCreatingExportType(null);
+    }
+  };
 
   const overviewQuery = useQuery({
     queryKey: ['admin', 'analytics', 'overview', selectedEditionId],
@@ -234,11 +251,12 @@ export function ReportsWorkspace() {
                     </p>
                     <PrimaryButton
                       type="button"
-                      onClick={() => setPendingExportType('APPLICATIONS_CSV')}
+                      disabled={Boolean(creatingExportType)}
+                      onClick={() => void handleCreateExport('APPLICATIONS_CSV')}
                       className="mt-3 w-full"
                     >
-                      <ShieldCheck className="h-4 w-4" />
-                      Export Applications
+                      <FileSpreadsheet className="h-4 w-4" />
+                      {creatingExportType === 'APPLICATIONS_CSV' ? 'Queueing…' : 'Export Applications'}
                     </PrimaryButton>
                   </div>
 
@@ -251,11 +269,12 @@ export function ReportsWorkspace() {
                     </p>
                     <PrimaryButton
                       type="button"
-                      onClick={() => setPendingExportType('PAYMENTS_CSV')}
+                      disabled={Boolean(creatingExportType)}
+                      onClick={() => void handleCreateExport('PAYMENTS_CSV')}
                       className="mt-3 w-full"
                     >
-                      <ShieldCheck className="h-4 w-4" />
-                      Export Payments
+                      <FileSpreadsheet className="h-4 w-4" />
+                      {creatingExportType === 'PAYMENTS_CSV' ? 'Queueing…' : 'Export Payments'}
                     </PrimaryButton>
                   </div>
                 </div>
@@ -443,28 +462,6 @@ export function ReportsWorkspace() {
           </div>
         </div>
       )}
-
-      <StepUpDialog
-        open={Boolean(pendingExportType)}
-        scope="REPORT_EXPORT"
-        title="Authorize Sanitized CSV Export"
-        description={`Generate ${pendingExportType || ''} export bound to your staff account.`}
-        onClose={() => setPendingExportType(null)}
-        onVerified={async (token) => {
-          if (!pendingExportType || !selectedEditionId) return;
-          const job = await reportsService.createExportJob(
-            selectedEditionId,
-            pendingExportType,
-            token
-          );
-          await queryClient.invalidateQueries({ queryKey: ['admin', 'exports', selectedEditionId] });
-          notify({
-            title: 'Export job queued',
-            description: `Job ${job.id.slice(0, 8)} is processing in the background worker.`,
-            tone: 'success'
-          });
-        }}
-      />
     </OrganizerAppShell>
   );
 }

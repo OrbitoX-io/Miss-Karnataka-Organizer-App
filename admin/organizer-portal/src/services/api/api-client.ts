@@ -39,7 +39,6 @@ export function registerUnauthenticatedHandler(handler: UnauthenticatedHandler |
 export interface ApiRequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   token?: string;
-  stepUpToken?: string;
   idempotencyKey?: string;
   body?: unknown;
   signal?: AbortSignal;
@@ -71,10 +70,6 @@ async function buildHeaders(options: ApiRequestOptions, isJsonBody: boolean): Pr
     if (adminSessionId) {
       headers['X-Admin-Session-Id'] = adminSessionId;
     }
-  }
-
-  if (options.stepUpToken) {
-    headers['X-Step-Up-Token'] = options.stepUpToken;
   }
 
   if (options.idempotencyKey) {
@@ -145,7 +140,7 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {})
       errPayload.fieldErrors
     );
 
-    if (response.status === 401 && unauthenticatedHandler) {
+    if (response.status === 401 && !options.skipAuth && unauthenticatedHandler) {
       unauthenticatedHandler(clientError);
     }
 
@@ -215,7 +210,7 @@ export async function apiUploadBinary<T>(
       response.status,
       errPayload.fieldErrors
     );
-    if (response.status === 401 && unauthenticatedHandler) {
+    if (response.status === 401 && !options.skipAuth && unauthenticatedHandler) {
       unauthenticatedHandler(clientError);
     }
     throw clientError;
@@ -252,7 +247,7 @@ export async function apiFetchBlob(
       // keep fallback message
     }
     const clientError = new ApiClientError(code, message, requestId, response.status);
-    if (response.status === 401 && unauthenticatedHandler) {
+    if (response.status === 401 && !options.skipAuth && unauthenticatedHandler) {
       unauthenticatedHandler(clientError);
     }
     throw clientError;

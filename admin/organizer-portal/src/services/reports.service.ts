@@ -25,12 +25,10 @@ export const reportsService = {
   },
   createExportJob: (
     eventId: string,
-    exportType: CreateExportDto['exportType'],
-    stepUpToken: string
+    exportType: CreateExportDto['exportType']
   ) =>
     apiFetch<ExportJobRecord>(`/admin/events/${eventId}/exports`, {
       method: 'POST',
-      stepUpToken,
       body: { exportType }
     }),
   getExportJob: (eventId: string, jobId: string) =>

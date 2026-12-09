@@ -2,7 +2,6 @@ import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { StepUpDialog } from '../../src/components/dialogs/StepUpDialog';
 import { AuthProvider, useAuth } from '../../src/providers/auth-provider';
 import { EditionProvider, pickDefaultEdition, useEdition } from '../../src/providers/edition-provider';
 import { ToastProvider } from '../../src/providers/toast-provider';
@@ -31,8 +30,10 @@ function buildSessionFixture(userId = 'u-admin-1'): AdminSessionData {
     admin: {
       active: true,
       staffEmail: 'deepa@misskarnataka.in',
-      mfaEnrolled: true,
-      mfaVerified: true
+      mfaEnforced: false,
+      hasVerifiedMfa: false,
+      lastLoginAt: null,
+      stepUpRequiredForSensitiveActions: false
     },
     platformCapabilities: [
       'EVENT_READ',
@@ -94,83 +95,7 @@ describe('smart upgrade unit verification', () => {
     window.sessionStorage.clear();
   });
 
-  it('StepUpDialog auto-submits once on 6th digit, allows 5-minute reuse only for allowlisted scopes, and resets on Cancel', async () => {
-    const issueSpy = vi.spyOn(authService, 'issueStepUp').mockResolvedValue({
-      stepUpToken: 'reusable-token-123',
-      jti: '22222222-2222-2222-2222-222222222222',
-      scope: 'EVENT_CONFIGURE',
-      singleUse: false,
-      expiresInSeconds: 300,
-      expiresAt: new Date(Date.now() + 300_000).toISOString()
-    });
-    const onVerified = vi.fn().mockResolvedValue(undefined);
-    const onClose = vi.fn();
-
-    render(
-      <StepUpDialog
-        open
-        scope="EVENT_CONFIGURE"
-        description="Configure edition rules."
-        onClose={onClose}
-        onVerified={onVerified}
-      />
-    );
-
-    const checkbox = screen.getByRole('checkbox');
-    fireEvent.click(checkbox);
-
-    const input = screen.getByLabelText(/Authenticator 6-digit TOTP code/i);
-    fireEvent.change(input, { target: { value: '123456' } });
-
-    await waitFor(() => {
-      expect(issueSpy).toHaveBeenCalledTimes(1);
-      expect(issueSpy).toHaveBeenCalledWith({
-        totpCode: '123456',
-        scope: 'EVENT_CONFIGURE',
-        singleUse: false
-      });
-      expect(onVerified).toHaveBeenCalledWith('reusable-token-123');
-    });
-
-    // High-risk scope never shows reusable checkbox
-    render(
-      <StepUpDialog
-        open
-        scope="REFUND_APPROVE"
-        description="Approve refund."
-        onClose={onClose}
-        onVerified={onVerified}
-      />
-    );
-    expect(screen.queryAllByRole('checkbox')).toHaveLength(1);
-  });
-
-  it('StepUpDialog clears error and code when Cancel is clicked', async () => {
-    vi.spyOn(authService, 'issueStepUp').mockRejectedValue(new Error('Invalid TOTP code'));
-    const onClose = vi.fn();
-
-    render(
-      <StepUpDialog
-        open
-        scope="REPORT_EXPORT"
-        description="Export data."
-        onClose={onClose}
-        onVerified={vi.fn()}
-      />
-    );
-
-    const input = screen.getByLabelText(/Authenticator 6-digit TOTP code/i);
-    fireEvent.change(input, { target: { value: '000000' } });
-
-    await waitFor(() => {
-      expect(screen.getAllByText(/Invalid TOTP code/i).length).toBeGreaterThan(0);
-    });
-
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(onClose).toHaveBeenCalled();
-  });
-
-  it('AuthProvider deduplicates simultaneous session hydration and clears caches + revokes step-ups on signOut', async () => {
+  it('AuthProvider deduplicates simultaneous session hydration and clears caches + revokes server session on signOut', async () => {
     const qc = new QueryClient();
     qc.setQueryData(['admin', 'stale-key'], { sensitive: true });
 
@@ -178,9 +103,6 @@ describe('smart upgrade unit verification', () => {
       .spyOn(authService, 'getSession')
       .mockResolvedValue(buildSessionFixture());
     vi.spyOn(authService, 'getMe').mockResolvedValue(buildMeFixture());
-    const revokeSpy = vi
-      .spyOn(authService, 'revokeStepUp')
-      .mockResolvedValue({ revoked: true, jti: 'jti-1' });
     const logoutSpy = vi
       .spyOn(authService, 'logoutSession')
       .mockResolvedValue({ loggedOut: true });
@@ -210,28 +132,13 @@ describe('smart upgrade unit verification', () => {
     expect(getSessionSpy).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('auth-status')).toHaveTextContent('authenticated');
 
-    act(() => {
-      latestAuth!.cacheStepUpToken({
-        stepUpToken: 'tok-abc',
-        jti: 'jti-1',
-        scope: 'STAFF_MANAGE',
-        singleUse: false,
-        expiresInSeconds: 300,
-        expiresAt: new Date(Date.now() + 300_000).toISOString()
-      });
-    });
-
-    expect(latestAuth!.getCachedStepUpToken('STAFF_MANAGE')).toBe('tok-abc');
-
     await act(async () => {
       await latestAuth!.signOut();
     });
 
-    expect(revokeSpy).toHaveBeenCalledWith({ jti: 'jti-1' });
     expect(logoutSpy).toHaveBeenCalledTimes(1);
     expect(qc.getQueryData(['admin', 'stale-key'])).toBeUndefined();
     expect(window.sessionStorage.getItem(SELECTED_EDITION_STORAGE_KEY)).toBeNull();
-    expect(latestAuth!.getCachedStepUpToken('STAFF_MANAGE')).toBeNull();
   });
 
   it('pickDefaultEdition deprioritizes test slugs and EditionProvider persists selection in sessionStorage', async () => {

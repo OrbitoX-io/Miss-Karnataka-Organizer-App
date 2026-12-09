@@ -6,6 +6,38 @@ import { portfolioService } from '../../services/portfolio.service';
 import { getErrorMessage } from '../../services/api/error-handler';
 import { LoadingSkeleton } from '../feedback/States';
 
+type ProtectedAssetResult = Awaited<ReturnType<typeof portfolioService.fetchProtectedAssetBlob>>;
+
+// Coalesce StrictMode double-mounts onto the same single-use HTTP ticket request
+// so a single-use pre-issued ticket is never consumed twice on initial mount.
+const inFlightPreIssuedFetches = new Map<string, Promise<ProtectedAssetResult>>();
+
+function fetchWithPreIssuedCoalescing(
+  assetId: string,
+  ticket: string,
+  variant: 'preview' | 'original',
+  side?: 'FRONT' | 'BACK'
+): Promise<ProtectedAssetResult> {
+  const cacheKey = `${assetId}:${variant}:${side || 'FRONT'}:${ticket}`;
+  const existing = inFlightPreIssuedFetches.get(cacheKey);
+  if (existing) {
+    return existing;
+  }
+
+  const promise = side
+    ? portfolioService.fetchProtectedAssetBlob(assetId, ticket, variant, side)
+    : portfolioService.fetchProtectedAssetBlob(assetId, ticket, variant);
+  inFlightPreIssuedFetches.set(cacheKey, promise);
+  promise.finally(() => {
+    setTimeout(() => {
+      if (inFlightPreIssuedFetches.get(cacheKey) === promise) {
+        inFlightPreIssuedFetches.delete(cacheKey);
+      }
+    }, 2000);
+  });
+  return promise;
+}
+
 /**
  * Streams private contestant portfolio or identity assets via single-use signed tickets
  * into an ephemeral memory object URL, revoking it immediately on unmount or refresh.
@@ -15,6 +47,7 @@ export function SecureImageViewer({
   assetId,
   alt,
   variant = 'preview',
+  side,
   purpose,
   preIssuedTicket,
   className = 'aspect-[3/4] w-full'
@@ -22,6 +55,7 @@ export function SecureImageViewer({
   assetId: string;
   alt: string;
   variant?: 'preview' | 'original';
+  side?: 'FRONT' | 'BACK';
   purpose?: string;
   preIssuedTicket?: string | null;
   className?: string;
@@ -41,15 +75,29 @@ export function SecureImageViewer({
       setLoading(true);
       setError(null);
       try {
-        const ticket =
-          preIssuedTicket ||
-          (await portfolioService.issuePreviewTicket(assetId, variant, purpose)).ticket;
+        const usablePreIssued = reloadNonce === 0 ? preIssuedTicket : null;
+        const result = usablePreIssued
+          ? await fetchWithPreIssuedCoalescing(assetId, usablePreIssued, variant, side)
+          : await (async () => {
+              const issued = await portfolioService.issuePreviewTicket(
+                assetId,
+                variant,
+                purpose
+              );
+              return side
+                ? portfolioService.fetchProtectedAssetBlob(
+                    assetId,
+                    issued.ticket,
+                    variant,
+                    side
+                  )
+                : portfolioService.fetchProtectedAssetBlob(
+                    assetId,
+                    issued.ticket,
+                    variant
+                  );
+            })();
 
-        const result = await portfolioService.fetchProtectedAssetBlob(
-          assetId,
-          ticket,
-          variant
-        );
         if (!active) return;
         createdUrl = URL.createObjectURL(result.blob);
         setContentType(result.contentType);
@@ -70,7 +118,7 @@ export function SecureImageViewer({
         URL.revokeObjectURL(createdUrl);
       }
     };
-  }, [assetId, variant, purpose, preIssuedTicket, reloadNonce]);
+  }, [assetId, variant, side, purpose, preIssuedTicket, reloadNonce]);
 
   if (loading) {
     return <LoadingSkeleton className={className} />;

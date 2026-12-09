@@ -111,45 +111,72 @@ class ApplicationChecklistSummary {
   final double progress;
   final bool readyToSubmit;
 
+  int get activeStepNumber {
+    final idx = steps.indexWhere((s) => !s.completed);
+    return idx == -1 ? totalCount : idx + 1;
+  }
+
+  ChecklistStep? get currentStep {
+    for (final s in steps) {
+      if (!s.completed) return s;
+    }
+    return null;
+  }
+
+  static String _formatFee(int totalPaise) {
+    final rupees = totalPaise / 100.0;
+    return totalPaise % 100 == 0
+        ? '₹${rupees.toStringAsFixed(0)}'
+        : '₹${rupees.toStringAsFixed(2)}';
+  }
+
   static ApplicationChecklistSummary build(
     ApplicationModel? app,
-    EligibilityRules? rules,
-  ) {
+    EligibilityRules? rules, {
+    int? activeFeeTotalPaise,
+  }) {
+    final isFreeEdition = activeFeeTotalPaise == 0;
+    final feePrefix = activeFeeTotalPaise != null && activeFeeTotalPaise > 0
+        ? '${_formatFee(activeFeeTotalPaise)} • '
+        : '';
+
     if (app == null) {
-      return const ApplicationChecklistSummary(
+      return ApplicationChecklistSummary(
         steps: [
-          ChecklistStep(
+          const ChecklistStep(
             id: 'eligibility',
             title: 'Eligibility Check',
             subtitle: 'Verify edition rules before starting your draft',
             completed: false,
             isActionable: true,
           ),
-          ChecklistStep(
+          const ChecklistStep(
             id: 'profile',
             title: 'Personal & District Details',
             subtitle: 'Full name, DOB, height, and Karnataka district links',
             completed: false,
             isActionable: false,
           ),
-          ChecklistStep(
+          const ChecklistStep(
             id: 'portfolio',
             title: 'Portfolio Studio (4 Photos)',
             subtitle: 'Close-up, Mid-length, Full-length, and No-makeup frames',
             completed: false,
             isActionable: false,
           ),
-          ChecklistStep(
+          const ChecklistStep(
             id: 'documents',
-            title: 'Identity Document',
-            subtitle: 'Encrypted government photo ID verification',
+            title: 'KYC Details',
+            subtitle: 'KYC (identity document verification) — AES-256 encrypted',
             completed: false,
             isActionable: false,
           ),
           ChecklistStep(
             id: 'payment',
-            title: 'Registration Payment',
-            subtitle: 'Official Razorpay INR checkout & receipt',
+            title: isFreeEdition ? 'Final Submission' : 'Registration Payment',
+            subtitle: isFreeEdition
+                ? 'Registration fee waived (₹0) — direct submission'
+                : '${feePrefix}Official Razorpay INR checkout & receipt',
             completed: false,
             isActionable: false,
           ),
@@ -213,10 +240,10 @@ class ApplicationChecklistSummary {
       ),
       ChecklistStep(
         id: 'documents',
-        title: 'Identity Document',
+        title: 'KYC Details',
         subtitle: idDone
-            ? 'ID uploaded & validated for verification'
-            : 'Upload government photo ID (AES-256 encrypted)',
+            ? 'KYC submitted & validated for organizer review'
+            : 'Complete your KYC (AES-256 encrypted)',
         completed: idDone,
         isActionable: app.isEditable ||
             app.assetForSlot(AssetSlotType.identityDocument)?.needsReupload ==
@@ -224,12 +251,16 @@ class ApplicationChecklistSummary {
       ),
       ChecklistStep(
         id: 'payment',
-        title: 'Submission & Payment',
+        title: isFreeEdition ? 'Final Submission (Free)' : 'Submission & Payment',
         subtitle: paymentDone
-            ? 'Submitted${app.contestantCode != null ? ' • ${app.contestantCode}' : ''}'
+            ? '${isFreeEdition ? 'Submitted (Free Entry)' : 'Submitted'}${app.contestantCode != null ? ' • ${app.contestantCode}' : ''}'
             : app.isPaymentRequired
-                ? 'Locked for payment — complete checkout'
-                : 'Lock application and complete registration fee',
+                ? (isFreeEdition
+                    ? 'Locked — fee waived (₹0), tap to submit'
+                    : '${feePrefix}Locked for payment — complete checkout')
+                : isFreeEdition
+                    ? 'Registration fee waived (₹0) — lock & submit directly'
+                    : '${feePrefix}Lock application and complete registration fee',
         completed: paymentDone,
         isActionable: app.isPaymentRequired ||
             (app.isEditable &&
@@ -250,4 +281,345 @@ class ApplicationChecklistSummary {
           app.isEditable && profileDone && declsDone && portfolioDone && idDone,
     );
   }
+}
+
+enum ReviewStageStatus {
+  completed,
+  inProgress,
+  actionRequired,
+  rejected,
+  pending,
+}
+
+class ReviewStageStep {
+  const ReviewStageStep({
+    required this.id,
+    required this.title,
+    required this.subtitle,
+    required this.status,
+  });
+
+  final String id;
+  final String title;
+  final String subtitle;
+  final ReviewStageStatus status;
+}
+
+class ReviewPipelineSummary {
+  const ReviewPipelineSummary({required this.steps});
+
+  final List<ReviewStageStep> steps;
+
+  static ReviewPipelineSummary build(ApplicationModel app) {
+    final portfolioAssets = AssetSlotType.portfolioSlots
+        .map(app.assetForSlot)
+        .whereType<ApplicationAssetModel>()
+        .toList();
+    final approvedCount =
+        portfolioAssets.where((a) => a.reviewState == 'APPROVED').length;
+    final reuploadCount =
+        portfolioAssets.where((a) => a.needsReupload).length;
+    final rejectedCount =
+        portfolioAssets.where((a) => a.reviewState == 'REJECTED').length;
+
+    final submissionStatus = app.isSubmitted
+        ? ReviewStageStatus.completed
+        : app.isWithdrawnOrRequested
+            ? ReviewStageStatus.rejected
+            : ReviewStageStatus.inProgress;
+    final submissionSubtitle = app.isSubmitted
+        ? 'Submitted${app.contestantCode != null ? ' • ${app.contestantCode}' : ''}'
+        : app.isPaymentRequired
+            ? 'Locked • awaiting final submission'
+            : 'Draft in progress';
+
+    final idStatus = switch (app.identityVerificationState) {
+      'VERIFIED' => ReviewStageStatus.completed,
+      'REUPLOAD_REQUESTED' => ReviewStageStatus.actionRequired,
+      'REJECTED' => ReviewStageStatus.rejected,
+      'PENDING_REVIEW' || 'UNDER_REVIEW' => ReviewStageStatus.inProgress,
+      _ => app.isSubmitted
+          ? ReviewStageStatus.inProgress
+          : ReviewStageStatus.pending,
+    };
+    final idSubtitle = switch (app.identityVerificationState) {
+      'VERIFIED' => 'KYC Verified by organizer',
+      'UNDER_REVIEW' => 'Your KYC is currently under review',
+      'REUPLOAD_REQUESTED' => 'Action Required — Update Your KYC',
+      'REJECTED' => 'KYC Not Approved',
+      'PENDING_REVIEW' => 'KYC Submitted — Pending Review',
+      _ => 'Complete your KYC in My KYC Vault',
+    };
+
+    final portfolioStatus = reuploadCount > 0
+        ? ReviewStageStatus.actionRequired
+        : rejectedCount > 0
+            ? ReviewStageStatus.rejected
+            : approvedCount == AssetSlotType.portfolioSlots.length
+                ? ReviewStageStatus.completed
+                : (app.isSubmitted ||
+                        approvedCount > 0 ||
+                        app.reviewState == 'IN_REVIEW')
+                    ? ReviewStageStatus.inProgress
+                    : ReviewStageStatus.pending;
+    final portfolioSubtitle = reuploadCount > 0
+        ? 'Re-upload requested on $reuploadCount portfolio frame(s)'
+        : rejectedCount > 0
+            ? 'One or more portfolio frames were not approved'
+            : approvedCount == AssetSlotType.portfolioSlots.length
+                ? 'All 4 portfolio frames approved'
+                : app.isSubmitted
+                    ? '$approvedCount/4 portfolio frames approved'
+                    : 'Starts after application submission';
+
+    final overallStatus = switch (app.reviewState) {
+      'VERIFIED' => ReviewStageStatus.completed,
+      'ACTION_REQUIRED' => ReviewStageStatus.actionRequired,
+      'NOT_APPROVED' => ReviewStageStatus.rejected,
+      'IN_REVIEW' => ReviewStageStatus.inProgress,
+      _ => ReviewStageStatus.pending,
+    };
+    final overallSubtitle = switch (app.reviewState) {
+      'VERIFIED' => 'Application fully verified by organizer',
+      'ACTION_REQUIRED' => 'Action needed on flagged media or profile details',
+      'NOT_APPROVED' => 'Application was not approved',
+      'IN_REVIEW' => 'Organizer review is currently in progress',
+      _ => 'Awaits completion of ID & 4-frame portfolio review',
+    };
+
+    final hasFinal =
+        app.finalOutcome != null && app.finalOutcome != 'NONE';
+    final selectionStatus = hasFinal
+        ? ((app.finalOutcome == 'ELIMINATED' ||
+                app.finalOutcome == 'NOT_SELECTED')
+            ? ReviewStageStatus.rejected
+            : ReviewStageStatus.completed)
+        : app.currentSelectionResult != null
+            ? ReviewStageStatus.inProgress
+            : ReviewStageStatus.pending;
+    final selectionSubtitle = hasFinal
+        ? 'Final outcome: ${_humanEnum(app.finalOutcome!)}'
+        : app.currentSelectionResult != null
+            ? 'Latest round status: ${_humanEnum(app.currentSelectionResult!)}'
+            : 'Audition & shortlisting decisions appear here';
+
+    return ReviewPipelineSummary(
+      steps: [
+        ReviewStageStep(
+          id: 'submitted',
+          title: 'Application Submitted',
+          subtitle: submissionSubtitle,
+          status: submissionStatus,
+        ),
+        ReviewStageStep(
+          id: 'identity',
+          title: 'KYC Verification',
+          subtitle: idSubtitle,
+          status: idStatus,
+        ),
+        ReviewStageStep(
+          id: 'portfolio',
+          title: 'Portfolio Review (4 Photos)',
+          subtitle: portfolioSubtitle,
+          status: portfolioStatus,
+        ),
+        ReviewStageStep(
+          id: 'overall',
+          title: 'Overall Verification',
+          subtitle: overallSubtitle,
+          status: overallStatus,
+        ),
+        ReviewStageStep(
+          id: 'selection',
+          title: 'Selection & Final Outcome',
+          subtitle: selectionSubtitle,
+          status: selectionStatus,
+        ),
+      ],
+    );
+  }
+}
+
+class HumanizedTimelineEvent {
+  const HumanizedTimelineEvent({
+    required this.id,
+    required this.title,
+    required this.subtitle,
+    required this.badgeLabel,
+    required this.status,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String title;
+  final String subtitle;
+  final String badgeLabel;
+  final ReviewStageStatus status;
+  final DateTime createdAt;
+
+  static const _slotLabels = <String, String>{
+    'CLOSE_UP': 'Close-up Portrait',
+    'MID_LENGTH': 'Mid-length Portrait',
+    'FULL_LENGTH': 'Full-length Frame',
+    'NO_MAKEUP': 'No-Makeup Natural',
+    'IDENTITY_DOCUMENT': 'KYC Document',
+  };
+
+  static List<HumanizedTimelineEvent> normalize(
+    List<TimelineMilestone> raw,
+  ) {
+    final sorted = [...raw]
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+    final seenMediaSlots = <String>{};
+    final result = <HumanizedTimelineEvent>[];
+
+    for (final t in sorted) {
+      final detectedSlotKey = _detectSlotKey(t.publicMessage);
+      if (t.dimension == 'MEDIA' &&
+          t.toState == 'AVAILABLE_FOR_REVIEW' &&
+          detectedSlotKey != null) {
+        if (!seenMediaSlots.add(detectedSlotKey)) {
+          continue;
+        }
+      }
+
+      result.add(
+        HumanizedTimelineEvent(
+          id: t.id,
+          title: _resolveTitle(t, detectedSlotKey),
+          subtitle: _humanizeMessage(t),
+          badgeLabel: _badgeLabel(t.dimension),
+          status: _resolveStatus(t),
+          createdAt: t.createdAt,
+        ),
+      );
+    }
+    return result;
+  }
+
+  static String? _detectSlotKey(String? message) {
+    if (message == null) return null;
+    for (final key in _slotLabels.keys) {
+      if (message.contains(key)) return key;
+    }
+    return null;
+  }
+
+  static String _resolveTitle(TimelineMilestone t, String? slotKey) {
+    final slotLabel = slotKey != null ? _slotLabels[slotKey] : null;
+    return switch ((t.dimension, t.toState)) {
+      ('APPLICATION', 'DRAFT') => 'Application Draft Started',
+      ('APPLICATION', 'ELIGIBILITY_REVIEW_REQUIRED') =>
+        'Eligibility Under Review',
+      ('APPLICATION', 'PAYMENT_REQUIRED') => 'Application Locked',
+      ('APPLICATION', 'SUBMITTED') => 'Application Submitted',
+      ('APPLICATION', 'WITHDRAWN') => 'Application Withdrawn',
+      ('APPLICATION', 'WITHDRAWAL_REQUESTED') => 'Withdrawal Requested',
+      ('PAYMENT', 'CAPTURED') => 'Registration Fee Confirmed',
+      ('MEDIA', 'AVAILABLE_FOR_REVIEW') =>
+        slotLabel != null ? '$slotLabel Validated' : 'Media Validated',
+      ('MEDIA', 'REJECTED') =>
+        slotLabel != null ? '$slotLabel Rejected' : 'Media Validation Failed',
+      ('IDENTITY', 'VERIFIED') => 'KYC Verified',
+      ('IDENTITY', 'UNDER_REVIEW') => 'Your KYC is currently under review',
+      ('IDENTITY', 'PENDING_REVIEW') => 'KYC Submitted — Pending Review',
+      ('IDENTITY', 'REUPLOAD_REQUESTED') => 'Action Required — Update Your KYC',
+      ('IDENTITY', 'REJECTED') => 'KYC Not Approved',
+      ('REVIEW', 'APPROVED') =>
+        slotLabel != null ? '$slotLabel Approved' : 'Photo Approved',
+      ('REVIEW', 'REUPLOAD_REQUESTED') =>
+        slotLabel != null
+            ? '$slotLabel Re-Upload Requested'
+            : 'Media Re-Upload Requested',
+      ('REVIEW', 'REJECTED') =>
+        slotLabel != null ? '$slotLabel Rejected' : 'Media Not Approved',
+      ('REVIEW', 'IN_REVIEW') => 'Organizer Review Started',
+      ('REVIEW', 'ACTION_REQUIRED') => 'Organizer Action Requested',
+      ('REVIEW', 'VERIFIED') => 'Application Verified',
+      ('REVIEW', 'NOT_APPROVED') => 'Application Not Approved',
+      _ when t.dimension == 'SELECTION' => _formatSelectionTitle(t.toState),
+      _ => _humanEnum(t.toState),
+    };
+  }
+
+  static String _formatSelectionTitle(String raw) {
+    final parts = raw.split(':');
+    if (parts.length == 2) {
+      return '${_humanEnum(parts[0])} • ${_humanEnum(parts[1])}';
+    }
+    return _humanEnum(raw);
+  }
+
+  static String _humanizeMessage(TimelineMilestone t) {
+    var msg = (t.publicMessage ?? '').trim();
+    if (msg.isEmpty) {
+      return '${_badgeLabel(t.dimension)} updated to ${_humanEnum(t.toState)}.';
+    }
+    _slotLabels.forEach((key, label) {
+      msg = msg.replaceAll(key, label);
+    });
+    const enumReplacements = <String, String>{
+      'ACTION_REQUIRED': 'action required',
+      'IN_REVIEW': 'in review',
+      'NOT_APPROVED': 'not approved',
+      'REUPLOAD_REQUESTED': 're-upload requested',
+      'AVAILABLE_FOR_REVIEW': 'ready for review',
+      ' marked APPROVED.': ' approved.',
+      ' marked REJECTED.': ' rejected.',
+    };
+    enumReplacements.forEach((key, val) {
+      msg = msg.replaceAll(key, val);
+    });
+    return msg;
+  }
+
+  static String _badgeLabel(String dimension) {
+    return switch (dimension) {
+      'APPLICATION' => 'STAGE',
+      'MEDIA' => 'UPLOAD',
+      'IDENTITY' => 'ID CHECK',
+      'REVIEW' => 'REVIEW',
+      'PAYMENT' => 'PAYMENT',
+      'SELECTION' => 'SELECTION',
+      _ => dimension,
+    };
+  }
+
+  static ReviewStageStatus _resolveStatus(TimelineMilestone t) {
+    final s = t.toState;
+    if (s == 'SUBMITTED' ||
+        s == 'CAPTURED' ||
+        s == 'VERIFIED' ||
+        s == 'APPROVED' ||
+        s == 'AVAILABLE_FOR_REVIEW' ||
+        s.endsWith(':SHORTLISTED') ||
+        s.endsWith(':SELECTED') ||
+        s.endsWith(':FINALIST') ||
+        s.endsWith(':WINNER')) {
+      return ReviewStageStatus.completed;
+    }
+    if (s == 'REUPLOAD_REQUESTED' ||
+        s == 'ACTION_REQUIRED' ||
+        s == 'ELIGIBILITY_REVIEW_REQUIRED' ||
+        s == 'PAYMENT_REQUIRED') {
+      return ReviewStageStatus.actionRequired;
+    }
+    if (s == 'REJECTED' ||
+        s == 'NOT_APPROVED' ||
+        s == 'WITHDRAWN' ||
+        s.endsWith(':ELIMINATED') ||
+        s.endsWith(':NOT_SELECTED')) {
+      return ReviewStageStatus.rejected;
+    }
+    return ReviewStageStatus.inProgress;
+  }
+}
+
+String _humanEnum(String raw) {
+  final words = raw
+      .split('_')
+      .where((w) => w.isNotEmpty)
+      .map((w) => '${w[0].toUpperCase()}${w.substring(1).toLowerCase()}');
+  return words.join(' ');
 }

@@ -1,15 +1,15 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FileLock2, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { useToast } from '../../providers/toast-provider';
 import { privacyService } from '../../services/privacy.service';
+import { getErrorMessage } from '../../services/api/error-handler';
 import type { PrivacyRequestRecord } from '../../services/api/types';
 import { formatIstDateTime } from '../../lib/format';
 import { PanelCard } from '../../components/cards/Cards';
 import { ModalDialog } from '../../components/dialogs/ConfirmDialog';
-import { StepUpDialog } from '../../components/dialogs/StepUpDialog';
 import { AlertBanner, EmptyState, ErrorState, LoadingSkeleton } from '../../components/feedback/States';
 import { StatusBadge } from '../../components/feedback/StatusBadge';
 import {
@@ -30,11 +30,37 @@ export function PrivacyWorkspace() {
   const [selectedReq, setSelectedReq] = useState<PrivacyRequestRecord | null>(null);
   const [actionType, setActionType] = useState<'APPROVE_AND_EXECUTE' | 'REJECT'>('APPROVE_AND_EXECUTE');
   const [resolutionNotes, setResolutionNotes] = useState('');
-  const [stepUpOpen, setStepUpOpen] = useState(false);
 
   const query = useQuery({
     queryKey: ['admin', 'privacy-requests'],
     queryFn: () => privacyService.listPrivacyRequests()
+  });
+
+  const actionMutation = useMutation({
+    mutationFn: () =>
+      privacyService.handlePrivacyAction(selectedReq!.id, {
+        action: actionType,
+        resolutionNotes: resolutionNotes.trim()
+      }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'privacy-requests'] });
+      const completedAction = actionType;
+      setSelectedReq(null);
+      setResolutionNotes('');
+      notify({
+        title:
+          completedAction === 'APPROVE_AND_EXECUTE'
+            ? 'Privacy request completed'
+            : 'Privacy request rejected',
+        tone: 'success'
+      });
+    },
+    onError: (err) =>
+      notify({
+        title: 'Privacy action failed',
+        description: getErrorMessage(err),
+        tone: 'error'
+      })
   });
 
   const requests = query.data ?? [];
@@ -42,7 +68,7 @@ export function PrivacyWorkspace() {
   return (
     <OrganizerAppShell section="Privacy Requests">
       <PageHeader
-        eyebrow="DPDP COMPLIANCE · STEP-UP PROTECTED"
+        eyebrow="DPDP COMPLIANCE · GOVERNANCE CONTROL"
         title="Privacy & Data Erasure Requests"
         description="Process contestant data access, correction, and deletion requests. Legal holds block automated erasure until resolved."
       />
@@ -140,26 +166,26 @@ export function PrivacyWorkspace() {
       </div>
 
       <ModalDialog
-        open={Boolean(selectedReq) && !stepUpOpen}
+        open={Boolean(selectedReq)}
         onClose={() => setSelectedReq(null)}
         title={
           actionType === 'APPROVE_AND_EXECUTE'
             ? `Approve & Execute ${selectedReq?.requestType || ''} Request`
             : 'Reject Privacy Request'
         }
-        eyebrow="DPDP ACTION"
+        eyebrow="DPDP CONFIRMATION"
       >
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            setStepUpOpen(true);
+            actionMutation.mutate();
           }}
           className="space-y-4"
         >
           {actionType === 'APPROVE_AND_EXECUTE' && selectedReq?.requestType === 'DELETION' && (
             <AlertBanner tone="danger" title="Irreversible PII erasure">
               This will permanently anonymize the contestant&apos;s user record, redact application
-              PII, and purge encrypted files once verified via TOTP step-up.
+              PII, and purge encrypted files immediately upon confirmation.
             </AlertBanner>
           )}
 
@@ -175,47 +201,32 @@ export function PrivacyWorkspace() {
           </FormField>
 
           <FormActions>
-            <SecondaryButton type="button" onClick={() => setSelectedReq(null)}>
+            <SecondaryButton
+              type="button"
+              onClick={() => setSelectedReq(null)}
+              disabled={actionMutation.isPending}
+            >
               Cancel
             </SecondaryButton>
             {actionType === 'APPROVE_AND_EXECUTE' ? (
-              <DangerButton type="submit" disabled={resolutionNotes.trim().length < 3}>
+              <DangerButton
+                type="submit"
+                disabled={actionMutation.isPending || resolutionNotes.trim().length < 3}
+              >
                 <ShieldAlert className="h-4 w-4" />
-                Proceed to Step-Up
+                {actionMutation.isPending ? 'Executing…' : 'Confirm & Execute'}
               </DangerButton>
             ) : (
-              <PrimaryButton type="submit" disabled={resolutionNotes.trim().length < 3}>
-                Proceed to Step-Up
+              <PrimaryButton
+                type="submit"
+                disabled={actionMutation.isPending || resolutionNotes.trim().length < 3}
+              >
+                {actionMutation.isPending ? 'Rejecting…' : 'Confirm Rejection'}
               </PrimaryButton>
             )}
           </FormActions>
         </form>
       </ModalDialog>
-
-      <StepUpDialog
-        open={stepUpOpen}
-        scope="PRIVACY_ACTION"
-        title="Authorize DPDP Privacy Action"
-        description={`Execute ${actionType} on privacy request ${selectedReq?.id.slice(0, 8) || ''}.`}
-        onClose={() => setStepUpOpen(false)}
-        onVerified={async (token) => {
-          if (!selectedReq) return;
-          await privacyService.handlePrivacyAction(
-            selectedReq.id,
-            { action: actionType, resolutionNotes: resolutionNotes.trim() },
-            token
-          );
-          await queryClient.invalidateQueries({ queryKey: ['admin', 'privacy-requests'] });
-          setSelectedReq(null);
-          notify({
-            title:
-              actionType === 'APPROVE_AND_EXECUTE'
-                ? 'Privacy request completed'
-                : 'Privacy request rejected',
-            tone: 'success'
-          });
-        }}
-      />
     </OrganizerAppShell>
   );
 }

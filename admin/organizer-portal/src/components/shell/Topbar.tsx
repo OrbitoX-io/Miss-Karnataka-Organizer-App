@@ -6,15 +6,13 @@ import { useRouter } from 'next/navigation';
 import {
   Bell,
   ChevronDown,
-  Lock,
   LogOut,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
   Settings,
-  ShieldCheck,
-  Unlock
+  ShieldCheck
 } from 'lucide-react';
 import { useAuth } from '../../providers/auth-provider';
 import { useEdition } from '../../providers/edition-provider';
@@ -142,8 +140,7 @@ export function NotificationCenter() {
 }
 
 export function UserProfileMenu() {
-  const { user, roleLabel, signOut, hasCapability, activeStepUpScopes, revokeAllStepUps } =
-    useAuth();
+  const { user, roleLabel, signOut, hasCapability } = useAuth();
   const [open, setOpen] = useState(false);
   const menuContainerRef = useRef<HTMLDivElement | null>(null);
   const displayName = user?.displayName || user?.email || 'Organizer Admin';
@@ -194,12 +191,6 @@ export function UserProfileMenu() {
             {roleLabel}
           </small>
         </span>
-        {activeStepUpScopes.length > 0 && (
-          <span
-            title="Privileged step-up session active"
-            className="hidden h-2 w-2 rounded-full bg-[#438A6C] sm:inline-block"
-          />
-        )}
         <ChevronDown className="hidden h-3.5 w-3.5 text-[var(--muted)] sm:block" />
       </button>
 
@@ -215,31 +206,6 @@ export function UserProfileMenu() {
             </p>
           </div>
 
-          {activeStepUpScopes.length > 0 && (
-            <div className="mt-1.5 rounded-xl border border-[#438A6C]/25 bg-[#F2FBF6] px-3 py-2">
-              <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-[#2E6B52]">
-                <span className="inline-flex items-center gap-1">
-                  <Unlock className="h-3 w-3" />
-                  Unlocked scopes ({activeStepUpScopes.length})
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOpen(false);
-                    void revokeAllStepUps();
-                  }}
-                  className="inline-flex items-center gap-1 rounded-md bg-white px-1.5 py-0.5 text-[10px] font-semibold text-[#5E4A68] shadow-xs hover:bg-[#FAF7FB]"
-                >
-                  <Lock className="h-2.5 w-2.5" />
-                  Lock
-                </button>
-              </div>
-              <p className="mt-1 mb-0 truncate text-[10px] text-[#4C7A66]">
-                {activeStepUpScopes.map((s) => s.scope).join(', ')}
-              </p>
-            </div>
-          )}
-
           <div className="mt-1 space-y-0.5">
             <Link
               href="/settings"
@@ -248,7 +214,7 @@ export function UserProfileMenu() {
               className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[var(--ink)] no-underline hover:bg-[#F7F3F9]"
             >
               <Settings className="h-3.5 w-3.5 text-[#7955A5]" />
-              Account &amp; MFA Settings
+              Account &amp; Settings
             </Link>
             {canReadAudit && (
               <Link

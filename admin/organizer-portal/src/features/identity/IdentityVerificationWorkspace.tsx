@@ -3,63 +3,31 @@
 import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, Eye, Lock, ShieldCheck } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { useEdition } from '../../providers/edition-provider';
-import { useToast } from '../../providers/toast-provider';
 import { applicationsService } from '../../services/applications.service';
-import { identityService } from '../../services/identity.service';
 import { portfolioService } from '../../services/portfolio.service';
-import type { IdentityVerificationDto } from '../../services/api/types';
 import { formatIstDate, formatIstDateTime, getInitials } from '../../lib/format';
 import { PanelCard } from '../../components/cards/Cards';
-import { StepUpDialog, type StepUpScope } from '../../components/dialogs/StepUpDialog';
 import {
   AlertBanner,
   EmptyState,
   ErrorState,
   LoadingSkeleton
 } from '../../components/feedback/States';
+import { KycProgressCard, KycStatusBadge, KycStatusTimeline } from '../../components/kyc/KycStatusBadge';
 import { StatusBadge } from '../../components/feedback/StatusBadge';
-import {
-  FormActions,
-  FormField,
-  PrimaryButton,
-  SecondaryButton,
-  SelectField,
-  TextAreaField,
-  TextInput
-} from '../../components/forms/FormFields';
-import { SecureImageViewer } from '../../components/media/SecureImageViewer';
+import { IdentityDecisionPanel } from '../../components/reviews/IdentityDecisionPanel';
 import { OrganizerAppShell } from '../../components/shell/OrganizerAppShell';
 import { PageHeader } from '../../components/shell/PageLayout';
+import { getContestantCodeSummary, humanizeEnum } from '../contestants/contestant-labels';
 
 function IdentityVerificationInner() {
   const searchParams = useSearchParams();
   const initialAppId = searchParams.get('applicationId');
   const { selectedEdition, selectedEditionId } = useEdition();
-  const { notify } = useToast();
-  const queryClient = useQueryClient();
 
   const [selectedAppId, setSelectedAppId] = useState<string | null>(initialAppId);
-  const [accessPurpose, setAccessPurpose] = useState('Official identity verification check');
-  const [issuedTicket, setIssuedTicket] = useState<{
-    applicationId: string;
-    assetId: string;
-    ticket: string;
-  } | null>(null);
-
-  const [outcome, setOutcome] = useState<IdentityVerificationDto['outcome']>('VERIFIED');
-  const [idDocumentType, setIdDocumentType] = useState('AADHAAR');
-  const [maskedIdNumber, setMaskedIdNumber] = useState('');
-  const [notes, setNotes] = useState('');
-
-  const [stepUpState, setStepUpState] = useState<{
-    open: boolean;
-    scope: StepUpScope;
-    description: string;
-    onVerified: (token: string) => Promise<void>;
-  } | null>(null);
 
   const queueQuery = useQuery({
     queryKey: ['admin', 'review-queue', selectedEditionId, 'identity'],
@@ -77,37 +45,54 @@ function IdentityVerificationInner() {
     (q) => q.assignmentType === 'IDENTITY_VERIFICATION' && q.application
   );
 
-  const queueList =
-    idQueue.length > 0
-      ? idQueue.map((q) => ({
-          id: q.application!.id,
-          fullName: q.application!.fullName,
-          contestantCode: q.application!.contestantCode,
-          identityVerificationState: q.application!.identityVerificationState
-        }))
-      : (fallbackAppsQuery.data?.items ?? [])
-          .filter((a) => a.applicationState === 'SUBMITTED')
-          .map((a) => ({
-            id: a.id,
-            fullName: a.fullName,
-            contestantCode: a.contestantCode,
-            identityVerificationState: a.identityVerificationState
-          }));
+  const queueMap = new Map<
+    string,
+    {
+      id: string;
+      fullName: string | null;
+      contestantCode: string | null;
+      applicationState?: string;
+      identityVerificationState: string;
+    }
+  >();
+
+  for (const q of idQueue) {
+    queueMap.set(q.application!.id, {
+      id: q.application!.id,
+      fullName: q.application!.fullName,
+      contestantCode: q.application!.contestantCode,
+      identityVerificationState: q.application!.identityVerificationState
+    });
+  }
+
+  for (const a of fallbackAppsQuery.data?.items ?? []) {
+    if (queueMap.has(a.id) || a.applicationState === 'WITHDRAWN') continue;
+    if (a.applicationState === 'SUBMITTED' || a.identityVerificationState !== 'NOT_STARTED') {
+      queueMap.set(a.id, {
+        id: a.id,
+        fullName: a.fullName ?? null,
+        contestantCode: a.contestantCode ?? null,
+        applicationState: a.applicationState,
+        identityVerificationState: a.identityVerificationState
+      });
+    }
+  }
+
+  const queueList = Array.from(queueMap.values());
+
+  useEffect(() => {
+    setSelectedAppId(initialAppId);
+  }, [selectedEditionId, initialAppId]);
 
   useEffect(() => {
     if (initialAppId) {
       setSelectedAppId(initialAppId);
       return;
     }
-    if (!selectedAppId && queueList.length > 0) {
+    if (queueList.length > 0 && (!selectedAppId || !queueList.some((item) => item.id === selectedAppId))) {
       setSelectedAppId(queueList[0].id);
     }
   }, [initialAppId, selectedAppId, queueList]);
-
-  useEffect(() => {
-    // Clear ephemeral ticket whenever switching contestant
-    setIssuedTicket(null);
-  }, [selectedAppId]);
 
   const detailQuery = useQuery({
     queryKey: ['admin', 'application-detail', selectedEditionId, selectedAppId],
@@ -116,18 +101,17 @@ function IdentityVerificationInner() {
   });
 
   const detail = detailQuery.data;
-  const activeTicket =
-    issuedTicket && issuedTicket.applicationId === selectedAppId ? issuedTicket : null;
+  const idAsset = detail?.assets.find((a) => a.slot === 'IDENTITY_DOCUMENT');
 
   return (
-    <OrganizerAppShell section="Identity Verification">
+    <OrganizerAppShell section="KYC Verification">
       <PageHeader
-        eyebrow="RESTRICTED PII VAULT · STEP-UP PROTECTED"
-        title="Identity Verification"
+        eyebrow="RESTRICTED PII VAULT · AUDIT LOGGED"
+        title="KYC Verification"
         description={
           selectedEdition
-            ? `Audited identity verification queue for ${selectedEdition.title}. Accessing or deciding ID proof requires TOTP step-up verification.`
-            : 'Select an edition to review contestant identity verification.'
+            ? `Audited KYC (identity document verification) queue for ${selectedEdition.title}. Every document access and verification decision is recorded in the immutable audit log.`
+            : 'Select an edition to review contestant KYC submissions.'
         }
       />
 
@@ -176,11 +160,11 @@ function IdentityVerificationInner() {
                             {item.fullName || 'Unnamed'}
                           </p>
                           <p className="m-0 font-mono text-[10px] text-[var(--muted)]">
-                            {item.contestantCode || item.id.slice(0, 8)}
+                            {getContestantCodeSummary(item).label}
                           </p>
                         </div>
                       </div>
-                      <StatusBadge status={item.identityVerificationState} />
+                      <KycStatusBadge status={item.identityVerificationState} />
                     </button>
                   );
                 })}
@@ -202,98 +186,22 @@ function IdentityVerificationInner() {
               <ErrorState error={detailQuery.error} onRetry={() => void detailQuery.refetch()} />
             ) : !detail ? null : (
               <>
-                <AlertBanner tone="warning" title="Audited Identity Document Access">
-                  Every document decryption ticket is recorded in <code>AssetAccessLog</code> with
-                  your staff ID, purpose, and request ID. Identity documents are never cached in
-                  browser storage.
+                <AlertBanner tone="warning" title="Audited KYC Document Access">
+                  Every KYC document decryption ticket is recorded in <code>AssetAccessLog</code> with
+                  your staff ID, purpose, and request ID. KYC documents are never cached in browser
+                  storage and reviews reflect organizer inspection (not direct government API lookup).
                 </AlertBanner>
 
-                <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.1fr_1fr]">
-                  {/* Left: Document Decryption Viewer */}
-                  <PanelCard
-                    title="Encrypted identity document"
-                    subtitle="Streamed using a single-use signed ticket after IDENTITY_ACCESS step-up."
-                    action={<StatusBadge status={detail.identityVerificationState} />}
-                  >
-                    {activeTicket ? (
-                      <div className="space-y-3">
-                        <SecureImageViewer
-                          assetId={activeTicket.assetId}
-                          alt="Decrypted identity document"
-                          variant="original"
-                          preIssuedTicket={activeTicket.ticket}
-                          className="aspect-[4/3] w-full"
-                        />
-                        <div className="flex items-center justify-between text-[11px] text-[var(--muted)]">
-                          <span>Single-use access ticket consumed.</span>
-                          <button
-                            type="button"
-                            onClick={() => setIssuedTicket(null)}
-                            className="font-semibold text-[#7955A5] hover:underline"
-                          >
-                            Clear preview
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="space-y-4 rounded-xl border border-dashed border-[#DFD2E6] bg-[#FAF7F2] p-5">
-                        <div className="flex items-center gap-3">
-                          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#28192F] text-[#F2DFB8]">
-                            <Lock className="h-4 w-4" />
-                          </div>
-                          <div>
-                            <p className="m-0 text-sm font-semibold text-[var(--ink)]">
-                              Document locked by AES-256-GCM envelope encryption
-                            </p>
-                            <p className="m-0 text-xs text-[var(--muted)]">
-                              Enter an audit purpose and complete TOTP step-up to view.
-                            </p>
-                          </div>
-                        </div>
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.15fr_1fr]">
+                  <IdentityDecisionPanel
+                    editionId={selectedEditionId!}
+                    app={detail}
+                    identityAsset={idAsset}
+                    defaultPurpose="Official KYC verification check"
+                    title="Encrypted KYC document & decision"
+                  />
 
-                        <FormField label="Audit access purpose" htmlFor="id-access-purpose" required>
-                          <TextInput
-                            id="id-access-purpose"
-                            value={accessPurpose}
-                            onChange={(e) => setAccessPurpose(e.target.value)}
-                            placeholder="Verify name and DOB against Aadhaar/Passport"
-                          />
-                        </FormField>
-
-                        <PrimaryButton
-                          type="button"
-                          disabled={accessPurpose.trim().length < 5}
-                          onClick={() =>
-                            setStepUpState({
-                              open: true,
-                              scope: 'IDENTITY_ACCESS',
-                              description: `Authorize decrypted identity document access for ${
-                                detail.contestantCode || detail.id.slice(0, 8)
-                              }.`,
-                              onVerified: async (token) => {
-                                const res = await identityService.issueIdentityDocumentAccessTicket(
-                                  selectedEditionId!,
-                                  detail.id,
-                                  accessPurpose.trim(),
-                                  token
-                                );
-                                setIssuedTicket({
-                                  applicationId: detail.id,
-                                  assetId: res.assetId,
-                                  ticket: res.ticket
-                                });
-                              }
-                            })
-                          }
-                        >
-                          <Eye className="h-4 w-4" />
-                          Authorize & View Document
-                        </PrimaryButton>
-                      </div>
-                    )}
-                  </PanelCard>
-
-                  {/* Right: Applicant comparison & decision */}
+                  {/* Right: Applicant comparison & decision history */}
                   <div className="space-y-5">
                     <PanelCard
                       title="Applicant comparison record"
@@ -331,136 +239,56 @@ function IdentityVerificationInner() {
                       </dl>
                     </PanelCard>
 
-                    <PanelCard
-                      title="Record verification decision"
-                      subtitle="Requires step-up verification under IDENTITY_VERIFY."
-                    >
-                      <form
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          setStepUpState({
-                            open: true,
-                            scope: 'IDENTITY_VERIFY',
-                            description: `Authorize recording identity verification outcome (${outcome}) for ${
-                              detail.fullName || detail.contestantCode
-                            }.`,
-                            onVerified: async (token) => {
-                              await identityService.verifyIdentity(
-                                selectedEditionId!,
-                                detail.id,
-                                {
-                                  outcome,
-                                  idDocumentType: idDocumentType.trim() || undefined,
-                                  maskedIdNumber: maskedIdNumber.trim() || undefined,
-                                  notes: notes.trim() || undefined
-                                },
-                                token
-                              );
-                              await Promise.all([
-                                queryClient.invalidateQueries({
-                                  queryKey: ['admin', 'application-detail', selectedEditionId, detail.id]
-                                }),
-                                queryClient.invalidateQueries({
-                                  queryKey: ['admin', 'dashboard', selectedEditionId]
-                                })
-                              ]);
-                              notify({
-                                title: `Identity verification marked ${outcome}`,
-                                tone: 'success'
-                              });
+                    {detail.profileKyc && (
+                      <PanelCard title="Profile KYC vs. Application Evidence">
+                        <div className="space-y-2.5">
+                          <KycProgressCard
+                            title="Contestant Profile KYC (Latest)"
+                            status={detail.profileKyc.kycStatus}
+                            documentType={detail.profileKyc.documentType}
+                            maskedIdNumber={detail.profileKyc.maskedIdNumber}
+                            versionNumber={detail.profileKyc.currentVersionNumber}
+                            timestampLabel={
+                              detail.profileKyc.verifiedAt
+                                ? `Verified ${formatIstDateTime(detail.profileKyc.verifiedAt)}`
+                                : detail.profileKyc.updatedAt
+                                  ? `Updated ${formatIstDateTime(detail.profileKyc.updatedAt)}`
+                                  : undefined
                             }
-                          });
-                        }}
-                        className="space-y-3.5"
-                      >
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                          <FormField label="Verification outcome" htmlFor="id-outcome" required>
-                            <SelectField
-                              id="id-outcome"
-                              value={outcome}
-                              onChange={(e) =>
-                                setOutcome(e.target.value as IdentityVerificationDto['outcome'])
-                              }
-                            >
-                              <option value="VERIFIED">VERIFIED</option>
-                              <option value="REUPLOAD_REQUESTED">REUPLOAD_REQUESTED</option>
-                              <option value="REJECTED">REJECTED</option>
-                            </SelectField>
-                          </FormField>
-                          <FormField label="Document type" htmlFor="id-doc-type">
-                            <SelectField
-                              id="id-doc-type"
-                              value={idDocumentType}
-                              onChange={(e) => setIdDocumentType(e.target.value)}
-                            >
-                              <option value="AADHAAR">Aadhaar</option>
-                              <option value="PASSPORT">Passport</option>
-                              <option value="VOTER_ID">Voter ID</option>
-                              <option value="DRIVING_LICENSE">Driving License</option>
-                            </SelectField>
-                          </FormField>
+                            feedback={detail.profileKyc.reviewNotes}
+                          />
+                          <KycProgressCard
+                            title="This Application's KYC Evidence"
+                            status={detail.kycStatus ?? detail.identityVerificationState}
+                            documentType={detail.privateDetails?.idDocumentType}
+                            maskedIdNumber={detail.privateDetails?.maskedIdNumber}
+                            versionNumber={idAsset?.currentVersionNumber}
+                            timestampLabel={
+                              detail.privateDetails?.idVerifiedAt
+                                ? `Verified ${formatIstDateTime(detail.privateDetails.idVerifiedAt)}`
+                                : idAsset?.updatedAt
+                                  ? `Updated ${formatIstDateTime(idAsset.updatedAt)}`
+                                  : undefined
+                            }
+                            feedback={detail.privateDetails?.idVerificationNotes}
+                          />
                         </div>
-
-                        <FormField
-                          label="Masked document number (last 4 digits only)"
-                          htmlFor="id-masked"
-                        >
-                          <TextInput
-                            id="id-masked"
-                            placeholder="XXXX-XXXX-4321"
-                            value={maskedIdNumber}
-                            onChange={(e) => setMaskedIdNumber(e.target.value)}
-                          />
-                        </FormField>
-
-                        <FormField
-                          label="Verification / correction notes"
-                          htmlFor="id-notes"
-                          required={outcome !== 'VERIFIED'}
-                        >
-                          <TextAreaField
-                            id="id-notes"
-                            required={outcome !== 'VERIFIED'}
-                            placeholder="DOB and full name match official document…"
-                            value={notes}
-                            onChange={(e) => setNotes(e.target.value)}
-                          />
-                        </FormField>
-
-                        <FormActions>
-                          <PrimaryButton type="submit">
-                            <ShieldCheck className="h-4 w-4" />
-                            Submit Verification
-                          </PrimaryButton>
-                        </FormActions>
-                      </form>
-                    </PanelCard>
+                      </PanelCard>
+                    )}
 
                     {/* Verification History */}
-                    <PanelCard title="Identity verification history">
-                      {detail.reviews.filter((r) => r.scope === 'IDENTITY').length === 0 ? (
-                        <p className="m-0 text-xs text-[var(--muted)]">
-                          No prior identity verification decisions recorded.
-                        </p>
-                      ) : (
-                        <div className="divide-y divide-[#F0ECF1]">
-                          {detail.reviews
-                            .filter((r) => r.scope === 'IDENTITY')
-                            .map((r) => (
-                              <div key={r.id} className="flex items-start justify-between py-2.5 text-xs">
-                                <div>
-                                  <p className="m-0 font-semibold text-[var(--ink)]">{r.outcome}</p>
-                                  {r.notes && (
-                                    <p className="mt-0.5 mb-0 text-[var(--muted)]">{r.notes}</p>
-                                  )}
-                                </div>
-                                <span className="text-[11px] text-[var(--muted)]">
-                                  {formatIstDateTime(r.createdAt)}
-                                </span>
-                              </div>
-                            ))}
-                        </div>
-                      )}
+                    <PanelCard title="KYC History">
+                      <KycStatusTimeline
+                        items={detail.reviews
+                          .filter((r) => r.scope === 'IDENTITY')
+                          .map((r) => ({
+                            id: r.id,
+                            title: humanizeEnum(r.outcome),
+                            detail: r.notes,
+                            status: r.outcome,
+                            createdAt: r.createdAt
+                          }))}
+                      />
                     </PanelCard>
                   </div>
                 </div>
@@ -468,16 +296,6 @@ function IdentityVerificationInner() {
             )}
           </div>
         </div>
-      )}
-
-      {stepUpState && (
-        <StepUpDialog
-          open={stepUpState.open}
-          scope={stepUpState.scope}
-          description={stepUpState.description}
-          onClose={() => setStepUpState(null)}
-          onVerified={stepUpState.onVerified}
-        />
       )}
     </OrganizerAppShell>
   );

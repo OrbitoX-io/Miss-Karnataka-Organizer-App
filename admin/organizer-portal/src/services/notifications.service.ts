@@ -36,10 +36,10 @@ export const notificationsService = {
       `/admin/events/${eventId}/notification-campaigns/${campaignId}/approval`,
       { method: 'POST' }
     ),
-  sendCampaign: (eventId: string, campaignId: string, stepUpToken: string) =>
+  sendCampaign: (eventId: string, campaignId: string) =>
     apiFetch<NotificationCampaignRecord>(
       `/admin/events/${eventId}/notification-campaigns/${campaignId}/send`,
-      { method: 'POST', stepUpToken }
+      { method: 'POST' }
     ),
   getCampaign: (eventId: string, campaignId: string) =>
     apiFetch<NotificationCampaignRecord>(

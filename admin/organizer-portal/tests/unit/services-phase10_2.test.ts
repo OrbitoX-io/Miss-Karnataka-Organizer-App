@@ -105,13 +105,13 @@ describe('Phase 10.2 service modules', () => {
     await eventsService.updateSchedule('ev1', 'sch1', { title: 'Updated Audition' });
     await editionsService.listEligibilityVersions('ev1');
     await editionsService.listFeeVersions('ev1');
-    await paymentsService.rejectRefund('ev1', 'ref1', 'Invalid claim', 'stepup_tok');
+    await paymentsService.rejectRefund('ev1', 'ref1', 'Invalid claim');
 
     expect(spy.mock.calls.length).toBe(14);
     const rejCall = spy.mock.calls[13];
     expect(String(rejCall[0])).toMatch(/\/refunds\/ref1\/rejection$/);
     const rejHeaders = rejCall[1]?.headers as Record<string, string>;
-    expect(rejHeaders['X-Step-Up-Token']).toBe('stepup_tok');
+    expect(rejHeaders['X-Step-Up-Token']).toBeUndefined();
     expect(rejHeaders['Idempotency-Key']).toBeTruthy();
   });
 });

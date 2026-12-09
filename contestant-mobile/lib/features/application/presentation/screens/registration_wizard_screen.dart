@@ -90,7 +90,7 @@ class _RegistrationWizardScreenState
       if (_currentDistrictId != null) 'currentDistrictId': _currentDistrictId,
       if (_outsideNoteCtrl.text.trim().isNotEmpty)
         'outsideKarnatakaNote': _outsideNoteCtrl.text.trim(),
-      if (_declarations.isNotEmpty)
+      if (_step == 3 || _declarations.isNotEmpty)
         'acceptedDeclarations': _declarations.toList(),
     };
 
@@ -309,7 +309,10 @@ class _RegistrationWizardScreenState
                                 ),
                                 const Divider(height: MkSpacing.lg),
                                 Text(
-                                  'Next: Upload your 4 studio portfolio frames and government photo ID before locking for payment.',
+                                  (homeData?.selectedEdition.isFreeEntry ??
+                                          false)
+                                      ? 'Next: Upload your 4 studio portfolio frames and government photo ID before submitting your application.'
+                                      : 'Next: Upload your 4 studio portfolio frames and government photo ID before locking for payment.',
                                   style: MkTypography.caption,
                                 ),
                               ],

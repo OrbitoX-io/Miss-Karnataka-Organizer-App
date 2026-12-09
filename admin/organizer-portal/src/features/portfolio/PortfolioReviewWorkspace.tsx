@@ -4,20 +4,15 @@ import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  Check,
-  ChevronRight,
-  History,
-  RotateCcw,
-  XCircle
-} from 'lucide-react';
+import { Check, ChevronRight } from 'lucide-react';
 import { useAuth } from '../../providers/auth-provider';
 import { useEdition } from '../../providers/edition-provider';
 import { useToast } from '../../providers/toast-provider';
+import { PermissionGate } from '../../permissions/PermissionGate';
 import { applicationsService } from '../../services/applications.service';
 import { portfolioService } from '../../services/portfolio.service';
 import { getErrorMessage } from '../../services/api/error-handler';
-import type { ApplicationAssetSummary, AssetSlot } from '../../services/api/types';
+import type { ApplicationAssetSummary } from '../../services/api/types';
 import { formatBytes, formatIstDateTime, getInitials } from '../../lib/format';
 import { PanelCard } from '../../components/cards/Cards';
 import { ModalDialog } from '../../components/dialogs/ConfirmDialog';
@@ -32,18 +27,10 @@ import {
   TextAreaField,
   TextInput
 } from '../../components/forms/FormFields';
-import { SecureImageViewer } from '../../components/media/SecureImageViewer';
+import { PortfolioSlotCard } from '../../components/reviews/PortfolioSlotCard';
 import { OrganizerAppShell } from '../../components/shell/OrganizerAppShell';
 import { PageHeader } from '../../components/shell/PageLayout';
-
-const SLOT_ORDER: AssetSlot[] = ['CLOSE_UP', 'MID_LENGTH', 'FULL_LENGTH', 'NO_MAKEUP'];
-const SLOT_TITLES: Record<AssetSlot, string> = {
-  CLOSE_UP: '1. Close-Up',
-  MID_LENGTH: '2. Mid-Length',
-  FULL_LENGTH: '3. Full-Length',
-  NO_MAKEUP: '4. No Make-Up',
-  IDENTITY_DOCUMENT: 'Identity Document'
-};
+import { PORTFOLIO_SLOT_LABELS, PORTFOLIO_SLOTS_ORDER } from '../contestants/contestant-labels';
 
 function PortfolioReviewInner() {
   const searchParams = useSearchParams();
@@ -85,29 +72,56 @@ function PortfolioReviewInner() {
     (q) => q.assignmentType === 'PORTFOLIO_REVIEW' && q.application
   );
 
-  const candidateList =
-    portfolioQueueItems.length > 0
-      ? portfolioQueueItems.map((q) => ({
-          id: q.application!.id,
-          fullName: q.application!.fullName,
-          contestantCode: q.application!.contestantCode,
-          reviewState: q.application!.reviewState
-        }))
-      : (fallbackAppsQuery.data?.items ?? [])
-          .filter((a) => a.applicationState === 'SUBMITTED')
-          .map((a) => ({
-            id: a.id,
-            fullName: a.fullName,
-            contestantCode: a.contestantCode,
-            reviewState: a.reviewState
-          }));
+  const candidateMap = new Map<
+    string,
+    {
+      id: string;
+      fullName: string | null;
+      contestantCode: string | null;
+      reviewState: string;
+    }
+  >();
+
+  for (const q of portfolioQueueItems) {
+    candidateMap.set(q.application!.id, {
+      id: q.application!.id,
+      fullName: q.application!.fullName,
+      contestantCode: q.application!.contestantCode,
+      reviewState: q.application!.reviewState
+    });
+  }
+
+  for (const a of fallbackAppsQuery.data?.items ?? []) {
+    if (candidateMap.has(a.id) || a.applicationState === 'WITHDRAWN') continue;
+    if (
+      a.applicationState === 'SUBMITTED' ||
+      a.reviewState !== 'NOT_STARTED' ||
+      a.identityVerificationState !== 'NOT_STARTED'
+    ) {
+      candidateMap.set(a.id, {
+        id: a.id,
+        fullName: a.fullName ?? null,
+        contestantCode: a.contestantCode ?? null,
+        reviewState: a.reviewState
+      });
+    }
+  }
+
+  const candidateList = Array.from(candidateMap.values());
+
+  useEffect(() => {
+    setSelectedAppId(initialAppId);
+  }, [selectedEditionId, initialAppId]);
 
   useEffect(() => {
     if (initialAppId) {
       setSelectedAppId(initialAppId);
       return;
     }
-    if (!selectedAppId && candidateList.length > 0) {
+    if (
+      candidateList.length > 0 &&
+      (!selectedAppId || !candidateList.some((item) => item.id === selectedAppId))
+    ) {
       setSelectedAppId(candidateList[0].id);
     }
   }, [initialAppId, selectedAppId, candidateList]);
@@ -130,17 +144,21 @@ function PortfolioReviewInner() {
       outcome: 'APPROVED' | 'REUPLOAD_REQUESTED' | 'REJECTED';
       feedback?: string;
       reasonCode?: string;
+      expectedVersionId?: string;
     }) =>
       portfolioService.decidePortfolioAsset(selectedEditionId!, payload.assetId, {
         outcome: payload.outcome,
         feedback: payload.feedback,
-        reasonCode: payload.reasonCode
+        reasonCode: payload.reasonCode,
+        expectedVersionId: payload.expectedVersionId
       }),
     onSuccess: async (_, vars) => {
       await Promise.all([
         queryClient.invalidateQueries({
           queryKey: ['admin', 'application-detail', selectedEditionId, selectedAppId]
         }),
+        queryClient.invalidateQueries({ queryKey: ['admin', 'applications', selectedEditionId] }),
+        queryClient.invalidateQueries({ queryKey: ['admin', 'review-queue', selectedEditionId] }),
         queryClient.invalidateQueries({ queryKey: ['admin', 'dashboard', selectedEditionId] })
       ]);
       setFeedbackModal(null);
@@ -165,9 +183,14 @@ function PortfolioReviewInner() {
         notes: 'Verified from Portfolio Review Workspace'
       }),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: ['admin', 'application-detail', selectedEditionId, selectedAppId]
-      });
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ['admin', 'application-detail', selectedEditionId, selectedAppId]
+        }),
+        queryClient.invalidateQueries({ queryKey: ['admin', 'applications', selectedEditionId] }),
+        queryClient.invalidateQueries({ queryKey: ['admin', 'review-queue', selectedEditionId] }),
+        queryClient.invalidateQueries({ queryKey: ['admin', 'dashboard', selectedEditionId] })
+      ]);
       notify({ title: 'Application marked VERIFIED', tone: 'success' });
     },
     onError: (err) => notify({ title: 'Cannot verify application', description: getErrorMessage(err), tone: 'error' })
@@ -302,114 +325,61 @@ function PortfolioReviewInner() {
                       <Link href={`/contestants/${detail.id}`} className="no-underline">
                         <SecondaryButton type="button">Full Profile</SecondaryButton>
                       </Link>
-                      <PrimaryButton
-                        type="button"
-                        disabled={overallVerifyMutation.isPending}
-                        onClick={() => overallVerifyMutation.mutate()}
-                      >
-                        <Check className="h-4 w-4" />
-                        Verify Application
-                      </PrimaryButton>
+                      {detail.reviewState === 'VERIFIED' ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-xl border border-[#BFE0CD] bg-[#E9F3ED] px-3 py-2 text-xs font-semibold text-[#2E6B4E]">
+                          <Check className="h-3.5 w-3.5" />
+                          Application Verified
+                        </span>
+                      ) : (
+                        <PermissionGate capability="APPLICATION_DECIDE">
+                          <PrimaryButton
+                            type="button"
+                            disabled={
+                              overallVerifyMutation.isPending ||
+                              (detail.readiness && !detail.readiness.isReadyForApproval)
+                            }
+                            onClick={() => overallVerifyMutation.mutate()}
+                          >
+                            <Check className="h-4 w-4" />
+                            Verify Application
+                          </PrimaryButton>
+                        </PermissionGate>
+                      )}
                     </div>
                   </div>
                 </PanelCard>
 
                 {/* Four-photo gallery */}
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-4">
-                  {SLOT_ORDER.map((slot) => {
+                  {PORTFOLIO_SLOTS_ORDER.map((slot) => {
                     const asset = detail.assets.find((a) => a.slot === slot);
                     return (
-                      <PanelCard key={slot} className="flex flex-col justify-between">
-                        <div className="space-y-3">
-                          <div className="flex items-center justify-between gap-2">
-                            <h3 className="m-0 text-sm font-semibold text-[var(--ink)]">
-                              {SLOT_TITLES[slot]}
-                            </h3>
-                            <StatusBadge status={asset?.reviewState || 'NOT_UPLOADED'} />
-                          </div>
-
-                          {asset ? (
-                            <SecureImageViewer
-                              assetId={asset.id}
-                              alt={`${detail.fullName || 'Contestant'} ${SLOT_TITLES[slot]}`}
-                              variant="preview"
-                              purpose="PORTFOLIO_REVIEW_STUDIO"
-                            />
-                          ) : (
-                            <div className="flex aspect-[3/4] items-center justify-center rounded-xl border border-dashed border-[var(--line)] bg-[#FAF7FB] text-xs text-[var(--muted)]">
-                              Slot not uploaded
-                            </div>
-                          )}
-
-                          {asset && (
-                            <div className="space-y-1 text-[11px] text-[var(--muted)]">
-                              <p className="m-0">
-                                Updated: {formatIstDateTime(asset.updatedAt)}
-                              </p>
-                              {asset.reviewFeedback && (
-                                <p className="m-0 rounded-lg bg-[#F8EFDF] px-2.5 py-1.5 text-[#7A5923]">
-                                  Note: {asset.reviewFeedback}
-                                </p>
-                              )}
-                            </div>
-                          )}
-                        </div>
-
-                        {asset && (
-                          <div className="mt-4 space-y-2 border-t border-[var(--line)] pt-3">
-                            <div className="grid grid-cols-2 gap-2">
-                              <PrimaryButton
-                                type="button"
-                                disabled={slotDecisionMutation.isPending}
-                                onClick={() =>
-                                  slotDecisionMutation.mutate({
-                                    assetId: asset.id,
-                                    outcome: 'APPROVED'
-                                  })
-                                }
-                                className="px-2.5 py-2 text-[11px]"
-                              >
-                                <Check className="h-3.5 w-3.5" />
-                                Approve
-                              </PrimaryButton>
-                              <SecondaryButton
-                                type="button"
-                                onClick={() => {
-                                  setFeedbackModal({ asset, outcome: 'REUPLOAD_REQUESTED' });
-                                  setFeedbackText(asset.reviewFeedback || '');
-                                  setReasonCode('');
-                                }}
-                                className="px-2.5 py-2 text-[11px]"
-                              >
-                                <RotateCcw className="h-3.5 w-3.5" />
-                                Re-upload
-                              </SecondaryButton>
-                            </div>
-                            <div className="flex items-center justify-between gap-2">
-                              <button
-                                type="button"
-                                onClick={() => setVersionsModalAsset(asset)}
-                                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#7955A5] hover:underline"
-                              >
-                                <History className="h-3 w-3" />
-                                Versions
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setFeedbackModal({ asset, outcome: 'REJECTED' });
-                                  setFeedbackText('');
-                                  setReasonCode('');
-                                }}
-                                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#A24B47] hover:underline"
-                              >
-                                <XCircle className="h-3 w-3" />
-                                Reject
-                              </button>
-                            </div>
-                          </div>
-                        )}
-                      </PanelCard>
+                      <PortfolioSlotCard
+                        key={slot}
+                        slot={slot}
+                        asset={asset}
+                        contestantName={detail.fullName || 'Contestant'}
+                        purpose="PORTFOLIO_REVIEW_STUDIO"
+                        isMutating={slotDecisionMutation.isPending}
+                        onApprove={(target) =>
+                          slotDecisionMutation.mutate({
+                            assetId: target.id,
+                            outcome: 'APPROVED',
+                            expectedVersionId: target.currentVersionId ?? undefined
+                          })
+                        }
+                        onRequestReupload={(target) => {
+                          setFeedbackModal({ asset: target, outcome: 'REUPLOAD_REQUESTED' });
+                          setFeedbackText(target.reviewFeedback || '');
+                          setReasonCode('');
+                        }}
+                        onReject={(target) => {
+                          setFeedbackModal({ asset: target, outcome: 'REJECTED' });
+                          setFeedbackText('');
+                          setReasonCode('');
+                        }}
+                        onViewVersions={(target) => setVersionsModalAsset(target)}
+                      />
                     );
                   })}
                 </div>
@@ -432,7 +402,7 @@ function PortfolioReviewInner() {
             ? 'Request Slot Re-upload'
             : 'Reject Portfolio Photograph'
         }
-        eyebrow={feedbackModal ? SLOT_TITLES[feedbackModal.asset.slot] : undefined}
+        eyebrow={feedbackModal ? PORTFOLIO_SLOT_LABELS[feedbackModal.asset.slot] : undefined}
         description="Only this photograph slot will be updated; other approved slots and payment state remain untouched."
       >
         <form
@@ -443,7 +413,8 @@ function PortfolioReviewInner() {
               assetId: feedbackModal.asset.id,
               outcome: feedbackModal.outcome,
               feedback: feedbackText.trim() || undefined,
-              reasonCode: reasonCode.trim() || undefined
+              reasonCode: reasonCode.trim() || undefined,
+              expectedVersionId: feedbackModal.asset.currentVersionId ?? undefined
             });
           }}
           className="space-y-4"
@@ -498,7 +469,7 @@ function PortfolioReviewInner() {
         open={Boolean(versionsModalAsset)}
         onClose={() => setVersionsModalAsset(null)}
         title="Uploaded Slot Versions"
-        eyebrow={versionsModalAsset ? SLOT_TITLES[versionsModalAsset.slot] : undefined}
+        eyebrow={versionsModalAsset ? PORTFOLIO_SLOT_LABELS[versionsModalAsset.slot] : undefined}
       >
         {versionsQuery.isLoading ? (
           <LoadingSkeleton className="h-32" />

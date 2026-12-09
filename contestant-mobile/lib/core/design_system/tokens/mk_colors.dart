@@ -12,16 +12,20 @@ class MkColors {
   static const Color deepPlum = Color(0xFF28192F);
   static const Color deepPlumElevated = Color(0xFF34213D);
   static const Color deepPlumDeep = Color(0xFF21142A);
+  static const Color deepPlumSurface = Color(0xFF1A0E14);
   static const Color deepPlumBorder = Color(0xFF54445B);
   static const Color royalBurgundy = Color(0xFF6B244C);
 
   // Gold & Metallic Champagne Accents
   static const Color royalGold = Color(0xFFC9A24D);
   static const Color champagneGold = Color(0xFFD5AD6A);
+  static const Color champagneGlow = Color(0xFFFFF1C1);
   static const Color warmGold = Color(0xFFE3C27D);
   static const Color goldLight = Color(0xFFF2DFB8);
   static const Color goldPale = Color(0xFFF7EFDF);
   static const Color goldText = Color(0xFF8A6E3F);
+  static const Color goldBorder = Color(0x33D4AF37);
+  static const Color glassOverlay = Color(0x14FFFFFF);
   static const Color sandalwood = Color(0xFF8C6239);
 
   // Secondary Identity — Pearl White, Ivory, Soft Lavender, Muted Neutrals
