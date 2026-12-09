@@ -259,6 +259,88 @@ void main() {
       expect(find.text('Bengaluru Regional Auditions'), findsOneWidget);
     });
 
+    testWidgets(
+        'HomeScreen displays published sponsors with fallback icon and opens detail sheet',
+        (tester) async {
+      const edition = EditionSummary(
+        id: 'evt-1',
+        title: 'Miss Karnataka 2027',
+        editionLabel: '2027 Edition',
+        publicSlug: 'miss-karnataka-2027',
+        state: 'REGISTRATION_OPEN',
+        timezone: 'Asia/Kolkata',
+      );
+      const sponsor = SponsorItem(
+        id: 'sp-1',
+        brandName: 'Silk House',
+        tierName: 'Title Sponsor',
+        logoAssetId: 'asset-silk-1',
+        description: 'Heritage Mysore silk couture partner',
+        websiteUrl: 'https://silkhouse.in',
+        instagramUrl: 'https://instagram.com/silkhouse',
+      );
+
+      when(() => publicRepo.getBootstrap()).thenAnswer(
+        (_) async => const AppBootstrapData(activeEdition: edition),
+      );
+      when(() => publicRepo.listPublishedEvents())
+          .thenAnswer((_) async => [edition]);
+      when(() => publicRepo.listDistricts()).thenAnswer((_) async => const []);
+      when(() => publicRepo.listFaqs()).thenAnswer((_) async => const []);
+      when(() => publicRepo.getEventHome('evt-1')).thenAnswer(
+        (_) async => const EventHomeData(
+          event: edition,
+          sponsors: [sponsor],
+          upcomingSchedules: [],
+          announcements: [],
+        ),
+      );
+      when(() => publicRepo.listWinners('evt-1'))
+          .thenAnswer((_) async => const []);
+      when(() => appRepo.getEligibilityRules('evt-1')).thenThrow(
+        const ApiError(code: ApiErrorCode.notFound, message: 'None'),
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            secureStorageProvider.overrideWithValue(storage),
+            authGatewayProvider.overrideWithValue(gateway),
+            publicDiscoveryRepositoryProvider.overrideWithValue(publicRepo),
+            applicationRepositoryProvider.overrideWithValue(appRepo),
+            accountRepositoryProvider.overrideWithValue(accountRepo),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: const HomeScreen(),
+          ),
+        ),
+      );
+
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 400));
+
+      await tester.scrollUntilVisible(
+        find.text('Silk House'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(find.text('Silk House'), findsOneWidget);
+      expect(find.text('Title Sponsor'), findsOneWidget);
+
+      await tester.tap(find.text('Silk House'));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(
+        find.text('Heritage Mysore silk couture partner'),
+        findsOneWidget,
+      );
+      expect(find.text('https://silkhouse.in'), findsOneWidget);
+      expect(find.text('https://instagram.com/silkhouse'), findsOneWidget);
+    });
+
     testWidgets('AuthScreen renders tabs and validates email input', (tester) async {
       await tester.pumpWidget(
         ProviderScope(
