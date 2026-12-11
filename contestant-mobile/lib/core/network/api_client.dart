@@ -182,7 +182,8 @@ final apiClientProvider = Provider<ApiClient>((ref) {
       connectTimeout: env.connectTimeout,
       receiveTimeout: env.receiveTimeout,
       sendTimeout: env.sendTimeout,
-      validateStatus: (status) => status != null && status >= 200 && status < 300,
+      validateStatus: (status) =>
+          status != null && status >= 200 && status < 300,
     ),
   );
 

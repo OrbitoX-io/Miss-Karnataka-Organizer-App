@@ -24,5 +24,6 @@ class RoutePaths {
   static const String eventDetail = '/events/detail/:scheduleId';
   static const String live = '/events/live';
 
-  static String eventDetailPath(String scheduleId) => '/events/detail/$scheduleId';
+  static String eventDetailPath(String scheduleId) =>
+      '/events/detail/$scheduleId';
 }

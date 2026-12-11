@@ -37,11 +37,16 @@ class AppEnvironment {
   }
 
   factory AppEnvironment.fromDartDefines([AppEnvName? overrideEnv]) {
-    const rawEnv = String.fromEnvironment('MK_ENV', defaultValue: 'development');
-    const customBaseUrl = String.fromEnvironment('MK_API_BASE_URL', defaultValue: '');
-    const appVersion = String.fromEnvironment('MK_APP_VERSION', defaultValue: '1.0.0');
-    const enableFirebaseFlag = bool.fromEnvironment('MK_ENABLE_FIREBASE', defaultValue: true);
-    const enableAppCheckFlag = bool.fromEnvironment('MK_ENABLE_APP_CHECK', defaultValue: false);
+    const rawEnv =
+        String.fromEnvironment('MK_ENV', defaultValue: 'development');
+    const customBaseUrl =
+        String.fromEnvironment('MK_API_BASE_URL', defaultValue: '');
+    const appVersion =
+        String.fromEnvironment('MK_APP_VERSION', defaultValue: '1.0.0');
+    const enableFirebaseFlag =
+        bool.fromEnvironment('MK_ENABLE_FIREBASE', defaultValue: true);
+    const enableAppCheckFlag =
+        bool.fromEnvironment('MK_ENABLE_APP_CHECK', defaultValue: false);
 
     final resolvedEnv = overrideEnv ??
         switch (rawEnv.toLowerCase()) {

@@ -7,10 +7,12 @@ import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../../app/router/route_paths.dart';
 import '../../../../core/authentication/auth_provider.dart';
+import '../../../../core/design_system/animations/mk_animations.dart';
 import '../../../../core/design_system/components/mk_app_bar.dart';
 import '../../../../core/design_system/components/mk_buttons.dart';
 import '../../../../core/design_system/components/mk_cards.dart';
 import '../../../../core/design_system/components/mk_dialogs.dart';
+import '../../../../core/design_system/components/mk_layout.dart';
 import '../../../../core/design_system/components/mk_state_views.dart';
 import '../../../../core/design_system/components/mk_status_badge.dart';
 import '../../../../core/design_system/components/mk_upload_card.dart';
@@ -32,7 +34,6 @@ class PortfolioStudioScreen extends ConsumerStatefulWidget {
 
 class _PortfolioStudioScreenState extends ConsumerState<PortfolioStudioScreen> {
   final ImagePicker _picker = ImagePicker();
-  final List<AssetSlotType> _displayOrder = List.of(AssetSlotType.portfolioSlots);
 
   @override
   void initState() {
@@ -72,58 +73,73 @@ class _PortfolioStudioScreenState extends ConsumerState<PortfolioStudioScreen> {
     if (picked == null) return;
 
     String pathToUpload = picked.path;
+    String? croppedTempPath;
     try {
-      final cropped = await ImageCropper().cropImage(
-        sourcePath: picked.path,
-        compressQuality: 90,
-        compressFormat: ImageCompressFormat.jpg,
-        uiSettings: [
-          AndroidUiSettings(
-            toolbarTitle: 'Frame ${slot.label}',
-            toolbarColor: MkColors.deepPlum,
-            toolbarWidgetColor: MkColors.ivory,
-          ),
-          IOSUiSettings(title: 'Frame ${slot.label}'),
-        ],
-      );
-      if (cropped != null) {
-        pathToUpload = cropped.path;
-      }
-    } catch (_) {
-      // Fall back to original picked image if cropper UI is unavailable (e.g., tests).
-    }
-
-    final bytes = await File(pathToUpload).readAsBytes();
-    final lower = pathToUpload.toLowerCase();
-    final mime = lower.endsWith('.png') ? 'image/png' : 'image/jpeg';
-
-    if (!mounted) return;
-    final ok = await ref
-        .read(mediaUploadViewModelProvider.notifier)
-        .uploadSlotBytes(
-          eventId: appData!.eventId,
-          applicationId: app.id,
-          slot: slot,
-          bytes: bytes,
-          mimeType: mime,
-          existingAssetIdForReplacement: existingAsset?.id,
-          isReplacement: existingAsset?.needsReupload == true,
-          onValidationSettled: () {
-            final eventId = ref.read(selectedEditionIdProvider);
-            if (eventId != null) {
-              ref.read(applicationViewModelProvider.notifier).loadForEvent(
-                    eventId,
-                    isAuthenticated: ref.read(authProvider).isAuthenticated,
-                  );
-            }
-          },
+      try {
+        final cropped = await ImageCropper().cropImage(
+          sourcePath: picked.path,
+          compressQuality: 90,
+          compressFormat: ImageCompressFormat.jpg,
+          uiSettings: [
+            AndroidUiSettings(
+              toolbarTitle: 'Frame ${slot.label}',
+              toolbarColor: MkColors.deepPlum,
+              toolbarWidgetColor: MkColors.ivory,
+            ),
+            IOSUiSettings(title: 'Frame ${slot.label}'),
+          ],
         );
+        if (cropped != null) {
+          pathToUpload = cropped.path;
+          if (cropped.path != picked.path) {
+            croppedTempPath = cropped.path;
+          }
+        }
+      } catch (_) {
+        // Fall back to original picked image if cropper UI is unavailable (e.g., tests).
+      }
 
-    if (mounted && ok) {
-      MkDialogs.showSnackBar(
-        context,
-        '${slot.label} uploaded and queued for validation.',
-      );
+      final bytes = await File(pathToUpload).readAsBytes();
+      final lower = pathToUpload.toLowerCase();
+      final mime = lower.endsWith('.png') ? 'image/png' : 'image/jpeg';
+
+      if (!mounted) return;
+      final ok = await ref
+          .read(mediaUploadViewModelProvider.notifier)
+          .uploadSlotBytes(
+            eventId: appData!.eventId,
+            applicationId: app.id,
+            slot: slot,
+            bytes: bytes,
+            mimeType: mime,
+            existingAssetIdForReplacement: existingAsset?.id,
+            isReplacement: existingAsset?.needsReupload == true,
+            onValidationSettled: () {
+              final eventId = ref.read(selectedEditionIdProvider);
+              if (eventId != null) {
+                ref.read(applicationViewModelProvider.notifier).loadForEvent(
+                      eventId,
+                      isAuthenticated: ref.read(authProvider).isAuthenticated,
+                    );
+              }
+            },
+          );
+
+      if (mounted && ok) {
+        MkDialogs.showSnackBar(
+          context,
+          '${slot.label} uploaded and queued for validation.',
+        );
+      }
+    } finally {
+      if (croppedTempPath != null) {
+        try {
+          final file = File(croppedTempPath);
+          if (await file.exists()) {
+            await file.delete();
+          }
+        } catch (_) {}
+      }
     }
   }
 
@@ -137,6 +153,7 @@ class _PortfolioStudioScreenState extends ConsumerState<PortfolioStudioScreen> {
       title: slot.label,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
         children: [
           Text(slot.guidance, style: MkTypography.body),
           const SizedBox(height: MkSpacing.xs),
@@ -181,6 +198,13 @@ class _PortfolioStudioScreenState extends ConsumerState<PortfolioStudioScreen> {
     final app = appData?.application;
     final uploadStates = ref.watch(mediaUploadViewModelProvider);
 
+    final slots = AssetSlotType.portfolioSlots;
+    final readyCount = app == null
+        ? 0
+        : slots
+            .where((s) => app.assetForSlot(s)?.isReadyForSubmission == true)
+            .length;
+
     return Scaffold(
       appBar: const MkAppBar(
         title: 'Portfolio Studio',
@@ -194,41 +218,34 @@ class _PortfolioStudioScreenState extends ConsumerState<PortfolioStudioScreen> {
               actionLabel: 'Check Eligibility',
               onAction: () => context.go(RoutePaths.eligibility),
             )
-          : ListView(
-              padding: MkSpacing.screenPadding,
-              children: [
-                MkCard(
-                  backgroundColor: MkColors.amethystPale,
-                  borderColor: MkColors.amethyst.withValues(alpha: 0.25),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('STUDIO GUIDELINES', style: MkTypography.eyebrow),
-                      const SizedBox(height: 4),
-                      Text(
-                        'All 4 slots are streamed through encrypted quarantine validation before review. Drag the handle to preview presentation order.',
-                        style: MkTypography.caption.copyWith(
-                          color: MkColors.deepPlum,
-                        ),
-                      ),
-                    ],
+          : MkPageScroll(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  MkPageHeader(
+                    eyebrow: 'PORTFOLIO STUDIO',
+                    title: 'Your 4 Portfolio Frames',
+                    subtitle:
+                        '$readyCount of ${slots.length} frames validated for organizer review.',
                   ),
-                ),
-                const SizedBox(height: MkSpacing.md),
-                ReorderableListView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: _displayOrder.length,
-                  onReorderItem: (oldIndex, newIndex) {
-                    setState(() {
-                      final item = _displayOrder.removeAt(oldIndex);
-                      _displayOrder.insert(newIndex, item);
-                    });
-                  },
-                  itemBuilder: (context, index) {
-                    final slot = _displayOrder[index];
+                  const SizedBox(height: MkSpacing.md),
+                  MkStaggeredEntrance(
+                    index: 0,
+                    child: MkInfoBanner(
+                      title: 'Studio Guidelines',
+                      message:
+                          'Upload natural, well-lit frames without heavy filters. All 4 slots are encrypted and scanned before organizer review.',
+                      icon: Icons.photo_camera_front_outlined,
+                      tintColor: MkColors.softPlum,
+                      iconColor: MkColors.primaryPlum,
+                    ),
+                  ),
+                  const SizedBox(height: MkSpacing.md),
+                  ...List.generate(slots.length, (index) {
+                    final slot = slots[index];
                     final asset = app.assetForSlot(slot);
-                    final upload = uploadStates[slot] ?? const SlotUploadState();
+                    final upload =
+                        uploadStates[slot] ?? const SlotUploadState();
                     final canEditSlot =
                         app.isEditable || asset?.needsReupload == true;
 
@@ -236,51 +253,61 @@ class _PortfolioStudioScreenState extends ConsumerState<PortfolioStudioScreen> {
                     final preview = _buildPreview(upload.previewBytes);
 
                     return Padding(
-                      key: ValueKey(slot.wireValue),
                       padding: const EdgeInsets.only(bottom: MkSpacing.sm),
-                      child: MkUploadCard(
-                        title: slot.label,
-                        subtitle: slot.guidance,
-                        statusLabel: label,
-                        statusTone: tone,
-                        previewWidget: preview,
-                        uploadProgress: upload.isBusy ? upload.progress : null,
-                        feedbackMessage:
-                            upload.errorMessage ?? asset?.reviewFeedback,
-                        primaryActionLabel: !canEditSlot
-                            ? null
-                            : upload.isBusy
-                                ? 'Cancel Upload'
-                                : (asset != null &&
-                                        asset.state != 'NOT_UPLOADED')
-                                    ? (asset.needsReupload
-                                        ? 'Upload Replacement'
-                                        : 'Replace Photo')
-                                    : 'Select Photo',
-                        onPrimaryAction: !canEditSlot
-                            ? null
-                            : upload.isBusy
-                                ? () => ref
-                                    .read(mediaUploadViewModelProvider.notifier)
-                                    .cancelUpload(slot)
-                                : () => _showSourceSheet(slot, asset),
-                        secondaryActionLabel: asset?.isReadyForSubmission == true
-                            ? 'Full Preview'
-                            : null,
-                        onSecondaryAction: asset?.isReadyForSubmission == true
-                            ? () => _showFullPreview(context, slot, asset!.id, upload.previewBytes)
-                            : null,
+                      child: MkStaggeredEntrance(
+                        index: index + 1,
+                        child: MkUploadCard(
+                          title: slot.label,
+                          subtitle: slot.guidance,
+                          statusLabel: label,
+                          statusTone: tone,
+                          previewWidget: preview,
+                          uploadProgress:
+                              upload.isBusy ? upload.progress : null,
+                          feedbackMessage:
+                              upload.errorMessage ?? asset?.reviewFeedback,
+                          primaryActionLabel: !canEditSlot
+                              ? null
+                              : upload.isBusy
+                                  ? 'Cancel Upload'
+                                  : (asset != null &&
+                                          asset.state != 'NOT_UPLOADED')
+                                      ? (asset.needsReupload
+                                          ? 'Upload Replacement'
+                                          : 'Replace Photo')
+                                      : 'Select Photo',
+                          onPrimaryAction: !canEditSlot
+                              ? null
+                              : upload.isBusy
+                                  ? () => ref
+                                      .read(
+                                          mediaUploadViewModelProvider.notifier)
+                                      .cancelUpload(slot)
+                                  : () => _showSourceSheet(slot, asset),
+                          secondaryActionLabel:
+                              asset?.isReadyForSubmission == true
+                                  ? 'Full Preview'
+                                  : null,
+                          onSecondaryAction: asset?.isReadyForSubmission == true
+                              ? () => _showFullPreview(
+                                    context,
+                                    slot,
+                                    asset!.id,
+                                    upload.previewBytes,
+                                  )
+                              : null,
+                        ),
                       ),
                     );
-                  },
-                ),
-                const SizedBox(height: MkSpacing.md),
-                MkPrimaryButton(
-                  label: 'Continue to Identity Documents',
-                  icon: Icons.badge_outlined,
-                  onPressed: () => context.push(RoutePaths.documents),
-                ),
-              ],
+                  }),
+                  const SizedBox(height: MkSpacing.md),
+                  MkPrimaryButton(
+                    label: 'Continue to Identity Documents',
+                    icon: Icons.badge_outlined,
+                    onPressed: () => context.push(RoutePaths.documents),
+                  ),
+                ],
+              ),
             ),
     );
   }
@@ -353,14 +380,14 @@ class _PortfolioStudioScreenState extends ConsumerState<PortfolioStudioScreen> {
     await showDialog<void>(
       context: context,
       builder: (ctx) => Dialog(
-        backgroundColor: MkColors.obsidian,
+        backgroundColor: MkColors.deepPlum,
         shape: RoundedRectangleBorder(borderRadius: MkRadii.xlAll),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             ClipRRect(
               borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(22)),
+                  const BorderRadius.vertical(top: Radius.circular(23)),
               child: Image.memory(bytes, fit: BoxFit.contain),
             ),
             Padding(
@@ -369,7 +396,7 @@ class _PortfolioStudioScreenState extends ConsumerState<PortfolioStudioScreen> {
                 onPressed: () => Navigator.of(ctx).pop(),
                 child: Text(
                   'Close',
-                  style: MkTypography.label.copyWith(color: MkColors.goldLight),
+                  style: MkTypography.label.copyWith(color: MkColors.softGold),
                 ),
               ),
             ),

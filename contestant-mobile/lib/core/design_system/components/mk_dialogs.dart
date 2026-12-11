@@ -4,7 +4,7 @@ import '../tokens/mk_spacing.dart';
 import '../tokens/mk_typography.dart';
 import 'mk_buttons.dart';
 
-/// Standardized Miss Karnataka dialogs and bottom sheets.
+/// Standardized Miss Karnataka editorial dialogs, bottom sheets, and snackbars.
 class MkDialogs {
   const MkDialogs._();
 
@@ -19,28 +19,32 @@ class MkDialogs {
     final res = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: MkColors.pearlWhite,
-        shape: RoundedRectangleBorder(borderRadius: MkRadii.xlAll),
+        backgroundColor: MkColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: MkRadii.xxlAll),
         title: Text(title, style: MkTypography.sectionTitle),
-        content: Text(message, style: MkTypography.body),
+        content: Text(
+          message,
+          style: MkTypography.body.copyWith(color: MkColors.secondaryInk),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
             child: Text(
               cancelLabel,
-              style: MkTypography.label.copyWith(color: MkColors.inkMuted),
+              style: MkTypography.label.copyWith(color: MkColors.secondaryInk),
             ),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             style: FilledButton.styleFrom(
               backgroundColor:
-                  destructive ? MkColors.error : MkColors.deepPlum,
+                  destructive ? MkColors.error : MkColors.primaryPlum,
+              minimumSize: const Size(0, 42),
               shape: RoundedRectangleBorder(borderRadius: MkRadii.mdAll),
             ),
             child: Text(
               confirmLabel,
-              style: MkTypography.label.copyWith(color: Colors.white),
+              style: MkTypography.label.copyWith(color: MkColors.surface),
             ),
           ),
         ],
@@ -58,14 +62,14 @@ class MkDialogs {
     return showModalBottomSheet<T>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: MkColors.pearlWhite,
+      backgroundColor: MkColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) {
         final bottomInset = MediaQuery.viewInsetsOf(ctx).bottom;
         return SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: EdgeInsets.fromLTRB(
               MkSpacing.lg,
               MkSpacing.sm,
@@ -81,7 +85,7 @@ class MkDialogs {
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: MkColors.borderStrong,
+                      color: MkColors.lavender,
                       borderRadius: MkRadii.pillAll,
                     ),
                   ),
@@ -91,7 +95,10 @@ class MkDialogs {
                   Text(eyebrow.toUpperCase(), style: MkTypography.eyebrow),
                   const SizedBox(height: 4),
                 ],
-                Text(title, style: MkTypography.pageTitle.copyWith(fontSize: 24)),
+                Text(
+                  title,
+                  style: MkTypography.pageTitle.copyWith(fontSize: 23),
+                ),
                 const SizedBox(height: MkSpacing.md),
                 child,
               ],
@@ -116,14 +123,17 @@ class MkDialogs {
           shape: RoundedRectangleBorder(borderRadius: MkRadii.mdAll),
           content: Text(
             message,
-            style: MkTypography.body.copyWith(color: MkColors.ivory),
+            style: MkTypography.body.copyWith(
+              color: MkColors.inkOnDark,
+              fontSize: 13,
+            ),
           ),
         ),
       );
   }
 }
 
-/// Reusable celebration sheet for successful submission or payment confirmation.
+/// Reusable confirmation sheet for submission or payment success.
 class MkSuccessSheet extends StatelessWidget {
   const MkSuccessSheet({
     super.key,
@@ -152,7 +162,7 @@ class MkSuccessSheet extends StatelessWidget {
           ),
           child: const Icon(
             Icons.verified_rounded,
-            size: 34,
+            size: 32,
             color: MkColors.success,
           ),
         ),
@@ -166,7 +176,7 @@ class MkSuccessSheet extends StatelessWidget {
         Text(
           message,
           textAlign: TextAlign.center,
-          style: MkTypography.body.copyWith(color: MkColors.inkSecondary),
+          style: MkTypography.body.copyWith(color: MkColors.secondaryInk),
         ),
         const SizedBox(height: MkSpacing.lg),
         MkPrimaryButton(label: actionLabel, onPressed: onAction),

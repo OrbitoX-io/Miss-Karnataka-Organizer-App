@@ -6,7 +6,14 @@ import '../../../../core/errors/error_mapper.dart';
 import '../../../application/data/models/application_models.dart';
 import '../../data/repositories/media_repository.dart';
 
-enum SlotUploadPhase { idle, authorizing, uploading, validating, completed, failed }
+enum SlotUploadPhase {
+  idle,
+  authorizing,
+  uploading,
+  validating,
+  completed,
+  failed
+}
 
 @immutable
 class SlotUploadState {
@@ -167,7 +174,8 @@ class MediaUploadViewModel
             Uint8List? preview;
             if (slot.isPortfolioSlot) {
               try {
-                preview = await _repo.fetchPrivatePreviewBytes(complete.assetId);
+                preview =
+                    await _repo.fetchPrivatePreviewBytes(complete.assetId);
               } catch (_) {}
             }
             _updateSlot(

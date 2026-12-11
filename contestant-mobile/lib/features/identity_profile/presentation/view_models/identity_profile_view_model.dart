@@ -100,7 +100,8 @@ class IdentityProfileViewModel
         onProgress: (sent, total) {
           final effTotal = total > 0 ? total : frontBytes.length;
           final baseFrac = backBytes == null ? 0.65 : 0.35;
-          uploadProgress = (0.15 + (sent / effTotal) * baseFrac).clamp(0.15, 0.8);
+          uploadProgress =
+              (0.15 + (sent / effTotal) * baseFrac).clamp(0.15, 0.8);
           state = SubmittingState(
             data: prev,
             message: uploadStepMessage,

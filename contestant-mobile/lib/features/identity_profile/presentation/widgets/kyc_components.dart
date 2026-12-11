@@ -77,8 +77,8 @@ KycStatusPresentation kycPresentationFor(CanonicalKycStatus status) {
         label: 'Not Started',
         displayMessage: 'Complete your KYC',
         icon: Icons.radio_button_unchecked_rounded,
-        foreground: MkColors.inkMuted,
-        background: MkColors.ivory,
+        foreground: MkColors.secondaryInk,
+        background: MkColors.softSurface,
         border: MkColors.border,
       ),
     CanonicalKycStatus.incomplete => const KycStatusPresentation(
@@ -86,27 +86,27 @@ KycStatusPresentation kycPresentationFor(CanonicalKycStatus status) {
         label: 'Incomplete',
         displayMessage: 'Your KYC details are incomplete',
         icon: Icons.warning_amber_rounded,
-        foreground: Color(0xFF9A5B00),
-        background: Color(0xFFFEF7E6),
-        border: Color(0xFFF3D58D),
+        foreground: MkColors.warning,
+        background: MkColors.warningPale,
+        border: Color(0xFFF0D5A0),
       ),
     CanonicalKycStatus.pendingReview => const KycStatusPresentation(
         status: CanonicalKycStatus.pendingReview,
         label: 'Pending Review',
         displayMessage: 'KYC Submitted — Pending Review',
         icon: Icons.schedule_rounded,
-        foreground: Color(0xFF946200),
-        background: MkColors.warningPale,
-        border: Color(0xFFEBD299),
+        foreground: MkColors.warning,
+        background: MkColors.softGold,
+        border: Color(0xFFE2CEB2),
       ),
     CanonicalKycStatus.underReview => const KycStatusPresentation(
         status: CanonicalKycStatus.underReview,
         label: 'Under Review',
         displayMessage: 'Your KYC is currently under review',
         icon: Icons.sync_rounded,
-        foreground: Color(0xFF1D4ED8),
-        background: Color(0xFFEFF6FF),
-        border: Color(0xFFBFDBFE),
+        foreground: MkColors.info,
+        background: MkColors.infoPale,
+        border: Color(0xFFC9D9F0),
       ),
     CanonicalKycStatus.actionRequired => const KycStatusPresentation(
         status: CanonicalKycStatus.actionRequired,
@@ -122,7 +122,7 @@ KycStatusPresentation kycPresentationFor(CanonicalKycStatus status) {
         label: 'KYC Verified',
         displayMessage: 'KYC Verified',
         icon: Icons.check_circle_rounded,
-        foreground: Color(0xFF15803D),
+        foreground: MkColors.success,
         background: MkColors.successPale,
         border: Color(0xFFBFE0CD),
       ),
@@ -156,7 +156,7 @@ class KycStatusBadge extends StatelessWidget {
     final meta = kycPresentationFor(status);
     return Container(
       padding: EdgeInsets.symmetric(
-        horizontal: compact ? 8 : 10,
+        horizontal: compact ? 9 : 11,
         vertical: compact ? 4 : 5,
       ),
       decoration: BoxDecoration(
@@ -209,7 +209,7 @@ class KycChecklist extends StatelessWidget {
   Widget build(BuildContext context) {
     final isVerified = verificationStatus == CanonicalKycStatus.verified;
     return MkCard(
-      backgroundColor: MkColors.ivory,
+      backgroundColor: MkColors.softSurface,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -234,7 +234,7 @@ class KycChecklist extends StatelessWidget {
           const SizedBox(height: MkSpacing.xs),
           Text(
             'A tick beside a step confirms you supplied that detail. Only organizer approval grants the green KYC Verified badge.',
-            style: MkTypography.caption.copyWith(color: MkColors.inkSecondary),
+            style: MkTypography.caption.copyWith(color: MkColors.secondaryInk),
           ),
           const SizedBox(height: MkSpacing.sm),
           ...steps.map((step) {
@@ -248,8 +248,8 @@ class KycChecklist extends StatelessWidget {
                         : Icons.radio_button_unchecked_rounded,
                     size: 18,
                     color: step.completed
-                        ? MkColors.deepPlum
-                        : MkColors.inkMuted,
+                        ? MkColors.primaryPlum
+                        : MkColors.secondaryInk,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -259,8 +259,9 @@ class KycChecklist extends StatelessWidget {
                         fontSize: 13,
                         fontWeight:
                             step.completed ? FontWeight.w600 : FontWeight.w400,
-                        color:
-                            step.completed ? MkColors.ink : MkColors.inkSecondary,
+                        color: step.completed
+                            ? MkColors.primaryInk
+                            : MkColors.secondaryInk,
                       ),
                     ),
                   ),
@@ -268,7 +269,7 @@ class KycChecklist extends StatelessWidget {
                     Text(
                       'Complete',
                       style: MkTypography.caption.copyWith(
-                        color: MkColors.deepPlum,
+                        color: MkColors.primaryPlum,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -355,7 +356,8 @@ class KycProgressCard extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: MkTypography.caption.copyWith(color: MkColors.ink),
+                  style:
+                      MkTypography.caption.copyWith(color: MkColors.primaryInk),
                 ),
               ],
             ),

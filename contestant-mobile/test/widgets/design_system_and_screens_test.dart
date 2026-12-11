@@ -4,9 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:miss_karnataka_contestant/app/theme/app_theme.dart';
 import 'package:miss_karnataka_contestant/core/authentication/auth_service.dart';
 import 'package:miss_karnataka_contestant/core/authentication/biometric_service.dart';
-import 'package:miss_karnataka_contestant/core/design_system/animations/mk_crown_animations.dart';
+import 'package:miss_karnataka_contestant/core/design_system/animations/mk_animations.dart';
 import 'package:miss_karnataka_contestant/core/design_system/animations/mk_progress_ring.dart';
 import 'package:miss_karnataka_contestant/core/design_system/components/mk_buttons.dart';
+import 'package:miss_karnataka_contestant/core/design_system/components/mk_layout.dart';
+import 'package:miss_karnataka_contestant/core/design_system/components/mk_progress_bar.dart';
 import 'package:miss_karnataka_contestant/core/design_system/components/mk_state_views.dart';
 import 'package:miss_karnataka_contestant/core/design_system/components/mk_status_badge.dart';
 import 'package:miss_karnataka_contestant/core/design_system/components/mk_upload_card.dart';
@@ -52,7 +54,8 @@ void main() {
   });
 
   group('Design System Components', () {
-    testWidgets('MkPrimaryButton triggers callback and disables during loading', (tester) async {
+    testWidgets('MkPrimaryButton triggers callback and disables during loading',
+        (tester) async {
       var taps = 0;
       await tester.pumpWidget(
         MaterialApp(
@@ -81,7 +84,8 @@ void main() {
       expect(taps, 1);
     });
 
-    testWidgets('MkUploadCard renders progress, feedback, and action callbacks', (tester) async {
+    testWidgets('MkUploadCard renders progress, feedback, and action callbacks',
+        (tester) async {
       var retried = false;
       await tester.pumpWidget(
         MaterialApp(
@@ -106,7 +110,9 @@ void main() {
       expect(retried, isTrue);
     });
 
-    testWidgets('MkProgressRing and MkErrorState render cleanly with reduced motion', (tester) async {
+    testWidgets(
+        'MkProgressRing and MkErrorState render cleanly with reduced motion',
+        (tester) async {
       var retried = false;
       await tester.pumpWidget(
         MediaQuery(
@@ -132,27 +138,37 @@ void main() {
 
       await tester.pumpAndSettle();
       expect(find.text('60%'), findsOneWidget);
+      expect(find.text('3/5'), findsOneWidget);
       expect(find.text('Reference: req_123'), findsOneWidget);
       await tester.tap(find.text('Try Again'));
       expect(retried, isTrue);
     });
 
-    testWidgets('Crown Path animations render and settle under reduced motion', (tester) async {
+    testWidgets(
+        'Editorial animations, progress bar, and filter pills settle under reduced motion',
+        (tester) async {
+      var selected = false;
       await tester.pumpWidget(
         MediaQuery(
           data: const MediaQueryData(disableAnimations: true),
           child: MaterialApp(
             theme: AppTheme.light(),
-            home: const Scaffold(
+            home: Scaffold(
               body: Column(
                 children: [
-                  StaggeredEntrance(
+                  const MkStaggeredEntrance(
                     index: 0,
-                    child: GoldShimmer(
-                      child: DrawCheck(checked: true),
+                    child: MkPressScale(
+                      child: MkAnimatedCheck(checked: true),
                     ),
                   ),
-                  DrawCheck(checked: false),
+                  const MkAnimatedCheck(checked: false),
+                  const MkProgressBar(value: 0.5),
+                  MkFilterPill(
+                    label: 'Upcoming',
+                    selected: true,
+                    onTap: () => selected = true,
+                  ),
                 ],
               ),
             ),
@@ -162,6 +178,8 @@ void main() {
 
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+      await tester.tap(find.text('Upcoming'));
+      expect(selected, isTrue);
     });
   });
 
@@ -187,7 +205,9 @@ void main() {
           .thenReturn('http://localhost:3000/api/v1/public/media/x/content');
     });
 
-    testWidgets('HomeScreen displays loaded edition, upcoming schedule, and error retry', (tester) async {
+    testWidgets(
+        'HomeScreen displays loaded edition and upcoming schedule across compact and standard widths',
+        (tester) async {
       const edition = EditionSummary(
         id: 'evt-1',
         title: 'Miss Karnataka 2027',
@@ -236,6 +256,10 @@ void main() {
         const ApiError(code: ApiErrorCode.notFound, message: 'None'),
       );
 
+      tester.view.physicalSize = const Size(320, 680);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -255,8 +279,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       await tester.pump(const Duration(milliseconds: 400));
 
-      expect(find.text('Miss Karnataka 2027'), findsOneWidget);
+      expect(find.text('Miss Karnataka 2027'), findsWidgets);
       expect(find.text('Bengaluru Regional Auditions'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets(
@@ -341,7 +366,8 @@ void main() {
       expect(find.text('https://instagram.com/silkhouse'), findsOneWidget);
     });
 
-    testWidgets('AuthScreen renders tabs and validates email input', (tester) async {
+    testWidgets('AuthScreen renders tabs and validates email input',
+        (tester) async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -359,9 +385,16 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Welcome Back'), findsOneWidget);
       expect(find.text('Email Address'), findsOneWidget);
+
+      await tester.tap(find.text('Sign In'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter a valid email address.'), findsOneWidget);
+      expect(
+          find.text('Password must be at least 6 characters.'), findsOneWidget);
     });
 
-    testWidgets('MyJourneyScreen prompts unauthenticated user to sign in', (tester) async {
+    testWidgets('MyJourneyScreen prompts unauthenticated user to sign in',
+        (tester) async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -374,13 +407,14 @@ void main() {
           ),
         ),
       );
-      await tester.pump(const Duration(milliseconds: 600));
-      expect(find.text('YOUR CROWN AWAITS'), findsOneWidget);
-      expect(find.text('Step Into the Spotlight'), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.text('Your journey starts here.'), findsOneWidget);
       expect(find.text('Sign In / Register'), findsOneWidget);
     });
 
-    testWidgets('NotificationsScreen and EventsScreen render empty states gracefully', (tester) async {
+    testWidgets(
+        'NotificationsScreen and EventsScreen render empty states gracefully',
+        (tester) async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [

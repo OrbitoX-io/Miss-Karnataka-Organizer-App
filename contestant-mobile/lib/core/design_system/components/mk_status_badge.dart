@@ -5,7 +5,7 @@ import '../tokens/mk_typography.dart';
 
 enum MkBadgeTone { neutral, gold, plum, success, warning, error }
 
-/// Semantic status pill badge.
+/// Clean semantic editorial status pill badge.
 class MkStatusBadge extends StatelessWidget {
   const MkStatusBadge({
     super.key,
@@ -22,48 +22,23 @@ class MkStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (bg, fg, border) = switch (tone) {
-      MkBadgeTone.gold => (
-          MkColors.goldPale,
-          MkColors.goldText,
-          MkColors.champagneGold.withValues(alpha: 0.45),
-        ),
-      MkBadgeTone.plum => (
-          MkColors.amethystPale,
-          MkColors.deepPlum,
-          MkColors.amethyst.withValues(alpha: 0.25),
-        ),
-      MkBadgeTone.success => (
-          MkColors.successPale,
-          MkColors.success,
-          MkColors.success.withValues(alpha: 0.25),
-        ),
-      MkBadgeTone.warning => (
-          MkColors.warningPale,
-          MkColors.warning,
-          MkColors.warning.withValues(alpha: 0.3),
-        ),
-      MkBadgeTone.error => (
-          MkColors.errorPale,
-          MkColors.error,
-          MkColors.error.withValues(alpha: 0.25),
-        ),
-      MkBadgeTone.neutral => (
-          MkColors.surfaceSubtle,
-          MkColors.inkSecondary,
-          MkColors.borderStrong,
-        ),
+    final (bg, fg) = switch (tone) {
+      MkBadgeTone.gold => (MkColors.softGold, MkColors.goldText),
+      MkBadgeTone.plum => (MkColors.softPlum, MkColors.primaryPlum),
+      MkBadgeTone.success => (MkColors.successPale, MkColors.success),
+      MkBadgeTone.warning => (MkColors.warningPale, MkColors.warning),
+      MkBadgeTone.error => (MkColors.errorPale, MkColors.error),
+      MkBadgeTone.neutral => (MkColors.softSurface, MkColors.secondaryInk),
     };
 
     return Container(
       padding: EdgeInsets.symmetric(
-        horizontal: compact ? 9 : 12,
-        vertical: compact ? 4 : 6,
+        horizontal: compact ? 9 : 11,
+        vertical: compact ? 5 : 6,
       ),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: MkRadii.pillAll,
-        border: Border.all(color: border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -72,12 +47,17 @@ class MkStatusBadge extends StatelessWidget {
             Icon(icon, size: compact ? 12 : 14, color: fg),
             const SizedBox(width: 5),
           ],
-          Text(
-            label,
-            style: MkTypography.label.copyWith(
-              fontSize: compact ? 11 : 11.5,
-              color: fg,
-              letterSpacing: 0.35,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: MkTypography.label.copyWith(
+                fontSize: compact ? 10 : 11,
+                fontWeight: FontWeight.w800,
+                color: fg,
+                letterSpacing: 0.45,
+              ),
             ),
           ),
         ],

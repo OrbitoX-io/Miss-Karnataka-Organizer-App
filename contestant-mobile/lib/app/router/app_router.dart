@@ -48,8 +48,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return RoutePaths.biometricLock;
       }
 
-      if (auth.status == AuthStatus.authenticated &&
-          (loc == RoutePaths.auth || loc == RoutePaths.biometricLock)) {
+      if (auth.status != AuthStatus.lockedBiometric &&
+          loc == RoutePaths.biometricLock) {
+        if (auth.isAuthenticated) {
+          final from = state.uri.queryParameters['from'];
+          if (from != null && from.startsWith('/')) return from;
+          return RoutePaths.home;
+        }
+        return RoutePaths.auth;
+      }
+
+      if (auth.status == AuthStatus.authenticated && loc == RoutePaths.auth) {
         final from = state.uri.queryParameters['from'];
         if (from != null && from.startsWith('/')) return from;
         return RoutePaths.home;
@@ -124,35 +133,40 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: 'eligibility',
-                    pageBuilder: (context, state) => MkPageTransitions.goldPage(
+                    pageBuilder: (context, state) =>
+                        MkPageTransitions.editorialStep(
                       key: state.pageKey,
                       child: const EligibilityScreen(),
                     ),
                   ),
                   GoRoute(
                     path: 'registration',
-                    pageBuilder: (context, state) => MkPageTransitions.goldPage(
+                    pageBuilder: (context, state) =>
+                        MkPageTransitions.editorialStep(
                       key: state.pageKey,
                       child: const RegistrationWizardScreen(),
                     ),
                   ),
                   GoRoute(
                     path: 'portfolio',
-                    pageBuilder: (context, state) => MkPageTransitions.goldPage(
+                    pageBuilder: (context, state) =>
+                        MkPageTransitions.editorialStep(
                       key: state.pageKey,
                       child: const PortfolioStudioScreen(),
                     ),
                   ),
                   GoRoute(
                     path: 'documents',
-                    pageBuilder: (context, state) => MkPageTransitions.goldPage(
+                    pageBuilder: (context, state) =>
+                        MkPageTransitions.editorialStep(
                       key: state.pageKey,
                       child: const DocumentsScreen(),
                     ),
                   ),
                   GoRoute(
                     path: 'payment',
-                    pageBuilder: (context, state) => MkPageTransitions.goldPage(
+                    pageBuilder: (context, state) =>
+                        MkPageTransitions.editorialStep(
                       key: state.pageKey,
                       child: const PaymentsScreen(),
                     ),
@@ -251,8 +265,8 @@ class _ContestantShellScaffold extends ConsumerWidget {
           ),
           MkNavDestination(
             label: strings.navJourney,
-            icon: Icons.auto_awesome_outlined,
-            selectedIcon: Icons.auto_awesome_rounded,
+            icon: Icons.route_outlined,
+            selectedIcon: Icons.route_rounded,
           ),
           MkNavDestination(
             label: strings.navEvents,
@@ -261,7 +275,7 @@ class _ContestantShellScaffold extends ConsumerWidget {
           ),
           MkNavDestination(
             label: strings.navAlerts,
-            icon: Icons.notifications_outlined,
+            icon: Icons.notifications_none_rounded,
             selectedIcon: Icons.notifications_rounded,
             badgeCount: unreadCount,
           ),

@@ -47,7 +47,9 @@ ResponseBody _jsonResponse(int status, Map<String, dynamic> body) {
 }
 
 void main() {
-  test('ApiClient attaches Bearer, AppCheck, Correlation ID, and refreshes on 401 once', () async {
+  test(
+      'ApiClient attaches Bearer, AppCheck, Correlation ID, and refreshes on 401 once',
+      () async {
     var tokenVersion = 1;
     var expiredCalls = 0;
     final observedHeaders = <Map<String, dynamic>>[];
@@ -106,7 +108,8 @@ void main() {
     expect(observedHeaders[1]['Authorization'], 'Bearer tok-2');
   });
 
-  test('MediaRepository sends Idempotency-Key and raw octet-stream bytes', () async {
+  test('MediaRepository sends Idempotency-Key and raw octet-stream bytes',
+      () async {
     final capturedRequests = <RequestOptions>[];
     final uploadedBytes = <int>[];
 
@@ -179,7 +182,9 @@ void main() {
     expect(complete.state, 'PENDING_VALIDATION');
   });
 
-  test('PaymentsRepository creates order with Idempotency-Key and downloads PDF receipt', () async {
+  test(
+      'PaymentsRepository creates order with Idempotency-Key and downloads PDF receipt',
+      () async {
     final dio = Dio(BaseOptions(baseUrl: 'http://localhost:3000/api/v1'));
     dio.httpClientAdapter = _StubAdapter((opts, _) async {
       if (opts.path.endsWith('/payment-orders')) {

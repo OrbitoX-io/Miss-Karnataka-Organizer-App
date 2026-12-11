@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import '../tokens/mk_colors.dart';
-import '../tokens/mk_shadows.dart';
+import '../tokens/mk_motion.dart';
 import '../tokens/mk_spacing.dart';
-import '../tokens/mk_typography.dart';
 
 class MkNavDestination {
   const MkNavDestination({
@@ -18,7 +17,7 @@ class MkNavDestination {
   final int badgeCount;
 }
 
-/// Luxury editorial bottom navigation bar for the 5 primary contestant tabs.
+/// Unified editorial bottom navigation bar adapted from `MkBottomNavigation`.
 class MkBottomNavBar extends StatelessWidget {
   const MkBottomNavBar({
     super.key,
@@ -33,107 +32,109 @@ class MkBottomNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bottomPadding = MediaQuery.paddingOf(context).bottom;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return Container(
-      padding: EdgeInsets.only(
-        left: MkSpacing.xs,
-        right: MkSpacing.xs,
-        top: MkSpacing.xs,
-        bottom: bottomPadding > 0 ? bottomPadding : MkSpacing.sm,
-      ),
       decoration: const BoxDecoration(
-        color: MkColors.pearlWhite,
+        color: MkColors.surface,
         border: Border(top: BorderSide(color: MkColors.border)),
-        boxShadow: MkShadows.card,
       ),
-      child: Row(
-        children: List.generate(destinations.length, (i) {
-          final item = destinations[i];
-          final selected = i == currentIndex;
-          return Expanded(
-            child: Semantics(
-              selected: selected,
-              button: true,
-              label: item.label,
-              child: InkWell(
-                onTap: () => onTap(i),
-                borderRadius: MkRadii.mdAll,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Stack(
-                        clipBehavior: Clip.none,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
+          child: Row(
+            children: List.generate(destinations.length, (i) {
+              final item = destinations[i];
+              final selected = i == currentIndex;
+              return Expanded(
+                child: Semantics(
+                  selected: selected,
+                  button: true,
+                  label: item.badgeCount > 0
+                      ? '${item.label}, ${item.badgeCount} unread'
+                      : item.label,
+                  child: InkWell(
+                    onTap: () => onTap(i),
+                    borderRadius: MkRadii.lgAll,
+                    child: AnimatedContainer(
+                      duration: reduceMotion ? Duration.zero : MkMotion.fast,
+                      curve: MkMotion.easeEditorial,
+                      margin: const EdgeInsets.symmetric(horizontal: 2),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 7,
+                        horizontal: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color:
+                            selected ? MkColors.softPlum : Colors.transparent,
+                        borderRadius: MkRadii.lgAll,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          AnimatedContainer(
-                            duration: const Duration(milliseconds: 180),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: selected
-                                  ? MkColors.deepPlum
-                                  : Colors.transparent,
-                              borderRadius: MkRadii.pillAll,
-                            ),
-                            child: Icon(
-                              selected ? item.selectedIcon : item.icon,
-                              size: 21,
-                              color: selected
-                                  ? MkColors.champagneGold
-                                  : MkColors.inkMuted,
-                            ),
-                          ),
-                          if (item.badgeCount > 0)
-                            Positioned(
-                              right: 2,
-                              top: -2,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 5,
-                                  vertical: 1,
-                                ),
-                                decoration: const BoxDecoration(
-                                  color: MkColors.error,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Text(
-                                  item.badgeCount > 9
-                                      ? '9+'
-                                      : '${item.badgeCount}',
-                                  style: MkTypography.caption.copyWith(
-                                    color: Colors.white,
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.w700,
+                          Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Icon(
+                                selected ? item.selectedIcon : item.icon,
+                                size: 21,
+                                color: selected
+                                    ? MkColors.primaryPlum
+                                    : MkColors.secondaryInk,
+                              ),
+                              if (item.badgeCount > 0)
+                                Positioned(
+                                  right: -6,
+                                  top: -4,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4.5,
+                                      vertical: 1,
+                                    ),
+                                    decoration: const BoxDecoration(
+                                      color: MkColors.error,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Text(
+                                      item.badgeCount > 9
+                                          ? '9+'
+                                          : '${item.badgeCount}',
+                                      style: const TextStyle(
+                                        color: MkColors.surface,
+                                        fontSize: 9,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
                                   ),
                                 ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              item.label,
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: selected
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: selected
+                                    ? MkColors.primaryPlum
+                                    : MkColors.secondaryInk,
                               ),
                             ),
+                          ),
                         ],
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        item.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: MkTypography.caption.copyWith(
-                          fontSize: 11,
-                          fontWeight:
-                              selected ? FontWeight.w700 : FontWeight.w500,
-                          color: selected
-                              ? MkColors.deepPlum
-                              : MkColors.inkMuted,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-            ),
-          );
-        }),
+              );
+            }),
+          ),
+        ),
       ),
     );
   }

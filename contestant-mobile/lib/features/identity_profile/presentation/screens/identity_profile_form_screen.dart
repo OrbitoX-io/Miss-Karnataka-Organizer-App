@@ -7,10 +7,12 @@ import 'package:go_router/go_router.dart';
 import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
+import '../../../../core/design_system/animations/mk_animations.dart';
 import '../../../../core/design_system/components/mk_app_bar.dart';
 import '../../../../core/design_system/components/mk_buttons.dart';
 import '../../../../core/design_system/components/mk_cards.dart';
 import '../../../../core/design_system/components/mk_dialogs.dart';
+import '../../../../core/design_system/components/mk_layout.dart';
 import '../../../../core/design_system/components/mk_progress_bar.dart';
 import '../../../../core/design_system/components/mk_text_field.dart';
 import '../../../../core/design_system/tokens/mk_colors.dart';
@@ -144,7 +146,11 @@ class _IdentityProfileFormScreenState
       );
     } catch (err) {
       if (mounted) {
-        MkDialogs.showSnackBar(context, 'File selection failed: $err', isError: true);
+        MkDialogs.showSnackBar(
+          context,
+          'File selection failed: $err',
+          isError: true,
+        );
       }
     }
   }
@@ -255,6 +261,7 @@ class _IdentityProfileFormScreenState
       title: isBack ? 'Upload Back Side' : 'Upload Front Side',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
         children: [
           Text(
             'Select a clear, glare-free JPEG, PNG, or PDF copy (max 10 MB). Temporary files are deleted automatically after upload.',
@@ -317,14 +324,16 @@ class _IdentityProfileFormScreenState
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: MkColors.pearlWhite,
         title: Text('KYC Document ($side)'),
         content: isPdf
             ? Text(
                 'PDF verified (${(bytes.length / 1024).round()} KB). Held temporarily in memory only.',
                 style: MkTypography.body,
               )
-            : Image.memory(bytes, fit: BoxFit.contain),
+            : ClipRRect(
+                borderRadius: MkRadii.mdAll,
+                child: Image.memory(bytes, fit: BoxFit.contain),
+              ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
@@ -442,7 +451,8 @@ class _IdentityProfileFormScreenState
       KycChecklistStepData(
         key: 'front_image',
         label: 'Upload front-side KYC document',
-        completed: _frontBytes != null || (profile.exists && _frontBytes == null),
+        completed:
+            _frontBytes != null || (profile.exists && _frontBytes == null),
         required: true,
       ),
       if (activeSpec.supportsBackSide)
@@ -452,19 +462,22 @@ class _IdentityProfileFormScreenState
               ? 'Upload back-side KYC document (recommended)'
               : 'Upload back-side KYC document (optional)',
           completed: _backBytes != null ||
-              (profile.currentVersion?.hasBackSide == true && _frontBytes == null),
+              (profile.currentVersion?.hasBackSide == true &&
+                  _frontBytes == null),
           required: false,
         ),
       KycChecklistStepData(
         key: 'consent',
         label: 'Confirm KYC privacy notice & consent',
-        completed: _consentGranted || (profile.exists && profile.consentGrantedAt != null),
+        completed: _consentGranted ||
+            (profile.exists && profile.consentGrantedAt != null),
         required: true,
       ),
       KycChecklistStepData(
         key: 'submit',
         label: 'Submit KYC for organizer review',
-        completed: profile.exists && _frontBytes == null && _idNumberCtrl.text.isEmpty,
+        completed:
+            profile.exists && _frontBytes == null && _idNumberCtrl.text.isEmpty,
         required: true,
       ),
     ];
@@ -478,314 +491,316 @@ class _IdentityProfileFormScreenState
       ),
       body: Form(
         key: _formKey,
-        child: ListView(
-          padding: MkSpacing.screenPadding,
-          children: [
-            KycChecklist(
-              steps: checklistSteps,
-              completedSteps: completedChecklistCount,
-              totalSteps: reqSteps.length,
-              verificationStatus: canonicalStatus,
-              onStepTap: _jumpToChecklistStep,
-            ),
-            const SizedBox(height: MkSpacing.md),
-
-            if (profile.exists && profile.currentVersion != null) ...[
+        child: MkPageScroll(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              MkStaggeredEntrance(
+                index: 0,
+                child: KycChecklist(
+                  steps: checklistSteps,
+                  completedSteps: completedChecklistCount,
+                  totalSteps: reqSteps.length,
+                  verificationStatus: canonicalStatus,
+                  onStepTap: _jumpToChecklistStep,
+                ),
+              ),
+              const SizedBox(height: MkSpacing.md),
+              if (profile.exists && profile.currentVersion != null) ...[
+                MkCard(
+                  backgroundColor:
+                      kycPresentationFor(canonicalStatus).background,
+                  borderColor: kycPresentationFor(canonicalStatus).border,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'MY KYC • VERSION v${profile.currentVersion!.versionNumber}',
+                              style: MkTypography.eyebrow,
+                            ),
+                          ),
+                          KycStatusBadge(
+                            status: canonicalStatus,
+                            compact: true,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '${profile.documentLabel} • ${profile.maskedIdNumber ?? ''}',
+                        style: MkTypography.bodyMedium,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        profile.isVerified
+                            ? 'KYC Verified. Submitting a replacement creates a new Pending Review version without modifying submitted applications.'
+                            : kycPresentationFor(canonicalStatus)
+                                .displayMessage,
+                        style: MkTypography.caption,
+                      ),
+                      const SizedBox(height: MkSpacing.sm),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          MkSecondaryButton(
+                            label: 'Preview Stored Front',
+                            icon: Icons.visibility_outlined,
+                            expanded: false,
+                            onPressed: () => _previewCurrentStoredVersion(
+                              profile.currentVersion!.id,
+                              side: 'FRONT',
+                            ),
+                          ),
+                          if (profile.currentVersion!.hasBackSide)
+                            MkSecondaryButton(
+                              label: 'Preview Back',
+                              icon: Icons.flip_to_back_outlined,
+                              expanded: false,
+                              onPressed: () => _previewCurrentStoredVersion(
+                                profile.currentVersion!.id,
+                                side: 'BACK',
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: MkSpacing.md),
+              ],
               MkCard(
-                backgroundColor: kycPresentationFor(canonicalStatus).background,
+                key: _detailsSectionKey,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'MY KYC • VERSION v${profile.currentVersion!.versionNumber}',
-                            style: MkTypography.eyebrow,
-                          ),
-                        ),
-                        KycStatusBadge(status: canonicalStatus, compact: true),
-                      ],
+                    Text('KYC DETAILS', style: MkTypography.eyebrow),
+                    const SizedBox(height: MkSpacing.md),
+                    MkDropdownField<String>(
+                      label: 'KYC Document Type',
+                      value: specs.any((s) => s.code == _documentType)
+                          ? _documentType
+                          : specs.first.code,
+                      prefixIcon: Icons.badge_outlined,
+                      items: specs
+                          .map(
+                            (s) => DropdownMenuItem<String>(
+                              value: s.code,
+                              child: Text(s.label),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: isSubmitting
+                          ? null
+                          : (v) {
+                              if (v != null) setState(() => _documentType = v);
+                            },
+                    ),
+                    const SizedBox(height: MkSpacing.md),
+                    MkTextField(
+                      label: 'KYC Document Number',
+                      controller: _idNumberCtrl,
+                      hintText: profile.maskedIdNumber != null
+                          ? 'Re-enter full number (${profile.maskedIdNumber})'
+                          : activeSpec.helperText,
+                      helperText:
+                          '${activeSpec.helperText}. Stored encrypted; only last 4 characters display on profile.',
+                      keyboardType: _documentType == 'AADHAAR'
+                          ? TextInputType.number
+                          : TextInputType.text,
+                      enabled: !isSubmitting,
+                      prefixIcon: Icons.pin_outlined,
+                      validator: (v) => IdentityNumberValidator.validate(
+                        _documentType,
+                        v ?? '',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: MkSpacing.md),
+              MkCard(
+                key: _uploadSectionKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('KYC DOCUMENTS', style: MkTypography.eyebrow),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Upload sharp, glare-free copies. Originals are encrypted with RSA-OAEP + AES-256-GCM.',
+                      style: MkTypography.caption,
+                    ),
+                    const SizedBox(height: MkSpacing.md),
+                    _SideUploadTile(
+                      title: 'Front Side *',
+                      subtitle: _frontFileName ??
+                          (_frontBytes != null
+                              ? '${(_frontBytes!.length / 1024).round()} KB ready'
+                              : 'Required: JPEG, PNG, or PDF'),
+                      bytes: _frontBytes,
+                      mime: _frontMime,
+                      onPick: isSubmitting
+                          ? null
+                          : () => _openSourceSheet(isBack: false),
+                      onClear: isSubmitting || _frontBytes == null
+                          ? null
+                          : () => setState(() {
+                                _frontBytes = null;
+                                _frontMime = null;
+                                _frontFileName = null;
+                              }),
+                    ),
+                    if (activeSpec.supportsBackSide) ...[
+                      const SizedBox(height: MkSpacing.sm),
+                      _SideUploadTile(
+                        title: activeSpec.backSideRecommended
+                            ? 'Back Side (Recommended)'
+                            : 'Back Side (Optional)',
+                        subtitle: _backFileName ??
+                            (_backBytes != null
+                                ? '${(_backBytes!.length / 1024).round()} KB ready'
+                                : 'Address / reverse page if shown on your card'),
+                        bytes: _backBytes,
+                        mime: _backMime,
+                        onPick: isSubmitting
+                            ? null
+                            : () => _openSourceSheet(isBack: true),
+                        onClear: isSubmitting || _backBytes == null
+                            ? null
+                            : () => setState(() {
+                                  _backBytes = null;
+                                  _backMime = null;
+                                  _backFileName = null;
+                                }),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: MkSpacing.md),
+              MkCard(
+                key: _consentSectionKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'KYC PRIVACY NOTICE & CONSENT',
+                      style: MkTypography.eyebrow,
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      '${profile.documentLabel} • ${profile.maskedIdNumber ?? ''}',
-                      style: MkTypography.bodyMedium,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      profile.isVerified
-                          ? 'KYC Verified. Submitting a replacement creates a new Pending Review version without modifying submitted applications.'
-                          : kycPresentationFor(canonicalStatus).displayMessage,
+                      'Miss Karnataka collects your KYC document number and image solely for KYC (identity document verification) reviewed manually by authorized pageant officers under the DPDP Privacy Policy. This is not an automated UIDAI or government API check. Only masked digits display routinely, and decrypted previews are audit logged.',
                       style: MkTypography.caption,
                     ),
                     const SizedBox(height: MkSpacing.sm),
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        MkSecondaryButton(
-                          label: 'Preview Stored Front',
-                          icon: Icons.visibility_outlined,
-                          onPressed: () => _previewCurrentStoredVersion(
-                            profile.currentVersion!.id,
-                            side: 'FRONT',
-                          ),
+                    Material(
+                      type: MaterialType.transparency,
+                      child: CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        activeColor: MkColors.primaryPlum,
+                        value: _consentGranted,
+                        title: Text(
+                          'I confirm these KYC details are genuine and consent to their encrypted storage for organizer verification.',
+                          style: MkTypography.body.copyWith(fontSize: 13),
                         ),
-                        if (profile.currentVersion!.hasBackSide)
-                          MkSecondaryButton(
-                            label: 'Preview Back',
-                            icon: Icons.flip_to_back_outlined,
-                            onPressed: () => _previewCurrentStoredVersion(
-                              profile.currentVersion!.id,
-                              side: 'BACK',
-                            ),
-                          ),
-                      ],
+                        onChanged: isSubmitting
+                            ? null
+                            : (v) =>
+                                setState(() => _consentGranted = v == true),
+                      ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: MkSpacing.md),
-            ],
-
-            MkCard(
-              key: _detailsSectionKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('KYC DETAILS', style: MkTypography.eyebrow),
-                  const SizedBox(height: MkSpacing.sm),
-                  Text('KYC Document Type', style: MkTypography.label),
-                  const SizedBox(height: MkSpacing.xs),
-                  DropdownButtonFormField<String>(
-                    initialValue: specs.any((s) => s.code == _documentType)
-                        ? _documentType
-                        : specs.first.code,
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      filled: true,
-                      fillColor: MkColors.pearlWhite,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 12,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: MkRadii.mdAll,
-                        borderSide:
-                            const BorderSide(color: MkColors.borderStrong),
-                      ),
-                    ),
-                    items: specs
+              if (isSubmitting) ...[
+                const SizedBox(height: MkSpacing.md),
+                MkStepProgressBar(
+                  currentStep: 1,
+                  totalSteps: 1,
+                  stepTitle:
+                      vm.uploadStepMessage ?? 'Encrypting & submitting KYC...',
+                ),
+                const SizedBox(height: 8),
+                MkProgressBar(
+                  value: vm.uploadProgress > 0 ? vm.uploadProgress : 0.3,
+                ),
+              ],
+              const SizedBox(height: MkSpacing.lg),
+              MkPrimaryButton(
+                label: profile.exists ? 'Submit New KYC Version' : 'Submit KYC',
+                icon: Icons.verified_user_outlined,
+                isLoading: isSubmitting,
+                onPressed: () => _handleSubmit(profile),
+              ),
+              if (profile.timeline.isNotEmpty) ...[
+                const SizedBox(height: MkSpacing.lg),
+                const MkSectionHeader(
+                  eyebrow: 'TIMELINE',
+                  title: 'KYC History',
+                ),
+                const SizedBox(height: MkSpacing.xs),
+                MkCard(
+                  child: KycStatusTimeline(
+                    entries: profile.timeline,
+                    formatTimestamp: (dt) =>
+                        DateFormat('d MMM y, hh:mm a').format(dt.toLocal()),
+                  ),
+                ),
+              ],
+              if (profile.versions.isNotEmpty) ...[
+                const SizedBox(height: MkSpacing.lg),
+                const MkSectionHeader(
+                  eyebrow: 'HISTORY',
+                  title: 'KYC Document Versions',
+                ),
+                const SizedBox(height: MkSpacing.xs),
+                MkCard(
+                  child: Column(
+                    children: profile.versions
                         .map(
-                          (s) => DropdownMenuItem<String>(
-                            value: s.code,
-                            child: Text(s.label),
+                          (v) => Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'v${v.versionNumber} • ${v.documentType} • ${v.maskedIdNumber}',
+                                        style: MkTypography.bodyMedium
+                                            .copyWith(fontSize: 13),
+                                      ),
+                                      Text(
+                                        DateFormat('d MMM y, hh:mm a')
+                                            .format(v.createdAt.toLocal()),
+                                        style: MkTypography.caption,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                KycStatusBadge(
+                                  status: parseCanonicalKycStatus(
+                                    v.verificationState,
+                                    exists: true,
+                                  ),
+                                  compact: true,
+                                ),
+                              ],
+                            ),
                           ),
                         )
                         .toList(),
-                    onChanged: isSubmitting
-                        ? null
-                        : (v) {
-                            if (v != null) setState(() => _documentType = v);
-                          },
                   ),
-                  const SizedBox(height: MkSpacing.md),
-                  MkTextField(
-                    label: 'KYC Document Number',
-                    controller: _idNumberCtrl,
-                    hintText: profile.maskedIdNumber != null
-                        ? 'Re-enter full number (${profile.maskedIdNumber})'
-                        : activeSpec.helperText,
-                    helperText:
-                        '${activeSpec.helperText}. Stored encrypted; only last 4 characters display on profile.',
-                    keyboardType: _documentType == 'AADHAAR'
-                        ? TextInputType.number
-                        : TextInputType.text,
-                    enabled: !isSubmitting,
-                    validator: (v) =>
-                        IdentityNumberValidator.validate(_documentType, v ?? ''),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: MkSpacing.md),
-
-            MkCard(
-              key: _uploadSectionKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('KYC DOCUMENTS', style: MkTypography.eyebrow),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Upload sharp, glare-free copies. Originals are encrypted with RSA-OAEP + AES-256-GCM.',
-                    style: MkTypography.caption,
-                  ),
-                  const SizedBox(height: MkSpacing.md),
-                  _SideUploadTile(
-                    title: 'Front Side *',
-                    subtitle: _frontFileName ??
-                        (_frontBytes != null
-                            ? '${(_frontBytes!.length / 1024).round()} KB ready'
-                            : 'Required: JPEG, PNG, or PDF'),
-                    bytes: _frontBytes,
-                    mime: _frontMime,
-                    onPick: isSubmitting
-                        ? null
-                        : () => _openSourceSheet(isBack: false),
-                    onClear: isSubmitting || _frontBytes == null
-                        ? null
-                        : () => setState(() {
-                              _frontBytes = null;
-                              _frontMime = null;
-                              _frontFileName = null;
-                            }),
-                  ),
-                  if (activeSpec.supportsBackSide) ...[
-                    const SizedBox(height: MkSpacing.sm),
-                    _SideUploadTile(
-                      title: activeSpec.backSideRecommended
-                          ? 'Back Side (Recommended)'
-                          : 'Back Side (Optional)',
-                      subtitle: _backFileName ??
-                          (_backBytes != null
-                              ? '${(_backBytes!.length / 1024).round()} KB ready'
-                              : 'Address / reverse page if shown on your card'),
-                      bytes: _backBytes,
-                      mime: _backMime,
-                      onPick: isSubmitting
-                          ? null
-                          : () => _openSourceSheet(isBack: true),
-                      onClear: isSubmitting || _backBytes == null
-                          ? null
-                          : () => setState(() {
-                                _backBytes = null;
-                                _backMime = null;
-                                _backFileName = null;
-                              }),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: MkSpacing.md),
-
-            MkCard(
-              key: _consentSectionKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('KYC PRIVACY NOTICE & CONSENT', style: MkTypography.eyebrow),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Miss Karnataka collects your KYC document number and image solely for KYC (identity document verification) reviewed manually by authorized pageant officers under the DPDP Privacy Policy. This is not an automated UIDAI or government API check. Only masked digits display routinely, and decrypted previews are audit logged.',
-                    style: MkTypography.caption,
-                  ),
-                  const SizedBox(height: MkSpacing.sm),
-                  Material(
-                    type: MaterialType.transparency,
-                    child: CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      activeColor: MkColors.deepPlum,
-                      value: _consentGranted,
-                      title: Text(
-                        'I confirm these KYC details are genuine and consent to their encrypted storage for organizer verification.',
-                        style: MkTypography.body.copyWith(fontSize: 13),
-                      ),
-                      onChanged: isSubmitting
-                          ? null
-                          : (v) => setState(() => _consentGranted = v == true),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            if (isSubmitting) ...[
-              const SizedBox(height: MkSpacing.md),
-              MkStepProgressBar(
-                currentStep: 1,
-                totalSteps: 1,
-                stepTitle:
-                    vm.uploadStepMessage ?? 'Encrypting & submitting KYC...',
-              ),
-              const SizedBox(height: 6),
-              LinearProgressIndicator(
-                value: vm.uploadProgress > 0 ? vm.uploadProgress : null,
-                color: MkColors.royalGold,
-                backgroundColor: MkColors.border,
-              ),
-            ],
-
-            const SizedBox(height: MkSpacing.lg),
-            MkPrimaryButton(
-              label: profile.exists
-                  ? 'Submit New KYC Version'
-                  : 'Submit KYC',
-              icon: Icons.verified_user_outlined,
-              isLoading: isSubmitting,
-              onPressed: () => _handleSubmit(profile),
-            ),
-
-            if (profile.timeline.isNotEmpty) ...[
-              const SizedBox(height: MkSpacing.lg),
-              Text('KYC HISTORY', style: MkTypography.eyebrow),
-              const SizedBox(height: MkSpacing.xs),
-              MkCard(
-                child: KycStatusTimeline(
-                  entries: profile.timeline,
-                  formatTimestamp: (dt) =>
-                      DateFormat('d MMM y, hh:mm a').format(dt.toLocal()),
                 ),
-              ),
+              ],
             ],
-
-            if (profile.versions.isNotEmpty) ...[
-              const SizedBox(height: MkSpacing.lg),
-              Text('KYC DOCUMENT VERSIONS', style: MkTypography.eyebrow),
-              const SizedBox(height: MkSpacing.xs),
-              MkCard(
-                child: Column(
-                  children: profile.versions
-                      .map(
-                        (v) => Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 6),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'v${v.versionNumber} • ${v.documentType} • ${v.maskedIdNumber}',
-                                      style: MkTypography.bodyMedium
-                                          .copyWith(fontSize: 13),
-                                    ),
-                                    Text(
-                                      DateFormat('d MMM y, hh:mm a')
-                                          .format(v.createdAt.toLocal()),
-                                      style: MkTypography.caption,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              KycStatusBadge(
-                                status: parseCanonicalKycStatus(
-                                  v.verificationState,
-                                  exists: true,
-                                ),
-                                compact: true,
-                              ),
-                            ],
-                          ),
-                        ),
-                      )
-                      .toList(),
-                ),
-              ),
-            ],
-            const SizedBox(height: MkSpacing.xl),
-          ],
+          ),
         ),
       ),
     );
@@ -815,9 +830,9 @@ class _SideUploadTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(MkSpacing.sm),
       decoration: BoxDecoration(
-        color: MkColors.ivory,
+        color: MkColors.softSurface,
         borderRadius: MkRadii.mdAll,
-        border: Border.all(color: MkColors.borderStrong),
+        border: Border.all(color: MkColors.border),
       ),
       child: Row(
         children: [
@@ -826,13 +841,18 @@ class _SideUploadTile extends StatelessWidget {
             child: Container(
               width: 60,
               height: 48,
-              color: MkColors.softLavender,
+              color: MkColors.softPlum,
               child: bytes != null
                   ? isPdf
-                      ? const Icon(Icons.picture_as_pdf_outlined,
-                          color: MkColors.deepPlum)
+                      ? const Icon(
+                          Icons.picture_as_pdf_outlined,
+                          color: MkColors.primaryPlum,
+                        )
                       : Image.memory(bytes!, fit: BoxFit.cover)
-                  : const Icon(Icons.badge_outlined, color: MkColors.inkMuted),
+                  : const Icon(
+                      Icons.badge_outlined,
+                      color: MkColors.secondaryInk,
+                    ),
             ),
           ),
           const SizedBox(width: MkSpacing.sm),

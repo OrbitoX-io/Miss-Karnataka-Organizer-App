@@ -16,7 +16,9 @@ void main() {
     MkTypography.useSystemFonts = true;
   });
 
-  testWidgets('Golden snapshot for core Miss Karnataka design system components', (tester) async {
+  testWidgets(
+      'Golden snapshot for core Miss Karnataka design system components',
+      (tester) async {
     await tester.binding.setSurfaceSize(const Size(412, 760));
     await tester.pumpWidget(
       MediaQuery(
@@ -37,6 +39,7 @@ void main() {
                         const MkProgressRing(
                           progress: 0.8,
                           size: 78,
+                          onDark: true,
                           centerCaption: '4/5',
                         ),
                         const SizedBox(width: MkSpacing.md),

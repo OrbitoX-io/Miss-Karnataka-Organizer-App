@@ -26,7 +26,9 @@ void main() {
   });
 
   group('ErrorMapper', () {
-    test('maps backend ErrorEnvelope with code, message, fieldErrors, and requestId', () {
+    test(
+        'maps backend ErrorEnvelope with code, message, fieldErrors, and requestId',
+        () {
       final err = ErrorMapper.fromResponse(400, {
         'error': {
           'code': 'VALIDATION_FAILED',
@@ -44,7 +46,8 @@ void main() {
       expect(err.firstFieldError('fullName'), contains('2 characters'));
     });
 
-    test('maps timeout and socket exceptions as offline recoverable errors', () {
+    test('maps timeout and socket exceptions as offline recoverable errors',
+        () {
       final timeoutErr = ErrorMapper.fromDioException(
         DioException(
           requestOptions: RequestOptions(path: '/public/events'),
@@ -65,22 +68,35 @@ void main() {
       expect(socketErr.isOffline, isTrue);
     });
 
-    test('maps AppCheck, UploadSessionExpired, and PaymentAmountMismatch codes', () {
+    test('maps AppCheck, UploadSessionExpired, and PaymentAmountMismatch codes',
+        () {
       expect(
         ErrorMapper.fromResponse(401, {
-          'error': {'code': 'APP_CHECK_FAILED', 'message': 'Invalid token', 'requestId': 'r1'},
+          'error': {
+            'code': 'APP_CHECK_FAILED',
+            'message': 'Invalid token',
+            'requestId': 'r1'
+          },
         }).code,
         ApiErrorCode.appCheckFailed,
       );
       expect(
         ErrorMapper.fromResponse(409, {
-          'error': {'code': 'UPLOAD_SESSION_EXPIRED', 'message': 'Expired', 'requestId': 'r2'},
+          'error': {
+            'code': 'UPLOAD_SESSION_EXPIRED',
+            'message': 'Expired',
+            'requestId': 'r2'
+          },
         }).code,
         ApiErrorCode.uploadSessionExpired,
       );
       expect(
         ErrorMapper.fromResponse(422, {
-          'error': {'code': 'PAYMENT_AMOUNT_MISMATCH', 'message': 'Mismatch', 'requestId': 'r3'},
+          'error': {
+            'code': 'PAYMENT_AMOUNT_MISMATCH',
+            'message': 'Mismatch',
+            'requestId': 'r3'
+          },
         }).code,
         ApiErrorCode.paymentAmountMismatch,
       );

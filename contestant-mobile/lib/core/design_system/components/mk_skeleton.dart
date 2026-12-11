@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import '../tokens/mk_colors.dart';
 import '../tokens/mk_motion.dart';
 import '../tokens/mk_spacing.dart';
+import 'mk_layout.dart';
 
-/// Lightweight shimmer skeleton block for loading placeholders.
+/// Soft pulsing placeholder skeleton matching the warm editorial palette.
 class MkSkeletonBox extends StatefulWidget {
   const MkSkeletonBox({
     super.key,
@@ -48,13 +49,13 @@ class _MkSkeletonBoxState extends State<MkSkeletonBox>
 
   @override
   Widget build(BuildContext context) {
-    final radius = widget.borderRadius ?? MkRadii.mdAll;
+    final radius = widget.borderRadius ?? MkRadii.xlAll;
     if (MediaQuery.disableAnimationsOf(context)) {
       return Container(
         width: widget.width,
         height: widget.height,
         decoration: BoxDecoration(
-          color: MkColors.border,
+          color: MkColors.softPlum,
           borderRadius: radius,
         ),
       );
@@ -64,8 +65,8 @@ class _MkSkeletonBoxState extends State<MkSkeletonBox>
       animation: _controller,
       builder: (context, _) {
         final color = Color.lerp(
+          MkColors.softSurface,
           MkColors.border,
-          MkColors.softLavender,
           _controller.value,
         )!;
         return Container(
@@ -86,17 +87,18 @@ class MkDashboardSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: MkSpacing.screenPadding,
-      children: const [
-        MkSkeletonBox(height: 170),
-        SizedBox(height: MkSpacing.md),
-        MkSkeletonBox(height: 110),
-        SizedBox(height: MkSpacing.md),
-        MkSkeletonBox(height: 140),
-        SizedBox(height: MkSpacing.md),
-        MkSkeletonBox(height: 96),
-      ],
+    return const MkPageScroll(
+      child: Column(
+        children: [
+          MkSkeletonBox(height: 196),
+          SizedBox(height: MkSpacing.md),
+          MkSkeletonBox(height: 120),
+          SizedBox(height: MkSpacing.md),
+          MkSkeletonBox(height: 100),
+          SizedBox(height: MkSpacing.md),
+          MkSkeletonBox(height: 92),
+        ],
+      ),
     );
   }
 }

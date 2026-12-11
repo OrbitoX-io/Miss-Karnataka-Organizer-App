@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Spacing, border radii, and icon sizing tokens.
+/// Spacing, border radii, and icon sizing tokens matched to the editorial prototype.
 @immutable
 class MkSpacing {
   const MkSpacing._();
@@ -11,26 +11,26 @@ class MkSpacing {
   static const double md = 16;
   static const double lg = 20;
   static const double xl = 24;
-  static const double xxl = 32;
-  static const double xxxl = 48;
+  static const double xxl = 28;
+  static const double xxxl = 40;
 
   static const EdgeInsets screenPadding = EdgeInsets.symmetric(
     horizontal: 20,
-    vertical: 16,
+    vertical: 18,
   );
   static const EdgeInsets cardPadding = EdgeInsets.all(18);
-  static const EdgeInsets compactCardPadding = EdgeInsets.all(14);
+  static const EdgeInsets compactCardPadding = EdgeInsets.all(15);
 }
 
 @immutable
 class MkRadii {
   const MkRadii._();
 
-  static const double sm = 8;
-  static const double md = 12;
-  static const double lg = 16;
-  static const double xl = 22;
-  static const double xxl = 28;
+  static const double sm = 10;
+  static const double md = 13;
+  static const double lg = 15;
+  static const double xl = 19;
+  static const double xxl = 23;
   static const double pill = 999;
 
   static final BorderRadius smAll = BorderRadius.circular(sm);
@@ -47,7 +47,7 @@ class MkIconSize {
 
   static const double xs = 14;
   static const double sm = 18;
-  static const double md = 22;
-  static const double lg = 28;
-  static const double xl = 40;
+  static const double md = 21;
+  static const double lg = 26;
+  static const double xl = 38;
 }

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../tokens/mk_motion.dart';
 
-/// Shared-axis (horizontal / vertical) and fade-through GoRouter page transitions.
+/// Luminous Royal fluid GoRouter page transitions (280–420ms, reduced-motion aware).
 class MkPageTransitions {
   const MkPageTransitions._();
 
@@ -21,12 +21,12 @@ class MkPageTransitions {
         }
         final curved = CurvedAnimation(
           parent: animation,
-          curve: MkMotion.easeEditorial,
+          curve: MkMotion.easeLuminous,
         );
         return FadeTransition(
           opacity: curved,
           child: ScaleTransition(
-            scale: Tween<double>(begin: 0.985, end: 1.0).animate(curved),
+            scale: Tween<double>(begin: 0.975, end: 1.0).animate(curved),
             child: child,
           ),
         );
@@ -49,13 +49,13 @@ class MkPageTransitions {
         }
         final curved = CurvedAnimation(
           parent: animation,
-          curve: MkMotion.easeEditorial,
+          curve: MkMotion.easeLuminous,
         );
         return FadeTransition(
           opacity: curved,
           child: SlideTransition(
             position: Tween<Offset>(
-              begin: const Offset(0.06, 0),
+              begin: const Offset(0.05, 0),
               end: Offset.zero,
             ).animate(curved),
             child: child,
@@ -65,38 +65,48 @@ class MkPageTransitions {
     );
   }
 
-  /// Luxury editorial fade + subtle vertical rise used along The Crown Path.
-  static CustomTransitionPage<T> goldPage<T>({
+  /// Smooth upward entrance with luminous scale settle for stacked journeys.
+  static CustomTransitionPage<T> editorialStep<T>({
     required LocalKey key,
     required Widget child,
   }) {
     return CustomTransitionPage<T>(
       key: key,
-      transitionDuration: const Duration(milliseconds: 420),
-      reverseTransitionDuration: const Duration(milliseconds: 300),
+      transitionDuration: MkMotion.page,
+      reverseTransitionDuration: MkMotion.normal,
       child: child,
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
         if (MediaQuery.disableAnimationsOf(context)) {
           return child;
         }
-        final fade = CurvedAnimation(
+        final curved = CurvedAnimation(
           parent: animation,
-          curve: Curves.easeOutCubic,
-        );
-        final slide = Tween<Offset>(
-          begin: const Offset(0, 0.04),
-          end: Offset.zero,
-        ).animate(
-          CurvedAnimation(
-            parent: animation,
-            curve: Curves.easeOutCubic,
-          ),
+          curve: MkMotion.easeLuminous,
+          reverseCurve: MkMotion.easeExit,
         );
         return FadeTransition(
-          opacity: fade,
-          child: SlideTransition(position: slide, child: child),
+          opacity: curved,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0, 0.03),
+              end: Offset.zero,
+            ).animate(curved),
+            child: child,
+          ),
         );
       },
     );
   }
+
+  static CustomTransitionPage<T> luminousScale<T>({
+    required LocalKey key,
+    required Widget child,
+  }) =>
+      fadeThrough<T>(key: key, child: child);
+
+  static CustomTransitionPage<T> goldPage<T>({
+    required LocalKey key,
+    required Widget child,
+  }) =>
+      editorialStep<T>(key: key, child: child);
 }

@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import '../tokens/mk_colors.dart';
 import '../tokens/mk_motion.dart';
 
-/// Staggered fade + subtle upward slide entry animation respecting reduced motion.
+/// Fluid staggered fade + luminous upward reveal respecting reduced-motion settings.
 class MkStaggeredEntrance extends StatefulWidget {
   const MkStaggeredEntrance({
     super.key,
@@ -9,7 +11,7 @@ class MkStaggeredEntrance extends StatefulWidget {
     this.index = 0,
     this.baseDelay = const Duration(milliseconds: 45),
     this.duration = MkMotion.normal,
-    this.slideOffset = 14,
+    this.slideOffset = 12,
   });
 
   final Widget child;
@@ -27,6 +29,7 @@ class _MkStaggeredEntranceState extends State<MkStaggeredEntrance>
   late final AnimationController _controller;
   late final Animation<double> _opacity;
   late final Animation<Offset> _offset;
+  Timer? _delayTimer;
   bool _started = false;
 
   @override
@@ -35,14 +38,14 @@ class _MkStaggeredEntranceState extends State<MkStaggeredEntrance>
     _controller = AnimationController(vsync: this, duration: widget.duration);
     _opacity = CurvedAnimation(
       parent: _controller,
-      curve: MkMotion.easeEditorial,
+      curve: MkMotion.easeLuminous,
     );
     _offset = Tween<Offset>(
       begin: Offset(0, widget.slideOffset),
       end: Offset.zero,
     ).animate(CurvedAnimation(
       parent: _controller,
-      curve: MkMotion.easeEditorial,
+      curve: MkMotion.easeLuminous,
     ));
   }
 
@@ -57,12 +60,12 @@ class _MkStaggeredEntranceState extends State<MkStaggeredEntrance>
       return;
     }
 
-    final cappedIndex = widget.index.clamp(0, 8);
+    final cappedIndex = widget.index.clamp(0, 6);
     final delay = widget.baseDelay * cappedIndex;
     if (delay == Duration.zero) {
       _controller.forward();
     } else {
-      Future<void>.delayed(delay, () {
+      _delayTimer = Timer(delay, () {
         if (mounted) _controller.forward();
       });
     }
@@ -70,6 +73,7 @@ class _MkStaggeredEntranceState extends State<MkStaggeredEntrance>
 
   @override
   void dispose() {
+    _delayTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -96,14 +100,14 @@ class _MkStaggeredEntranceState extends State<MkStaggeredEntrance>
   }
 }
 
-/// Tactile press scale feedback for buttons and interactive cards.
+/// Spring-responsive tactile press feedback (`150ms`) for cards and controls.
 class MkPressScale extends StatefulWidget {
   const MkPressScale({
     super.key,
     required this.child,
     this.onTap,
     this.enabled = true,
-    this.pressedScale = 0.97,
+    this.pressedScale = 0.975,
   });
 
   final Widget child;
@@ -129,26 +133,191 @@ class _MkPressScaleState extends State<MkPressScale> {
       behavior: HitTestBehavior.opaque,
       onTapDown: widget.enabled ? (_) => setState(() => _pressed = true) : null,
       onTapUp: widget.enabled ? (_) => setState(() => _pressed = false) : null,
-      onTapCancel: widget.enabled ? () => setState(() => _pressed = false) : null,
+      onTapCancel:
+          widget.enabled ? () => setState(() => _pressed = false) : null,
       onTap: widget.enabled ? widget.onTap : null,
       child: AnimatedScale(
         scale: scale,
-        duration: MkMotion.micro,
-        curve: MkMotion.easeEditorial,
+        duration: reduceMotion ? Duration.zero : MkMotion.micro,
+        curve: _pressed ? Curves.easeOut : MkMotion.easeSpring,
         child: widget.child,
       ),
     );
   }
 }
 
-/// Animated checklist check mark reveal with spring scale.
+/// Hero entrance masked reveal (`heroEntrance`, fade + gentle scale + clip veil).
+class MkMaskedReveal extends StatefulWidget {
+  const MkMaskedReveal({
+    super.key,
+    required this.child,
+    this.duration = MkMotion.heroEntrance,
+    this.delay = Duration.zero,
+  });
+
+  final Widget child;
+  final Duration duration;
+  final Duration delay;
+
+  @override
+  State<MkMaskedReveal> createState() => _MkMaskedRevealState();
+}
+
+class _MkMaskedRevealState extends State<MkMaskedReveal>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  Timer? _delayTimer;
+  bool _started = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(vsync: this, duration: widget.duration);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.value = 1;
+      return;
+    }
+    if (widget.delay == Duration.zero) {
+      _controller.forward();
+    } else {
+      _delayTimer = Timer(widget.delay, () {
+        if (mounted) _controller.forward();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _delayTimer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return widget.child;
+    }
+    final curved = CurvedAnimation(
+      parent: _controller,
+      curve: MkMotion.easeLuminous,
+    );
+    return FadeTransition(
+      opacity: Tween<double>(begin: 0.25, end: 1.0).animate(curved),
+      child: ScaleTransition(
+        scale: Tween<double>(begin: 0.96, end: 1.0).animate(curved),
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+/// Slow sinusoidal ambient glow drift isolated in a RepaintBoundary for low GPU cost.
+/// Automatically disables continuous looping under reduced motion.
+class MkAmbientGlow extends StatefulWidget {
+  const MkAmbientGlow({
+    super.key,
+    this.enabled = true,
+    this.primaryColor = MkColors.violetAmbient,
+    this.secondaryColor = MkColors.champagneAmbient,
+  });
+
+  final bool enabled;
+  final Color primaryColor;
+  final Color secondaryColor;
+
+  @override
+  State<MkAmbientGlow> createState() => _MkAmbientGlowState();
+}
+
+class _MkAmbientGlowState extends State<MkAmbientGlow>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: MkMotion.ambientCycle,
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    if (widget.enabled && !reduce) {
+      if (!_controller.isAnimating) {
+        _controller.repeat(reverse: true);
+      }
+    } else {
+      _controller.stop();
+      _controller.value = 0.35;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) {
+          final t = _controller.value;
+          final x1 = -0.35 + (t * 0.7);
+          final y1 = -0.55 + (t * 0.25);
+          final x2 = 0.55 - (t * 0.45);
+          final y2 = 0.25 - (t * 0.3);
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: Alignment(x1, y1),
+                    radius: 0.95,
+                    colors: [widget.primaryColor, Colors.transparent],
+                  ),
+                ),
+              ),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: Alignment(x2, y2),
+                    radius: 0.85,
+                    colors: [widget.secondaryColor, Colors.transparent],
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Animated circular completion checkmark with spring pop transition.
 class MkAnimatedCheck extends StatelessWidget {
   const MkAnimatedCheck({
     super.key,
     required this.checked,
-    required this.activeColor,
-    required this.inactiveColor,
-    this.size = 22,
+    this.activeColor = MkColors.success,
+    this.inactiveColor = MkColors.borderStrong,
+    this.size = 24,
   });
 
   final bool checked;
@@ -161,7 +330,7 @@ class MkAnimatedCheck extends StatelessWidget {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return AnimatedContainer(
       duration: reduceMotion ? Duration.zero : MkMotion.fast,
-      curve: MkMotion.easeEditorial,
+      curve: MkMotion.easeSpring,
       width: size,
       height: size,
       decoration: BoxDecoration(
@@ -169,104 +338,23 @@ class MkAnimatedCheck extends StatelessWidget {
         color: checked ? activeColor : Colors.transparent,
         border: Border.all(
           color: checked ? activeColor : inactiveColor,
-          width: 1.8,
+          width: 1.5,
         ),
       ),
-      child: AnimatedScale(
-        scale: checked ? 1.0 : 0.0,
-        duration: reduceMotion ? Duration.zero : MkMotion.fast,
-        curve: MkMotion.easeSpring,
-        child: Icon(
-          Icons.check_rounded,
-          size: size * 0.65,
-          color: Colors.white,
+      child: AnimatedSwitcher(
+        duration: reduceMotion ? Duration.zero : MkMotion.selection,
+        transitionBuilder: (child, anim) => ScaleTransition(
+          scale: CurvedAnimation(parent: anim, curve: MkMotion.easeSpring),
+          child: child,
         ),
-      ),
-    );
-  }
-}
-
-/// Subtle animated gradient shimmer surface for spotlight banners.
-class MkAnimatedGradientBackdrop extends StatefulWidget {
-  const MkAnimatedGradientBackdrop({
-    super.key,
-    required this.child,
-    required this.colors,
-    this.borderRadius,
-  });
-
-  final Widget child;
-  final List<Color> colors;
-  final BorderRadius? borderRadius;
-
-  @override
-  State<MkAnimatedGradientBackdrop> createState() =>
-      _MkAnimatedGradientBackdropState();
-}
-
-class _MkAnimatedGradientBackdropState extends State<MkAnimatedGradientBackdrop>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 8),
-    );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _controller.stop();
-    } else if (!_controller.isAnimating) {
-      _controller.repeat(reverse: true);
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (MediaQuery.disableAnimationsOf(context)) {
-      return DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: widget.borderRadius,
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: widget.colors,
-          ),
-        ),
-        child: widget.child,
-      );
-    }
-
-    return RepaintBoundary(
-      child: AnimatedBuilder(
-        animation: _controller,
-        builder: (context, child) {
-          final t = _controller.value;
-          return DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: widget.borderRadius,
-              gradient: LinearGradient(
-                begin: Alignment(-1 + t * 0.4, -1),
-                end: Alignment(1, 1 - t * 0.35),
-                colors: widget.colors,
-              ),
-            ),
-            child: child,
-          );
-        },
-        child: widget.child,
+        child: checked
+            ? Icon(
+                Icons.check_rounded,
+                key: const ValueKey('checked'),
+                size: size * 0.65,
+                color: MkColors.surface,
+              )
+            : const SizedBox.shrink(key: ValueKey('unchecked')),
       ),
     );
   }

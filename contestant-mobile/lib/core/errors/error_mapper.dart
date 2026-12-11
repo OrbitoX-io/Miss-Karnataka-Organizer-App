@@ -37,7 +37,8 @@ class ErrorMapper {
         error.error is SocketException) {
       return const ApiError(
         code: ApiErrorCode.networkUnavailable,
-        message: 'Unable to reach Miss Karnataka servers. Please check your connection.',
+        message:
+            'Unable to reach Miss Karnataka servers. Please check your connection.',
         isOffline: true,
       );
     }

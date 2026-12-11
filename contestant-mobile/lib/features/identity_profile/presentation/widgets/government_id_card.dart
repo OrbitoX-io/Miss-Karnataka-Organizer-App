@@ -125,7 +125,7 @@ class GovernmentIdCard extends StatelessWidget {
                       style: MkTypography.caption.copyWith(
                         fontFamily: 'monospace',
                         fontSize: 12,
-                        color: MkColors.inkSecondary,
+                        color: MkColors.secondaryInk,
                       ),
                     ),
                   ],
@@ -153,11 +153,11 @@ class GovernmentIdCard extends StatelessWidget {
             },
             style: MkTypography.caption.copyWith(
               color: canonical == CanonicalKycStatus.verified
-                  ? const Color(0xFF15803D)
+                  ? MkColors.success
                   : (canonical == CanonicalKycStatus.actionRequired ||
                           canonical == CanonicalKycStatus.rejected)
                       ? MkColors.error
-                      : MkColors.inkSecondary,
+                      : MkColors.secondaryInk,
             ),
           ),
           if (profile.reviewNotes != null &&
@@ -170,7 +170,7 @@ class GovernmentIdCard extends StatelessWidget {
                 color: MkColors.warningPale,
                 borderRadius: MkRadii.smAll,
                 border: Border.all(
-                  color: MkColors.royalGold.withValues(alpha: 0.4),
+                  color: MkColors.mutedGold.withValues(alpha: 0.45),
                 ),
               ),
               child: Text(
@@ -198,11 +198,7 @@ class GovernmentIdCard extends StatelessWidget {
               if (onAddOrEdit != null)
                 Expanded(
                   child: MkPrimaryButton(
-                    label: profile.needsAction || profile.isRejected
-                        ? 'Update KYC'
-                        : profile.isVerified
-                            ? 'Update KYC'
-                            : 'Update KYC',
+                    label: 'Update KYC',
                     icon: Icons.edit_outlined,
                     onPressed: onAddOrEdit,
                   ),

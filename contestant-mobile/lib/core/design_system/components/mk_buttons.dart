@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import '../animations/mk_animations.dart';
 import '../tokens/mk_colors.dart';
-import '../tokens/mk_shadows.dart';
 import '../tokens/mk_spacing.dart';
 import '../tokens/mk_typography.dart';
 
-/// Primary champagne-gold CTA button with press scale feedback and loading indicator.
+/// Primary editorial CTA button (`FilledButton`, `#4A334F` on light, ivory on dark).
 class MkPrimaryButton extends StatelessWidget {
   const MkPrimaryButton({
     super.key,
@@ -27,54 +26,50 @@ class MkPrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null && !isLoading;
-    final gradient = onDark
-        ? MkGradients.champagneGold
-        : const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [MkColors.deepPlum, MkColors.royalBurgundy],
-          );
-    final textColor = onDark ? MkColors.obsidian : MkColors.pearlWhite;
+    final bgColor = onDark ? MkColors.softGold : MkColors.primaryPlum;
+    final fgColor = onDark ? MkColors.deepPlum : MkColors.surface;
 
-    final content = AnimatedOpacity(
-      duration: const Duration(milliseconds: 160),
-      opacity: enabled ? 1.0 : 0.55,
-      child: Container(
-        height: 52,
-        padding: const EdgeInsets.symmetric(horizontal: MkSpacing.lg),
-        decoration: BoxDecoration(
-          gradient: gradient,
-          borderRadius: MkRadii.lgAll,
-          boxShadow: enabled
-              ? (onDark ? MkShadows.goldGlow : MkShadows.card)
-              : null,
+    final button = SizedBox(
+      width: expanded ? double.infinity : null,
+      height: 52,
+      child: FilledButton(
+        onPressed: enabled ? onPressed : null,
+        style: FilledButton.styleFrom(
+          backgroundColor: bgColor,
+          disabledBackgroundColor: bgColor.withValues(alpha: 0.45),
+          foregroundColor: fgColor,
+          disabledForegroundColor: fgColor.withValues(alpha: 0.7),
+          elevation: 0,
+          padding: const EdgeInsets.symmetric(horizontal: MkSpacing.lg),
+          shape: RoundedRectangleBorder(borderRadius: MkRadii.lgAll),
         ),
         child: Row(
           mainAxisSize: expanded ? MainAxisSize.max : MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            if (isLoading)
+            if (isLoading) ...[
               SizedBox(
-                width: 18,
-                height: 18,
+                width: 17,
+                height: 17,
                 child: CircularProgressIndicator(
-                  strokeWidth: 2.2,
-                  color: textColor,
+                  strokeWidth: 2,
+                  color: fgColor,
                 ),
-              )
-            else if (icon != null) ...[
-              Icon(icon, size: 18, color: textColor),
+              ),
               const SizedBox(width: MkSpacing.xs),
             ],
-            if (isLoading) const SizedBox(width: MkSpacing.xs),
             Flexible(
               child: Text(
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: MkTypography.button.copyWith(color: textColor),
+                style: MkTypography.button.copyWith(color: fgColor),
               ),
             ),
+            if (!isLoading && icon != null) ...[
+              const SizedBox(width: 8),
+              Icon(icon, size: 17, color: fgColor),
+            ],
           ],
         ),
       ),
@@ -84,16 +79,12 @@ class MkPrimaryButton extends StatelessWidget {
       button: true,
       enabled: enabled,
       label: label,
-      child: MkPressScale(
-        enabled: enabled,
-        onTap: onPressed,
-        child: content,
-      ),
+      child: MkPressScale(enabled: enabled, child: button),
     );
   }
 }
 
-/// Secondary outlined button for complementary actions.
+/// Secondary outlined button aligned to the reference lavender hairline border.
 class MkSecondaryButton extends StatelessWidget {
   const MkSecondaryButton({
     super.key,
@@ -115,60 +106,105 @@ class MkSecondaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null && !isLoading;
-    final borderColor = onDark ? MkColors.champagneGold : MkColors.borderStrong;
-    final fgColor = onDark ? MkColors.goldLight : MkColors.deepPlum;
+    final fgColor = onDark ? MkColors.inkOnDark : MkColors.primaryPlum;
+    final borderColor =
+        onDark ? MkColors.surface.withValues(alpha: 0.4) : MkColors.lavender;
+
+    final button = SizedBox(
+      width: expanded ? double.infinity : null,
+      height: 50,
+      child: OutlinedButton(
+        onPressed: enabled ? onPressed : null,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: fgColor,
+          backgroundColor: onDark ? Colors.transparent : MkColors.surface,
+          side: BorderSide(color: borderColor, width: 1.15),
+          padding: const EdgeInsets.symmetric(horizontal: MkSpacing.lg),
+          shape: RoundedRectangleBorder(borderRadius: MkRadii.lgAll),
+        ),
+        child: Row(
+          mainAxisSize: expanded ? MainAxisSize.max : MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (isLoading) ...[
+              SizedBox(
+                width: 17,
+                height: 17,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: fgColor,
+                ),
+              ),
+              const SizedBox(width: MkSpacing.xs),
+            ] else if (icon != null) ...[
+              Icon(icon, size: 17, color: fgColor),
+              const SizedBox(width: 8),
+            ],
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: MkTypography.button.copyWith(
+                  color: fgColor,
+                  fontSize: 12.5,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
 
     return Semantics(
       button: true,
       enabled: enabled,
       label: label,
-      child: MkPressScale(
-        enabled: enabled,
-        onTap: onPressed,
-        child: AnimatedOpacity(
-          duration: const Duration(milliseconds: 160),
-          opacity: enabled ? 1.0 : 0.5,
-          child: Container(
-            height: 50,
-            padding: const EdgeInsets.symmetric(horizontal: MkSpacing.lg),
-            decoration: BoxDecoration(
-              color: onDark
-                  ? MkColors.deepPlumElevated.withValues(alpha: 0.45)
-                  : MkColors.pearlWhite,
-              borderRadius: MkRadii.lgAll,
-              border: Border.all(color: borderColor, width: 1.25),
-            ),
-            child: Row(
-              mainAxisSize: expanded ? MainAxisSize.max : MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (isLoading)
-                  SizedBox(
-                    width: 17,
-                    height: 17,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: fgColor,
-                    ),
-                  )
-                else if (icon != null) ...[
-                  Icon(icon, size: 18, color: fgColor),
-                  const SizedBox(width: MkSpacing.xs),
-                ],
-                if (isLoading) const SizedBox(width: MkSpacing.xs),
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: MkTypography.button.copyWith(color: fgColor),
-                  ),
-                ),
-              ],
-            ),
-          ),
+      child: MkPressScale(enabled: enabled, child: button),
+    );
+  }
+}
+
+/// 42px bordered circular icon button for headers, filters, and modal dismissal.
+class MkCircleIconButton extends StatelessWidget {
+  const MkCircleIconButton({
+    super.key,
+    required this.icon,
+    required this.onTap,
+    this.tooltip,
+    this.onDark = false,
+  });
+
+  final IconData icon;
+  final VoidCallback onTap;
+  final String? tooltip;
+  final bool onDark;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg =
+        onDark ? MkColors.surface.withValues(alpha: 0.12) : MkColors.surface;
+    final border =
+        onDark ? MkColors.surface.withValues(alpha: 0.24) : MkColors.border;
+    final fg = onDark ? MkColors.inkOnDark : MkColors.primaryInk;
+
+    final button = Material(
+      color: bg,
+      shape: CircleBorder(side: BorderSide(color: border)),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox(
+          width: 42,
+          height: 42,
+          child: Icon(icon, color: fg, size: 20),
         ),
       ),
     );
+
+    if (tooltip != null && tooltip!.isNotEmpty) {
+      return Tooltip(message: tooltip!, child: button);
+    }
+    return button;
   }
 }

@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../../app/router/route_paths.dart';
+import '../../../../core/design_system/animations/mk_animations.dart';
 import '../../../../core/design_system/components/mk_app_bar.dart';
 import '../../../../core/design_system/components/mk_buttons.dart';
 import '../../../../core/design_system/components/mk_cards.dart';
 import '../../../../core/design_system/components/mk_dialogs.dart';
+import '../../../../core/design_system/components/mk_layout.dart';
 import '../../../../core/design_system/components/mk_state_views.dart';
 import '../../../../core/design_system/components/mk_status_badge.dart';
 import '../../../../core/design_system/components/mk_text_field.dart';
@@ -41,13 +43,12 @@ class _EligibilityScreenState extends ConsumerState<EligibilityScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final rules = ref.read(applicationViewModelProvider).dataOrNull?.rules;
-      if (rules != null) {
+      if (rules != null && mounted) {
         setState(() {
           if (rules.nationalityCategories.isNotEmpty) {
             _nationality = rules.nationalityCategories.first;
           }
           _maritalStatus = rules.maritalStatusRule;
-          _acceptedDeclarations.addAll(rules.requiredDeclarations);
         });
       }
     });
@@ -66,10 +67,16 @@ class _EligibilityScreenState extends ConsumerState<EligibilityScreen> {
     final data = appState.dataOrNull;
     final rules = data?.rules;
 
+    final maritalOptions = <String>{
+      rules?.maritalStatusRule ?? 'UNMARRIED',
+      'UNMARRIED',
+      'MARRIED',
+    }.toList();
+
     return Scaffold(
       appBar: const MkAppBar(
         title: 'Eligibility Check',
-        subtitle: 'Edition Rules',
+        subtitle: 'Step 1 of Registration',
       ),
       body: eventId == null || rules == null
           ? const MkEmptyState(
@@ -79,204 +86,267 @@ class _EligibilityScreenState extends ConsumerState<EligibilityScreen> {
             )
           : Form(
               key: _formKey,
-              child: ListView(
-                padding: MkSpacing.screenPadding,
-                children: [
-                  MkCard(
-                    backgroundColor: MkColors.amethystPale,
-                    borderColor: MkColors.amethyst.withValues(alpha: 0.25),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'EDITION CRITERIA (${rules.rulesTextVersion})',
-                          style: MkTypography.eyebrow,
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Age ${rules.ageMinYears}–${rules.ageMaxYears} years as of ${DateFormat('d MMM y').format(rules.ageCutoffDate)} • Minimum height ${rules.minHeightCm} cm • ${rules.maritalStatusRule}',
-                          style: MkTypography.bodyMedium,
-                        ),
-                      ],
+              child: MkPageScroll(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const MkPageHeader(
+                      eyebrow: 'STEP 1 • EDITION CRITERIA',
+                      title: 'Verify Your Eligibility',
+                      subtitle:
+                          'Confirm your details against the official edition rules before starting your draft.',
                     ),
-                  ),
-                  const SizedBox(height: MkSpacing.md),
-                  MkCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        MkTextField(
-                          label: 'Date of Birth',
-                          readOnly: true,
-                          initialValue: DateFormat('yyyy-MM-dd').format(_dob),
-                          key: ValueKey(_dob.toIso8601String()),
-                          prefixIcon: Icons.cake_outlined,
-                          onTap: () async {
-                            final picked = await showDatePicker(
-                              context: context,
-                              initialDate: _dob,
-                              firstDate: DateTime(1985),
-                              lastDate: DateTime.now(),
-                            );
-                            if (picked != null) {
-                              setState(() => _dob = picked);
-                            }
-                          },
-                        ),
-                        const SizedBox(height: MkSpacing.md),
-                        MkTextField(
-                          label: 'Height (cm)',
-                          controller: _heightCtrl,
-                          keyboardType: TextInputType.number,
-                          prefixIcon: Icons.height_rounded,
-                          validator: (v) {
-                            final parsed = int.tryParse((v ?? '').trim());
-                            if (parsed == null || parsed < 120 || parsed > 230) {
-                              return 'Enter height between 120 and 230 cm.';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: MkSpacing.md),
-                        Text('Nationality Category', style: MkTypography.label),
-                        const SizedBox(height: MkSpacing.xs),
-                        DropdownButtonFormField<String>(
-                          initialValue: rules.nationalityCategories.contains(_nationality)
-                              ? _nationality
-                              : (rules.nationalityCategories.isNotEmpty
-                                  ? rules.nationalityCategories.first
-                                  : null),
-                          decoration: _dropdownDecoration(),
-                          items: rules.nationalityCategories
-                              .map(
-                                (c) => DropdownMenuItem(
-                                  value: c,
-                                  child: Text(c.replaceAll('_', ' ')),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: (v) {
-                            if (v != null) setState(() => _nationality = v);
-                          },
-                        ),
-                        const SizedBox(height: MkSpacing.md),
-                        Text('Karnataka Connection', style: MkTypography.label),
-                        const SizedBox(height: MkSpacing.xs),
-                        DropdownButtonFormField<String>(
-                          initialValue: _karnatakaConnection,
-                          decoration: _dropdownDecoration(),
-                          items: const [
-                            DropdownMenuItem(value: 'BIRTH', child: Text('Born in Karnataka')),
-                            DropdownMenuItem(value: 'NATIVE', child: Text('Native of Karnataka')),
-                            DropdownMenuItem(value: 'RESIDENCE', child: Text('Current Resident of Karnataka')),
-                            DropdownMenuItem(value: 'DOMICILE_EVIDENCE', child: Text('Domicile Evidence')),
-                            DropdownMenuItem(value: 'NONE', child: Text('None')),
-                          ],
-                          onChanged: (v) {
-                            if (v != null) setState(() => _karnatakaConnection = v);
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: MkSpacing.md),
-                  MkCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('REQUIRED DECLARATIONS', style: MkTypography.eyebrow),
-                        const SizedBox(height: MkSpacing.xs),
-                        ...rules.requiredDeclarations.map(
-                          (code) => CheckboxListTile(
-                            value: _acceptedDeclarations.contains(code),
-                            contentPadding: EdgeInsets.zero,
-                            activeColor: MkColors.deepPlum,
-                            title: Text(
-                              EligibilityRulesDomain.humanDeclarationLabel(code),
-                              style: MkTypography.body.copyWith(fontSize: 13),
-                            ),
-                            onChanged: (checked) {
-                              setState(() {
-                                if (checked == true) {
-                                  _acceptedDeclarations.add(code);
-                                } else {
-                                  _acceptedDeclarations.remove(code);
-                                }
-                              });
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (data?.lastEligibilityResult != null) ...[
                     const SizedBox(height: MkSpacing.md),
-                    _EvaluationFeedbackCard(
-                      result: data!.lastEligibilityResult!,
+                    MkStaggeredEntrance(
+                      index: 0,
+                      child: MkInfoBanner(
+                        title: 'Edition Criteria (${rules.rulesTextVersion})',
+                        message:
+                            'Age ${rules.ageMinYears}–${rules.ageMaxYears} years as of ${DateFormat('d MMM y').format(rules.ageCutoffDate)} • Minimum height ${rules.minHeightCm} cm • ${rules.maritalStatusRule.replaceAll('_', ' ')}.',
+                        icon: Icons.verified_outlined,
+                        tintColor: MkColors.softPlum,
+                        iconColor: MkColors.primaryPlum,
+                      ),
                     ),
-                  ],
-                  const SizedBox(height: MkSpacing.lg),
-                  MkPrimaryButton(
-                    label: 'Verify Eligibility & Start Application',
-                    isLoading: appState.isSubmitting,
-                    onPressed: () async {
-                      if (!(_formKey.currentState?.validate() ?? false)) return;
-                      if (rules.requiredDeclarations.any(
-                        (d) => !_acceptedDeclarations.contains(d),
-                      )) {
-                        MkDialogs.showSnackBar(
-                          context,
-                          'Please accept all required declarations.',
-                          isError: true,
-                        );
-                        return;
-                      }
-
-                      final input = EligibilityEvaluationInput(
-                        dateOfBirth: DateFormat('yyyy-MM-dd').format(_dob),
-                        heightCm: int.parse(_heightCtrl.text.trim()),
-                        nationalityCategory: _nationality,
-                        maritalStatus: _maritalStatus,
-                        karnatakaConnection: _karnatakaConnection,
-                        declarations: _acceptedDeclarations.toList(),
-                      );
-
-                      final result = await ref
-                          .read(applicationViewModelProvider.notifier)
-                          .evaluateAndStartApplication(
-                            eventId: eventId,
-                            input: input,
-                          );
-                      if (!context.mounted) return;
-                      if (result != null && result.canStartApplication) {
-                        context.go(RoutePaths.registration);
-                      } else if (result == null) {
-                        final st = ref.read(applicationViewModelProvider);
-                        if (st is RecoverableErrorState<ApplicationDashboardData>) {
+                    const SizedBox(height: MkSpacing.md),
+                    MkStaggeredEntrance(
+                      index: 1,
+                      child: MkCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'PERSONAL CRITERIA',
+                              style: MkTypography.eyebrow,
+                            ),
+                            const SizedBox(height: MkSpacing.md),
+                            MkTextField(
+                              label: 'Date of Birth',
+                              readOnly: true,
+                              initialValue:
+                                  DateFormat('dd MMM yyyy').format(_dob),
+                              key: ValueKey(_dob.toIso8601String()),
+                              prefixIcon: Icons.cake_outlined,
+                              suffixIcon: const Icon(
+                                Icons.calendar_today_outlined,
+                                size: 18,
+                              ),
+                              onTap: () async {
+                                final picked = await showDatePicker(
+                                  context: context,
+                                  initialDate: _dob,
+                                  firstDate: DateTime(1985),
+                                  lastDate: DateTime.now(),
+                                );
+                                if (picked != null) {
+                                  setState(() => _dob = picked);
+                                }
+                              },
+                            ),
+                            const SizedBox(height: MkSpacing.md),
+                            MkTextField(
+                              label: 'Height (cm)',
+                              controller: _heightCtrl,
+                              keyboardType: TextInputType.number,
+                              prefixIcon: Icons.height_rounded,
+                              helperText:
+                                  'Minimum required height for this edition: ${rules.minHeightCm} cm',
+                              validator: (v) {
+                                final parsed = int.tryParse((v ?? '').trim());
+                                if (parsed == null ||
+                                    parsed < 120 ||
+                                    parsed > 230) {
+                                  return 'Enter height between 120 and 230 cm.';
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: MkSpacing.md),
+                            MkDropdownField<String>(
+                              label: 'Marital Status Confirmation',
+                              value: _maritalStatus,
+                              prefixIcon: Icons.badge_outlined,
+                              items: maritalOptions
+                                  .map(
+                                    (status) => DropdownMenuItem(
+                                      value: status,
+                                      child: Text(status.replaceAll('_', ' ')),
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: (v) {
+                                if (v != null) {
+                                  setState(() => _maritalStatus = v);
+                                }
+                              },
+                            ),
+                            const SizedBox(height: MkSpacing.md),
+                            MkDropdownField<String>(
+                              label: 'Nationality Category',
+                              value: rules.nationalityCategories
+                                      .contains(_nationality)
+                                  ? _nationality
+                                  : (rules.nationalityCategories.isNotEmpty
+                                      ? rules.nationalityCategories.first
+                                      : null),
+                              prefixIcon: Icons.public_rounded,
+                              items: rules.nationalityCategories
+                                  .map(
+                                    (c) => DropdownMenuItem(
+                                      value: c,
+                                      child: Text(c.replaceAll('_', ' ')),
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: (v) {
+                                if (v != null) setState(() => _nationality = v);
+                              },
+                            ),
+                            const SizedBox(height: MkSpacing.md),
+                            MkDropdownField<String>(
+                              label: 'Karnataka Connection',
+                              value: _karnatakaConnection,
+                              prefixIcon: Icons.location_on_outlined,
+                              items: const [
+                                DropdownMenuItem(
+                                  value: 'BIRTH',
+                                  child: Text('Born in Karnataka'),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'NATIVE',
+                                  child: Text('Native of Karnataka'),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'RESIDENCE',
+                                  child: Text('Current Resident of Karnataka'),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'DOMICILE_EVIDENCE',
+                                  child: Text('Domicile Evidence'),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'NONE',
+                                  child: Text('None'),
+                                ),
+                              ],
+                              onChanged: (v) {
+                                if (v != null) {
+                                  setState(() => _karnatakaConnection = v);
+                                }
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: MkSpacing.md),
+                    MkStaggeredEntrance(
+                      index: 2,
+                      child: MkCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'REQUIRED DECLARATIONS',
+                              style: MkTypography.eyebrow,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Please read and confirm each declaration to continue.',
+                              style: MkTypography.caption,
+                            ),
+                            const SizedBox(height: MkSpacing.xs),
+                            ...rules.requiredDeclarations.map(
+                              (code) => CheckboxListTile(
+                                value: _acceptedDeclarations.contains(code),
+                                contentPadding: EdgeInsets.zero,
+                                controlAffinity:
+                                    ListTileControlAffinity.leading,
+                                activeColor: MkColors.primaryPlum,
+                                title: Text(
+                                  EligibilityRulesDomain.humanDeclarationLabel(
+                                    code,
+                                  ),
+                                  style: MkTypography.body.copyWith(
+                                    fontSize: 13.5,
+                                  ),
+                                ),
+                                onChanged: (checked) {
+                                  setState(() {
+                                    if (checked == true) {
+                                      _acceptedDeclarations.add(code);
+                                    } else {
+                                      _acceptedDeclarations.remove(code);
+                                    }
+                                  });
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (data?.lastEligibilityResult != null) ...[
+                      const SizedBox(height: MkSpacing.md),
+                      _EvaluationFeedbackCard(
+                        result: data!.lastEligibilityResult!,
+                      ),
+                    ],
+                    const SizedBox(height: MkSpacing.lg),
+                    MkPrimaryButton(
+                      label: 'Verify Eligibility & Start Application',
+                      icon: Icons.arrow_forward_rounded,
+                      isLoading: appState.isSubmitting,
+                      onPressed: () async {
+                        if (!(_formKey.currentState?.validate() ?? false)) {
+                          return;
+                        }
+                        if (rules.requiredDeclarations.any(
+                          (d) => !_acceptedDeclarations.contains(d),
+                        )) {
                           MkDialogs.showSnackBar(
                             context,
-                            st.error.message,
+                            'Please accept all required declarations.',
                             isError: true,
                           );
+                          return;
                         }
-                      }
-                    },
-                  ),
-                ],
+
+                        final input = EligibilityEvaluationInput(
+                          dateOfBirth: DateFormat('yyyy-MM-dd').format(_dob),
+                          heightCm: int.parse(_heightCtrl.text.trim()),
+                          nationalityCategory: _nationality,
+                          maritalStatus: _maritalStatus,
+                          karnatakaConnection: _karnatakaConnection,
+                          declarations: _acceptedDeclarations.toList(),
+                        );
+
+                        final result = await ref
+                            .read(applicationViewModelProvider.notifier)
+                            .evaluateAndStartApplication(
+                              eventId: eventId,
+                              input: input,
+                            );
+                        if (!context.mounted) return;
+                        if (result != null && result.canStartApplication) {
+                          context.go(RoutePaths.registration);
+                        } else if (result == null) {
+                          final st = ref.read(applicationViewModelProvider);
+                          if (st is RecoverableErrorState<
+                              ApplicationDashboardData>) {
+                            MkDialogs.showSnackBar(
+                              context,
+                              st.error.message,
+                              isError: true,
+                            );
+                          }
+                        }
+                      },
+                    ),
+                  ],
+                ),
               ),
             ),
-    );
-  }
-
-  InputDecoration _dropdownDecoration() {
-    return InputDecoration(
-      filled: true,
-      fillColor: MkColors.pearlWhite,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      border: OutlineInputBorder(
-        borderRadius: MkRadii.mdAll,
-        borderSide: const BorderSide(color: MkColors.borderStrong),
-      ),
     );
   }
 }
@@ -294,17 +364,24 @@ class _EvaluationFeedbackCard extends StatelessWidget {
             : MkBadgeTone.error;
 
     return MkCard(
-      backgroundColor:
-          result.outcome == 'FAILED' ? MkColors.errorPale : MkColors.warningPale,
+      backgroundColor: result.outcome == 'FAILED'
+          ? MkColors.errorPale
+          : MkColors.warningPale,
+      borderColor:
+          (result.outcome == 'FAILED' ? MkColors.error : MkColors.warning)
+              .withValues(alpha: 0.35),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           MkStatusBadge(label: 'RESULT: ${result.outcome}', tone: tone),
           const SizedBox(height: MkSpacing.xs),
           ...result.reasonCodes.map(
-            (code) => Text(
-              '• ${EligibilityRulesDomain.humanReasonCode(code)}',
-              style: MkTypography.body,
+            (code) => Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                '• ${EligibilityRulesDomain.humanReasonCode(code)}',
+                style: MkTypography.body,
+              ),
             ),
           ),
         ],

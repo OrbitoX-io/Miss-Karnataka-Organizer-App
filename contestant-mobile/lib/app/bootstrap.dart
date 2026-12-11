@@ -18,7 +18,9 @@ Future<void> bootstrap({AppEnvName? environmentOverride}) async {
   final env = AppEnvironment.fromDartDefines(environmentOverride);
   final fbConfig = FirebaseRuntimeConfig.fromDartDefines();
 
-  if (env.enableFirebase || fbConfig.hasDartDefineOptions || fbConfig.useAuthEmulator) {
+  if (env.enableFirebase ||
+      fbConfig.hasDartDefineOptions ||
+      fbConfig.useAuthEmulator) {
     try {
       final options = fbConfig.toFirebaseOptions() ??
           DefaultFirebaseOptions.currentPlatform;
@@ -36,9 +38,8 @@ Future<void> bootstrap({AppEnvName? environmentOverride}) async {
           androidProvider: kReleaseMode
               ? AndroidProvider.playIntegrity
               : AndroidProvider.debug,
-          appleProvider: kReleaseMode
-              ? AppleProvider.appAttest
-              : AppleProvider.debug,
+          appleProvider:
+              kReleaseMode ? AppleProvider.appAttest : AppleProvider.debug,
         );
       }
     } catch (_) {

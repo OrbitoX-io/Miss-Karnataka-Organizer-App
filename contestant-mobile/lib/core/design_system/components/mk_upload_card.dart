@@ -4,6 +4,7 @@ import '../tokens/mk_motion.dart';
 import '../tokens/mk_spacing.dart';
 import '../tokens/mk_typography.dart';
 import 'mk_cards.dart';
+import 'mk_progress_bar.dart';
 import 'mk_status_badge.dart';
 
 /// Reusable upload slot card for portfolio photographs and identity documents.
@@ -54,12 +55,12 @@ class MkUploadCard extends StatelessWidget {
                 child: Container(
                   width: 72,
                   height: 88,
-                  color: MkColors.softLavender,
+                  color: MkColors.softSurface,
                   child: previewWidget ??
                       Icon(
                         leadingIcon,
-                        color: MkColors.deepPlum,
-                        size: 28,
+                        color: MkColors.primaryPlum,
+                        size: 26,
                       ),
                 ),
               ),
@@ -68,15 +69,9 @@ class MkUploadCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            title,
-                            style: MkTypography.cardTitle,
-                          ),
-                        ),
-                      ],
+                    Text(
+                      title,
+                      style: MkTypography.cardTitle,
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -96,19 +91,14 @@ class MkUploadCard extends StatelessWidget {
           ),
           if (uploadProgress != null) ...[
             const SizedBox(height: MkSpacing.sm),
-            ClipRRect(
-              borderRadius: MkRadii.pillAll,
-              child: LinearProgressIndicator(
-                value: uploadProgress!.clamp(0.0, 1.0),
-                minHeight: 5,
-                backgroundColor: MkColors.border,
-                valueColor: const AlwaysStoppedAnimation(MkColors.champagneGold),
-              ),
-            ),
-            const SizedBox(height: 4),
+            MkProgressBar(value: uploadProgress!, height: 5.5),
+            const SizedBox(height: 5),
             Text(
               'Uploading encrypted stream ${(uploadProgress! * 100).round()}%',
-              style: MkTypography.caption.copyWith(color: MkColors.goldText),
+              style: MkTypography.caption.copyWith(
+                color: MkColors.goldText,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ],
           if (feedbackMessage != null && feedbackMessage!.isNotEmpty) ...[
@@ -121,13 +111,14 @@ class MkUploadCard extends StatelessWidget {
                 color: statusTone == MkBadgeTone.error ||
                         statusTone == MkBadgeTone.warning
                     ? MkColors.warningPale
-                    : MkColors.surfaceSubtle,
+                    : MkColors.softSurface,
                 borderRadius: MkRadii.smAll,
-                border: Border.all(color: MkColors.borderStrong),
+                border: Border.all(color: MkColors.border),
               ),
               child: Text(
                 feedbackMessage!,
-                style: MkTypography.caption.copyWith(color: MkColors.ink),
+                style:
+                    MkTypography.caption.copyWith(color: MkColors.primaryInk),
               ),
             ),
           ],
@@ -140,8 +131,8 @@ class MkUploadCard extends StatelessWidget {
                     child: OutlinedButton(
                       onPressed: onPrimaryAction,
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: MkColors.deepPlum,
-                        side: const BorderSide(color: MkColors.borderStrong),
+                        foregroundColor: MkColors.primaryPlum,
+                        side: const BorderSide(color: MkColors.lavender),
                         shape: RoundedRectangleBorder(
                           borderRadius: MkRadii.mdAll,
                         ),
@@ -150,7 +141,7 @@ class MkUploadCard extends StatelessWidget {
                       child: Text(
                         primaryActionLabel!,
                         style: MkTypography.label.copyWith(
-                          color: MkColors.deepPlum,
+                          color: MkColors.primaryPlum,
                         ),
                       ),
                     ),
@@ -162,7 +153,7 @@ class MkUploadCard extends StatelessWidget {
                     child: TextButton(
                       onPressed: onSecondaryAction,
                       style: TextButton.styleFrom(
-                        foregroundColor: MkColors.inkSecondary,
+                        foregroundColor: MkColors.secondaryInk,
                         shape: RoundedRectangleBorder(
                           borderRadius: MkRadii.mdAll,
                         ),
@@ -171,7 +162,7 @@ class MkUploadCard extends StatelessWidget {
                       child: Text(
                         secondaryActionLabel!,
                         style: MkTypography.label.copyWith(
-                          color: MkColors.inkSecondary,
+                          color: MkColors.secondaryInk,
                         ),
                       ),
                     ),

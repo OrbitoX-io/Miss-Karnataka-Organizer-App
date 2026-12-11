@@ -4,7 +4,7 @@ import '../tokens/mk_spacing.dart';
 import '../tokens/mk_typography.dart';
 import 'mk_buttons.dart';
 
-/// Standardized empty state view.
+/// Standardized empty state view matching the calm editorial canvas.
 class MkEmptyState extends StatelessWidget {
   const MkEmptyState({
     super.key,
@@ -26,39 +26,42 @@ class MkEmptyState extends StatelessWidget {
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(MkSpacing.xl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 64,
-              height: 64,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                color: MkColors.amethystPale,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 400),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 64,
+                height: 64,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: MkColors.softPlum,
+                ),
+                child: Icon(icon, size: 28, color: MkColors.primaryPlum),
               ),
-              child: Icon(icon, size: 30, color: MkColors.deepPlum),
-            ),
-            const SizedBox(height: MkSpacing.md),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: MkTypography.sectionTitle,
-            ),
-            const SizedBox(height: MkSpacing.xs),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: MkTypography.body.copyWith(color: MkColors.inkSecondary),
-            ),
-            if (actionLabel != null && onAction != null) ...[
-              const SizedBox(height: MkSpacing.lg),
-              MkPrimaryButton(
-                label: actionLabel!,
-                onPressed: onAction,
-                expanded: false,
+              const SizedBox(height: MkSpacing.md),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: MkTypography.sectionTitle,
               ),
+              const SizedBox(height: MkSpacing.xs),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: MkTypography.body.copyWith(color: MkColors.secondaryInk),
+              ),
+              if (actionLabel != null && onAction != null) ...[
+                const SizedBox(height: MkSpacing.lg),
+                MkPrimaryButton(
+                  label: actionLabel!,
+                  onPressed: onAction,
+                  expanded: false,
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -89,51 +92,54 @@ class MkErrorState extends StatelessWidget {
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(MkSpacing.xl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 64,
-              height: 64,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                color: MkColors.errorPale,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 400),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 64,
+                height: 64,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: MkColors.errorPale,
+                ),
+                child: Icon(
+                  isFatal ? Icons.gpp_bad_outlined : Icons.cloud_off_rounded,
+                  size: 28,
+                  color: MkColors.error,
+                ),
               ),
-              child: Icon(
-                isFatal ? Icons.gpp_bad_outlined : Icons.cloud_off_rounded,
-                size: 30,
-                color: MkColors.error,
+              const SizedBox(height: MkSpacing.md),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: MkTypography.sectionTitle,
               ),
-            ),
-            const SizedBox(height: MkSpacing.md),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: MkTypography.sectionTitle,
-            ),
-            const SizedBox(height: MkSpacing.xs),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: MkTypography.body.copyWith(color: MkColors.inkSecondary),
-            ),
-            if (requestId != null && requestId!.isNotEmpty) ...[
               const SizedBox(height: MkSpacing.xs),
               Text(
-                'Reference: $requestId',
-                style: MkTypography.caption,
+                message,
+                textAlign: TextAlign.center,
+                style: MkTypography.body.copyWith(color: MkColors.secondaryInk),
               ),
+              if (requestId != null && requestId!.isNotEmpty) ...[
+                const SizedBox(height: MkSpacing.xs),
+                Text(
+                  'Reference: $requestId',
+                  style: MkTypography.caption,
+                ),
+              ],
+              if (!isFatal && onRetry != null) ...[
+                const SizedBox(height: MkSpacing.lg),
+                MkPrimaryButton(
+                  label: retryLabel,
+                  onPressed: onRetry,
+                  icon: Icons.refresh_rounded,
+                  expanded: false,
+                ),
+              ],
             ],
-            if (!isFatal && onRetry != null) ...[
-              const SizedBox(height: MkSpacing.lg),
-              MkPrimaryButton(
-                label: retryLabel,
-                onPressed: onRetry,
-                icon: Icons.refresh_rounded,
-                expanded: false,
-              ),
-            ],
-          ],
+          ),
         ),
       ),
     );
@@ -178,7 +184,7 @@ class MkOfflineBanner extends StatelessWidget {
               onPressed: onRetry,
               child: Text(
                 'Retry',
-                style: MkTypography.label.copyWith(color: MkColors.deepPlum),
+                style: MkTypography.label.copyWith(color: MkColors.primaryPlum),
               ),
             ),
         ],

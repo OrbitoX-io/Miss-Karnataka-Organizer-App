@@ -4,10 +4,11 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../../app/router/route_paths.dart';
 import '../../../../core/authentication/auth_provider.dart';
-import '../../../../core/design_system/components/mk_app_bar.dart';
+import '../../../../core/design_system/animations/mk_animations.dart';
 import '../../../../core/design_system/components/mk_buttons.dart';
 import '../../../../core/design_system/components/mk_cards.dart';
 import '../../../../core/design_system/components/mk_dialogs.dart';
+import '../../../../core/design_system/components/mk_layout.dart';
 import '../../../../core/design_system/components/mk_skeleton.dart';
 import '../../../../core/design_system/components/mk_state_views.dart';
 import '../../../../core/design_system/components/mk_status_badge.dart';
@@ -46,34 +47,81 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final auth = ref.watch(authProvider);
     final profileState = ref.watch(profileViewModelProvider);
     final language = ref.watch(appLanguageProvider);
-    final edition = ref.watch(homeViewModelProvider).dataOrNull?.selectedEdition;
+    final edition =
+        ref.watch(homeViewModelProvider).dataOrNull?.selectedEdition;
 
     return Scaffold(
-      appBar: const MkAppBar(
-        title: 'Profile & Settings',
-        subtitle: 'Account & DPDP Privacy',
-        showBack: false,
+      body: SafeArea(
+        bottom: false,
+        child: !auth.isAuthenticated
+            ? MkPageScroll(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const MkPageHeader(
+                      eyebrow: 'CONTESTANT ACCOUNT',
+                      title: 'Profile & Settings',
+                      subtitle: 'Account & DPDP Privacy',
+                    ),
+                    const SizedBox(height: MkSpacing.lg),
+                    MkRoyalCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'ACCOUNT ACCESS',
+                            style: MkTypography.eyebrowGold,
+                          ),
+                          const SizedBox(height: MkSpacing.xs),
+                          Text(
+                            'Sign in to manage your contestant profile',
+                            style: MkTypography.serifSubtitle.copyWith(
+                              color: MkColors.ivory,
+                            ),
+                          ),
+                          const SizedBox(height: MkSpacing.xs),
+                          Text(
+                            'Access KYC verification, consents, biometric lock, language settings, and DPDP data rights.',
+                            style: MkTypography.body.copyWith(
+                              color: MkColors.inkOnDarkMuted,
+                            ),
+                          ),
+                          const SizedBox(height: MkSpacing.md),
+                          MkPrimaryButton(
+                            label: 'Sign In / Register',
+                            onDark: true,
+                            icon: Icons.arrow_forward_rounded,
+                            onPressed: () => context.push(RoutePaths.auth),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            : switch (profileState) {
+                InitialState() || LoadingState() => const MkDashboardSkeleton(),
+                RecoverableErrorState(:final error, :final previousData)
+                    when previousData == null =>
+                  MkErrorState(
+                    title: 'Could Not Load Profile',
+                    message: error.message,
+                    requestId: error.requestId,
+                    onRetry: () =>
+                        ref.read(profileViewModelProvider.notifier).load(),
+                  ),
+                _ => _buildContent(
+                    context,
+                    profileState.dataOrNull!,
+                    language,
+                    edition?.supportConfig,
+                    profileState.isSubmitting,
+                  ),
+              },
       ),
-      body: switch (profileState) {
-        InitialState() || LoadingState() => const MkDashboardSkeleton(),
-        RecoverableErrorState(:final error, :final previousData)
-            when previousData == null =>
-          MkErrorState(
-            title: 'Could Not Load Profile',
-            message: error.message,
-            requestId: error.requestId,
-            onRetry: () => ref.read(profileViewModelProvider.notifier).load(),
-          ),
-        _ => _buildContent(
-            context,
-            profileState.dataOrNull!,
-            language,
-            edition?.supportConfig,
-            profileState.isSubmitting,
-          ),
-      },
     );
   }
 
@@ -93,296 +141,385 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         GovernmentIdProfile.empty();
 
     return RefreshIndicator(
-      color: MkColors.deepPlum,
+      color: MkColors.primaryPlum,
       onRefresh: () async {
         await notifier.load();
         await ref
             .read(identityProfileViewModelProvider.notifier)
             .load(silent: true);
       },
-      child: ListView(
-        padding: MkSpacing.screenPadding,
-        children: [
-          MkRoyalCard(
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 28,
-                  backgroundColor: MkColors.deepPlumElevated,
-                  child: Text(
-                    (account.displayName ?? account.email ?? 'MK')
-                        .characters
-                        .first
-                        .toUpperCase(),
-                    style: MkTypography.sectionTitle.copyWith(
-                      color: MkColors.champagneGold,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: MkSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        account.displayName ?? 'Miss Karnataka Contestant',
-                        style: MkTypography.sectionTitle.copyWith(
-                          color: MkColors.ivory,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        account.phoneNumber ?? account.email ?? account.id,
-                        style: MkTypography.caption.copyWith(
-                          color: MkColors.inkOnDarkMuted,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      MkStatusBadge(
-                        label: account.accountState,
-                        tone: MkBadgeTone.gold,
-                        compact: true,
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  onPressed: () => _editDisplayName(context, account.displayName),
-                  icon: const Icon(
-                    Icons.edit_outlined,
-                    color: MkColors.champagneGold,
-                  ),
-                ),
-              ],
+      child: MkPageScroll(
+        physics: const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const MkPageHeader(
+              eyebrow: 'CONTESTANT ACCOUNT',
+              title: 'Profile & Settings',
+              subtitle: 'Account & DPDP Privacy',
             ),
-          ),
-          if (app != null && checklist != null) ...[
             const SizedBox(height: MkSpacing.md),
-            MkCard(
-              onTap: () => context.go(RoutePaths.journey),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('APPLICATION TRACKER', style: MkTypography.eyebrow),
-                        const SizedBox(height: 4),
-                        Text(
-                          checklist.currentStep != null
-                              ? 'Step ${checklist.activeStepNumber} of ${checklist.totalCount} • ${checklist.currentStep!.title}'
-                              : 'All ${checklist.totalCount} steps complete • ${app.contestantCode ?? app.applicationState}',
-                          style: MkTypography.bodyMedium.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
+            MkStaggeredEntrance(
+              index: 0,
+              child: MkRoyalCard(
+                showDecorativeRings: false,
+                child: Row(
+                  children: [
+                    Container(
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: MkColors.deepPlumElevated,
+                        border: Border.all(
+                          color: MkColors.mutedGold.withValues(alpha: 0.4),
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Status: ${app.applicationState.replaceAll('_', ' ')} • KYC: ${app.identityVerificationState.replaceAll('_', ' ')}',
-                          style: MkTypography.caption,
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        (account.displayName ?? account.email ?? 'MK')
+                            .characters
+                            .first
+                            .toUpperCase(),
+                        style: MkTypography.sectionTitle.copyWith(
+                          color: MkColors.softGold,
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    color: MkColors.inkMuted,
-                  ),
-                ],
+                    const SizedBox(width: MkSpacing.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            account.displayName ?? 'Miss Karnataka Contestant',
+                            style: MkTypography.sectionTitle.copyWith(
+                              color: MkColors.ivory,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            account.phoneNumber ?? account.email ?? account.id,
+                            style: MkTypography.caption.copyWith(
+                              color: MkColors.inkOnDarkMuted,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          MkStatusBadge(
+                            label: account.accountState,
+                            tone: MkBadgeTone.gold,
+                            compact: true,
+                          ),
+                        ],
+                      ),
+                    ),
+                    MkCircleIconButton(
+                      icon: Icons.edit_outlined,
+                      tooltip: 'Edit display name',
+                      onDark: true,
+                      onTap: () =>
+                          _editDisplayName(context, account.displayName),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ],
-          const SizedBox(height: MkSpacing.lg),
-
-          Text('MY KYC · IDENTITY VERIFICATION', style: MkTypography.eyebrow),
-          const SizedBox(height: MkSpacing.xs),
-          GovernmentIdCard(
-            profile: idProfile,
-            onAddOrEdit: () => context.push(RoutePaths.governmentIdProfile),
-            onViewDocument: idProfile.exists && idProfile.currentVersion != null
-                ? () => _previewIdentityDocument(
-                      context,
-                      idProfile.currentVersion!.id,
-                      idProfile.currentVersion!.hasBackSide,
-                    )
-                : null,
-          ),
-          const SizedBox(height: MkSpacing.lg),
-
-          Text('CONSENTS & PRIVACY', style: MkTypography.eyebrow),
-          const SizedBox(height: MkSpacing.xs),
-          MkCard(
-            child: Column(
-              children: [
-                SwitchListTile.adaptive(
-                  contentPadding: EdgeInsets.zero,
-                  activeThumbColor: MkColors.deepPlum,
-                  title: const Text('Marketing & Event Updates'),
-                  subtitle: const Text('Receive curated pageant highlights'),
-                  value: account.latestConsentGranted('MARKETING_OPT_IN'),
-                  onChanged: isSubmitting
-                      ? null
-                      : (v) => notifier.updateConsent(
-                            consentType: 'MARKETING_OPT_IN',
-                            granted: v,
-                          ),
-                ),
-                const Divider(),
-                SwitchListTile.adaptive(
-                  contentPadding: EdgeInsets.zero,
-                  activeThumbColor: MkColors.deepPlum,
-                  title: const Text('Publicity Release'),
-                  subtitle: const Text(
-                    'Allow official winner/finalist editorial showcase',
-                  ),
-                  value: account.latestConsentGranted('PUBLICITY_RELEASE'),
-                  onChanged: isSubmitting
-                      ? null
-                      : (v) => notifier.updateConsent(
-                            consentType: 'PUBLICITY_RELEASE',
-                            granted: v,
-                          ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: MkSpacing.md),
-
-          Text('SECURITY & PREFERENCES', style: MkTypography.eyebrow),
-          const SizedBox(height: MkSpacing.xs),
-          MkCard(
-            child: Column(
-              children: [
-                if (data.biometricSupported) ...[
-                  SwitchListTile.adaptive(
-                    contentPadding: EdgeInsets.zero,
-                    activeThumbColor: MkColors.deepPlum,
-                    title: const Text('Biometric App Lock'),
-                    subtitle: const Text(
-                      'Require Face ID / Fingerprint when reopening',
-                    ),
-                    value: data.biometricEnabled,
-                    onChanged: notifier.toggleBiometrics,
-                  ),
-                  const Divider(),
-                ],
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(
-                    Icons.translate_rounded,
-                    color: MkColors.deepPlum,
-                  ),
-                  title: const Text('App Language'),
-                  subtitle: Text(
-                    language == AppLanguage.kn
-                        ? 'ಕನ್ನಡ (Kannada)'
-                        : 'English',
-                  ),
-                  trailing: SegmentedButton<AppLanguage>(
-                    segments: const [
-                      ButtonSegment(value: AppLanguage.en, label: Text('EN')),
-                      ButtonSegment(value: AppLanguage.kn, label: Text('ಕನ್ನಡ')),
-                    ],
-                    selected: {language},
-                    onSelectionChanged: (set) {
-                      ref.read(appLanguageProvider.notifier).state = set.first;
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: MkSpacing.md),
-
-          Text('DPDP DATA RIGHTS', style: MkTypography.eyebrow),
-          const SizedBox(height: MkSpacing.xs),
-          MkCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Submit a DPDP Act access, correction, or account deletion request.',
-                  style: MkTypography.caption,
-                ),
-                const SizedBox(height: MkSpacing.sm),
-                MkSecondaryButton(
-                  label: 'New Privacy Request',
-                  icon: Icons.privacy_tip_outlined,
-                  onPressed: () => _showPrivacyRequestSheet(context),
-                ),
-                if (data.privacyRequests.isNotEmpty) ...[
-                  const Divider(height: MkSpacing.lg),
-                  ...data.privacyRequests.take(3).map(
-                        (r) => Padding(
-                          padding: const EdgeInsets.only(bottom: 6),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  '${r.requestType} • ${DateFormat('d MMM y').format(r.createdAt.toLocal())}',
-                                  style: MkTypography.body.copyWith(fontSize: 13),
-                                ),
-                              ),
-                              MkStatusBadge(
-                                label: r.state,
-                                tone: MkBadgeTone.plum,
-                                compact: true,
-                              ),
-                            ],
-                          ),
+            if (app != null && checklist != null) ...[
+              const SizedBox(height: MkSpacing.md),
+              MkStaggeredEntrance(
+                index: 1,
+                child: MkCard(
+                  onTap: () => context.go(RoutePaths.journey),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: MkColors.softPlum,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.route_rounded,
+                          color: MkColors.primaryPlum,
+                          size: 20,
                         ),
                       ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: MkSpacing.md),
-
-          MkCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('CONTESTANT SUPPORT', style: MkTypography.eyebrow),
-                const SizedBox(height: 6),
-                Text(
-                  supportConfig?['email']?.toString() ??
-                      'support@misskarnataka.in',
-                  style: MkTypography.bodyMedium,
+                      const SizedBox(width: MkSpacing.sm),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'APPLICATION TRACKER',
+                              style: MkTypography.eyebrow,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              checklist.currentStep != null
+                                  ? 'Step ${checklist.activeStepNumber} of ${checklist.totalCount} • ${checklist.currentStep!.title}'
+                                  : 'All ${checklist.totalCount} steps complete • ${app.contestantCode ?? app.applicationState}',
+                              style: MkTypography.bodyMedium.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Status: ${app.applicationState.replaceAll('_', ' ')} • KYC: ${app.identityVerificationState.replaceAll('_', ' ')}',
+                              style: MkTypography.caption,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        color: MkColors.secondaryInk,
+                      ),
+                    ],
+                  ),
                 ),
-                Text(
-                  supportConfig?['hours']?.toString() ??
-                      'Monday – Saturday • 10:00 AM – 6:30 PM IST',
-                  style: MkTypography.caption,
-                ),
-              ],
+              ),
+            ],
+            const SizedBox(height: MkSpacing.lg),
+            const MkSectionHeader(
+              eyebrow: 'IDENTITY VAULT',
+              title: 'My KYC · Identity Verification',
             ),
-          ),
-          const SizedBox(height: MkSpacing.lg),
-
-          MkSecondaryButton(
-            label: 'Sign Out',
-            icon: Icons.logout_rounded,
-            onPressed: () async {
-              final confirmed = await MkDialogs.confirm(
-                context,
-                title: 'Sign Out?',
-                message:
-                    'Your saved draft remains safely on Miss Karnataka servers.',
-                confirmLabel: 'Sign Out',
-                destructive: true,
-              );
-              if (!confirmed || !context.mounted) return;
-              await ref
-                  .read(notificationsViewModelProvider.notifier)
-                  .unregisterPushOnLogout();
-              ref.read(applicationViewModelProvider.notifier).clear();
-              ref.read(identityProfileViewModelProvider.notifier).clearSensitiveMemory();
-              await ref.read(authProvider.notifier).logout();
-              if (context.mounted) context.go(RoutePaths.home);
-            },
-          ),
-          const SizedBox(height: MkSpacing.xl),
-        ],
+            const SizedBox(height: MkSpacing.xs),
+            MkStaggeredEntrance(
+              index: 2,
+              child: GovernmentIdCard(
+                profile: idProfile,
+                onAddOrEdit: () => context.push(RoutePaths.governmentIdProfile),
+                onViewDocument:
+                    idProfile.exists && idProfile.currentVersion != null
+                        ? () => _previewIdentityDocument(
+                              context,
+                              idProfile.currentVersion!.id,
+                              idProfile.currentVersion!.hasBackSide,
+                            )
+                        : null,
+              ),
+            ),
+            const SizedBox(height: MkSpacing.lg),
+            const MkSectionHeader(
+              eyebrow: 'PRIVACY & SECURITY',
+              title: 'Preferences & Privacy',
+            ),
+            const SizedBox(height: MkSpacing.xs),
+            MkStaggeredEntrance(
+              index: 3,
+              child: MkCard(
+                child: Column(
+                  children: [
+                    SwitchListTile.adaptive(
+                      contentPadding: EdgeInsets.zero,
+                      activeThumbColor: MkColors.primaryPlum,
+                      title: const Text('Marketing & Event Updates'),
+                      subtitle:
+                          const Text('Receive curated pageant highlights'),
+                      value: account.latestConsentGranted('MARKETING_OPT_IN'),
+                      onChanged: isSubmitting
+                          ? null
+                          : (v) => notifier.updateConsent(
+                                consentType: 'MARKETING_OPT_IN',
+                                granted: v,
+                              ),
+                    ),
+                    const Divider(),
+                    SwitchListTile.adaptive(
+                      contentPadding: EdgeInsets.zero,
+                      activeThumbColor: MkColors.primaryPlum,
+                      title: const Text('Publicity Release'),
+                      subtitle: const Text(
+                        'Allow official winner/finalist editorial showcase',
+                      ),
+                      value: account.latestConsentGranted('PUBLICITY_RELEASE'),
+                      onChanged: isSubmitting
+                          ? null
+                          : (v) => notifier.updateConsent(
+                                consentType: 'PUBLICITY_RELEASE',
+                                granted: v,
+                              ),
+                    ),
+                    if (data.biometricSupported) ...[
+                      const Divider(),
+                      SwitchListTile.adaptive(
+                        contentPadding: EdgeInsets.zero,
+                        activeThumbColor: MkColors.primaryPlum,
+                        title: const Text('Biometric App Lock'),
+                        subtitle: const Text(
+                          'Require Face ID / Fingerprint when reopening',
+                        ),
+                        value: data.biometricEnabled,
+                        onChanged: notifier.toggleBiometrics,
+                      ),
+                    ],
+                    const Divider(),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: MkColors.softPlum,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(
+                              Icons.translate_rounded,
+                              color: MkColors.primaryPlum,
+                              size: 18,
+                            ),
+                          ),
+                          const SizedBox(width: MkSpacing.sm),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'App Language',
+                                  style: MkTypography.bodyMedium,
+                                ),
+                                Text(
+                                  language == AppLanguage.kn
+                                      ? 'ಕನ್ನಡ (Kannada)'
+                                      : 'English',
+                                  style: MkTypography.caption,
+                                ),
+                              ],
+                            ),
+                          ),
+                          SegmentedButton<AppLanguage>(
+                            segments: const [
+                              ButtonSegment(
+                                value: AppLanguage.en,
+                                label: Text('EN'),
+                              ),
+                              ButtonSegment(
+                                value: AppLanguage.kn,
+                                label: Text('ಕನ್ನಡ'),
+                              ),
+                            ],
+                            selected: {language},
+                            onSelectionChanged: (set) {
+                              ref.read(appLanguageProvider.notifier).state =
+                                  set.first;
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: MkSpacing.lg),
+            const MkSectionHeader(
+              eyebrow: 'DATA RIGHTS',
+              title: 'DPDP Data Rights',
+            ),
+            const SizedBox(height: MkSpacing.xs),
+            MkStaggeredEntrance(
+              index: 4,
+              child: MkCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Submit a DPDP Act access, correction, or account deletion request.',
+                      style: MkTypography.caption,
+                    ),
+                    const SizedBox(height: MkSpacing.sm),
+                    MkSecondaryButton(
+                      label: 'New Privacy Request',
+                      icon: Icons.privacy_tip_outlined,
+                      onPressed: () => _showPrivacyRequestSheet(context),
+                    ),
+                    if (data.privacyRequests.isNotEmpty) ...[
+                      const Divider(height: MkSpacing.lg),
+                      ...data.privacyRequests.take(3).map(
+                            (r) => Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      '${r.requestType} • ${DateFormat('d MMM y').format(r.createdAt.toLocal())}',
+                                      style: MkTypography.body.copyWith(
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ),
+                                  MkStatusBadge(
+                                    label: r.state,
+                                    tone: MkBadgeTone.plum,
+                                    compact: true,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: MkSpacing.md),
+            MkStaggeredEntrance(
+              index: 5,
+              child: MkCard(
+                backgroundColor: MkColors.softSurface,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('CONTESTANT SUPPORT', style: MkTypography.eyebrow),
+                    const SizedBox(height: 6),
+                    Text(
+                      supportConfig?['email']?.toString() ??
+                          'support@misskarnataka.in',
+                      style: MkTypography.bodyMedium,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      supportConfig?['hours']?.toString() ??
+                          'Monday – Saturday • 10:00 AM – 6:30 PM IST',
+                      style: MkTypography.caption,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: MkSpacing.lg),
+            MkSecondaryButton(
+              label: 'Sign Out',
+              icon: Icons.logout_rounded,
+              onPressed: () async {
+                final confirmed = await MkDialogs.confirm(
+                  context,
+                  title: 'Sign Out?',
+                  message:
+                      'Your saved draft remains safely on Miss Karnataka servers.',
+                  confirmLabel: 'Sign Out',
+                  destructive: true,
+                );
+                if (!confirmed || !context.mounted) return;
+                await ref
+                    .read(notificationsViewModelProvider.notifier)
+                    .unregisterPushOnLogout();
+                ref.read(applicationViewModelProvider.notifier).clear();
+                ref
+                    .read(identityProfileViewModelProvider.notifier)
+                    .clearSensitiveMemory();
+                await ref.read(authProvider.notifier).logout();
+                if (context.mounted) context.go(RoutePaths.home);
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -393,7 +530,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     bool hasBackSide,
   ) async {
     final notifier = ref.read(identityProfileViewModelProvider.notifier);
-    final bytes = await notifier.loadPreviewBytes(versionId: versionId, side: 'FRONT');
+    final bytes =
+        await notifier.loadPreviewBytes(versionId: versionId, side: 'FRONT');
     if (!context.mounted) return;
     if (bytes == null) {
       MkDialogs.showSnackBar(
@@ -412,7 +550,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: MkColors.pearlWhite,
         title: const Text('Government ID Proof'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -423,7 +560,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 style: MkTypography.body,
               )
             else
-              Image.memory(bytes, fit: BoxFit.contain),
+              ClipRRect(
+                borderRadius: MkRadii.mdAll,
+                child: Image.memory(bytes, fit: BoxFit.contain),
+              ),
             if (hasBackSide) ...[
               const SizedBox(height: 8),
               Text(
@@ -444,94 +584,173 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   Future<void> _editDisplayName(BuildContext context, String? current) async {
-    final ctrl = TextEditingController(text: current ?? '');
     await MkDialogs.showSheet<void>(
       context,
       eyebrow: 'PROFILE',
       title: 'Update Display Name',
-      child: Column(
-        children: [
-          MkTextField(label: 'Display Name', controller: ctrl),
-          const SizedBox(height: MkSpacing.md),
-          MkPrimaryButton(
-            label: 'Save Name',
-            onPressed: () async {
-              if (ctrl.text.trim().length < 2) return;
-              final ok = await ref
-                  .read(profileViewModelProvider.notifier)
-                  .updateDisplayName(ctrl.text.trim());
-              if (context.mounted) {
-                Navigator.of(context).pop();
-                if (ok) {
-                  ref
-                      .read(authProvider.notifier)
-                      .updateProfileSnapshot(displayName: ctrl.text.trim());
-                  MkDialogs.showSnackBar(context, 'Display name updated.');
-                }
-              }
-            },
-          ),
-        ],
+      child: _EditDisplayNameForm(
+        initialName: current ?? '',
+        onSave: (name) async {
+          final ok = await ref
+              .read(profileViewModelProvider.notifier)
+              .updateDisplayName(name);
+          if (ok) {
+            ref
+                .read(authProvider.notifier)
+                .updateProfileSnapshot(displayName: name);
+          }
+          return ok;
+        },
       ),
     );
   }
 
   Future<void> _showPrivacyRequestSheet(BuildContext context) async {
-    var selectedType = 'ACCESS';
-    final reasonCtrl = TextEditingController();
-
     await MkDialogs.showSheet<void>(
       context,
       eyebrow: 'DPDP PRIVACY',
       title: 'Submit Privacy Request',
-      child: StatefulBuilder(
-        builder: (ctx, setSheetState) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              DropdownButtonFormField<String>(
-                initialValue: selectedType,
-                items: const [
-                  DropdownMenuItem(value: 'ACCESS', child: Text('Data Access Export')),
-                  DropdownMenuItem(value: 'CORRECTION', child: Text('Data Correction')),
-                  DropdownMenuItem(value: 'DELETION', child: Text('Account Erasure')),
-                ],
-                onChanged: (v) {
-                  if (v != null) setSheetState(() => selectedType = v);
-                },
-              ),
-              const SizedBox(height: MkSpacing.md),
-              MkTextField(
-                label: 'Details / Reason',
-                controller: reasonCtrl,
-                maxLines: 3,
-              ),
-              const SizedBox(height: MkSpacing.md),
-              MkPrimaryButton(
-                label: 'Submit Request',
-                onPressed: () async {
-                  final ok = await ref
-                      .read(profileViewModelProvider.notifier)
-                      .submitPrivacyRequest(
-                        requestType: selectedType,
-                        reason: reasonCtrl.text,
-                      );
-                  if (context.mounted) {
-                    Navigator.of(context).pop();
-                    MkDialogs.showSnackBar(
-                      context,
-                      ok
-                          ? 'Privacy request submitted.'
-                          : 'Failed to submit privacy request.',
-                      isError: !ok,
-                    );
-                  }
-                },
-              ),
-            ],
-          );
-        },
+      child: _PrivacyRequestForm(
+        onSubmit: (requestType, reason) => ref
+            .read(profileViewModelProvider.notifier)
+            .submitPrivacyRequest(requestType: requestType, reason: reason),
       ),
+    );
+  }
+}
+
+class _EditDisplayNameForm extends StatefulWidget {
+  const _EditDisplayNameForm({
+    required this.initialName,
+    required this.onSave,
+  });
+
+  final String initialName;
+  final Future<bool> Function(String name) onSave;
+
+  @override
+  State<_EditDisplayNameForm> createState() => _EditDisplayNameFormState();
+}
+
+class _EditDisplayNameFormState extends State<_EditDisplayNameForm> {
+  late final TextEditingController _ctrl =
+      TextEditingController(text: widget.initialName);
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final trimmed = _ctrl.text.trim();
+    if (trimmed.length < 2) {
+      setState(() => _error = 'Please enter at least 2 characters.');
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    final ok = await widget.onSave(trimmed);
+    if (!mounted) return;
+    Navigator.of(context).pop();
+    if (ok) {
+      MkDialogs.showSnackBar(context, 'Display name updated.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        MkTextField(
+          label: 'Display Name',
+          controller: _ctrl,
+          errorText: _error,
+          prefixIcon: Icons.person_outline_rounded,
+        ),
+        const SizedBox(height: MkSpacing.md),
+        MkPrimaryButton(
+          label: 'Save Name',
+          isLoading: _saving,
+          onPressed: _submit,
+        ),
+      ],
+    );
+  }
+}
+
+class _PrivacyRequestForm extends StatefulWidget {
+  const _PrivacyRequestForm({required this.onSubmit});
+
+  final Future<bool> Function(String requestType, String reason) onSubmit;
+
+  @override
+  State<_PrivacyRequestForm> createState() => _PrivacyRequestFormState();
+}
+
+class _PrivacyRequestFormState extends State<_PrivacyRequestForm> {
+  final TextEditingController _reasonCtrl = TextEditingController();
+  String _selectedType = 'ACCESS';
+  bool _submitting = false;
+
+  @override
+  void dispose() {
+    _reasonCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    setState(() => _submitting = true);
+    final ok = await widget.onSubmit(_selectedType, _reasonCtrl.text.trim());
+    if (!mounted) return;
+    Navigator.of(context).pop();
+    MkDialogs.showSnackBar(
+      context,
+      ok ? 'Privacy request submitted.' : 'Failed to submit privacy request.',
+      isError: !ok,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        MkDropdownField<String>(
+          label: 'Request Type',
+          value: _selectedType,
+          items: const [
+            DropdownMenuItem(
+                value: 'ACCESS', child: Text('Data Access Export')),
+            DropdownMenuItem(
+              value: 'CORRECTION',
+              child: Text('Data Correction'),
+            ),
+            DropdownMenuItem(value: 'DELETION', child: Text('Account Erasure')),
+          ],
+          onChanged: (v) {
+            if (v != null) setState(() => _selectedType = v);
+          },
+        ),
+        const SizedBox(height: MkSpacing.md),
+        MkTextField(
+          label: 'Details / Reason',
+          controller: _reasonCtrl,
+          maxLines: 3,
+        ),
+        const SizedBox(height: MkSpacing.md),
+        MkPrimaryButton(
+          label: 'Submit Request',
+          isLoading: _submitting,
+          onPressed: _submit,
+        ),
+      ],
     );
   }
 }

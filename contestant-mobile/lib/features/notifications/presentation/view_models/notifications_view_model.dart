@@ -59,9 +59,10 @@ class NotificationsState {
 
   int get unreadCount => items.where((n) => !n.isRead).length;
 
-  List<ContestantNotification> get visibleItems => filter == NotificationFilter.unread
-      ? items.where((n) => !n.isRead).toList()
-      : items;
+  List<ContestantNotification> get visibleItems =>
+      filter == NotificationFilter.unread
+          ? items.where((n) => !n.isRead).toList()
+          : items;
 
   NotificationsState copyWith({
     List<ContestantNotification>? items,
