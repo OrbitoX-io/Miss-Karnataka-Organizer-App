@@ -148,13 +148,7 @@ async function main() {
 
   process.env.DATABASE_URL =
     process.env.DATABASE_URL ||
-    'postgresql://mk_api:dev_api_password@127.0.0.1:5432/miss_karnataka?schema=public';
-  process.env.WORKER_DATABASE_URL =
-    process.env.WORKER_DATABASE_URL ||
-    'postgresql://mk_worker:dev_worker_password@127.0.0.1:5432/miss_karnataka?schema=public';
-  process.env.MIGRATION_DATABASE_URL =
-    process.env.MIGRATION_DATABASE_URL ||
-    'postgresql://mk_migrator:dev_migrator_password@127.0.0.1:5432/miss_karnataka?schema=public';
+    'postgresql://miss_karnataka_app:dev_only_test_password@127.0.0.1:5432/miss_karnataka?schema=public';
   process.env.REDIS_HOST = process.env.REDIS_HOST || '127.0.0.1';
   process.env.REDIS_PORT = process.env.REDIS_PORT || '6379';
   process.env.CORS_ALLOWED_ORIGINS =
@@ -178,10 +172,10 @@ async function main() {
   process.env.DISK_CIRCUIT_BREAKER_PERCENT = '100';
 
   const migratorPrisma = new PrismaClient({
-    datasources: { db: { url: process.env.MIGRATION_DATABASE_URL } }
+    datasources: { db: { url: process.env.DATABASE_URL } }
   });
   const workerPrisma = new PrismaClient({
-    datasources: { db: { url: process.env.WORKER_DATABASE_URL } }
+    datasources: { db: { url: process.env.DATABASE_URL } }
   });
 
   const runSuffix = Date.now().toString(36);

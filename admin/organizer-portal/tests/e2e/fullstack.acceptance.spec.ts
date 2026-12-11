@@ -91,9 +91,8 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
       datasources: {
         db: {
           url:
-            process.env.MIGRATION_DATABASE_URL ||
             process.env.DATABASE_URL ||
-            'postgresql://mk_migrator:dev_migrator_password@127.0.0.1:5432/miss_karnataka?schema=public'
+            'postgresql://miss_karnataka_app:dev_only_test_password@127.0.0.1:5432/miss_karnataka?schema=public'
         }
       }
     });
