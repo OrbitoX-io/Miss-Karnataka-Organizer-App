@@ -1,7 +1,11 @@
 import type { ErrorEnvelope, SuccessEnvelope } from '@mk/shared-types';
+import { getClientRuntimeConfig } from '../../lib/runtime-config';
 
-export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '') || 'http://localhost:3000/api/v1';
+export function getApiBaseUrl(): string {
+  return getClientRuntimeConfig().apiBaseUrl;
+}
+
+export const API_BASE_URL = getApiBaseUrl();
 
 export class ApiClientError extends Error {
   constructor(
@@ -85,7 +89,7 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {})
 
   let response: Response;
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
+    response = await fetch(`${getApiBaseUrl()}${path}`, {
       method: options.method ?? 'GET',
       headers,
       body: hasBody ? JSON.stringify(options.body) : undefined,
@@ -160,7 +164,7 @@ export async function apiUploadBinary<T>(
 
   let response: Response;
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
+    response = await fetch(`${getApiBaseUrl()}${path}`, {
       method: 'PUT',
       headers,
       body: payload,
@@ -225,7 +229,7 @@ export async function apiFetchBlob(
 ): Promise<{ blob: Blob; contentType: string; filename?: string }> {
   const headers = await buildHeaders(options, false);
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  const response = await fetch(`${getApiBaseUrl()}${path}`, {
     method: options.method ?? 'GET',
     headers,
     cache: 'no-store',
@@ -268,5 +272,5 @@ export function getMediaStreamUrl(
   ticket: string,
   variant: 'preview' | 'original' = 'preview'
 ): string {
-  return `${API_BASE_URL}/assets/${assetId}/content?ticket=${encodeURIComponent(ticket)}&variant=${variant}`;
+  return `${getApiBaseUrl()}/assets/${assetId}/content?ticket=${encodeURIComponent(ticket)}&variant=${variant}`;
 }

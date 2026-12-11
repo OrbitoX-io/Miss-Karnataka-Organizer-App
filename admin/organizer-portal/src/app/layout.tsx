@@ -2,7 +2,10 @@ import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import type { ReactNode } from 'react';
 import { AppProviders } from '../providers/app-providers';
+import { getServerRuntimeConfig } from '../lib/runtime-config';
 import './globals.css';
+
+export const dynamic = 'force-dynamic';
 
 const cormorant = localFont({
   src: [
@@ -60,8 +63,12 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
+  const runtimeConfig = getServerRuntimeConfig();
   return (
     <html lang="en" className={`${cormorant.variable} ${manrope.variable}`}>
+      <head>
+        <meta name="mk-runtime-config" content={JSON.stringify(runtimeConfig)} />
+      </head>
       <body className="min-h-screen bg-[var(--paper)] text-[var(--ink)] antialiased">
         <AppProviders>{children}</AppProviders>
       </body>
