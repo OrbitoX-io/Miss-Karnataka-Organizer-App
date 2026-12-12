@@ -7,11 +7,11 @@ export const staffService = {
   assignStaff: (eventId: string, dto: AssignStaffDto) =>
     apiFetch<StaffAssignmentRecord>(`/admin/events/${eventId}/staff`, {
       method: 'POST',
-      body: dto
+      body: dto,
     }),
   updateStaff: (eventId: string, userId: string, dto: UpdateStaffDto) =>
     apiFetch<{ updatedCount: number; active: boolean }>(
       `/admin/events/${eventId}/staff/${userId}`,
-      { method: 'PATCH', body: dto }
-    )
+      { method: 'PATCH', body: dto },
+    ),
 };

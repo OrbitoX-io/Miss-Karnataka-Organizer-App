@@ -15,7 +15,7 @@ import {
   Plus,
   ShieldCheck,
   Sparkles,
-  Users
+  Users,
 } from 'lucide-react';
 import { useAuth } from '../../providers/auth-provider';
 import { useEdition } from '../../providers/edition-provider';
@@ -30,11 +30,14 @@ import {
   formatIstDate,
   formatIstMonthDay,
   formatRelativeTime,
-  getInitials
+  getInitials,
 } from '../../lib/format';
 import { EditionBranding } from '../../components/branding/BrandMarks';
 import { ActionCard, MetricCard, PanelCard } from '../../components/cards/Cards';
-import { ApplicationTrendChart, type TrendSeriesPoint } from '../../components/charts/ApplicationTrendChart';
+import {
+  ApplicationTrendChart,
+  type TrendSeriesPoint,
+} from '../../components/charts/ApplicationTrendChart';
 import { EmptyState, ErrorState, LoadingSkeleton } from '../../components/feedback/States';
 import { StatusBadge } from '../../components/feedback/StatusBadge';
 import { PrimaryButton, SecondaryButton } from '../../components/forms/FormFields';
@@ -45,7 +48,7 @@ function getIstGreeting(): string {
   const hourStr = new Intl.DateTimeFormat('en-IN', {
     timeZone: 'Asia/Kolkata',
     hour: 'numeric',
-    hour12: false
+    hour12: false,
   }).format(new Date());
   const hour = Number(hourStr);
   if (hour < 12) return 'Good morning';
@@ -70,61 +73,61 @@ export function OverviewDashboard() {
   const dashboardQuery = useQuery({
     queryKey: ['admin', 'dashboard', eventId],
     queryFn: () => applicationsService.getDashboard(eventId!),
-    enabled: Boolean(eventId) && hasCapability('DASHBOARD_READ')
+    enabled: Boolean(eventId) && hasCapability('DASHBOARD_READ'),
   });
 
   const analyticsOverviewQuery = useQuery({
     queryKey: ['admin', 'analytics', 'overview', eventId],
     queryFn: () => reportsService.getAnalyticsOverview(eventId!),
-    enabled: Boolean(eventId) && canReadAnalytics
+    enabled: Boolean(eventId) && canReadAnalytics,
   });
 
   const analyticsTrendsQuery = useQuery({
     queryKey: ['admin', 'analytics', 'trends', eventId, trendRangeDays],
     queryFn: () => reportsService.getApplicationTrends(eventId!, trendRange),
-    enabled: Boolean(eventId) && canReadAnalytics
+    enabled: Boolean(eventId) && canReadAnalytics,
   });
 
   const analyticsDistrictsQuery = useQuery({
     queryKey: ['admin', 'analytics', 'districts', eventId],
     queryFn: () => reportsService.getDistrictAnalytics(eventId!),
-    enabled: Boolean(eventId) && canReadAnalytics
+    enabled: Boolean(eventId) && canReadAnalytics,
   });
 
   const analyticsPaymentsQuery = useQuery({
     queryKey: ['admin', 'analytics', 'payment-summary', eventId],
     queryFn: () => reportsService.getPaymentSummaryAnalytics(eventId!),
-    enabled: Boolean(eventId) && canReadAnalytics
+    enabled: Boolean(eventId) && canReadAnalytics,
   });
 
   const appsQuery = useQuery({
     queryKey: ['admin', 'applications', eventId, 'overview'],
     queryFn: () => applicationsService.listApplications(eventId!, { limit: 25 }),
-    enabled: Boolean(eventId) && hasCapability('APPLICATION_READ')
+    enabled: Boolean(eventId) && hasCapability('APPLICATION_READ'),
   });
 
   const paymentsQuery = useQuery({
     queryKey: ['admin', 'payments', eventId, 'overview'],
     queryFn: () => paymentsService.listPayments(eventId!),
-    enabled: Boolean(eventId) && hasCapability('PAYMENT_READ')
+    enabled: Boolean(eventId) && hasCapability('PAYMENT_READ'),
   });
 
   const auditQuery = useQuery({
     queryKey: ['admin', 'audit', eventId, 'overview'],
     queryFn: () => auditService.listAuditLogs(eventId!, undefined, 6),
-    enabled: Boolean(eventId) && hasCapability('AUDIT_READ')
+    enabled: Boolean(eventId) && hasCapability('AUDIT_READ'),
   });
 
   const schedulesQuery = useQuery({
     queryKey: ['public', 'schedules', eventId],
     queryFn: () => eventsService.listPublishedSchedules(eventId!),
-    enabled: Boolean(eventId)
+    enabled: Boolean(eventId),
   });
 
   const stagesQuery = useQuery({
     queryKey: ['admin', 'stages', eventId],
     queryFn: () => selectionService.listStages(eventId!),
-    enabled: Boolean(eventId) && hasCapability('SELECTION_READ')
+    enabled: Boolean(eventId) && hasCapability('SELECTION_READ'),
   });
 
   const recentApps = appsQuery.data?.items ?? [];
@@ -135,10 +138,9 @@ export function OverviewDashboard() {
   const paymentTotals = useMemo(() => {
     if (paymentSummary || overview) {
       return {
-        capturedPaise:
-          paymentSummary?.capturedAmountPaise ?? overview?.grossCollectedPaise ?? 0,
+        capturedPaise: paymentSummary?.capturedAmountPaise ?? overview?.grossCollectedPaise ?? 0,
         capturedCount: overview?.capturedPaymentCount ?? 0,
-        pendingRefunds: overview?.pendingRefundCount ?? 0
+        pendingRefunds: overview?.pendingRefundCount ?? 0,
       };
     }
     const capturedPaise = payments
@@ -146,18 +148,18 @@ export function OverviewDashboard() {
       .reduce((sum, p) => sum + p.amountPaise, 0);
     const pendingRefunds = payments.reduce(
       (sum, p) => sum + (p.refunds?.filter((r) => r.state === 'REQUESTED').length ?? 0),
-      0
+      0,
     );
     return {
       capturedPaise,
       capturedCount: payments.filter((p) => p.state === 'CAPTURED').length,
-      pendingRefunds
+      pendingRefunds,
     };
   }, [payments, paymentSummary, overview]);
 
   const verifiedCount = useMemo(
     () => overview?.verifiedCount ?? recentApps.filter((a) => a.reviewState === 'VERIFIED').length,
-    [overview, recentApps]
+    [overview, recentApps],
   );
 
   const shortlistedCount = useMemo(
@@ -169,9 +171,9 @@ export function OverviewDashboard() {
           a.currentSelectionResult === 'ADVANCED' ||
           a.finalOutcome === 'WINNER' ||
           a.finalOutcome === 'TITLE_HOLDER' ||
-          a.finalOutcome === 'RUNNER_UP'
+          a.finalOutcome === 'RUNNER_UP',
       ).length,
-    [overview, recentApps]
+    [overview, recentApps],
   );
 
   const readinessSteps = useMemo(() => {
@@ -185,32 +187,32 @@ export function OverviewDashboard() {
         id: 'eligibility',
         label: 'Eligibility Rules Published',
         done: Boolean(selectedEdition.activeEligibilityVersionId),
-        href: `/editions/${selectedEdition.id}`
+        href: `/editions/${selectedEdition.id}`,
       },
       {
         id: 'fees',
         label: 'Registration Fee Set',
         done: Boolean(selectedEdition.activeFeeVersionId),
-        href: `/editions/${selectedEdition.id}`
+        href: `/editions/${selectedEdition.id}`,
       },
       {
         id: 'stages',
         label: `Selection Stages (${stageCount})`,
         done: stageCount > 0,
-        href: '/selection'
+        href: '/selection',
       },
       {
         id: 'schedules',
         label: `Published Schedule (${publishedSchedulesCount})`,
         done: publishedSchedulesCount > 0,
-        href: '/events'
+        href: '/events',
       },
       {
         id: 'open',
         label: `Edition Live (${selectedEdition.state})`,
         done: selectedEdition.state !== 'DRAFT',
-        href: `/editions/${selectedEdition.id}`
-      }
+        href: `/editions/${selectedEdition.id}`,
+      },
     ];
   }, [selectedEdition, stagesQuery.data?.length, schedulesQuery.data?.length]);
 
@@ -223,12 +225,12 @@ export function OverviewDashboard() {
         const label = new Intl.DateTimeFormat('en-IN', {
           timeZone: 'Asia/Kolkata',
           day: '2-digit',
-          month: 'short'
+          month: 'short',
         }).format(dt);
         return {
           label,
           applications: pt.createdCount,
-          verified: pt.submittedCount
+          verified: pt.submittedCount,
         };
       });
     }
@@ -241,7 +243,7 @@ export function OverviewDashboard() {
       const key = new Intl.DateTimeFormat('en-IN', {
         timeZone: 'Asia/Kolkata',
         day: '2-digit',
-        month: 'short'
+        month: 'short',
       }).format(dt);
       const curr = buckets.get(key) ?? { applications: 0, verified: 0 };
       curr.applications += 1;
@@ -407,13 +409,41 @@ export function OverviewDashboard() {
             >
               <div className="flex flex-wrap gap-2">
                 {[
-                  { filter: 'NOT_STARTED', label: 'KYC Missing', count: dashboardQuery.data.kycCounts.notStarted },
-                  { filter: 'INCOMPLETE', label: 'KYC Incomplete', count: dashboardQuery.data.kycCounts.incomplete },
-                  { filter: 'PENDING_REVIEW', label: 'KYC Pending', count: dashboardQuery.data.kycCounts.pendingReview },
-                  { filter: 'UNDER_REVIEW', label: 'KYC Under Review', count: dashboardQuery.data.kycCounts.underReview },
-                  { filter: 'REUPLOAD_REQUESTED', label: 'KYC Action Required', count: dashboardQuery.data.kycCounts.actionRequired },
-                  { filter: 'VERIFIED', label: 'KYC Verified', count: dashboardQuery.data.kycCounts.verified },
-                  { filter: 'REJECTED', label: 'KYC Not Approved', count: dashboardQuery.data.kycCounts.rejected }
+                  {
+                    filter: 'NOT_STARTED',
+                    label: 'KYC Missing',
+                    count: dashboardQuery.data.kycCounts.notStarted,
+                  },
+                  {
+                    filter: 'INCOMPLETE',
+                    label: 'KYC Incomplete',
+                    count: dashboardQuery.data.kycCounts.incomplete,
+                  },
+                  {
+                    filter: 'PENDING_REVIEW',
+                    label: 'KYC Pending',
+                    count: dashboardQuery.data.kycCounts.pendingReview,
+                  },
+                  {
+                    filter: 'UNDER_REVIEW',
+                    label: 'KYC Under Review',
+                    count: dashboardQuery.data.kycCounts.underReview,
+                  },
+                  {
+                    filter: 'REUPLOAD_REQUESTED',
+                    label: 'KYC Action Required',
+                    count: dashboardQuery.data.kycCounts.actionRequired,
+                  },
+                  {
+                    filter: 'VERIFIED',
+                    label: 'KYC Verified',
+                    count: dashboardQuery.data.kycCounts.verified,
+                  },
+                  {
+                    filter: 'REJECTED',
+                    label: 'KYC Not Approved',
+                    count: dashboardQuery.data.kycCounts.rejected,
+                  },
                 ].map((chip) => (
                   <Link
                     key={chip.filter}

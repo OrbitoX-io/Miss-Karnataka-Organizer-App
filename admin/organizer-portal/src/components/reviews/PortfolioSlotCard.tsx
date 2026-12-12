@@ -19,7 +19,7 @@ export function PortfolioSlotCard({
   onApprove,
   onRequestReupload,
   onReject,
-  onViewVersions
+  onViewVersions,
 }: {
   slot: Exclude<AssetSlot, 'IDENTITY_DOCUMENT'>;
   asset: ApplicationAssetSummary | undefined;

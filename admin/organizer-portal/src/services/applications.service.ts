@@ -7,7 +7,7 @@ import type {
   AssignReviewerDto,
   PaginatedApplicationsData,
   ReviewAssignmentRecord,
-  UpdateAdminApplicationDto
+  UpdateAdminApplicationDto,
 } from './api/types';
 
 export type ListApplicationsParams = ApplicationQueryParams;
@@ -32,34 +32,28 @@ export const applicationsService = {
     if (params.limit) qs.set('limit', String(params.limit));
     const query = qs.toString();
     return apiFetch<PaginatedApplicationsData>(
-      `/admin/events/${eventId}/applications${query ? `?${query}` : ''}`
+      `/admin/events/${eventId}/applications${query ? `?${query}` : ''}`,
     );
   },
   getApplicationDetail: (eventId: string, applicationId: string) =>
-    apiFetch<AdminApplicationDetail>(
-      `/admin/events/${eventId}/applications/${applicationId}`
-    ),
+    apiFetch<AdminApplicationDetail>(`/admin/events/${eventId}/applications/${applicationId}`),
   updateApplicationDetails: (
     eventId: string,
     applicationId: string,
-    dto: UpdateAdminApplicationDto
+    dto: UpdateAdminApplicationDto,
   ) =>
-    apiFetch<AdminApplicationDetail>(
-      `/admin/events/${eventId}/applications/${applicationId}`,
-      { method: 'PATCH', body: dto }
-    ),
+    apiFetch<AdminApplicationDetail>(`/admin/events/${eventId}/applications/${applicationId}`, {
+      method: 'PATCH',
+      body: dto,
+    }),
   assignReviewer: (eventId: string, applicationId: string, dto: AssignReviewerDto) =>
     apiFetch<ReviewAssignmentRecord>(
       `/admin/events/${eventId}/applications/${applicationId}/assignments`,
-      { method: 'POST', body: dto }
+      { method: 'POST', body: dto },
     ),
-  decideApplicationReview: (
-    eventId: string,
-    applicationId: string,
-    dto: ApplicationDecisionDto
-  ) =>
+  decideApplicationReview: (eventId: string, applicationId: string, dto: ApplicationDecisionDto) =>
     apiFetch<AdminApplicationDetail>(
       `/admin/events/${eventId}/applications/${applicationId}/review-decisions`,
-      { method: 'POST', body: dto }
-    )
+      { method: 'POST', body: dto },
+    ),
 };

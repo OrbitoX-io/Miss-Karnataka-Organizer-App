@@ -17,7 +17,7 @@ import {
   deriveEditionLabelFromTitle,
   formatIstDateTime,
   parseIstDateTimeInput,
-  slugifyLabel
+  slugifyLabel,
 } from '../../lib/format';
 import { EditionBranding } from '../../components/branding/BrandMarks';
 import { PanelCard } from '../../components/cards/Cards';
@@ -30,7 +30,7 @@ import {
   FormField,
   PrimaryButton,
   SecondaryButton,
-  TextInput
+  TextInput,
 } from '../../components/forms/FormFields';
 import { OrganizerAppShell } from '../../components/shell/OrganizerAppShell';
 import { PageHeader, ResponsiveGrid } from '../../components/shell/PageLayout';
@@ -45,7 +45,7 @@ const createEditionSchema = z.object({
     .regex(/^[a-z0-9-]+$/, 'Use lowercase letters, numbers, and hyphens only.'),
   registrationOpensAt: z.string().optional(),
   registrationClosesAt: z.string().optional(),
-  initializeStarterSetup: z.boolean().optional()
+  initializeStarterSetup: z.boolean().optional(),
 });
 
 type CreateEditionForm = z.infer<typeof createEditionSchema>;
@@ -66,8 +66,8 @@ export function EditionsDirectory() {
       publicSlug: '',
       registrationOpensAt: '',
       registrationClosesAt: '',
-      initializeStarterSetup: true
-    }
+      initializeStarterSetup: true,
+    },
   });
 
   const createMutation = useMutation({
@@ -78,7 +78,7 @@ export function EditionsDirectory() {
         publicSlug: values.publicSlug.trim() || undefined,
         registrationOpensAt: parseIstDateTimeInput(values.registrationOpensAt),
         registrationClosesAt: parseIstDateTimeInput(values.registrationClosesAt),
-        initializeStarterSetup: values.initializeStarterSetup ?? false
+        initializeStarterSetup: values.initializeStarterSetup ?? false,
       }),
     onSuccess: async (created) => {
       await queryClient.invalidateQueries({ queryKey: ['admin', 'editions'] });
@@ -90,16 +90,16 @@ export function EditionsDirectory() {
       notify({
         title: 'Edition created',
         description: `${created.title} (${created.editionLabel}) initialized in DRAFT state.`,
-        tone: 'success'
+        tone: 'success',
       });
     },
     onError: (err) => {
       notify({
         title: 'Failed to create edition',
         description: getErrorMessage(err),
-        tone: 'error'
+        tone: 'error',
       });
-    }
+    },
   });
 
   const openCreateFromTemplate = (source?: PageantEdition) => {
@@ -112,7 +112,7 @@ export function EditionsDirectory() {
         publicSlug: `${source.publicSlug}-copy`,
         registrationOpensAt: '',
         registrationClosesAt: '',
-        initializeStarterSetup: true
+        initializeStarterSetup: true,
       });
     } else {
       form.reset({
@@ -121,7 +121,7 @@ export function EditionsDirectory() {
         publicSlug: '',
         registrationOpensAt: '',
         registrationClosesAt: '',
-        initializeStarterSetup: true
+        initializeStarterSetup: true,
       });
     }
     setModalOpen(true);
@@ -264,15 +264,15 @@ export function EditionsDirectory() {
                   const nextTitle = event.target.value as string;
                   if (!labelManuallyEditedRef.current) {
                     form.setValue('editionLabel', deriveEditionLabelFromTitle(nextTitle), {
-                      shouldValidate: false
+                      shouldValidate: false,
                     });
                   }
                   if (!slugManuallyEditedRef.current) {
                     form.setValue('publicSlug', slugifyLabel(nextTitle), {
-                      shouldValidate: false
+                      shouldValidate: false,
                     });
                   }
-                }
+                },
               })}
             />
           </FormField>
@@ -290,7 +290,7 @@ export function EditionsDirectory() {
                 {...form.register('editionLabel', {
                   onChange: () => {
                     labelManuallyEditedRef.current = true;
-                  }
+                  },
                 })}
               />
             </FormField>
@@ -307,7 +307,7 @@ export function EditionsDirectory() {
                 {...form.register('publicSlug', {
                   onChange: () => {
                     slugManuallyEditedRef.current = true;
-                  }
+                  },
                 })}
               />
             </FormField>

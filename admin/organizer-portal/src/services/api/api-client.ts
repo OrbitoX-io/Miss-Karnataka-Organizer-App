@@ -13,7 +13,7 @@ export class ApiClientError extends Error {
     message: string,
     public readonly requestId: string,
     public readonly status: number,
-    public readonly fieldErrors?: Record<string, string[]>
+    public readonly fieldErrors?: Record<string, string[]>,
   ) {
     super(message);
     this.name = 'ApiClientError';
@@ -56,9 +56,12 @@ function createRequestId(): string {
   return `web_${Date.now()}_${Math.random().toString(16).slice(2)}`;
 }
 
-async function buildHeaders(options: ApiRequestOptions, isJsonBody: boolean): Promise<Record<string, string>> {
+async function buildHeaders(
+  options: ApiRequestOptions,
+  isJsonBody: boolean,
+): Promise<Record<string, string>> {
   const headers: Record<string, string> = {
-    'X-Request-Id': createRequestId()
+    'X-Request-Id': createRequestId(),
   };
 
   if (isJsonBody) {
@@ -94,14 +97,16 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {})
       headers,
       body: hasBody ? JSON.stringify(options.body) : undefined,
       cache: 'no-store',
-      signal: options.signal
+      signal: options.signal,
     });
   } catch (networkErr) {
     throw new ApiClientError(
       'SERVICE_UNAVAILABLE',
-      networkErr instanceof Error ? networkErr.message : 'Unable to reach the Miss Karnataka API server.',
+      networkErr instanceof Error
+        ? networkErr.message
+        : 'Unable to reach the Miss Karnataka API server.',
       headers['X-Request-Id'],
-      0
+      0,
     );
   }
 
@@ -117,7 +122,7 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {})
       'INTERNAL',
       `Unexpected non-JSON response (${response.status}).`,
       headers['X-Request-Id'],
-      response.status
+      response.status,
     );
   }
 
@@ -131,9 +136,14 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {})
       parsed && 'error' in parsed
         ? parsed.error
         : {
-            code: response.status === 401 ? 'UNAUTHENTICATED' : response.status === 403 ? 'PERMISSION_DENIED' : 'INTERNAL',
+            code:
+              response.status === 401
+                ? 'UNAUTHENTICATED'
+                : response.status === 403
+                  ? 'PERMISSION_DENIED'
+                  : 'INTERNAL',
             message: `Request failed with HTTP ${response.status}.`,
-            requestId: headers['X-Request-Id']
+            requestId: headers['X-Request-Id'],
           };
 
     const clientError = new ApiClientError(
@@ -141,7 +151,7 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {})
       errPayload.message,
       errPayload.requestId || headers['X-Request-Id'],
       response.status,
-      errPayload.fieldErrors
+      errPayload.fieldErrors,
     );
 
     if (response.status === 401 && !options.skipAuth && unauthenticatedHandler) {
@@ -157,7 +167,7 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {})
 export async function apiUploadBinary<T>(
   path: string,
   payload: Blob | File | ArrayBuffer,
-  options: Omit<ApiRequestOptions, 'method' | 'body'> = {}
+  options: Omit<ApiRequestOptions, 'method' | 'body'> = {},
 ): Promise<T> {
   const headers = await buildHeaders(options, false);
   headers['Content-Type'] = 'application/octet-stream';
@@ -169,14 +179,14 @@ export async function apiUploadBinary<T>(
       headers,
       body: payload,
       cache: 'no-store',
-      signal: options.signal
+      signal: options.signal,
     });
   } catch (networkErr) {
     throw new ApiClientError(
       'SERVICE_UNAVAILABLE',
       networkErr instanceof Error ? networkErr.message : 'Unable to upload binary media payload.',
       headers['X-Request-Id'],
-      0
+      0,
     );
   }
 
@@ -188,7 +198,7 @@ export async function apiUploadBinary<T>(
       'INTERNAL',
       `Unexpected non-JSON upload response (${response.status}).`,
       headers['X-Request-Id'],
-      response.status
+      response.status,
     );
   }
 
@@ -202,9 +212,14 @@ export async function apiUploadBinary<T>(
       parsed && 'error' in parsed
         ? parsed.error
         : {
-            code: response.status === 401 ? 'UNAUTHENTICATED' : response.status === 403 ? 'PERMISSION_DENIED' : 'INTERNAL',
+            code:
+              response.status === 401
+                ? 'UNAUTHENTICATED'
+                : response.status === 403
+                  ? 'PERMISSION_DENIED'
+                  : 'INTERNAL',
             message: `Upload failed with HTTP ${response.status}.`,
-            requestId: headers['X-Request-Id']
+            requestId: headers['X-Request-Id'],
           };
 
     const clientError = new ApiClientError(
@@ -212,7 +227,7 @@ export async function apiUploadBinary<T>(
       errPayload.message,
       errPayload.requestId || headers['X-Request-Id'],
       response.status,
-      errPayload.fieldErrors
+      errPayload.fieldErrors,
     );
     if (response.status === 401 && !options.skipAuth && unauthenticatedHandler) {
       unauthenticatedHandler(clientError);
@@ -225,7 +240,7 @@ export async function apiUploadBinary<T>(
 
 export async function apiFetchBlob(
   path: string,
-  options: Omit<ApiRequestOptions, 'body'> = {}
+  options: Omit<ApiRequestOptions, 'body'> = {},
 ): Promise<{ blob: Blob; contentType: string; filename?: string }> {
   const headers = await buildHeaders(options, false);
 
@@ -233,7 +248,7 @@ export async function apiFetchBlob(
     method: options.method ?? 'GET',
     headers,
     cache: 'no-store',
-    signal: options.signal
+    signal: options.signal,
   });
 
   if (!response.ok) {
@@ -263,14 +278,14 @@ export async function apiFetchBlob(
   return {
     blob: await response.blob(),
     contentType: response.headers.get('content-type') || 'application/octet-stream',
-    filename: filenameMatch?.[1]
+    filename: filenameMatch?.[1],
   };
 }
 
 export function getMediaStreamUrl(
   assetId: string,
   ticket: string,
-  variant: 'preview' | 'original' = 'preview'
+  variant: 'preview' | 'original' = 'preview',
 ): string {
   return `${getApiBaseUrl()}/assets/${assetId}/content?ticket=${encodeURIComponent(ticket)}&variant=${variant}`;
 }

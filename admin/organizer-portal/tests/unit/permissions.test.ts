@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { getCapabilitiesForRoleCode, hasCapability, ROLE_CAPABILITY_MATRIX } from '../../src/permissions/capabilities';
+import {
+  getCapabilitiesForRoleCode,
+  hasCapability,
+  ROLE_CAPABILITY_MATRIX,
+} from '../../src/permissions/capabilities';
 import { ADMIN_NAV_ITEMS } from '../../src/permissions/nav';
 
 describe('permissions & navigation', () => {
@@ -19,7 +23,7 @@ describe('permissions & navigation', () => {
   it('filters navigation strictly by capability when granted set is known', () => {
     const portfolioReviewerCaps = new Set(getCapabilitiesForRoleCode('PORTFOLIO_REVIEWER'));
     const allowedNav = ADMIN_NAV_ITEMS.filter((item) =>
-      hasCapability(portfolioReviewerCaps, item.requiredCapability)
+      hasCapability(portfolioReviewerCaps, item.requiredCapability),
     ).map((i) => i.id);
 
     expect(allowedNav).toContain('overview');

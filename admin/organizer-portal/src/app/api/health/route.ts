@@ -7,8 +7,8 @@ export function GET() {
     {
       status: 'ok',
       service: 'miss-karnataka-admin-web',
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     },
-    { status: 200 }
+    { status: 200 },
   );
 }

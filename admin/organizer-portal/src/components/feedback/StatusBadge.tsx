@@ -7,7 +7,7 @@ const TONE_CLASSES: Record<BadgeTone, string> = {
   gold: 'bg-[#F8EFDF] text-[#946A2C] border-[#ECDABA]',
   green: 'bg-[#E8F3ED] text-[#356F52] border-[#C9E2D4]',
   crimson: 'bg-[#F8E9E8] text-[#A24B47] border-[#ECCAC8]',
-  neutral: 'bg-[#F3EFF5] text-[#66586D] border-[#E4DCE7]'
+  neutral: 'bg-[#F3EFF5] text-[#66586D] border-[#E4DCE7]',
 };
 
 const DOT_CLASSES: Record<BadgeTone, string> = {
@@ -15,7 +15,7 @@ const DOT_CLASSES: Record<BadgeTone, string> = {
   gold: 'bg-[#C9A24D]',
   green: 'bg-[#438A6C]',
   crimson: 'bg-[#B3261E]',
-  neutral: 'bg-[#8B7F90]'
+  neutral: 'bg-[#8B7F90]',
 };
 
 const STATE_MAP: Record<string, { label: string; tone: BadgeTone }> = {
@@ -94,13 +94,13 @@ const STATE_MAP: Record<string, { label: string; tone: BadgeTone }> = {
   // Privacy & General
   ACTIVE: { label: 'Active', tone: 'green' },
   DISABLED: { label: 'Disabled', tone: 'crimson' },
-  EXPIRED: { label: 'Expired', tone: 'neutral' }
+  EXPIRED: { label: 'Expired', tone: 'neutral' },
 };
 
 export function StatusBadge({
   status,
   label,
-  tone
+  tone,
 }: {
   status: string;
   label?: string;
@@ -110,13 +110,21 @@ export function StatusBadge({
   const mapped = STATE_MAP[normalized];
   const resolvedTone = tone ?? mapped?.tone ?? 'neutral';
   const resolvedLabel =
-    label ?? mapped?.label ?? normalized.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
+    label ??
+    mapped?.label ??
+    normalized
+      .replace(/_/g, ' ')
+      .toLowerCase()
+      .replace(/^\w/, (c) => c.toUpperCase());
 
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold leading-none whitespace-nowrap ${TONE_CLASSES[resolvedTone]}`}
     >
-      <span className={`h-1.5 w-1.5 rounded-full ${DOT_CLASSES[resolvedTone]}`} aria-hidden="true" />
+      <span
+        className={`h-1.5 w-1.5 rounded-full ${DOT_CLASSES[resolvedTone]}`}
+        aria-hidden="true"
+      />
       <span>{resolvedLabel}</span>
     </span>
   );

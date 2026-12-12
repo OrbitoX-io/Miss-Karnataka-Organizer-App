@@ -22,7 +22,7 @@ export function AuditLogsWorkspace() {
   const query = useQuery({
     queryKey: ['admin', 'audit-logs', selectedEditionId, currentCursor],
     queryFn: () => auditService.listAuditLogs(selectedEditionId!, currentCursor, 25),
-    enabled: Boolean(selectedEditionId)
+    enabled: Boolean(selectedEditionId),
   });
 
   const filteredItems = useMemo(() => {
@@ -35,7 +35,7 @@ export function AuditLogsWorkspace() {
         item.entityType.toLowerCase().includes(q) ||
         (item.actorUserId || '').toLowerCase().includes(q) ||
         (item.requestId || '').toLowerCase().includes(q) ||
-        (item.reasonCode || '').toLowerCase().includes(q)
+        (item.reasonCode || '').toLowerCase().includes(q),
     );
   }, [query.data, filterText]);
 
@@ -49,7 +49,7 @@ export function AuditLogsWorkspace() {
           <span className="tabular-nums text-[11px] text-[var(--muted)]">
             {formatIstDateTime(row.original.createdAt)}
           </span>
-        )
+        ),
       },
       {
         id: 'action',
@@ -59,7 +59,7 @@ export function AuditLogsWorkspace() {
           <span className="rounded-md bg-[#F1EBF7] px-2 py-1 font-mono text-[11px] font-semibold text-[#5E3E85]">
             {row.original.action}
           </span>
-        )
+        ),
       },
       {
         id: 'entity',
@@ -72,7 +72,7 @@ export function AuditLogsWorkspace() {
               {row.original.entityId || '—'}
             </p>
           </div>
-        )
+        ),
       },
       {
         id: 'actor',
@@ -87,17 +87,15 @@ export function AuditLogsWorkspace() {
               {row.original.actorUserId || 'System'}
             </p>
           </div>
-        )
+        ),
       },
       {
         id: 'reasonCode',
         header: 'Reason / Context',
         accessorKey: 'reasonCode',
         cell: ({ row }) => (
-          <span className="text-[11px] text-[var(--muted)]">
-            {row.original.reasonCode || '—'}
-          </span>
-        )
+          <span className="text-[11px] text-[var(--muted)]">{row.original.reasonCode || '—'}</span>
+        ),
       },
       {
         id: 'requestId',
@@ -107,16 +105,18 @@ export function AuditLogsWorkspace() {
           <span className="font-mono text-[10px] text-[var(--muted)]">
             {row.original.requestId || '—'}
           </span>
-        )
-      }
+        ),
+      },
     ],
-    []
+    [],
   );
 
   return (
     <OrganizerAppShell section="Audit Logs">
       <PageHeader
-        eyebrow={selectedEdition ? `${selectedEdition.editionLabel} · APPEND-ONLY TRAIL` : 'AUDIT LOGS'}
+        eyebrow={
+          selectedEdition ? `${selectedEdition.editionLabel} · APPEND-ONLY TRAIL` : 'AUDIT LOGS'
+        }
         title="Security & Business Audit Logs"
         description="Read-only, append-only ledger of administrative reviews, refunds, fee updates, and governance actions."
         actions={
@@ -136,8 +136,8 @@ export function AuditLogsWorkspace() {
       ) : (
         <div className="space-y-4">
           <AlertBanner tone="info" title="Server-enforced immutability">
-            Audit entries are written inside PostgreSQL transactions alongside business mutations and
-            cannot be edited or deleted from the Organizer Portal.
+            Audit entries are written inside PostgreSQL transactions alongside business mutations
+            and cannot be edited or deleted from the Organizer Portal.
           </AlertBanner>
 
           <DataTable
@@ -166,7 +166,7 @@ export function AuditLogsWorkspace() {
                 if (query.data?.nextCursor) {
                   setCursorStack((prev) => [...prev, query.data!.nextCursor!]);
                 }
-              }
+              },
             }}
           />
         </div>

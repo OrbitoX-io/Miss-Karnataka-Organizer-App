@@ -9,7 +9,7 @@ import { getErrorMessage } from '../../services/api/error-handler';
 import type {
   AdminApplicationDetail,
   ApplicationAssetSummary,
-  IdentityVerificationDto
+  IdentityVerificationDto,
 } from '../../services/api/types';
 import { formatIstDateTime } from '../../lib/format';
 import { useToast } from '../../providers/toast-provider';
@@ -25,7 +25,7 @@ import {
   SecondaryButton,
   SelectField,
   TextAreaField,
-  TextInput
+  TextInput,
 } from '../forms/FormFields';
 import { SecureImageViewer } from '../media/SecureImageViewer';
 
@@ -34,7 +34,7 @@ export function IdentityDecisionPanel({
   app,
   identityAsset,
   defaultPurpose = 'Official KYC verification review',
-  title = 'KYC Document Inspection & Decision'
+  title = 'KYC Document Inspection & Decision',
 }: {
   editionId: string;
   app: AdminApplicationDetail;
@@ -54,11 +54,9 @@ export function IdentityDecisionPanel({
   } | null>(null);
 
   const [idDocumentType, setIdDocumentType] = useState(
-    app.privateDetails?.idDocumentType || 'AADHAAR'
+    app.privateDetails?.idDocumentType || 'AADHAAR',
   );
-  const [maskedIdNumber, setMaskedIdNumber] = useState(
-    app.privateDetails?.maskedIdNumber || ''
-  );
+  const [maskedIdNumber, setMaskedIdNumber] = useState(app.privateDetails?.maskedIdNumber || '');
   const [notes, setNotes] = useState('');
   const [previewSide, setPreviewSide] = useState<'FRONT' | 'BACK'>('FRONT');
   const [submittingOutcome, setSubmittingOutcome] = useState<
@@ -81,7 +79,7 @@ export function IdentityDecisionPanel({
     app.id,
     identityAsset?.currentVersionId,
     app.privateDetails?.idDocumentType,
-    app.privateDetails?.maskedIdNumber
+    app.privateDetails?.maskedIdNumber,
   ]);
 
   const idAssetAvailable = identityAsset?.state === 'AVAILABLE_FOR_REVIEW';
@@ -90,33 +88,30 @@ export function IdentityDecisionPanel({
     toCanonicalKycStatus(app.identityVerificationState, {
       hasAsset: Boolean(identityAsset),
       assetState: identityAsset?.state,
-      hasMaskedNumber: Boolean(app.privateDetails?.maskedIdNumber)
+      hasMaskedNumber: Boolean(app.privateDetails?.maskedIdNumber),
     });
   const isCurrentVersionVerified =
     app.identityVerificationState === 'VERIFIED' &&
     (!identityAsset || identityAsset.reviewState === 'APPROVED');
   const isCurrentVersionRejected =
-    app.identityVerificationState === 'REJECTED' &&
-    identityAsset?.reviewState === 'REJECTED';
-  const canStartReview =
-    app.identityVerificationState === 'PENDING_REVIEW' && idAssetAvailable;
-  const activeTicket =
-    issuedTicket && issuedTicket.applicationId === app.id ? issuedTicket : null;
+    app.identityVerificationState === 'REJECTED' && identityAsset?.reviewState === 'REJECTED';
+  const canStartReview = app.identityVerificationState === 'PENDING_REVIEW' && idAssetAvailable;
+  const activeTicket = issuedTicket && issuedTicket.applicationId === app.id ? issuedTicket : null;
 
   async function invalidateAfterDecision() {
     await Promise.all([
       queryClient.invalidateQueries({
-        queryKey: ['admin', 'application-detail', editionId, app.id]
+        queryKey: ['admin', 'application-detail', editionId, app.id],
       }),
       queryClient.invalidateQueries({
-        queryKey: ['admin', 'applications', editionId]
+        queryKey: ['admin', 'applications', editionId],
       }),
       queryClient.invalidateQueries({
-        queryKey: ['admin', 'review-queue', editionId]
+        queryKey: ['admin', 'review-queue', editionId],
       }),
       queryClient.invalidateQueries({
-        queryKey: ['admin', 'dashboard', editionId]
-      })
+        queryKey: ['admin', 'dashboard', editionId],
+      }),
     ]);
   }
 
@@ -127,18 +122,18 @@ export function IdentityDecisionPanel({
       const res = await identityService.issueIdentityDocumentAccessTicket(
         editionId,
         app.id,
-        accessPurpose.trim()
+        accessPurpose.trim(),
       );
       setIssuedTicket({
         applicationId: app.id,
         assetId: res.assetId,
-        ticket: res.ticket
+        ticket: res.ticket,
       });
     } catch (err) {
       notify({
         title: 'Unable to open Government ID',
         description: getErrorMessage(err),
-        tone: 'error'
+        tone: 'error',
       });
     } finally {
       setOpeningDoc(false);
@@ -152,36 +147,33 @@ export function IdentityDecisionPanel({
       await identityService.startIdentityReview(
         editionId,
         app.id,
-        identityAsset?.currentVersionId ?? undefined
+        identityAsset?.currentVersionId ?? undefined,
       );
       await invalidateAfterDecision();
       notify({
         title: 'KYC review started',
         description: 'Status updated to Under Review on this exact document version.',
-        tone: 'success'
+        tone: 'success',
       });
     } catch (err) {
       notify({
         title: 'Unable to start KYC review',
         description: getErrorMessage(err),
-        tone: 'error'
+        tone: 'error',
       });
     } finally {
       setStartingReview(false);
     }
   }
 
-  async function submitDecision(
-    outcome: IdentityVerificationDto['outcome'],
-    reasonNotes?: string
-  ) {
+  async function submitDecision(outcome: IdentityVerificationDto['outcome'], reasonNotes?: string) {
     if (submittingOutcome) return;
     const effectiveNotes = (reasonNotes ?? notes).trim();
     if (outcome !== 'VERIFIED' && effectiveNotes.length < 3) {
       notify({
         title: 'Reason required',
         description: 'Provide a clear reason when requesting KYC correction or rejecting.',
-        tone: 'error'
+        tone: 'error',
       });
       return;
     }
@@ -193,7 +185,7 @@ export function IdentityDecisionPanel({
         idDocumentType: idDocumentType.trim() || undefined,
         maskedIdNumber: maskedIdNumber.trim() || undefined,
         notes: effectiveNotes || undefined,
-        expectedVersionId: identityAsset?.currentVersionId ?? undefined
+        expectedVersionId: identityAsset?.currentVersionId ?? undefined,
       });
       await invalidateAfterDecision();
       setReasonModalOutcome(null);
@@ -205,13 +197,13 @@ export function IdentityDecisionPanel({
             : outcome === 'REUPLOAD_REQUESTED'
               ? 'KYC correction requested'
               : 'KYC Not Approved',
-        tone: 'success'
+        tone: 'success',
       });
     } catch (err) {
       notify({
         title: 'KYC decision failed',
         description: getErrorMessage(err),
-        tone: 'error'
+        tone: 'error',
       });
     } finally {
       setSubmittingOutcome(null);
@@ -247,7 +239,9 @@ export function IdentityDecisionPanel({
                   </span>
                 )}
                 {identityAsset?.updatedAt && (
-                  <span className="ml-2">· Updated {formatIstDateTime(identityAsset.updatedAt)}</span>
+                  <span className="ml-2">
+                    · Updated {formatIstDateTime(identityAsset.updatedAt)}
+                  </span>
                 )}
               </div>
             )}
@@ -397,7 +391,8 @@ export function IdentityDecisionPanel({
                     </p>
                   )}
                   <p className="m-0 pt-0.5 text-[11px] text-[#4E7E66]">
-                    Replacing this document creates a new version that resets to Pending Review for organizer re-verification.
+                    Replacing this document creates a new version that resets to Pending Review for
+                    organizer re-verification.
                   </p>
                 </div>
               </div>
@@ -428,9 +423,7 @@ export function IdentityDecisionPanel({
           <PermissionGate capability="IDENTITY_VERIFY">
             <div className="space-y-3 rounded-xl border border-[var(--line)] bg-white p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="m-0 text-xs font-semibold text-[var(--ink)]">
-                  Record KYC Decision
-                </p>
+                <p className="m-0 text-xs font-semibold text-[var(--ink)]">Record KYC Decision</p>
                 {canStartReview && (
                   <SecondaryButton
                     type="button"
@@ -469,7 +462,10 @@ export function IdentityDecisionPanel({
                 </FormField>
               </div>
 
-              <FormField label="Verification note (optional for verify)" htmlFor={`id-notes-${app.id}`}>
+              <FormField
+                label="Verification note (optional for verify)"
+                htmlFor={`id-notes-${app.id}`}
+              >
                 <TextAreaField
                   id={`id-notes-${app.id}`}
                   rows={2}

@@ -2,7 +2,7 @@ import React from 'react';
 
 export function CrownMark({
   className = 'h-10 w-auto',
-  decorative = true
+  decorative = true,
 }: {
   className?: string;
   decorative?: boolean;
@@ -19,7 +19,7 @@ export function CrownMark({
 
 export function MissKarnatakaLogo({
   variant = 'sidebar',
-  className = ''
+  className = '',
 }: {
   variant?: 'sidebar' | 'lockup';
   className?: string;
@@ -51,7 +51,7 @@ export function MissKarnatakaLogo({
 
 export function MysorePalaceDecoration({
   className = '',
-  opacity = 0.28
+  opacity = 0.28,
 }: {
   className?: string;
   opacity?: number;
@@ -73,7 +73,7 @@ export function MysorePalaceDecoration({
 
 export function EditionBranding({
   title,
-  editionLabel
+  editionLabel,
 }: {
   title: string;
   editionLabel?: string | null;

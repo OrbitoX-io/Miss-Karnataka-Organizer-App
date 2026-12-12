@@ -18,7 +18,7 @@ describe('reusable UI components', () => {
     type Row = { id: string; name: string };
     const columns: ColumnDef<Row, unknown>[] = [
       { id: 'id', header: 'ID', accessorKey: 'id' },
-      { id: 'name', header: 'Name', accessorKey: 'name' }
+      { id: 'name', header: 'Name', accessorKey: 'name' },
     ];
     const onNext = vi.fn();
     const { rerender } = render(
@@ -26,7 +26,7 @@ describe('reusable UI components', () => {
         data={[{ id: 'MK27-01', name: 'Ananya' }]}
         columns={columns}
         pagination={{ hasNext: true, hasPrevious: false, onNext }}
-      />
+      />,
     );
     expect(screen.getByText('Ananya')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Next page/i }));
@@ -49,7 +49,7 @@ describe('reusable UI components', () => {
         destructive
         onClose={onClose}
         onConfirm={onConfirm}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByRole('button', { name: /Approve & Execute/i }));
@@ -65,16 +65,12 @@ describe('reusable UI components', () => {
     const ticketSpy = vi
       .spyOn(portfolioService, 'issuePreviewTicket')
       .mockResolvedValue({ ticket: 'ticket-abc', expiresInSeconds: 60 });
-    const blobSpy = vi
-      .spyOn(portfolioService, 'fetchProtectedAssetBlob')
-      .mockResolvedValue({
-        blob: new Blob(['fake-image'], { type: 'image/webp' }),
-        contentType: 'image/webp'
-      });
+    const blobSpy = vi.spyOn(portfolioService, 'fetchProtectedAssetBlob').mockResolvedValue({
+      blob: new Blob(['fake-image'], { type: 'image/webp' }),
+      contentType: 'image/webp',
+    });
 
-    const { unmount } = render(
-      <SecureImageViewer assetId="asset-123" alt="Close-up preview" />
-    );
+    const { unmount } = render(<SecureImageViewer assetId="asset-123" alt="Close-up preview" />);
 
     await waitFor(() => {
       expect(screen.getByAltText('Close-up preview')).toBeInTheDocument();
@@ -142,12 +138,10 @@ describe('reusable UI components', () => {
     vi.restoreAllMocks();
     const createSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:strict-url');
     const revokeSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
-    const blobSpy = vi
-      .spyOn(portfolioService, 'fetchProtectedAssetBlob')
-      .mockResolvedValue({
-        blob: new Blob(['id-doc-bytes'], { type: 'image/jpeg' }),
-        contentType: 'image/jpeg'
-      });
+    const blobSpy = vi.spyOn(portfolioService, 'fetchProtectedAssetBlob').mockResolvedValue({
+      blob: new Blob(['id-doc-bytes'], { type: 'image/jpeg' }),
+      contentType: 'image/jpeg',
+    });
 
     const { unmount } = render(
       <React.StrictMode>
@@ -158,7 +152,7 @@ describe('reusable UI components', () => {
           purpose="Verify Aadhaar"
           preIssuedTicket="single-use-ticket-xyz"
         />
-      </React.StrictMode>
+      </React.StrictMode>,
     );
 
     await waitFor(() => {

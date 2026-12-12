@@ -18,7 +18,7 @@ import {
   formatIstDateTimeInput,
   formatIstMonthDay,
   parseIstDateTimeInput,
-  slugifyLabel
+  slugifyLabel,
 } from '../../lib/format';
 import { PanelCard } from '../../components/cards/Cards';
 import { ModalDialog } from '../../components/dialogs/ConfirmDialog';
@@ -32,7 +32,7 @@ import {
   SecondaryButton,
   SelectField,
   TextAreaField,
-  TextInput
+  TextInput,
 } from '../../components/forms/FormFields';
 import { OrganizerAppShell } from '../../components/shell/OrganizerAppShell';
 import { PageHeader } from '../../components/shell/PageLayout';
@@ -44,7 +44,7 @@ const scheduleSchema = z.object({
   startsAt: z.string().min(10),
   endsAt: z.string().min(10),
   venueDetails: z.string().optional(),
-  published: z.boolean().optional()
+  published: z.boolean().optional(),
 });
 
 const contentSchema = z.object({
@@ -52,7 +52,7 @@ const contentSchema = z.object({
   contentType: z.string().trim().min(2),
   title: z.string().trim().min(2),
   summary: z.string().trim().min(2),
-  published: z.boolean().optional()
+  published: z.boolean().optional(),
 });
 
 export function EventsScheduleWorkspace() {
@@ -61,7 +61,9 @@ export function EventsScheduleWorkspace() {
   const { notify } = useToast();
   const queryClient = useQueryClient();
 
-  const [viewMode, setViewMode] = useState<'timeline' | 'calendar' | 'list' | 'content'>('timeline');
+  const [viewMode, setViewMode] = useState<'timeline' | 'calendar' | 'list' | 'content'>(
+    'timeline',
+  );
   const [publishedFilter, setPublishedFilter] = useState<'' | 'true' | 'false'>('');
   const [cursorStack, setCursorStack] = useState<string[]>([]);
   const currentCursor = cursorStack[cursorStack.length - 1];
@@ -83,20 +85,17 @@ export function EventsScheduleWorkspace() {
     queryKey: ['admin', 'schedules', selectedEditionId, publishedFilter, currentCursor],
     queryFn: () =>
       eventsService.listSchedules(selectedEditionId!, {
-        published:
-          publishedFilter === ''
-            ? undefined
-            : publishedFilter === 'true',
+        published: publishedFilter === '' ? undefined : publishedFilter === 'true',
         cursor: currentCursor,
-        limit: 50
+        limit: 50,
       }),
-    enabled: Boolean(selectedEditionId) && canReadAdminSchedules
+    enabled: Boolean(selectedEditionId) && canReadAdminSchedules,
   });
 
   const contentQuery = useQuery({
     queryKey: ['admin', 'content', selectedEditionId],
     queryFn: () => eventsService.listContent(selectedEditionId!, { limit: 100 }),
-    enabled: Boolean(selectedEditionId) && canReadAdminSchedules && viewMode === 'content'
+    enabled: Boolean(selectedEditionId) && canReadAdminSchedules && viewMode === 'content',
   });
 
   const form = useForm<z.infer<typeof scheduleSchema>>({
@@ -108,8 +107,8 @@ export function EventsScheduleWorkspace() {
       startsAt: '',
       endsAt: '',
       venueDetails: '',
-      published: true
-    }
+      published: true,
+    },
   });
 
   const contentForm = useForm<z.infer<typeof contentSchema>>({
@@ -119,8 +118,8 @@ export function EventsScheduleWorkspace() {
       contentType: 'ANNOUNCEMENT',
       title: '',
       summary: '',
-      published: true
-    }
+      published: true,
+    },
   });
 
   const openCreateModal = () => {
@@ -132,7 +131,7 @@ export function EventsScheduleWorkspace() {
       startsAt: '',
       endsAt: '',
       venueDetails: '',
-      published: true
+      published: true,
     });
     setModalOpen(true);
   };
@@ -146,7 +145,7 @@ export function EventsScheduleWorkspace() {
       startsAt: formatIstDateTimeInput(item.startsAt),
       endsAt: formatIstDateTimeInput(item.endsAt),
       venueDetails: item.venueDetails ?? '',
-      published: item.published
+      published: item.published,
     });
     setModalOpen(true);
   };
@@ -159,7 +158,7 @@ export function EventsScheduleWorkspace() {
       contentType: 'ANNOUNCEMENT',
       title: '',
       summary: '',
-      published: true
+      published: true,
     });
     setContentModalOpen(true);
   };
@@ -178,7 +177,7 @@ export function EventsScheduleWorkspace() {
       contentType: block.contentType,
       title: block.title,
       summary: rawMarkdown,
-      published: block.published
+      published: block.published,
     });
     setContentModalOpen(true);
   };
@@ -201,7 +200,7 @@ export function EventsScheduleWorkspace() {
           startsAt: startsAtIso,
           endsAt: endsAtIso,
           venueDetails: v.venueDetails?.trim() ?? '',
-          published: Boolean(v.published)
+          published: Boolean(v.published),
         });
       }
       return eventsService.createSchedule(selectedEditionId!, {
@@ -211,14 +210,14 @@ export function EventsScheduleWorkspace() {
         startsAt: startsAtIso,
         endsAt: endsAtIso,
         venueDetails: v.venueDetails?.trim() || undefined,
-        published: Boolean(v.published)
+        published: Boolean(v.published),
       });
     },
     onSuccess: async (saved) => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['admin', 'schedules', selectedEditionId] }),
         queryClient.invalidateQueries({ queryKey: ['public', 'schedules', selectedEditionId] }),
-        queryClient.invalidateQueries({ queryKey: ['admin', 'editions'] })
+        queryClient.invalidateQueries({ queryKey: ['admin', 'editions'] }),
       ]);
       setModalOpen(false);
       setEditingSchedule(null);
@@ -227,15 +226,15 @@ export function EventsScheduleWorkspace() {
         title: editingSchedule
           ? `Schedule "${saved.title}" updated`
           : `Schedule "${saved.title}" created`,
-        tone: 'success'
+        tone: 'success',
       });
     },
     onError: (err) =>
       notify({
         title: editingSchedule ? 'Unable to update schedule' : 'Unable to create schedule',
         description: getErrorMessage(err),
-        tone: 'error'
-      })
+        tone: 'error',
+      }),
   });
 
   const contentMutation = useMutation({
@@ -245,7 +244,7 @@ export function EventsScheduleWorkspace() {
         contentType: v.contentType,
         title: v.title,
         bodyJson: { markdown: v.summary },
-        published: Boolean(v.published)
+        published: Boolean(v.published),
       }),
     onSuccess: async (saved) => {
       await queryClient.invalidateQueries({ queryKey: ['admin', 'content', selectedEditionId] });
@@ -255,10 +254,11 @@ export function EventsScheduleWorkspace() {
       notify({
         title: `Content "${saved.title}" saved`,
         description: `Slug: /${saved.slug}`,
-        tone: 'success'
+        tone: 'success',
       });
     },
-    onError: (err) => notify({ title: 'Unable to save content', description: getErrorMessage(err), tone: 'error' })
+    onError: (err) =>
+      notify({ title: 'Unable to save content', description: getErrorMessage(err), tone: 'error' }),
   });
 
   const schedules = schedulesQuery.data?.items ?? [];
@@ -271,7 +271,7 @@ export function EventsScheduleWorkspace() {
       const monthLabel = new Intl.DateTimeFormat('en-IN', {
         timeZone: 'Asia/Kolkata',
         month: 'long',
-        year: 'numeric'
+        year: 'numeric',
       }).format(new Date(s.startsAt));
       const arr = map.get(monthLabel) ?? [];
       arr.push(s);
@@ -283,7 +283,9 @@ export function EventsScheduleWorkspace() {
   return (
     <OrganizerAppShell section="Events & Schedule">
       <PageHeader
-        eyebrow={selectedEdition ? `${selectedEdition.editionLabel} · ASIA/KOLKATA (IST)` : 'SCHEDULE'}
+        eyebrow={
+          selectedEdition ? `${selectedEdition.editionLabel} · ASIA/KOLKATA (IST)` : 'SCHEDULE'
+        }
         title="Events & Schedule"
         description="Publish auditions, bootcamp sessions, editorial updates, and the Grand State Finale directly to the contestant app."
         actions={
@@ -320,7 +322,7 @@ export function EventsScheduleWorkspace() {
                   ['timeline', 'Timeline', Clock],
                   ['calendar', 'Month Calendar', CalendarDays],
                   ['list', 'List View', List],
-                  ['content', 'Editorial Content', FileText]
+                  ['content', 'Editorial Content', FileText],
                 ] as const
               ).map(([key, label, Icon]) => (
                 <button
@@ -378,7 +380,10 @@ export function EventsScheduleWorkspace() {
               {contentQuery.isLoading ? (
                 <LoadingSkeleton className="h-44" />
               ) : contentQuery.error ? (
-                <ErrorState error={contentQuery.error} onRetry={() => void contentQuery.refetch()} />
+                <ErrorState
+                  error={contentQuery.error}
+                  onRetry={() => void contentQuery.refetch()}
+                />
               ) : (contentQuery.data?.items.length ?? 0) === 0 ? (
                 <EmptyState
                   showPalace
@@ -430,7 +435,10 @@ export function EventsScheduleWorkspace() {
           ) : schedulesQuery.isLoading ? (
             <LoadingSkeleton className="h-64" />
           ) : schedulesQuery.error ? (
-            <ErrorState error={schedulesQuery.error} onRetry={() => void schedulesQuery.refetch()} />
+            <ErrorState
+              error={schedulesQuery.error}
+              onRetry={() => void schedulesQuery.refetch()}
+            />
           ) : schedules.length === 0 ? (
             <EmptyState
               showPalace
@@ -487,7 +495,9 @@ export function EventsScheduleWorkspace() {
                           </PermissionGate>
                           <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl bg-[#28192F] text-[#F2DFB8]">
                             <span className="text-[9px] font-bold">{dt.month}</span>
-                            <strong className="font-editorial text-xl leading-none">{dt.day}</strong>
+                            <strong className="font-editorial text-xl leading-none">
+                              {dt.day}
+                            </strong>
                           </div>
                         </div>
                       </div>
@@ -510,10 +520,14 @@ export function EventsScheduleWorkspace() {
                         >
                           <div className="flex h-12 w-11 shrink-0 flex-col items-center justify-center rounded-lg bg-[#F1EBF7] text-[#7955A5]">
                             <span className="text-[9px] font-bold">{dt.month}</span>
-                            <strong className="font-editorial text-lg leading-none">{dt.day}</strong>
+                            <strong className="font-editorial text-lg leading-none">
+                              {dt.day}
+                            </strong>
                           </div>
                           <div className="min-w-0">
-                            <p className="m-0 font-semibold text-sm text-[var(--ink)]">{item.title}</p>
+                            <p className="m-0 font-semibold text-sm text-[var(--ink)]">
+                              {item.title}
+                            </p>
                             <p className="mt-1 mb-0 text-[11px] text-[var(--muted)]">
                               {dt.time} · {item.venueDetails || item.scheduleType}
                             </p>
@@ -530,7 +544,7 @@ export function EventsScheduleWorkspace() {
               <div className="overflow-x-auto px-5 py-4">
                 <table className="w-full min-w-[600px] border-collapse text-left text-xs">
                   <thead>
-                      <tr className="border-b border-[var(--line)] bg-[#F8F5F9] text-[10px] font-bold tracking-wider text-[#8E8193] uppercase">
+                    <tr className="border-b border-[var(--line)] bg-[#F8F5F9] text-[10px] font-bold tracking-wider text-[#8E8193] uppercase">
                       <th className="px-3 py-2.5">Title</th>
                       <th className="px-3 py-2.5">Type</th>
                       <th className="px-3 py-2.5">Status</th>
@@ -616,7 +630,11 @@ export function EventsScheduleWorkspace() {
             error={form.formState.errors.title?.message}
             required
           >
-            <TextInput id="ev-title" placeholder="Bengaluru Regional Auditions" {...form.register('title')} />
+            <TextInput
+              id="ev-title"
+              placeholder="Bengaluru Regional Auditions"
+              {...form.register('title')}
+            />
           </FormField>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <FormField
@@ -638,7 +656,11 @@ export function EventsScheduleWorkspace() {
               htmlFor="ev-venue"
               error={form.formState.errors.venueDetails?.message}
             >
-              <TextInput id="ev-venue" placeholder="Bengaluru Palace Grounds" {...form.register('venueDetails')} />
+              <TextInput
+                id="ev-venue"
+                placeholder="Bengaluru Palace Grounds"
+                {...form.register('venueDetails')}
+              />
             </FormField>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -664,7 +686,11 @@ export function EventsScheduleWorkspace() {
             htmlFor="ev-desc"
             error={form.formState.errors.description?.message}
           >
-            <TextAreaField id="ev-desc" placeholder="Check-in opens at 9:00 AM IST…" {...form.register('description')} />
+            <TextAreaField
+              id="ev-desc"
+              placeholder="Check-in opens at 9:00 AM IST…"
+              {...form.register('description')}
+            />
           </FormField>
           <label className="flex items-center gap-2 text-xs font-medium text-[var(--ink)]">
             <input type="checkbox" {...form.register('published')} className="accent-[#7955A5]" />
@@ -698,10 +724,15 @@ export function EventsScheduleWorkspace() {
           setContentModalOpen(false);
           setEditingContentSlug(null);
         }}
-        title={editingContentSlug ? 'Edit Editorial Content Block' : 'Publish Editorial Content Block'}
+        title={
+          editingContentSlug ? 'Edit Editorial Content Block' : 'Publish Editorial Content Block'
+        }
         eyebrow="CONTENT_MANAGE"
       >
-        <form onSubmit={contentForm.handleSubmit((v) => contentMutation.mutate(v))} className="space-y-4">
+        <form
+          onSubmit={contentForm.handleSubmit((v) => contentMutation.mutate(v))}
+          className="space-y-4"
+        >
           <FormField
             label="Title"
             htmlFor="cnt-title"
@@ -716,10 +747,10 @@ export function EventsScheduleWorkspace() {
                   const nextTitle = event.target.value as string;
                   if (!contentSlugEditedRef.current) {
                     contentForm.setValue('slug', slugifyLabel(nextTitle), {
-                      shouldValidate: false
+                      shouldValidate: false,
                     });
                   }
-                }
+                },
               })}
             />
           </FormField>
@@ -728,9 +759,7 @@ export function EventsScheduleWorkspace() {
               label="Slug"
               htmlFor="cnt-slug"
               hint={
-                editingContentSlug
-                  ? 'Existing block slug'
-                  : 'Auto-generated from title; editable.'
+                editingContentSlug ? 'Existing block slug' : 'Auto-generated from title; editable.'
               }
               error={contentForm.formState.errors.slug?.message}
               required
@@ -742,7 +771,7 @@ export function EventsScheduleWorkspace() {
                 {...contentForm.register('slug', {
                   onChange: () => {
                     contentSlugEditedRef.current = true;
-                  }
+                  },
                 })}
               />
             </FormField>
@@ -765,10 +794,19 @@ export function EventsScheduleWorkspace() {
             error={contentForm.formState.errors.summary?.message}
             required
           >
-            <TextAreaField id="cnt-body" rows={4} placeholder="Markdown or editorial copy…" {...contentForm.register('summary')} />
+            <TextAreaField
+              id="cnt-body"
+              rows={4}
+              placeholder="Markdown or editorial copy…"
+              {...contentForm.register('summary')}
+            />
           </FormField>
           <label className="flex items-center gap-2 text-xs font-medium text-[var(--ink)]">
-            <input type="checkbox" {...contentForm.register('published')} className="accent-[#7955A5]" />
+            <input
+              type="checkbox"
+              {...contentForm.register('published')}
+              className="accent-[#7955A5]"
+            />
             <span>Published</span>
           </label>
           <FormActions>

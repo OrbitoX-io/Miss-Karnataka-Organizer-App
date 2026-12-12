@@ -9,7 +9,7 @@ export function PortalShell({
   section,
   description,
   actions,
-  children
+  children,
 }: {
   title: string;
   section?: string;

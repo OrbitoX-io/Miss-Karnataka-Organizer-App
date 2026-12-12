@@ -1,9 +1,5 @@
 import { apiFetch } from './api/api-client';
-import type {
-  CreateSelectionStageDto,
-  SelectionStageRecord,
-  SetStageResultDto
-} from './api/types';
+import type { CreateSelectionStageDto, SelectionStageRecord, SetStageResultDto } from './api/types';
 
 export const selectionService = {
   listStages: (eventId: string) =>
@@ -11,13 +7,9 @@ export const selectionService = {
   createStage: (eventId: string, dto: CreateSelectionStageDto) =>
     apiFetch<SelectionStageRecord>(`/admin/events/${eventId}/selection/stages`, {
       method: 'POST',
-      body: dto
+      body: dto,
     }),
-  setStageResult: (
-    eventId: string,
-    applicationId: string,
-    dto: SetStageResultDto
-  ) =>
+  setStageResult: (eventId: string, applicationId: string, dto: SetStageResultDto) =>
     apiFetch<{
       decision: {
         id: string;
@@ -33,6 +25,6 @@ export const selectionService = {
       };
     }>(`/admin/events/${eventId}/applications/${applicationId}/stage-results`, {
       method: 'POST',
-      body: dto
-    })
+      body: dto,
+    }),
 };

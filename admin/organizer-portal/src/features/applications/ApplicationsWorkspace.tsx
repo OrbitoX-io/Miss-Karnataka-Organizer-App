@@ -17,7 +17,7 @@ import type {
   ApplicationState,
   IdentityFilterValue,
   IdentityVerificationState,
-  PaymentState
+  PaymentState,
 } from '../../services/api/types';
 import { formatIstDateTime, getInitials } from '../../lib/format';
 import { DataTable, SearchInput } from '../../components/tables/DataTable';
@@ -28,7 +28,7 @@ import {
   DateField,
   PrimaryButton,
   SecondaryButton,
-  SelectField
+  SelectField,
 } from '../../components/forms/FormFields';
 import { OrganizerAppShell } from '../../components/shell/OrganizerAppShell';
 import { PageHeader } from '../../components/shell/PageLayout';
@@ -37,7 +37,7 @@ import {
   getContestantCodeSummary,
   IDENTITY_STATE_OPTIONS,
   PAYMENT_STATE_OPTIONS,
-  REVIEW_STATE_OPTIONS
+  REVIEW_STATE_OPTIONS,
 } from '../contestants/contestant-labels';
 
 type TriagePresetKey =
@@ -69,8 +69,8 @@ const TRIAGE_PRESETS: Array<{
     apply: () => ({
       applicationState: '',
       reviewState: '',
-      identityVerificationState: ''
-    })
+      identityVerificationState: '',
+    }),
   },
   {
     key: 'kyc_missing',
@@ -78,8 +78,8 @@ const TRIAGE_PRESETS: Array<{
     apply: () => ({
       applicationState: '',
       reviewState: '',
-      identityVerificationState: 'NOT_STARTED'
-    })
+      identityVerificationState: 'NOT_STARTED',
+    }),
   },
   {
     key: 'kyc_incomplete',
@@ -87,8 +87,8 @@ const TRIAGE_PRESETS: Array<{
     apply: () => ({
       applicationState: '',
       reviewState: '',
-      identityVerificationState: 'INCOMPLETE'
-    })
+      identityVerificationState: 'INCOMPLETE',
+    }),
   },
   {
     key: 'kyc_pending',
@@ -96,8 +96,8 @@ const TRIAGE_PRESETS: Array<{
     apply: () => ({
       applicationState: '',
       reviewState: '',
-      identityVerificationState: 'PENDING_REVIEW'
-    })
+      identityVerificationState: 'PENDING_REVIEW',
+    }),
   },
   {
     key: 'kyc_under_review',
@@ -105,8 +105,8 @@ const TRIAGE_PRESETS: Array<{
     apply: () => ({
       applicationState: '',
       reviewState: '',
-      identityVerificationState: 'UNDER_REVIEW'
-    })
+      identityVerificationState: 'UNDER_REVIEW',
+    }),
   },
   {
     key: 'kyc_action_required',
@@ -114,8 +114,8 @@ const TRIAGE_PRESETS: Array<{
     apply: () => ({
       applicationState: '',
       reviewState: '',
-      identityVerificationState: 'REUPLOAD_REQUESTED'
-    })
+      identityVerificationState: 'REUPLOAD_REQUESTED',
+    }),
   },
   {
     key: 'kyc_verified',
@@ -123,8 +123,8 @@ const TRIAGE_PRESETS: Array<{
     apply: () => ({
       applicationState: '',
       reviewState: '',
-      identityVerificationState: 'VERIFIED'
-    })
+      identityVerificationState: 'VERIFIED',
+    }),
   },
   {
     key: 'kyc_rejected',
@@ -132,8 +132,8 @@ const TRIAGE_PRESETS: Array<{
     apply: () => ({
       applicationState: '',
       reviewState: '',
-      identityVerificationState: 'REJECTED'
-    })
+      identityVerificationState: 'REJECTED',
+    }),
   },
   {
     key: 'in_review',
@@ -141,8 +141,8 @@ const TRIAGE_PRESETS: Array<{
     apply: () => ({
       applicationState: '',
       reviewState: 'IN_REVIEW',
-      identityVerificationState: ''
-    })
+      identityVerificationState: '',
+    }),
   },
   {
     key: 'action_required',
@@ -150,8 +150,8 @@ const TRIAGE_PRESETS: Array<{
     apply: () => ({
       applicationState: '',
       reviewState: 'ACTION_REQUIRED',
-      identityVerificationState: ''
-    })
+      identityVerificationState: '',
+    }),
   },
   {
     key: 'verified',
@@ -159,8 +159,8 @@ const TRIAGE_PRESETS: Array<{
     apply: () => ({
       applicationState: '',
       reviewState: 'VERIFIED',
-      identityVerificationState: ''
-    })
+      identityVerificationState: '',
+    }),
   },
   {
     key: 'drafts',
@@ -168,9 +168,9 @@ const TRIAGE_PRESETS: Array<{
     apply: () => ({
       applicationState: 'DRAFT',
       reviewState: '',
-      identityVerificationState: ''
-    })
-  }
+      identityVerificationState: '',
+    }),
+  },
 ];
 
 function ApplicationsListInner({ mode }: { mode: 'contestants' | 'applications' }) {
@@ -182,20 +182,20 @@ function ApplicationsListInner({ mode }: { mode: 'contestants' | 'applications' 
   const [search, setSearch] = useState(searchParams.get('search') ?? '');
   const [debouncedSearch, setDebouncedSearch] = useState(searchParams.get('search') ?? '');
   const [appState, setAppState] = useState<ApplicationState | ''>(
-    (searchParams.get('applicationState') as ApplicationState) || ''
+    (searchParams.get('applicationState') as ApplicationState) || '',
   );
   const [reviewState, setReviewState] = useState<ApplicationReviewState | ''>(
-    (searchParams.get('reviewState') as ApplicationReviewState) || ''
+    (searchParams.get('reviewState') as ApplicationReviewState) || '',
   );
   const [districtId, setDistrictId] = useState(searchParams.get('districtId') ?? '');
   const [paymentState, setPaymentState] = useState<PaymentState | ''>(
-    (searchParams.get('paymentState') as PaymentState) || ''
+    (searchParams.get('paymentState') as PaymentState) || '',
   );
   const [identityState, setIdentityState] = useState<IdentityFilterValue | ''>(
-    (searchParams.get('identityVerificationState') as IdentityFilterValue) || ''
+    (searchParams.get('identityVerificationState') as IdentityFilterValue) || '',
   );
   const [selectionStageId, setSelectionStageId] = useState(
-    searchParams.get('selectionStageId') ?? ''
+    searchParams.get('selectionStageId') ?? '',
   );
   const [createdFrom, setCreatedFrom] = useState(searchParams.get('createdFrom') ?? '');
   const [createdTo, setCreatedTo] = useState(searchParams.get('createdTo') ?? '');
@@ -206,7 +206,7 @@ function ApplicationsListInner({ mode }: { mode: 'contestants' | 'applications' 
     paymentState,
     selectionStageId,
     createdFrom,
-    createdTo
+    createdTo,
   ].filter(Boolean).length;
 
   const [filtersExpanded, setFiltersExpanded] = useState(advancedFilterCount > 0);
@@ -215,13 +215,13 @@ function ApplicationsListInner({ mode }: { mode: 'contestants' | 'applications' 
   const districtsQuery = useQuery({
     queryKey: ['public', 'districts'],
     queryFn: () => editionsService.listDistricts(),
-    staleTime: 60 * 60 * 1000
+    staleTime: 60 * 60 * 1000,
   });
 
   const stagesQuery = useQuery({
     queryKey: ['admin', 'stages', selectedEditionId],
     queryFn: () => selectionService.listStages(selectedEditionId!),
-    enabled: Boolean(selectedEditionId) && hasCapability('SELECTION_READ')
+    enabled: Boolean(selectedEditionId) && hasCapability('SELECTION_READ'),
   });
 
   useEffect(() => {
@@ -267,7 +267,7 @@ function ApplicationsListInner({ mode }: { mode: 'contestants' | 'applications' 
     createdFrom,
     createdTo,
     mode,
-    router
+    router,
   ]);
 
   const activeTriageKey: TriagePresetKey | null = useMemo(() => {
@@ -290,14 +290,14 @@ function ApplicationsListInner({ mode }: { mode: 'contestants' | 'applications' 
 
   const hasAnyFilter = Boolean(
     search ||
-      appState ||
-      reviewState ||
-      districtId ||
-      paymentState ||
-      identityState ||
-      selectionStageId ||
-      createdFrom ||
-      createdTo
+    appState ||
+    reviewState ||
+    districtId ||
+    paymentState ||
+    identityState ||
+    selectionStageId ||
+    createdFrom ||
+    createdTo,
   );
 
   function clearAllFilters() {
@@ -328,7 +328,7 @@ function ApplicationsListInner({ mode }: { mode: 'contestants' | 'applications' 
       selectionStageId,
       createdFrom,
       createdTo,
-      currentCursor
+      currentCursor,
     ],
     queryFn: () =>
       applicationsService.listApplications(selectedEditionId!, {
@@ -340,12 +340,14 @@ function ApplicationsListInner({ mode }: { mode: 'contestants' | 'applications' 
         identityVerificationState:
           (identityState as IdentityVerificationState | undefined) || undefined,
         selectionStageId: selectionStageId || undefined,
-        createdFrom: createdFrom ? new Date(`${createdFrom}T00:00:00+05:30`).toISOString() : undefined,
+        createdFrom: createdFrom
+          ? new Date(`${createdFrom}T00:00:00+05:30`).toISOString()
+          : undefined,
         createdTo: createdTo ? new Date(`${createdTo}T23:59:59+05:30`).toISOString() : undefined,
         cursor: currentCursor,
-        limit: 20
+        limit: 20,
       }),
-    enabled: Boolean(selectedEditionId)
+    enabled: Boolean(selectedEditionId),
   });
 
   const columns = useMemo<ColumnDef<ApplicationListItem, unknown>[]>(
@@ -367,7 +369,9 @@ function ApplicationsListInner({ mode }: { mode: 'contestants' | 'applications' 
                   {item.fullName || 'Unnamed Applicant'}
                 </p>
                 <p className="m-0 truncate text-[11px] text-[var(--muted)]">
-                  <span className={codeSummary.isCode ? 'font-mono font-semibold text-[#5E3E82]' : ''}>
+                  <span
+                    className={codeSummary.isCode ? 'font-mono font-semibold text-[#5E3E82]' : ''}
+                  >
                     {codeSummary.label}
                   </span>
                   {item.currentDistrict?.name ? ` · ${item.currentDistrict.name}` : ''}
@@ -375,13 +379,13 @@ function ApplicationsListInner({ mode }: { mode: 'contestants' | 'applications' 
               </div>
             </div>
           );
-        }
+        },
       },
       {
         id: 'applicationState',
         header: 'Application',
         accessorKey: 'applicationState',
-        cell: ({ row }) => <StatusBadge status={row.original.applicationState} />
+        cell: ({ row }) => <StatusBadge status={row.original.applicationState} />,
       },
       {
         id: 'identityVerificationState',
@@ -390,17 +394,16 @@ function ApplicationsListInner({ mode }: { mode: 'contestants' | 'applications' 
         cell: ({ row }) => (
           <KycStatusBadge
             status={
-              row.original.kycStatus ??
-              toCanonicalKycStatus(row.original.identityVerificationState)
+              row.original.kycStatus ?? toCanonicalKycStatus(row.original.identityVerificationState)
             }
           />
-        )
+        ),
       },
       {
         id: 'reviewState',
         header: 'Overall Review',
         accessorKey: 'reviewState',
-        cell: ({ row }) => <StatusBadge status={row.original.reviewState} />
+        cell: ({ row }) => <StatusBadge status={row.original.reviewState} />,
       },
       {
         id: 'paymentState',
@@ -408,11 +411,14 @@ function ApplicationsListInner({ mode }: { mode: 'contestants' | 'applications' 
         accessorFn: (row) => row.latestPaymentState ?? 'NOT_STARTED',
         cell: ({ row }) => {
           const item = row.original;
-          if (item.applicationState === 'SUBMITTED' && (!item.latestPaymentState || item.latestPaymentState === 'NOT_STARTED')) {
+          if (
+            item.applicationState === 'SUBMITTED' &&
+            (!item.latestPaymentState || item.latestPaymentState === 'NOT_STARTED')
+          ) {
             return <StatusBadge status="SUBMITTED" label="Submitted (₹0)" tone="green" />;
           }
           return <StatusBadge status={item.latestPaymentState ?? 'NOT_STARTED'} />;
-        }
+        },
       },
       {
         id: 'selection',
@@ -428,7 +434,7 @@ function ApplicationsListInner({ mode }: { mode: 'contestants' | 'applications' 
             return <StatusBadge status={stageRes} />;
           }
           return <span className="text-[11px] text-[var(--muted)]">Not evaluated</span>;
-        }
+        },
       },
       {
         id: 'submittedAt',
@@ -438,7 +444,7 @@ function ApplicationsListInner({ mode }: { mode: 'contestants' | 'applications' 
           <span className="tabular-nums text-[11px] text-[var(--muted)]">
             {formatIstDateTime(row.original.submittedAt || row.original.createdAt)}
           </span>
-        )
+        ),
       },
       {
         id: 'actions',
@@ -456,10 +462,10 @@ function ApplicationsListInner({ mode }: { mode: 'contestants' | 'applications' 
               <ExternalLink className="h-3 w-3" />
             </Link>
           </div>
-        )
-      }
+        ),
+      },
     ],
-    []
+    [],
   );
 
   const sectionLabel = mode === 'contestants' ? 'Contestants' : 'Applications';
@@ -751,7 +757,7 @@ function ApplicationsListInner({ mode }: { mode: 'contestants' | 'applications' 
                 if (query.data?.nextCursor) {
                   setCursorStack((prev) => [...prev, query.data!.nextCursor!]);
                 }
-              }
+              },
             }}
           />
         </div>

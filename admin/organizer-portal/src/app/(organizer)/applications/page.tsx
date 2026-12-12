@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 
 export default async function ApplicationsRedirectPage({
-  searchParams
+  searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {

@@ -10,7 +10,7 @@ import type {
   PageantEdition,
   PublicationActionDto,
   UpdateEventDto,
-  UpdateFeeVersionDto
+  UpdateFeeVersionDto,
 } from './api/types';
 
 export const editionsService = {
@@ -20,15 +20,12 @@ export const editionsService = {
   updateEvent: (eventId: string, dto: UpdateEventDto) =>
     apiFetch<PageantEdition>(`/admin/events/${eventId}`, {
       method: 'PATCH',
-      body: dto
+      body: dto,
     }),
-  publishAction: (
-    eventId: string,
-    targetState: PublicationActionDto['targetState']
-  ) =>
+  publishAction: (eventId: string, targetState: PublicationActionDto['targetState']) =>
     apiFetch<PageantEdition>(`/admin/events/${eventId}/publication-actions`, {
       method: 'POST',
-      body: { targetState }
+      body: { targetState },
     }),
   listEligibilityVersions: (eventId: string) =>
     apiFetch<{
@@ -39,18 +36,18 @@ export const editionsService = {
   createEligibilityVersion: (eventId: string, dto: CreateEligibilityVersionDto) =>
     apiFetch<EligibilityRulesRecord>(`/admin/events/${eventId}/eligibility-versions`, {
       method: 'POST',
-      body: dto
+      body: dto,
     }),
   publishEligibilityVersion: (eventId: string, versionId: string) =>
     apiFetch<EligibilityRulesRecord>(
       `/admin/events/${eventId}/eligibility-versions/${versionId}/publish`,
       {
-        method: 'POST'
-      }
+        method: 'POST',
+      },
     ),
   getPublishedEligibilityRules: (eventId: string) =>
     apiFetch<EligibilityRulesRecord | null>(`/events/${eventId}/eligibility/rules`, {
-      skipAuth: true
+      skipAuth: true,
     }),
   listFeeVersions: (eventId: string) =>
     apiFetch<{
@@ -72,16 +69,12 @@ export const editionsService = {
       publishedAt: string | null;
     }>(`/admin/events/${eventId}/fee-versions`, {
       method: 'POST',
-      body: dto
+      body: dto,
     }),
-  updateFeeVersion: (
-    eventId: string,
-    versionId: string,
-    dto: UpdateFeeVersionDto
-  ) =>
+  updateFeeVersion: (eventId: string, versionId: string, dto: UpdateFeeVersionDto) =>
     apiFetch<FeeVersionItem>(`/admin/events/${eventId}/fee-versions/${versionId}`, {
       method: 'PATCH',
-      body: dto
+      body: dto,
     }),
   activateFeeVersion: (eventId: string, versionId: string) =>
     apiFetch<{
@@ -90,8 +83,8 @@ export const editionsService = {
       activatedVersion: FeeVersionItem;
     }>(`/admin/events/${eventId}/fee-versions/${versionId}/activation`, {
       method: 'POST',
-      body: {}
+      body: {},
     }),
   listDistricts: () =>
-    apiFetch<DistrictItem[]>('/reference/karnataka-districts', { skipAuth: true })
+    apiFetch<DistrictItem[]>('/reference/karnataka-districts', { skipAuth: true }),
 };

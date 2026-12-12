@@ -12,7 +12,7 @@ import {
   PanelLeftOpen,
   Search,
   Settings,
-  ShieldCheck
+  ShieldCheck,
 } from 'lucide-react';
 import { useAuth } from '../../providers/auth-provider';
 import { useEdition } from '../../providers/edition-provider';
@@ -251,7 +251,7 @@ export function Topbar({
   detail,
   sidebarCollapsed,
   onToggleCollapse,
-  onOpenMobileMenu
+  onOpenMobileMenu,
 }: {
   section: string;
   detail?: string;

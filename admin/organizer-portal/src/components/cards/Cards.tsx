@@ -10,7 +10,7 @@ const ICON_TONE: Record<ToneVariant, string> = {
   gold: 'bg-[#F7EFDF] text-[#A77B39]',
   green: 'bg-[#E9F3ED] text-[#438A6C]',
   crimson: 'bg-[#F8ECEB] text-[#AD5E5B]',
-  neutral: 'bg-[#F3EFF5] text-[#6B5D73]'
+  neutral: 'bg-[#F3EFF5] text-[#6B5D73]',
 };
 
 export function MetricCard({
@@ -20,7 +20,7 @@ export function MetricCard({
   icon,
   tone = 'violet',
   href,
-  loading = false
+  loading = false,
 }: {
   title: string;
   value: string | number;
@@ -75,7 +75,7 @@ export function PanelCard({
   action,
   children,
   className = '',
-  noPadding = false
+  noPadding = false,
 }: {
   title?: string;
   subtitle?: string;
@@ -114,7 +114,7 @@ export function ActionCard({
   count,
   href,
   tone = 'violet',
-  icon
+  icon,
 }: {
   title: string;
   description: string;
@@ -154,7 +154,7 @@ export function ProfileCard({
   title,
   subtitle,
   meta,
-  badge
+  badge,
 }: {
   initials: string;
   title: string;

@@ -9,7 +9,7 @@ export function PageHeader({
   eyebrow = 'OFFICIAL PAGEANT OPERATIONS',
   title,
   description,
-  actions
+  actions,
 }: {
   eyebrow?: string;
   title: string;
@@ -53,7 +53,7 @@ export function PageSection({
   title,
   description,
   children,
-  className = ''
+  className = '',
 }: {
   title?: string;
   description?: string;
@@ -78,7 +78,7 @@ export function PageSection({
 export function ResponsiveGrid({
   cols = 4,
   children,
-  className = ''
+  className = '',
 }: {
   cols?: 2 | 3 | 4;
   children: ReactNode;
@@ -101,7 +101,8 @@ export function PageFooter() {
           <MysorePalaceDecoration opacity={0.28} />
         </div>
         <p className="mt-2 text-[10px] font-semibold tracking-[0.14em] text-[#9A8E9D] uppercase">
-          Miss Karnataka Organizer Control Center · Official Operations · Timezone: Asia/Kolkata (IST)
+          Miss Karnataka Organizer Control Center · Official Operations · Timezone: Asia/Kolkata
+          (IST)
         </p>
       </div>
     </footer>

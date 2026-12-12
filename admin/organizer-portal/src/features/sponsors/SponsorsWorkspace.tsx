@@ -16,7 +16,7 @@ import {
   RefreshCw,
   Share2,
   Sparkles,
-  UploadCloud
+  UploadCloud,
 } from 'lucide-react';
 import { useAuth } from '../../providers/auth-provider';
 import { useEdition } from '../../providers/edition-provider';
@@ -38,14 +38,14 @@ import {
   SecondaryButton,
   SelectField,
   TextAreaField,
-  TextInput
+  TextInput,
 } from '../../components/forms/FormFields';
 import { OrganizerAppShell } from '../../components/shell/OrganizerAppShell';
 import { PageHeader, ResponsiveGrid } from '../../components/shell/PageLayout';
 
 const tierSchema = z.object({
   name: z.string().trim().min(2),
-  displayOrder: z.coerce.number().int().min(0)
+  displayOrder: z.coerce.number().int().min(0),
 });
 
 const sponsorSchema = z.object({
@@ -59,7 +59,7 @@ const sponsorSchema = z.object({
   description: z.string().optional(),
   websiteUrl: z.string().optional(),
   instagramUrl: z.string().optional(),
-  displayOrder: z.coerce.number().int().min(0).optional()
+  displayOrder: z.coerce.number().int().min(0).optional(),
 });
 
 const LEAD_STATES: PartnerInquiryRecord['state'][] = [
@@ -69,14 +69,14 @@ const LEAD_STATES: PartnerInquiryRecord['state'][] = [
   'PROPOSAL_SENT',
   'WON',
   'LOST',
-  'CLOSED'
+  'CLOSED',
 ];
 
 function SponsorLogoPreview({
   eventId,
   publicAssetId,
   brandName,
-  validationState
+  validationState,
 }: {
   eventId: string;
   publicAssetId: string;
@@ -138,7 +138,8 @@ function SponsorLogoPreview({
   if (validationState && validationState !== 'PASSED') {
     return (
       <div className="flex h-16 items-center justify-center rounded-xl border border-dashed border-[#D8CBE0] bg-[#FAF7FB] px-3 text-center text-[11px] text-[var(--muted)]">
-        Logo {validationState.toLowerCase()} — worker security scan usually completes in 5–15 seconds
+        Logo {validationState.toLowerCase()} — worker security scan usually completes in 5–15
+        seconds
       </div>
     );
   }
@@ -193,7 +194,7 @@ export function SponsorsWorkspace() {
   const tiersQuery = useQuery({
     queryKey: ['admin', 'sponsor-tiers', selectedEditionId],
     queryFn: () => sponsorsService.listSponsorTiers(selectedEditionId!),
-    enabled: Boolean(selectedEditionId) && canReadAdminSponsors
+    enabled: Boolean(selectedEditionId) && canReadAdminSponsors,
   });
 
   const adminSponsorsQuery = useQuery({
@@ -201,34 +202,34 @@ export function SponsorsWorkspace() {
     queryFn: () =>
       sponsorsService.listSponsors(selectedEditionId!, {
         tierId: tierFilter || undefined,
-        limit: 100
+        limit: 100,
       }),
     enabled: Boolean(selectedEditionId) && canReadAdminSponsors,
     refetchInterval: (query) => {
       const hasValidating = query.state.data?.items?.some(
         (s) =>
           s.logoAsset?.validationState === 'QUARANTINED' ||
-          s.logoAsset?.validationState === 'VALIDATING'
+          s.logoAsset?.validationState === 'VALIDATING',
       );
       return hasValidating ? 3000 : false;
-    }
+    },
   });
 
   const publishedSponsorsQuery = useQuery({
     queryKey: ['public', 'sponsors', selectedEditionId],
     queryFn: () => sponsorsService.listPublishedSponsors(selectedEditionId!),
-    enabled: Boolean(selectedEditionId)
+    enabled: Boolean(selectedEditionId),
   });
 
   const inquiriesQuery = useQuery({
     queryKey: ['admin', 'partner-inquiries', selectedEditionId],
     queryFn: () => sponsorsService.listPartnerInquiries(selectedEditionId!),
-    enabled: Boolean(selectedEditionId) && hasCapability('PARTNER_LEAD_READ')
+    enabled: Boolean(selectedEditionId) && hasCapability('PARTNER_LEAD_READ'),
   });
 
   const tierForm = useForm<z.infer<typeof tierSchema>>({
     resolver: zodResolver(tierSchema),
-    defaultValues: { name: 'Title Sponsor', displayOrder: 0 }
+    defaultValues: { name: 'Title Sponsor', displayOrder: 0 },
   });
 
   const sponsorForm = useForm<z.infer<typeof sponsorSchema>>({
@@ -240,15 +241,15 @@ export function SponsorsWorkspace() {
       description: '',
       websiteUrl: '',
       instagramUrl: '',
-      displayOrder: 0
-    }
+      displayOrder: 0,
+    },
   });
 
   const invalidateSponsors = () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: ['admin', 'sponsor-tiers', selectedEditionId] }),
       queryClient.invalidateQueries({ queryKey: ['admin', 'sponsors', selectedEditionId] }),
-      queryClient.invalidateQueries({ queryKey: ['public', 'sponsors', selectedEditionId] })
+      queryClient.invalidateQueries({ queryKey: ['public', 'sponsors', selectedEditionId] }),
     ]);
 
   const createTierMutation = useMutation({
@@ -261,13 +262,13 @@ export function SponsorsWorkspace() {
       tierForm.reset();
       notify({ title: `Tier "${created.name}" created`, tone: 'success' });
     },
-    onError: (err) => notify({ title: 'Failed to create tier', description: getErrorMessage(err), tone: 'error' })
+    onError: (err) =>
+      notify({ title: 'Failed to create tier', description: getErrorMessage(err), tone: 'error' }),
   });
 
   const saveSponsorMutation = useMutation({
     mutationFn: (v: z.infer<typeof sponsorSchema>) => {
-      const selectedTierId =
-        v.tierId && v.tierId !== '__new__' ? v.tierId.trim() : undefined;
+      const selectedTierId = v.tierId && v.tierId !== '__new__' ? v.tierId.trim() : undefined;
       const tierPayload = selectedTierId
         ? { tierId: selectedTierId }
         : { tierName: v.tierName?.trim() || undefined };
@@ -279,7 +280,7 @@ export function SponsorsWorkspace() {
           description: v.description?.trim() ?? '',
           websiteUrl: v.websiteUrl?.trim() ?? '',
           instagramUrl: v.instagramUrl?.trim() ?? '',
-          displayOrder: v.displayOrder ?? 0
+          displayOrder: v.displayOrder ?? 0,
         });
       }
       return sponsorsService.createSponsor(selectedEditionId!, {
@@ -288,7 +289,7 @@ export function SponsorsWorkspace() {
         description: v.description?.trim() || undefined,
         websiteUrl: v.websiteUrl?.trim() || undefined,
         instagramUrl: v.instagramUrl?.trim() || undefined,
-        displayOrder: v.displayOrder ?? 0
+        displayOrder: v.displayOrder ?? 0,
       });
     },
     onSuccess: async (saved) => {
@@ -300,15 +301,15 @@ export function SponsorsWorkspace() {
         title: editingSponsor
           ? `Sponsor "${saved.brandName}" updated`
           : `Sponsor "${saved.brandName}" saved`,
-        tone: 'success'
+        tone: 'success',
       });
     },
     onError: (err) =>
       notify({
         title: editingSponsor ? 'Failed to update sponsor' : 'Failed to create sponsor',
         description: getErrorMessage(err),
-        tone: 'error'
-      })
+        tone: 'error',
+      }),
   });
 
   const publishMutation = useMutation({
@@ -318,10 +319,15 @@ export function SponsorsWorkspace() {
       await invalidateSponsors();
       notify({
         title: updated.published ? 'Sponsor published' : 'Sponsor unpublished',
-        tone: 'success'
+        tone: 'success',
       });
     },
-    onError: (err) => notify({ title: 'Publication update failed', description: getErrorMessage(err), tone: 'error' })
+    onError: (err) =>
+      notify({
+        title: 'Publication update failed',
+        description: getErrorMessage(err),
+        tone: 'error',
+      }),
   });
 
   const publishLogoMediaMutation = useMutation({
@@ -331,11 +337,15 @@ export function SponsorsWorkspace() {
       await invalidateSponsors();
       notify({
         title: updated.published ? 'Sponsor logo published cleanly' : 'Sponsor logo unpublished',
-        tone: 'success'
+        tone: 'success',
       });
     },
     onError: (err) =>
-      notify({ title: 'Logo publication failed', description: getErrorMessage(err), tone: 'error' })
+      notify({
+        title: 'Logo publication failed',
+        description: getErrorMessage(err),
+        tone: 'error',
+      }),
   });
 
   const uploadLogoMutation = useMutation({
@@ -344,38 +354,31 @@ export function SponsorsWorkspace() {
       if (normalizedMime !== 'image/jpeg' && normalizedMime !== 'image/png') {
         throw new Error('Only JPEG and PNG sponsor logos are allowed.');
       }
-      const session = await sponsorsService.createSponsorLogoUploadSession(
-        selectedEditionId!,
-        {
-          declaredMimeType: normalizedMime,
-          expectedBytes: file.size,
-          sponsorId: sponsor.id
-        }
-      );
-      await sponsorsService.uploadSponsorLogoContent(
-        selectedEditionId!,
-        session.sessionId,
-        file
-      );
+      const session = await sponsorsService.createSponsorLogoUploadSession(selectedEditionId!, {
+        declaredMimeType: normalizedMime,
+        expectedBytes: file.size,
+        sponsorId: sponsor.id,
+      });
+      await sponsorsService.uploadSponsorLogoContent(selectedEditionId!, session.sessionId, file);
       const completed = await sponsorsService.completeSponsorLogoUpload(
         selectedEditionId!,
-        session.sessionId
+        session.sessionId,
       );
       return completed;
     },
     onSuccess: (res) => {
       setUploadedAssetState({
         publicAssetId: res.publicAssetId,
-        validationState: res.validationState
+        validationState: res.validationState,
       });
       notify({
         title: 'Logo uploaded to quarantine',
         description: 'Worker malware & normalization scan queued. Attach once PASSED.',
-        tone: 'success'
+        tone: 'success',
       });
     },
     onError: (err) =>
-      notify({ title: 'Logo upload failed', description: getErrorMessage(err), tone: 'error' })
+      notify({ title: 'Logo upload failed', description: getErrorMessage(err), tone: 'error' }),
   });
 
   const attachLogoMutation = useMutation({
@@ -389,7 +392,7 @@ export function SponsorsWorkspace() {
       notify({ title: 'Validated logo attached to sponsor', tone: 'success' });
     },
     onError: (err) =>
-      notify({ title: 'Unable to attach logo', description: getErrorMessage(err), tone: 'error' })
+      notify({ title: 'Unable to attach logo', description: getErrorMessage(err), tone: 'error' }),
   });
 
   useEffect(() => {
@@ -409,20 +412,16 @@ export function SponsorsWorkspace() {
       try {
         await sponsorsService.getUnpublishedSponsorPreview(
           selectedEditionId,
-          uploadedAssetState.publicAssetId
+          uploadedAssetState.publicAssetId,
         );
         if (!cancelled) {
-          setUploadedAssetState((prev) =>
-            prev ? { ...prev, validationState: 'PASSED' } : null
-          );
+          setUploadedAssetState((prev) => (prev ? { ...prev, validationState: 'PASSED' } : null));
           await invalidateSponsors();
         }
       } catch (err) {
         const message = getErrorMessage(err, '');
         if (!cancelled && /failed/i.test(message)) {
-          setUploadedAssetState((prev) =>
-            prev ? { ...prev, validationState: 'FAILED' } : null
-          );
+          setUploadedAssetState((prev) => (prev ? { ...prev, validationState: 'FAILED' } : null));
         }
       }
     };
@@ -445,19 +444,21 @@ export function SponsorsWorkspace() {
     mutationFn: () =>
       sponsorsService.updatePartnerInquiry(selectedEditionId!, editingLead!.id, {
         state: leadState,
-        internalNotes: leadNotes
+        internalNotes: leadNotes,
       }),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['admin', 'partner-inquiries', selectedEditionId] });
+      await queryClient.invalidateQueries({
+        queryKey: ['admin', 'partner-inquiries', selectedEditionId],
+      });
       setEditingLead(null);
       notify({ title: 'Partner inquiry updated', tone: 'success' });
     },
-    onError: (err) => notify({ title: 'Update failed', description: getErrorMessage(err), tone: 'error' })
+    onError: (err) =>
+      notify({ title: 'Update failed', description: getErrorMessage(err), tone: 'error' }),
   });
 
   const discoveredTiers = tiersQuery.data?.items ?? [];
-  const adminSponsors =
-    adminSponsorsQuery.data?.items ?? publishedSponsorsQuery.data ?? [];
+  const adminSponsors = adminSponsorsQuery.data?.items ?? publishedSponsorsQuery.data ?? [];
   const publishedSponsors = publishedSponsorsQuery.data ?? [];
 
   const openCreateSponsorModal = () => {
@@ -469,7 +470,7 @@ export function SponsorsWorkspace() {
       description: '',
       websiteUrl: '',
       instagramUrl: '',
-      displayOrder: 0
+      displayOrder: 0,
     });
     setSponsorModalOpen(true);
   };
@@ -483,7 +484,7 @@ export function SponsorsWorkspace() {
       description: sp.description ?? '',
       websiteUrl: sp.websiteUrl ?? '',
       instagramUrl: sp.instagramUrl ?? '',
-      displayOrder: sp.displayOrder
+      displayOrder: sp.displayOrder,
     });
     setSponsorModalOpen(true);
   };
@@ -491,7 +492,9 @@ export function SponsorsWorkspace() {
   return (
     <OrganizerAppShell section="Sponsors & Partners">
       <PageHeader
-        eyebrow={selectedEdition ? `${selectedEdition.editionLabel} · BRAND PARTNERSHIPS` : 'SPONSORS'}
+        eyebrow={
+          selectedEdition ? `${selectedEdition.editionLabel} · BRAND PARTNERSHIPS` : 'SPONSORS'
+        }
         title="Sponsors & Partners"
         description="Manage pageant sponsor tiers, quarantined logo artwork uploads, publication state, and partner leads."
         actions={
@@ -524,7 +527,7 @@ export function SponsorsWorkspace() {
                 [
                   ['sponsors', `Sponsors (${adminSponsors.length})`],
                   ['inquiries', `Partner Inquiries (${inquiriesQuery.data?.length ?? 0})`],
-                  ['preview', 'Contestant App Preview']
+                  ['preview', 'Contestant App Preview'],
                 ] as const
               ).map(([key, label]) => (
                 <button
@@ -533,10 +536,11 @@ export function SponsorsWorkspace() {
                   role="tab"
                   aria-selected={tab === key}
                   onClick={() => setTab(key)}
-                  className={`rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${tab === key
+                  className={`rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
+                    tab === key
                       ? 'bg-[#28192F] text-[#FFF7E8]'
                       : 'border border-[var(--line)] bg-white text-[#5E4A68] hover:bg-[#FAF7FB]'
-                    }`}
+                  }`}
                 >
                   {label}
                 </button>
@@ -598,9 +602,7 @@ export function SponsorsWorkspace() {
                               validationState={sp.logoAsset?.validationState}
                             />
                             <div className="flex items-center justify-between text-[10px] text-[var(--muted)]">
-                              <span>
-                                Logo: {sp.logoAsset?.validationState ?? 'PASSED'}
-                              </span>
+                              <span>Logo: {sp.logoAsset?.validationState ?? 'PASSED'}</span>
                               {sp.logoAsset?.validationState === 'PASSED' && (
                                 <PermissionGate capability="SPONSOR_PUBLISH">
                                   <button
@@ -608,14 +610,12 @@ export function SponsorsWorkspace() {
                                     onClick={() =>
                                       publishLogoMediaMutation.mutate({
                                         publicAssetId: sp.logoAssetId!,
-                                        published: !sp.logoAsset?.published
+                                        published: !sp.logoAsset?.published,
                                       })
                                     }
                                     className="font-semibold text-[#7955A5] hover:underline"
                                   >
-                                    {sp.logoAsset?.published
-                                      ? 'Unpublish Logo'
-                                      : 'Publish Logo'}
+                                    {sp.logoAsset?.published ? 'Unpublish Logo' : 'Publish Logo'}
                                   </button>
                                 </PermissionGate>
                               )}
@@ -681,7 +681,7 @@ export function SponsorsWorkspace() {
                               onClick={() =>
                                 publishMutation.mutate({
                                   sponsorId: sp.id,
-                                  published: !sp.published
+                                  published: !sp.published,
                                 })
                               }
                               className="px-3 py-1.5 text-[11px]"
@@ -706,7 +706,10 @@ export function SponsorsWorkspace() {
               {inquiriesQuery.isLoading ? (
                 <LoadingSkeleton className="h-44" />
               ) : inquiriesQuery.error ? (
-                <ErrorState error={inquiriesQuery.error} onRetry={() => void inquiriesQuery.refetch()} />
+                <ErrorState
+                  error={inquiriesQuery.error}
+                  onRetry={() => void inquiriesQuery.refetch()}
+                />
               ) : (inquiriesQuery.data?.length ?? 0) === 0 ? (
                 <EmptyState
                   title="No partner inquiries yet"
@@ -826,8 +829,16 @@ export function SponsorsWorkspace() {
       )}
 
       {/* Create Tier Modal */}
-      <ModalDialog open={tierModalOpen} onClose={() => setTierModalOpen(false)} title="Create Sponsor Tier" eyebrow="SPONSOR_MANAGE">
-        <form onSubmit={tierForm.handleSubmit((v) => createTierMutation.mutate(v))} className="space-y-4">
+      <ModalDialog
+        open={tierModalOpen}
+        onClose={() => setTierModalOpen(false)}
+        title="Create Sponsor Tier"
+        eyebrow="SPONSOR_MANAGE"
+      >
+        <form
+          onSubmit={tierForm.handleSubmit((v) => createTierMutation.mutate(v))}
+          className="space-y-4"
+        >
           <FormField label="Tier name" htmlFor="tier-name" required>
             <TextInput id="tier-name" placeholder="Title Sponsor" {...tierForm.register('name')} />
           </FormField>
@@ -835,7 +846,9 @@ export function SponsorsWorkspace() {
             <TextInput id="tier-order" type="number" {...tierForm.register('displayOrder')} />
           </FormField>
           <FormActions>
-            <SecondaryButton type="button" onClick={() => setTierModalOpen(false)}>Cancel</SecondaryButton>
+            <SecondaryButton type="button" onClick={() => setTierModalOpen(false)}>
+              Cancel
+            </SecondaryButton>
             <PrimaryButton type="submit" disabled={createTierMutation.isPending}>
               {createTierMutation.isPending ? 'Saving…' : 'Create Tier'}
             </PrimaryButton>
@@ -853,7 +866,10 @@ export function SponsorsWorkspace() {
         title={editingSponsor ? 'Edit Sponsor Profile' : 'Add Sponsor Profile'}
         eyebrow="SPONSOR_MANAGE"
       >
-        <form onSubmit={sponsorForm.handleSubmit((v) => saveSponsorMutation.mutate(v))} className="space-y-4">
+        <form
+          onSubmit={sponsorForm.handleSubmit((v) => saveSponsorMutation.mutate(v))}
+          className="space-y-4"
+        >
           {discoveredTiers.length > 0 && (
             <FormField label="Sponsor tier" htmlFor="sp-tier-select">
               <SelectField
@@ -896,17 +912,33 @@ export function SponsorsWorkspace() {
             error={sponsorForm.formState.errors.brandName?.message}
             required
           >
-            <TextInput id="sp-brand" placeholder="Mysore Silk House" {...sponsorForm.register('brandName')} />
+            <TextInput
+              id="sp-brand"
+              placeholder="Mysore Silk House"
+              {...sponsorForm.register('brandName')}
+            />
           </FormField>
           <FormField label="Description" htmlFor="sp-desc">
-            <TextAreaField id="sp-desc" placeholder="Official Heritage Fashion Partner" {...sponsorForm.register('description')} />
+            <TextAreaField
+              id="sp-desc"
+              placeholder="Official Heritage Fashion Partner"
+              {...sponsorForm.register('description')}
+            />
           </FormField>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <FormField label="Website URL" htmlFor="sp-web">
-              <TextInput id="sp-web" placeholder="https://example.com" {...sponsorForm.register('websiteUrl')} />
+              <TextInput
+                id="sp-web"
+                placeholder="https://example.com"
+                {...sponsorForm.register('websiteUrl')}
+              />
             </FormField>
             <FormField label="Instagram URL" htmlFor="sp-ig">
-              <TextInput id="sp-ig" placeholder="https://instagram.com/..." {...sponsorForm.register('instagramUrl')} />
+              <TextInput
+                id="sp-ig"
+                placeholder="https://instagram.com/..."
+                {...sponsorForm.register('instagramUrl')}
+              />
             </FormField>
           </div>
           <FormField label="Display order" htmlFor="sp-order">
@@ -948,8 +980,8 @@ export function SponsorsWorkspace() {
         {logoTargetSponsor && selectedEditionId && (
           <div className="space-y-4">
             <p className="m-0 text-xs text-[var(--muted)]">
-              Sponsor artwork uploads enter quarantine first, undergo magic-byte, ClamAV, and
-              image normalization checks in the worker, and can only be previewed or attached after{' '}
+              Sponsor artwork uploads enter quarantine first, undergo magic-byte, ClamAV, and image
+              normalization checks in the worker, and can only be previewed or attached after{' '}
               <code>PASSED</code>.
             </p>
             <FormField label="Select JPEG or PNG logo file (max 10 MB)" htmlFor="sp-logo-file">
@@ -981,17 +1013,17 @@ export function SponsorsWorkspace() {
                       try {
                         await sponsorsService.getUnpublishedSponsorPreview(
                           selectedEditionId,
-                          uploadedAssetState.publicAssetId
+                          uploadedAssetState.publicAssetId,
                         );
                         setUploadedAssetState((prev) =>
-                          prev ? { ...prev, validationState: 'PASSED' } : null
+                          prev ? { ...prev, validationState: 'PASSED' } : null,
                         );
                         await invalidateSponsors();
                       } catch (err) {
                         const message = getErrorMessage(err, '');
                         if (/failed/i.test(message)) {
                           setUploadedAssetState((prev) =>
-                            prev ? { ...prev, validationState: 'FAILED' } : null
+                            prev ? { ...prev, validationState: 'FAILED' } : null,
                           );
                         }
                         await invalidateSponsors();
@@ -1009,7 +1041,7 @@ export function SponsorsWorkspace() {
                       onClick={() =>
                         attachLogoMutation.mutate({
                           sponsorId: logoTargetSponsor.id,
-                          logoAssetId: uploadedAssetState.publicAssetId
+                          logoAssetId: uploadedAssetState.publicAssetId,
                         })
                       }
                       className="px-3 py-1.5 text-[11px]"
@@ -1040,7 +1072,7 @@ export function SponsorsWorkspace() {
                   if (selectedLogoFile) {
                     uploadLogoMutation.mutate({
                       sponsor: logoTargetSponsor,
-                      file: selectedLogoFile
+                      file: selectedLogoFile,
                     });
                   }
                 }}
@@ -1089,7 +1121,9 @@ export function SponsorsWorkspace() {
             />
           </FormField>
           <FormActions>
-            <SecondaryButton type="button" onClick={() => setEditingLead(null)}>Cancel</SecondaryButton>
+            <SecondaryButton type="button" onClick={() => setEditingLead(null)}>
+              Cancel
+            </SecondaryButton>
             <PrimaryButton type="submit" disabled={updateLeadMutation.isPending}>
               {updateLeadMutation.isPending ? 'Updating…' : 'Save Lead Update'}
             </PrimaryButton>

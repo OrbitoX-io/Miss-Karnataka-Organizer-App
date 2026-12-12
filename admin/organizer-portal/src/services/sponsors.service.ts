@@ -10,7 +10,7 @@ import type {
   SponsorRecord,
   SponsorTierRecord,
   UpdateLeadDto,
-  UpdateSponsorDto
+  UpdateSponsorDto,
 } from './api/types';
 
 function makeIdempotencyKey(prefix: string): string {
@@ -28,7 +28,7 @@ export const sponsorsService = {
   createSponsorTier: (eventId: string, dto: CreateSponsorTierDto) =>
     apiFetch<SponsorTierRecord>(`/admin/events/${eventId}/sponsor-tiers`, {
       method: 'POST',
-      body: dto
+      body: dto,
     }),
   listSponsors: (eventId: string, params: SponsorQueryParams = {}) => {
     const qs = new URLSearchParams();
@@ -38,77 +38,69 @@ export const sponsorsService = {
     if (params.limit) qs.set('limit', String(params.limit));
     const query = qs.toString();
     return apiFetch<{ items: SponsorRecord[]; nextCursor: string | null }>(
-      `/admin/events/${eventId}/sponsors${query ? `?${query}` : ''}`
+      `/admin/events/${eventId}/sponsors${query ? `?${query}` : ''}`,
     );
   },
   createSponsor: (eventId: string, dto: CreateSponsorDto) =>
     apiFetch<SponsorRecord>(`/admin/events/${eventId}/sponsors`, {
       method: 'POST',
-      body: dto
+      body: dto,
     }),
   updateSponsor: (eventId: string, sponsorId: string, dto: UpdateSponsorDto) =>
     apiFetch<SponsorRecord>(`/admin/events/${eventId}/sponsors/${sponsorId}`, {
       method: 'PATCH',
-      body: dto
+      body: dto,
     }),
   createSponsorLogoUploadSession: (
     eventId: string,
     dto: CreateSponsorLogoUploadSessionDto,
-    idempotencyKey = makeIdempotencyKey('sponsor_logo')
+    idempotencyKey = makeIdempotencyKey('sponsor_logo'),
   ) =>
     apiFetch<SponsorLogoUploadSessionRecord>(
       `/admin/events/${eventId}/sponsors/logo-upload-sessions`,
       {
         method: 'POST',
         idempotencyKey,
-        body: dto
-      }
+        body: dto,
+      },
     ),
   uploadSponsorLogoContent: (
     eventId: string,
     sessionId: string,
-    payload: Blob | File | ArrayBuffer
+    payload: Blob | File | ArrayBuffer,
   ) =>
     apiUploadBinary<{
       sessionId: string;
       state: string;
       receivedBytes: number;
       sha256: string;
-    }>(
-      `/admin/events/${eventId}/sponsors/logo-upload-sessions/${sessionId}/content`,
-      payload
-    ),
+    }>(`/admin/events/${eventId}/sponsors/logo-upload-sessions/${sessionId}/content`, payload),
   completeSponsorLogoUpload: (eventId: string, sessionId: string) =>
     apiFetch<{
       sessionId: string;
       publicAssetId: string;
       validationState: 'QUARANTINED' | 'VALIDATING' | 'PASSED' | 'FAILED';
       published: boolean;
-    }>(
-      `/admin/events/${eventId}/sponsors/logo-upload-sessions/${sessionId}/complete`,
-      { method: 'POST' }
-    ),
+    }>(`/admin/events/${eventId}/sponsors/logo-upload-sessions/${sessionId}/complete`, {
+      method: 'POST',
+    }),
   getUnpublishedSponsorPreview: (eventId: string, publicAssetId: string) =>
     apiFetchBlob(`/admin/events/${eventId}/public-media/${publicAssetId}/content`),
   publishSponsorMedia: (eventId: string, publicAssetId: string, published: boolean) =>
     apiFetch<PublicMediaAssetRecord>(
       `/admin/events/${eventId}/public-media/${publicAssetId}/publication-actions`,
-      { method: 'POST', body: { published } }
+      { method: 'POST', body: { published } },
     ),
   publishSponsor: (eventId: string, sponsorId: string, published: boolean) =>
-    apiFetch<SponsorRecord>(
-      `/admin/events/${eventId}/sponsors/${sponsorId}/publication-actions`,
-      { method: 'POST', body: { published } }
-    ),
+    apiFetch<SponsorRecord>(`/admin/events/${eventId}/sponsors/${sponsorId}/publication-actions`, {
+      method: 'POST',
+      body: { published },
+    }),
   listPartnerInquiries: (eventId: string) =>
     apiFetch<PartnerInquiryRecord[]>(`/admin/events/${eventId}/partner-inquiries`),
-  updatePartnerInquiry: (
-    eventId: string,
-    inquiryId: string,
-    dto: UpdateLeadDto
-  ) =>
-    apiFetch<PartnerInquiryRecord>(
-      `/admin/events/${eventId}/partner-inquiries/${inquiryId}`,
-      { method: 'PATCH', body: dto }
-    )
+  updatePartnerInquiry: (eventId: string, inquiryId: string, dto: UpdateLeadDto) =>
+    apiFetch<PartnerInquiryRecord>(`/admin/events/${eventId}/partner-inquiries/${inquiryId}`, {
+      method: 'PATCH',
+      body: dto,
+    }),
 };

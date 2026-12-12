@@ -21,7 +21,7 @@ import { PortfolioSlotCard } from '../../src/components/reviews/PortfolioSlotCar
 import {
   buildUnifiedHistory,
   getContestantCodeSummary,
-  humanizeEnum
+  humanizeEnum,
 } from '../../src/features/contestants/contestant-labels';
 import type {
   AdminApplicationDetail,
@@ -29,13 +29,13 @@ import type {
   ApplicationAssetSummary,
   DistrictRecord,
   MeProfile,
-  PageantEdition
+  PageantEdition,
 } from '../../src/services/api/types';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   usePathname: () => '/contestants',
-  useSearchParams: () => new URLSearchParams()
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 const EDITION: PageantEdition = {
@@ -50,12 +50,12 @@ const EDITION: PageantEdition = {
   activeEligibilityVersionId: 'elig-v1',
   activeFeeVersionId: 'fee-v1',
   createdAt: '2027-01-01T00:00:00.000Z',
-  updatedAt: '2027-01-01T00:00:00.000Z'
+  updatedAt: '2027-01-01T00:00:00.000Z',
 };
 
 const DISTRICTS: DistrictRecord[] = [
   { id: 'dist-blr', code: 'BLR', name: 'Bengaluru Urban', active: true },
-  { id: 'dist-mys', code: 'MYS', name: 'Mysuru', active: true }
+  { id: 'dist-mys', code: 'MYS', name: 'Mysuru', active: true },
 ];
 
 function buildSession(caps: Capability[]): AdminSessionData {
@@ -65,7 +65,7 @@ function buildSession(caps: Capability[]): AdminSessionData {
       displayName: 'Deepa Director',
       email: 'deepa@misskarnataka.in',
       phoneNumber: null,
-      accountState: 'ACTIVE'
+      accountState: 'ACTIVE',
     },
     admin: {
       active: true,
@@ -73,21 +73,21 @@ function buildSession(caps: Capability[]): AdminSessionData {
       mfaEnforced: false,
       hasVerifiedMfa: false,
       lastLoginAt: null,
-      stepUpRequiredForSensitiveActions: false
+      stepUpRequiredForSensitiveActions: false,
     },
     platformCapabilities: [],
     eventCapabilities: {
-      [EDITION.id]: caps
+      [EDITION.id]: caps,
     },
     assignedRoles: [
       {
         scopeType: 'EVENT',
         eventId: EDITION.id,
         roleCode: 'EDITION_DIRECTOR',
-        roleName: 'Edition Director'
-      }
+        roleName: 'Edition Director',
+      },
     ],
-    restrictions: []
+    restrictions: [],
   };
 }
 
@@ -103,11 +103,13 @@ function buildMe(): MeProfile {
     accountState: 'ACTIVE',
     createdAt: '2027-01-01T00:00:00.000Z',
     updatedAt: '2027-01-01T00:00:00.000Z',
-    consents: []
+    consents: [],
   };
 }
 
-function buildDetailFixture(overrides: Partial<AdminApplicationDetail> = {}): AdminApplicationDetail {
+function buildDetailFixture(
+  overrides: Partial<AdminApplicationDetail> = {},
+): AdminApplicationDetail {
   return {
     id: 'app-1111-2222-3333-444444444444',
     eventId: EDITION.id,
@@ -137,7 +139,7 @@ function buildDetailFixture(overrides: Partial<AdminApplicationDetail> = {}): Ad
       displayName: 'Kaveri Rao',
       email: 'kaveri@example.com',
       phoneNumber: '+919876543210',
-      phoneVerified: true
+      phoneVerified: true,
     },
     currentStage: null,
     eligibilityVersion: {
@@ -147,7 +149,7 @@ function buildDetailFixture(overrides: Partial<AdminApplicationDetail> = {}): Ad
       ageCutoffDate: '2027-12-31',
       minHeightCm: 160,
       karnatakaRule: 'STRICT_OR_MANUAL_DOMICILE',
-      rulesTextVersion: '2027.1'
+      rulesTextVersion: '2027.1',
     },
     assets: [
       {
@@ -158,7 +160,7 @@ function buildDetailFixture(overrides: Partial<AdminApplicationDetail> = {}): Ad
         reviewFeedback: null,
         currentVersionId: 'ver-cu-1',
         createdAt: '2027-01-16T08:00:00.000Z',
-        updatedAt: '2027-01-16T08:05:00.000Z'
+        updatedAt: '2027-01-16T08:05:00.000Z',
       },
       {
         id: 'asset-ml',
@@ -168,7 +170,7 @@ function buildDetailFixture(overrides: Partial<AdminApplicationDetail> = {}): Ad
         reviewFeedback: null,
         currentVersionId: 'ver-ml-1',
         createdAt: '2027-01-16T08:00:00.000Z',
-        updatedAt: '2027-01-16T08:05:00.000Z'
+        updatedAt: '2027-01-16T08:05:00.000Z',
       },
       {
         id: 'asset-id',
@@ -178,8 +180,8 @@ function buildDetailFixture(overrides: Partial<AdminApplicationDetail> = {}): Ad
         reviewFeedback: null,
         currentVersionId: 'ver-id-1',
         createdAt: '2027-01-16T08:00:00.000Z',
-        updatedAt: '2027-01-16T08:05:00.000Z'
-      }
+        updatedAt: '2027-01-16T08:05:00.000Z',
+      },
     ],
     reviews: [
       {
@@ -190,8 +192,12 @@ function buildDetailFixture(overrides: Partial<AdminApplicationDetail> = {}): Ad
         reasonCode: null,
         notes: 'Sharp close-up portrait.',
         createdAt: '2027-02-02T09:00:00.000Z',
-        reviewer: { id: 'u-admin-1', displayName: 'Deepa Director', email: 'deepa@misskarnataka.in' }
-      }
+        reviewer: {
+          id: 'u-admin-1',
+          displayName: 'Deepa Director',
+          email: 'deepa@misskarnataka.in',
+        },
+      },
     ],
     statusEvents: [
       {
@@ -201,8 +207,8 @@ function buildDetailFixture(overrides: Partial<AdminApplicationDetail> = {}): Ad
         toState: 'SUBMITTED',
         publicMessage: 'Application submitted after fee confirmation.',
         createdAt: '2027-02-01T10:00:00.000Z',
-        actor: { id: 'u-contestant-1', displayName: 'Kaveri Rao', email: 'kaveri@example.com' }
-      }
+        actor: { id: 'u-contestant-1', displayName: 'Kaveri Rao', email: 'kaveri@example.com' },
+      },
     ],
     reviewAssignments: [],
     payments: [
@@ -212,15 +218,17 @@ function buildDetailFixture(overrides: Partial<AdminApplicationDetail> = {}): Ad
         amountPaise: 250000,
         currency: 'INR',
         state: 'CAPTURED',
-        createdAt: '2027-02-01T09:50:00.000Z'
-      }
+        createdAt: '2027-02-01T09:50:00.000Z',
+      },
     ],
-    declarations: [{ declarationCode: 'TRUE_INFO', accepted: true, acceptedAt: '2027-02-01T09:40:00.000Z' }],
+    declarations: [
+      { declarationCode: 'TRUE_INFO', accepted: true, acceptedAt: '2027-02-01T09:40:00.000Z' },
+    ],
     readiness: {
       isReadyForApproval: false,
       blockers: [
         'Government photo ID must be verified before final approval.',
-        'All 4 canonical portfolio photographs must be approved (2/4 approved).'
+        'All 4 canonical portfolio photographs must be approved (2/4 approved).',
       ],
       checks: {
         notWithdrawn: true,
@@ -230,16 +238,16 @@ function buildDetailFixture(overrides: Partial<AdminApplicationDetail> = {}): Ad
         portfolioTotalCount: 4,
         submitted: true,
         profileComplete: true,
-        declarationsAccepted: true
-      }
+        declarationsAccepted: true,
+      },
     },
-    ...overrides
+    ...overrides,
   };
 }
 
 async function renderWithSession(caps: Capability[], node: React.ReactNode) {
   const qc = new QueryClient({
-    defaultOptions: { queries: { retry: false } }
+    defaultOptions: { queries: { retry: false } },
   });
   vi.spyOn(authService, 'getSession').mockResolvedValue(buildSession(caps));
   vi.spyOn(authService, 'getMe').mockResolvedValue(buildMe());
@@ -260,7 +268,7 @@ async function renderWithSession(caps: Capability[], node: React.ReactNode) {
           <EditionProvider>{node}</EditionProvider>
         </AuthProvider>
       </ToastProvider>
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
 
   await act(async () => {
@@ -281,13 +289,13 @@ describe('Contestants directory & profile redesign', () => {
 
     expect(getContestantCodeSummary({ contestantCode: null, applicationState: 'DRAFT' })).toEqual({
       label: 'Draft (not submitted)',
-      isCode: false
+      isCode: false,
     });
     expect(
-      getContestantCodeSummary({ contestantCode: 'MK-2027-042', applicationState: 'SUBMITTED' })
+      getContestantCodeSummary({ contestantCode: 'MK-2027-042', applicationState: 'SUBMITTED' }),
     ).toEqual({
       label: 'MK-2027-042',
-      isCode: true
+      isCode: true,
     });
 
     const detail = buildDetailFixture();
@@ -312,7 +320,7 @@ describe('Contestants directory & profile redesign', () => {
           finalOutcomeState: 'NONE',
           currentDistrict: DISTRICTS[0],
           createdAt: '2027-01-10T10:00:00.000Z',
-          submittedAt: null
+          submittedAt: null,
         },
         {
           id: 'app-2',
@@ -326,10 +334,10 @@ describe('Contestants directory & profile redesign', () => {
           finalOutcomeState: 'NONE',
           currentDistrict: DISTRICTS[1],
           createdAt: '2027-01-11T10:00:00.000Z',
-          submittedAt: '2027-01-12T10:00:00.000Z'
-        }
+          submittedAt: '2027-01-12T10:00:00.000Z',
+        },
       ],
-      nextCursor: null
+      nextCursor: null,
     });
     vi.spyOn(editionsService, 'listDistricts').mockResolvedValue(DISTRICTS);
     vi.spyOn(selectionService, 'listStages').mockResolvedValue([]);
@@ -352,8 +360,8 @@ describe('Contestants directory & profile redesign', () => {
       expect(listSpy).toHaveBeenLastCalledWith(
         EDITION.id,
         expect.objectContaining({
-          identityVerificationState: 'PENDING_REVIEW'
-        })
+          identityVerificationState: 'PENDING_REVIEW',
+        }),
       );
     });
     fireEvent.click(screen.getByRole('button', { name: 'KYC Under Review' }));
@@ -361,8 +369,8 @@ describe('Contestants directory & profile redesign', () => {
       expect(listSpy).toHaveBeenLastCalledWith(
         EDITION.id,
         expect.objectContaining({
-          identityVerificationState: 'UNDER_REVIEW'
-        })
+          identityVerificationState: 'UNDER_REVIEW',
+        }),
       );
     });
     fireEvent.click(screen.getByRole('button', { name: 'KYC Incomplete' }));
@@ -370,8 +378,8 @@ describe('Contestants directory & profile redesign', () => {
       expect(listSpy).toHaveBeenLastCalledWith(
         EDITION.id,
         expect.objectContaining({
-          identityVerificationState: 'INCOMPLETE'
-        })
+          identityVerificationState: 'INCOMPLETE',
+        }),
       );
     });
 
@@ -391,7 +399,7 @@ describe('Contestants directory & profile redesign', () => {
       reviewFeedback: null,
       currentVersionId: 'ver-cu-1',
       createdAt: '2027-01-16T08:00:00.000Z',
-      updatedAt: '2027-01-16T08:05:00.000Z'
+      updatedAt: '2027-01-16T08:05:00.000Z',
     };
     const onApprove = vi.fn();
     const onRequestReupload = vi.fn();
@@ -400,10 +408,10 @@ describe('Contestants directory & profile redesign', () => {
 
     vi.spyOn(portfolioService, 'issuePreviewTicket').mockResolvedValue({
       ticket: 'signed-ticket',
-      expiresInSeconds: 60
+      expiresInSeconds: 60,
     });
     vi.spyOn(portfolioService, 'fetchProtectedAssetBlob').mockResolvedValue(
-      new Blob(['img'], { type: 'image/jpeg' })
+      new Blob(['img'], { type: 'image/jpeg' }),
     );
     URL.createObjectURL = vi.fn(() => 'blob:mock-preview');
     URL.revokeObjectURL = vi.fn();
@@ -429,7 +437,7 @@ describe('Contestants directory & profile redesign', () => {
           onReject={onReject}
           onViewVersions={onViewVersions}
         />
-      </div>
+      </div>,
     );
 
     expect(screen.getByText('No photograph uploaded yet')).toBeInTheDocument();
@@ -449,21 +457,17 @@ describe('Contestants directory & profile redesign', () => {
     const idAsset = detail.assets.find((a) => a.slot === 'IDENTITY_DOCUMENT');
     const startSpy = vi.spyOn(identityService, 'startIdentityReview').mockResolvedValue({
       id: detail.id,
-      identityVerificationState: 'UNDER_REVIEW'
+      identityVerificationState: 'UNDER_REVIEW',
     });
     const verifySpy = vi.spyOn(identityService, 'verifyIdentity').mockResolvedValue({
       id: detail.id,
       identityVerificationState: 'VERIFIED',
-      reviewState: detail.reviewState
+      reviewState: detail.reviewState,
     });
 
     await renderWithSession(
       ['IDENTITY_DOCUMENT_READ', 'IDENTITY_VERIFY'],
-      <IdentityDecisionPanel
-        editionId={EDITION.id}
-        app={detail}
-        identityAsset={idAsset}
-      />
+      <IdentityDecisionPanel editionId={EDITION.id} app={detail} identityAsset={idAsset} />,
     );
 
     expect(screen.getByRole('button', { name: /View KYC Document/i })).toBeInTheDocument();
@@ -478,7 +482,7 @@ describe('Contestants directory & profile redesign', () => {
       expect(verifySpy).toHaveBeenCalledWith(
         EDITION.id,
         detail.id,
-        expect.objectContaining({ outcome: 'VERIFIED' })
+        expect.objectContaining({ outcome: 'VERIFIED' }),
       );
       expect(screen.getByRole('button', { name: /^Reject KYC$/i })).toBeEnabled();
     });
@@ -500,16 +504,16 @@ describe('Contestants directory & profile redesign', () => {
         code: 'AUDITIONS',
         displayOrder: 1,
         isFinalStage: false,
-        createdAt: '2027-01-01T00:00:00.000Z'
-      }
+        createdAt: '2027-01-01T00:00:00.000Z',
+      },
     ]);
     vi.spyOn(staffService, 'listStaff').mockResolvedValue([]);
     vi.spyOn(portfolioService, 'issuePreviewTicket').mockResolvedValue({
       ticket: 'signed-ticket',
-      expiresInSeconds: 60
+      expiresInSeconds: 60,
     });
     vi.spyOn(portfolioService, 'fetchProtectedAssetBlob').mockResolvedValue(
-      new Blob(['img'], { type: 'image/jpeg' })
+      new Blob(['img'], { type: 'image/jpeg' }),
     );
     URL.createObjectURL = vi.fn(() => 'blob:mock-preview');
     URL.revokeObjectURL = vi.fn();
@@ -527,9 +531,9 @@ describe('Contestants directory & profile redesign', () => {
         'IDENTITY_DOCUMENT_READ',
         'IDENTITY_VERIFY',
         'SELECTION_MANAGE',
-        'STAFF_READ'
+        'STAFF_READ',
       ],
-      <ContestantDetailWorkspace applicationId={detail.id} />
+      <ContestantDetailWorkspace applicationId={detail.id} />,
     );
 
     await waitFor(() => {
@@ -539,7 +543,7 @@ describe('Contestants directory & profile redesign', () => {
     // Readiness blockers appear clearly on Personal Overview
     expect(screen.getByText(/Verification Readiness/i)).toBeInTheDocument();
     expect(
-      screen.getByText(/Government photo ID must be verified before final approval/i)
+      screen.getByText(/Government photo ID must be verified before final approval/i),
     ).toBeInTheDocument();
 
     // Edit Profile modal prefills and calls PATCH endpoint
@@ -554,8 +558,8 @@ describe('Contestants directory & profile redesign', () => {
         detail.id,
         expect.objectContaining({
           fullName: 'Kaveri S Rao',
-          expectedUpdatedAt: detail.updatedAt
-        })
+          expectedUpdatedAt: detail.updatedAt,
+        }),
       );
     });
 
@@ -576,9 +580,7 @@ describe('Contestants directory & profile redesign', () => {
     // Review & Decision History tab merges review & status timeline cleanly
     fireEvent.click(screen.getByRole('tab', { name: /Review & Decision History/i }));
     expect(screen.getByText(/Sharp close-up portrait\./i)).toBeInTheDocument();
-    expect(
-      screen.getByText(/Application submitted after fee confirmation\./i)
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Application submitted after fee confirmation\./i)).toBeInTheDocument();
   }, 15000);
 
   it('Hides Verify/Approve CTAs once portfolio slot, Government ID, and application are VERIFIED', async () => {
@@ -591,7 +593,7 @@ describe('Contestants directory & profile redesign', () => {
       currentVersionId: 'ver-cu-2',
       currentVersionNumber: 2,
       createdAt: '2027-01-16T08:00:00.000Z',
-      updatedAt: '2027-01-16T08:05:00.000Z'
+      updatedAt: '2027-01-16T08:05:00.000Z',
     };
 
     const verifiedDetail = buildDetailFixture({
@@ -601,7 +603,7 @@ describe('Contestants directory & profile redesign', () => {
         idDocumentType: 'AADHAAR',
         maskedIdNumber: 'XXXX-XXXX-4321',
         idVerifiedAt: '2027-02-02T11:00:00.000Z',
-        idVerificationNotes: 'Verified Aadhaar copy cleanly'
+        idVerificationNotes: 'Verified Aadhaar copy cleanly',
       },
       assets: [
         approvedAsset,
@@ -615,8 +617,8 @@ describe('Contestants directory & profile redesign', () => {
           currentVersionNumber: 2,
           hasBackSide: true,
           createdAt: '2027-01-16T08:00:00.000Z',
-          updatedAt: '2027-01-16T08:05:00.000Z'
-        }
+          updatedAt: '2027-01-16T08:05:00.000Z',
+        },
       ],
       reviews: [
         {
@@ -627,8 +629,12 @@ describe('Contestants directory & profile redesign', () => {
           reasonCode: 'ALL_CHECKS_PASSED',
           notes: 'Verified by director.',
           createdAt: '2027-02-02T11:10:00.000Z',
-          reviewer: { id: 'u-admin-1', displayName: 'Deepa Director', email: 'deepa@misskarnataka.in' }
-        }
+          reviewer: {
+            id: 'u-admin-1',
+            displayName: 'Deepa Director',
+            email: 'deepa@misskarnataka.in',
+          },
+        },
       ],
       readiness: {
         isReadyForApproval: true,
@@ -641,17 +647,17 @@ describe('Contestants directory & profile redesign', () => {
           portfolioTotalCount: 4,
           submitted: true,
           profileComplete: true,
-          declarationsAccepted: true
-        }
-      }
+          declarationsAccepted: true,
+        },
+      },
     });
 
     vi.spyOn(portfolioService, 'issuePreviewTicket').mockResolvedValue({
       ticket: 'signed-ticket',
-      expiresInSeconds: 60
+      expiresInSeconds: 60,
     });
     vi.spyOn(portfolioService, 'fetchProtectedAssetBlob').mockResolvedValue(
-      new Blob(['img'], { type: 'image/jpeg' })
+      new Blob(['img'], { type: 'image/jpeg' }),
     );
     URL.createObjectURL = vi.fn(() => 'blob:mock-preview');
     URL.revokeObjectURL = vi.fn();
@@ -673,7 +679,7 @@ describe('Contestants directory & profile redesign', () => {
           app={verifiedDetail}
           identityAsset={verifiedDetail.assets.find((a) => a.slot === 'IDENTITY_DOCUMENT')}
         />
-      </div>
+      </div>,
     );
 
     expect(screen.getByText(/^Verified on current version$/i)).toBeInTheDocument();
@@ -690,7 +696,7 @@ describe('Contestants directory & profile redesign', () => {
 
     await renderWithSession(
       ['APPLICATION_READ', 'APPLICATION_DECIDE'],
-      <ContestantDetailWorkspace applicationId={verifiedDetail.id} />
+      <ContestantDetailWorkspace applicationId={verifiedDetail.id} />,
     );
 
     await waitFor(() => {

@@ -10,7 +10,7 @@ import React, {
   type ReactElement,
   type ReactNode,
   type SelectHTMLAttributes,
-  type TextareaHTMLAttributes
+  type TextareaHTMLAttributes,
 } from 'react';
 
 export function FormField({
@@ -19,7 +19,7 @@ export function FormField({
   hint,
   error,
   required,
-  children
+  children,
 }: {
   label: string;
   htmlFor?: string;
@@ -54,17 +54,14 @@ export function FormField({
       enhancedChild = cloneElement(childElement, {
         id: childElement.props.id ?? fieldId,
         'aria-invalid': error ? true : childElement.props['aria-invalid'],
-        'aria-describedby': describedByParts.length > 0 ? describedByParts.join(' ') : undefined
+        'aria-describedby': describedByParts.length > 0 ? describedByParts.join(' ') : undefined,
       });
     }
   }
 
   return (
     <div className="space-y-1.5">
-      <label
-        htmlFor={fieldId}
-        className="block text-xs font-semibold tracking-wide text-[#49394F]"
-      >
+      <label htmlFor={fieldId} className="block text-xs font-semibold tracking-wide text-[#49394F]">
         {label}
         {required && <span className="ml-1 text-[#B3261E]">*</span>}
       </label>
@@ -89,7 +86,7 @@ const inputBase =
 export const TextInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
   function TextInput({ className = '', ...props }, ref) {
     return <input ref={ref} className={`${inputBase} ${className}`} {...props} />;
-  }
+  },
 );
 
 export const TextAreaField = forwardRef<
@@ -106,19 +103,19 @@ export const SelectField = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HT
         {children}
       </select>
     );
-  }
+  },
 );
 
 export const DateField = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
   function DateField({ type = 'datetime-local', className = '', ...props }, ref) {
     return <input ref={ref} type={type} className={`${inputBase} ${className}`} {...props} />;
-  }
+  },
 );
 
 export function FormSection({
   title,
   description,
-  children
+  children,
 }: {
   title: string;
   description?: string;
@@ -135,8 +132,18 @@ export function FormSection({
   );
 }
 
-export function FormActions({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`flex flex-wrap items-center justify-end gap-2.5 pt-2 ${className}`}>{children}</div>;
+export function FormActions({
+  children,
+  className = '',
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={`flex flex-wrap items-center justify-end gap-2.5 pt-2 ${className}`}>
+      {children}
+    </div>
+  );
 }
 
 export function PrimaryButton({

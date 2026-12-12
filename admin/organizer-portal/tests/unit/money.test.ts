@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   calculateFeeBreakdown,
   formatPaiseToRupeeInput,
-  parseRupeesToPaise
+  parseRupeesToPaise,
 } from '../../src/lib/money';
 
 describe('money utilities', () => {
@@ -17,45 +17,39 @@ describe('money utilities', () => {
   });
 
   it('calculates GST_18_EXCLUSIVE, GST_18_INCLUSIVE, EXEMPT, and CUSTOM cleanly', () => {
-    expect(
-      calculateFeeBreakdown({ mode: 'GST_18_EXCLUSIVE', amountRupees: '2500' })
-    ).toEqual({
+    expect(calculateFeeBreakdown({ mode: 'GST_18_EXCLUSIVE', amountRupees: '2500' })).toEqual({
       baseAmountPaise: 250000,
       taxAmountPaise: 45000,
-      totalAmountPaise: 295000
+      totalAmountPaise: 295000,
     });
 
     const inclusive = calculateFeeBreakdown({
       mode: 'GST_18_INCLUSIVE',
-      amountRupees: '1180'
+      amountRupees: '1180',
     });
     expect(inclusive).toEqual({
       baseAmountPaise: 100000,
       taxAmountPaise: 18000,
-      totalAmountPaise: 118000
+      totalAmountPaise: 118000,
     });
-    expect(inclusive.baseAmountPaise + inclusive.taxAmountPaise).toBe(
-      inclusive.totalAmountPaise
-    );
+    expect(inclusive.baseAmountPaise + inclusive.taxAmountPaise).toBe(inclusive.totalAmountPaise);
 
-    expect(
-      calculateFeeBreakdown({ mode: 'EXEMPT', amountRupees: '1500.25' })
-    ).toEqual({
+    expect(calculateFeeBreakdown({ mode: 'EXEMPT', amountRupees: '1500.25' })).toEqual({
       baseAmountPaise: 150025,
       taxAmountPaise: 0,
-      totalAmountPaise: 150025
+      totalAmountPaise: 150025,
     });
 
     expect(
       calculateFeeBreakdown({
         mode: 'CUSTOM',
         amountRupees: '2000',
-        customTaxRupees: '123.45'
-      })
+        customTaxRupees: '123.45',
+      }),
     ).toEqual({
       baseAmountPaise: 200000,
       taxAmountPaise: 12345,
-      totalAmountPaise: 212345
+      totalAmountPaise: 212345,
     });
   });
 

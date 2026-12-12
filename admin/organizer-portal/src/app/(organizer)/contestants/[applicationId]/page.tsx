@@ -1,7 +1,7 @@
 import { ContestantDetailWorkspace } from '../../../../features/contestants/ContestantDetailWorkspace';
 
 export default async function ContestantDetailPage({
-  params
+  params,
 }: {
   params: Promise<{ applicationId: string }>;
 }) {

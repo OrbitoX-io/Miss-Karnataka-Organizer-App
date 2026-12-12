@@ -12,7 +12,7 @@ export const ROLE_CAPABILITY_MATRIX: Record<
   SUPER_ADMIN: {
     label: 'Super Administrator',
     description: 'Full platform and edition access across all 38 capabilities.',
-    capabilities: CAPABILITIES
+    capabilities: CAPABILITIES,
   },
   EDITION_DIRECTOR: {
     label: 'Edition Director',
@@ -44,8 +44,8 @@ export const ROLE_CAPABILITY_MATRIX: Record<
       'REPORT_READ',
       'REPORT_EXPORT',
       'STAFF_READ',
-      'AUDIT_READ'
-    ]
+      'AUDIT_READ',
+    ],
   },
   PORTFOLIO_REVIEWER: {
     label: 'Portfolio Reviewer',
@@ -56,24 +56,26 @@ export const ROLE_CAPABILITY_MATRIX: Record<
       'APPLICATION_READ',
       'REVIEW_QUEUE_READ',
       'PORTFOLIO_REVIEW',
-      'PORTFOLIO_REPLACE_REQUEST'
-    ]
+      'PORTFOLIO_REPLACE_REQUEST',
+    ],
   },
   IDENTITY_VERIFIER: {
     label: 'Identity Verifier',
-    description: 'Step-up authorized officer for encrypted identity document inspection and verification.',
+    description:
+      'Step-up authorized officer for encrypted identity document inspection and verification.',
     capabilities: [
       'DASHBOARD_READ',
       'EVENT_READ',
       'APPLICATION_READ',
       'REVIEW_QUEUE_READ',
       'IDENTITY_DOCUMENT_READ',
-      'IDENTITY_VERIFY'
-    ]
+      'IDENTITY_VERIFY',
+    ],
   },
   FINANCE_OFFICER: {
     label: 'Finance Officer',
-    description: 'Reconciles Razorpay payments, initiates or approves dual-control refunds, exports ledgers.',
+    description:
+      'Reconciles Razorpay payments, initiates or approves dual-control refunds, exports ledgers.',
     capabilities: [
       'DASHBOARD_READ',
       'EVENT_READ',
@@ -82,8 +84,8 @@ export const ROLE_CAPABILITY_MATRIX: Record<
       'REFUND_INITIATE',
       'REFUND_APPROVE',
       'REPORT_READ',
-      'REPORT_EXPORT'
-    ]
+      'REPORT_EXPORT',
+    ],
   },
   SPONSOR_OPERATIONS: {
     label: 'Sponsors & Events Manager',
@@ -98,25 +100,26 @@ export const ROLE_CAPABILITY_MATRIX: Record<
       'PARTNER_LEAD_MANAGE',
       'SCHEDULE_MANAGE',
       'CONTENT_MANAGE',
-      'LIVE_MANAGE'
-    ]
+      'LIVE_MANAGE',
+    ],
   },
   COMPLIANCE_AUDITOR: {
     label: 'Compliance & Privacy Officer',
-    description: 'Handles DPDP privacy requests, reads audit logs, and reviews operational reports.',
+    description:
+      'Handles DPDP privacy requests, reads audit logs, and reviews operational reports.',
     capabilities: [
       'DASHBOARD_READ',
       'EVENT_READ',
       'AUDIT_READ',
       'REPORT_READ',
-      'PRIVACY_REQUEST_MANAGE'
-    ]
-  }
+      'PRIVACY_REQUEST_MANAGE',
+    ],
+  },
 };
 
 export function hasCapability(
   granted: ReadonlySet<Capability> | null,
-  required: Capability
+  required: Capability,
 ): boolean {
   if (!granted) {
     // When capability introspection isn't available from /me, allow UI navigation

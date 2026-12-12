@@ -11,5 +11,7 @@ export function getErrorMessage(error: unknown, fallback = 'Something went wrong
 }
 
 export function isPermissionError(error: unknown): boolean {
-  return error instanceof ApiClientError && (error.status === 403 || error.code === 'PERMISSION_DENIED');
+  return (
+    error instanceof ApiClientError && (error.status === 403 || error.code === 'PERMISSION_DENIED')
+  );
 }

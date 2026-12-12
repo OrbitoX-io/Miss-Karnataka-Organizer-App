@@ -27,19 +27,15 @@ function cleanOptional(raw?: string | null): string | undefined {
  * Reads strictly allowlisted public client configuration on the server at request time.
  * Never reads or forwards server-only secrets.
  */
-export function getServerRuntimeConfig(
-  env: NodeJS.ProcessEnv = process.env
-): PublicRuntimeConfig {
+export function getServerRuntimeConfig(env: NodeJS.ProcessEnv = process.env): PublicRuntimeConfig {
   return {
-    apiBaseUrl: normalizeApiBaseUrl(
-      env.NEXT_PUBLIC_API_BASE_URL || env.API_BASE_URL
-    ),
+    apiBaseUrl: normalizeApiBaseUrl(env.NEXT_PUBLIC_API_BASE_URL || env.API_BASE_URL),
     firebase: {
       apiKey: cleanOptional(env.NEXT_PUBLIC_FIREBASE_API_KEY),
       authDomain: cleanOptional(env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN),
       projectId: cleanOptional(env.NEXT_PUBLIC_FIREBASE_PROJECT_ID),
-      appId: cleanOptional(env.NEXT_PUBLIC_FIREBASE_APP_ID)
-    }
+      appId: cleanOptional(env.NEXT_PUBLIC_FIREBASE_APP_ID),
+    },
   };
 }
 
@@ -60,8 +56,8 @@ export function getClientRuntimeConfig(): PublicRuntimeConfig {
             apiKey: cleanOptional(parsed.firebase?.apiKey),
             authDomain: cleanOptional(parsed.firebase?.authDomain),
             projectId: cleanOptional(parsed.firebase?.projectId),
-            appId: cleanOptional(parsed.firebase?.appId)
-          }
+            appId: cleanOptional(parsed.firebase?.appId),
+          },
         };
       } catch {
         // Fall through to build-time env vars
@@ -75,7 +71,7 @@ export function getClientRuntimeConfig(): PublicRuntimeConfig {
       apiKey: cleanOptional(process.env.NEXT_PUBLIC_FIREBASE_API_KEY),
       authDomain: cleanOptional(process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN),
       projectId: cleanOptional(process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID),
-      appId: cleanOptional(process.env.NEXT_PUBLIC_FIREBASE_APP_ID)
-    }
+      appId: cleanOptional(process.env.NEXT_PUBLIC_FIREBASE_APP_ID),
+    },
   };
 }

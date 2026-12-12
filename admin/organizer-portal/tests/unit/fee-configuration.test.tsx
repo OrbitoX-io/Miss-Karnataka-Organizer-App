@@ -13,8 +13,8 @@ vi.mock('../../src/providers/auth-provider', async (importOriginal) => {
     ...actual,
     useOptionalAuth: () => null,
     useAuth: () => ({
-      hasCapability: () => true
-    })
+      hasCapability: () => true,
+    }),
   };
 });
 
@@ -35,18 +35,18 @@ function buildFeeItem(overrides: Partial<FeeVersionItem> = {}): FeeVersionItem {
     isActive: true,
     paymentOrdersCount: 0,
     isEditable: true,
-    ...overrides
+    ...overrides,
   };
 }
 
 function renderWithProviders(ui: React.ReactNode) {
   const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } }
+    defaultOptions: { queries: { retry: false } },
   });
   return render(
     <QueryClientProvider client={client}>
       <ToastProvider>{ui}</ToastProvider>
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
 }
 
@@ -60,17 +60,15 @@ describe('FeeConfigurationCard', () => {
     vi.spyOn(editionsService, 'listFeeVersions').mockResolvedValue({
       eventId: 'ev-1',
       activeFeeVersionId: v1.id,
-      items: [v1]
+      items: [v1],
     });
-    const updateSpy = vi
-      .spyOn(editionsService, 'updateFeeVersion')
-      .mockResolvedValue({
-        ...v1,
-        baseAmountPaise: 0,
-        taxAmountPaise: 0,
-        totalAmountPaise: 0,
-        taxTreatment: 'NO_GST'
-      });
+    const updateSpy = vi.spyOn(editionsService, 'updateFeeVersion').mockResolvedValue({
+      ...v1,
+      baseAmountPaise: 0,
+      taxAmountPaise: 0,
+      totalAmountPaise: 0,
+      taxTreatment: 'NO_GST',
+    });
 
     renderWithProviders(<FeeConfigurationCard eventId="ev-1" editionLabel="2027 Edition" />);
 
@@ -89,8 +87,8 @@ describe('FeeConfigurationCard', () => {
           baseAmountPaise: 0,
           taxAmountPaise: 0,
           taxTreatment: 'NO_GST',
-          legalIssuerName: 'Miss Karnataka Official'
-        })
+          legalIssuerName: 'Miss Karnataka Official',
+        }),
       );
     });
   });
@@ -105,7 +103,7 @@ describe('FeeConfigurationCard', () => {
       taxTreatment: 'NO_GST',
       isActive: true,
       paymentOrdersCount: 2,
-      isEditable: false
+      isEditable: false,
     });
     const v1 = buildFeeItem({
       id: 'fee-v1',
@@ -116,21 +114,19 @@ describe('FeeConfigurationCard', () => {
       taxTreatment: 'NO_GST',
       isActive: false,
       paymentOrdersCount: 0,
-      isEditable: true
+      isEditable: true,
     });
 
     vi.spyOn(editionsService, 'listFeeVersions').mockResolvedValue({
       eventId: 'ev-1',
       activeFeeVersionId: v2.id,
-      items: [v2, v1]
+      items: [v2, v1],
     });
-    const activateSpy = vi
-      .spyOn(editionsService, 'activateFeeVersion')
-      .mockResolvedValue({
-        eventId: 'ev-1',
-        activeFeeVersionId: v1.id,
-        activatedVersion: { ...v1, isActive: true }
-      });
+    const activateSpy = vi.spyOn(editionsService, 'activateFeeVersion').mockResolvedValue({
+      eventId: 'ev-1',
+      activeFeeVersionId: v1.id,
+      activatedVersion: { ...v1, isActive: true },
+    });
 
     renderWithProviders(<FeeConfigurationCard eventId="ev-1" editionLabel="2027 Edition" />);
 

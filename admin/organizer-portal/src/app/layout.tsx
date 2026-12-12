@@ -12,21 +12,21 @@ const cormorant = localFont({
     {
       path: '../../node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-500-normal.woff2',
       weight: '500',
-      style: 'normal'
+      style: 'normal',
     },
     {
       path: '../../node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-600-normal.woff2',
       weight: '600',
-      style: 'normal'
+      style: 'normal',
     },
     {
       path: '../../node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-700-normal.woff2',
       weight: '700',
-      style: 'normal'
-    }
+      style: 'normal',
+    },
   ],
   variable: '--font-display',
-  display: 'swap'
+  display: 'swap',
 });
 
 const manrope = localFont({
@@ -34,32 +34,31 @@ const manrope = localFont({
     {
       path: '../../node_modules/@fontsource/manrope/files/manrope-latin-400-normal.woff2',
       weight: '400',
-      style: 'normal'
+      style: 'normal',
     },
     {
       path: '../../node_modules/@fontsource/manrope/files/manrope-latin-500-normal.woff2',
       weight: '500',
-      style: 'normal'
+      style: 'normal',
     },
     {
       path: '../../node_modules/@fontsource/manrope/files/manrope-latin-600-normal.woff2',
       weight: '600',
-      style: 'normal'
+      style: 'normal',
     },
     {
       path: '../../node_modules/@fontsource/manrope/files/manrope-latin-700-normal.woff2',
       weight: '700',
-      style: 'normal'
-    }
+      style: 'normal',
+    },
   ],
   variable: '--font-sans',
-  display: 'swap'
+  display: 'swap',
 });
 
 export const metadata: Metadata = {
   title: 'Miss Karnataka — Organizer Control Center',
-  description:
-    'Official Miss Karnataka Pageant Operations & Organizer Control Center.'
+  description: 'Official Miss Karnataka Pageant Operations & Organizer Control Center.',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

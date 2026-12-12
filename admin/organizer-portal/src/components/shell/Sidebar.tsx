@@ -21,13 +21,13 @@ import {
   FileLock2,
   ScrollText,
   Settings,
-  X
+  X,
 } from 'lucide-react';
 import {
   ADMIN_NAV_ITEMS,
   NAV_GROUPS,
   type AdminNavItem,
-  type NavIconKey
+  type NavIconKey,
 } from '../../permissions/nav';
 import { useAuth } from '../../providers/auth-provider';
 import { getInitials } from '../../lib/format';
@@ -49,7 +49,7 @@ const ICON_MAP: Record<NavIconKey, React.ComponentType<{ className?: string }>> 
   staff: UserCog,
   privacy: FileLock2,
   audit: ScrollText,
-  settings: Settings
+  settings: Settings,
 };
 
 export function SidebarBrand({ collapsed = false }: { collapsed?: boolean }) {
@@ -74,7 +74,7 @@ export function SidebarNavigationItem({
   item,
   active,
   collapsed = false,
-  onSelect
+  onSelect,
 }: {
   item: AdminNavItem;
   active: boolean;
@@ -109,7 +109,7 @@ export function SidebarNavigationItem({
 export function SidebarGroup({
   label,
   collapsed = false,
-  children
+  children,
 }: {
   label: string;
   collapsed?: boolean;
@@ -129,7 +129,7 @@ export function SidebarGroup({
 
 export function SidebarNavigation({
   collapsed = false,
-  onSelect
+  onSelect,
 }: {
   collapsed?: boolean;
   onSelect?: () => void;
@@ -137,9 +137,7 @@ export function SidebarNavigation({
   const pathname = usePathname();
   const { hasCapability } = useAuth();
 
-  const visibleItems = ADMIN_NAV_ITEMS.filter((item) =>
-    hasCapability(item.requiredCapability)
-  );
+  const visibleItems = ADMIN_NAV_ITEMS.filter((item) => hasCapability(item.requiredCapability));
 
   return (
     <nav aria-label="Organizer navigation" className="sidebar-scroll flex-1 overflow-y-auto pr-1">
@@ -207,13 +205,7 @@ export function Sidebar({ collapsed = false }: { collapsed?: boolean }) {
   );
 }
 
-export function MobileNavigationDrawer({
-  open,
-  onClose
-}: {
-  open: boolean;
-  onClose: () => void;
-}) {
+export function MobileNavigationDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {

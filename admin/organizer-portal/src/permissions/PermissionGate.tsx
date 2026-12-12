@@ -7,7 +7,7 @@ import { useAuth } from '../providers/auth-provider';
 export function PermissionGate({
   capability,
   fallback = null,
-  children
+  children,
 }: {
   capability: Capability;
   fallback?: ReactNode;

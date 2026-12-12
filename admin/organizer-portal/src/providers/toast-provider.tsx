@@ -1,12 +1,6 @@
 'use client';
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useState,
-  type ReactNode
-} from 'react';
+import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
 
@@ -49,7 +43,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         dismiss(id);
       }, 4200);
     },
-    [dismiss]
+    [dismiss],
   );
 
   return (
@@ -64,11 +58,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         <AnimatePresence>
           {toasts.map((toast) => {
             const Icon =
-              toast.tone === 'success'
-                ? CheckCircle2
-                : toast.tone === 'error'
-                  ? AlertCircle
-                  : Info;
+              toast.tone === 'success' ? CheckCircle2 : toast.tone === 'error' ? AlertCircle : Info;
             const accentClass =
               toast.tone === 'success'
                 ? 'border-[#438A6C]/40 bg-[#28192F] text-[#FFFDF9]'

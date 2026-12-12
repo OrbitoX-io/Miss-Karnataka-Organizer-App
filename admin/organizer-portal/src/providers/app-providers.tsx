@@ -14,13 +14,13 @@ export function AppProviders({ children }: { children: ReactNode }) {
           queries: {
             staleTime: 20_000,
             refetchOnWindowFocus: false,
-            retry: 1
+            retry: 1,
           },
           mutations: {
-            retry: 0
-          }
-        }
-      })
+            retry: 0,
+          },
+        },
+      }),
   );
 
   return (

@@ -1,8 +1,4 @@
-export type GstFeeMode =
-  | 'GST_18_EXCLUSIVE'
-  | 'GST_18_INCLUSIVE'
-  | 'EXEMPT'
-  | 'CUSTOM';
+export type GstFeeMode = 'GST_18_EXCLUSIVE' | 'GST_18_INCLUSIVE' | 'EXEMPT' | 'CUSTOM';
 
 export interface FeeBreakdown {
   baseAmountPaise: number;
@@ -19,9 +15,7 @@ const RUPEE_INPUT_REGEX = /^\d+(?:\.\d{1,2})?$/;
 export function parseRupeesToPaise(input: string | number): number {
   const normalized = String(input).trim().replace(/,/g, '');
   if (!normalized || !RUPEE_INPUT_REGEX.test(normalized)) {
-    throw new Error(
-      'Enter a valid non-negative INR amount with at most 2 decimal places.'
-    );
+    throw new Error('Enter a valid non-negative INR amount with at most 2 decimal places.');
   }
 
   const [wholePart, fractionalPart = ''] = normalized.split('.');
@@ -68,7 +62,7 @@ export function calculateFeeBreakdown(params: {
       return {
         baseAmountPaise: primaryPaise,
         taxAmountPaise: 0,
-        totalAmountPaise: primaryPaise
+        totalAmountPaise: primaryPaise,
       };
     }
     case 'GST_18_EXCLUSIVE': {
@@ -76,7 +70,7 @@ export function calculateFeeBreakdown(params: {
       return {
         baseAmountPaise: primaryPaise,
         taxAmountPaise,
-        totalAmountPaise: primaryPaise + taxAmountPaise
+        totalAmountPaise: primaryPaise + taxAmountPaise,
       };
     }
     case 'GST_18_INCLUSIVE': {
@@ -85,7 +79,7 @@ export function calculateFeeBreakdown(params: {
       return {
         baseAmountPaise,
         taxAmountPaise,
-        totalAmountPaise: primaryPaise
+        totalAmountPaise: primaryPaise,
       };
     }
     case 'CUSTOM': {
@@ -96,7 +90,7 @@ export function calculateFeeBreakdown(params: {
       return {
         baseAmountPaise: primaryPaise,
         taxAmountPaise,
-        totalAmountPaise: primaryPaise + taxAmountPaise
+        totalAmountPaise: primaryPaise + taxAmountPaise,
       };
     }
   }

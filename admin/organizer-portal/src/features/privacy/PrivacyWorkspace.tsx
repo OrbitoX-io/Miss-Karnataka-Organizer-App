@@ -10,7 +10,12 @@ import type { PrivacyRequestRecord } from '../../services/api/types';
 import { formatIstDateTime } from '../../lib/format';
 import { PanelCard } from '../../components/cards/Cards';
 import { ModalDialog } from '../../components/dialogs/ConfirmDialog';
-import { AlertBanner, EmptyState, ErrorState, LoadingSkeleton } from '../../components/feedback/States';
+import {
+  AlertBanner,
+  EmptyState,
+  ErrorState,
+  LoadingSkeleton,
+} from '../../components/feedback/States';
 import { StatusBadge } from '../../components/feedback/StatusBadge';
 import {
   DangerButton,
@@ -18,7 +23,7 @@ import {
   FormField,
   PrimaryButton,
   SecondaryButton,
-  TextAreaField
+  TextAreaField,
 } from '../../components/forms/FormFields';
 import { OrganizerAppShell } from '../../components/shell/OrganizerAppShell';
 import { PageHeader } from '../../components/shell/PageLayout';
@@ -28,19 +33,21 @@ export function PrivacyWorkspace() {
   const queryClient = useQueryClient();
 
   const [selectedReq, setSelectedReq] = useState<PrivacyRequestRecord | null>(null);
-  const [actionType, setActionType] = useState<'APPROVE_AND_EXECUTE' | 'REJECT'>('APPROVE_AND_EXECUTE');
+  const [actionType, setActionType] = useState<'APPROVE_AND_EXECUTE' | 'REJECT'>(
+    'APPROVE_AND_EXECUTE',
+  );
   const [resolutionNotes, setResolutionNotes] = useState('');
 
   const query = useQuery({
     queryKey: ['admin', 'privacy-requests'],
-    queryFn: () => privacyService.listPrivacyRequests()
+    queryFn: () => privacyService.listPrivacyRequests(),
   });
 
   const actionMutation = useMutation({
     mutationFn: () =>
       privacyService.handlePrivacyAction(selectedReq!.id, {
         action: actionType,
-        resolutionNotes: resolutionNotes.trim()
+        resolutionNotes: resolutionNotes.trim(),
       }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['admin', 'privacy-requests'] });
@@ -52,15 +59,15 @@ export function PrivacyWorkspace() {
           completedAction === 'APPROVE_AND_EXECUTE'
             ? 'Privacy request completed'
             : 'Privacy request rejected',
-        tone: 'success'
+        tone: 'success',
       });
     },
     onError: (err) =>
       notify({
         title: 'Privacy action failed',
         description: getErrorMessage(err),
-        tone: 'error'
-      })
+        tone: 'error',
+      }),
   });
 
   const requests = query.data ?? [];
@@ -111,7 +118,9 @@ export function PrivacyWorkspace() {
                           className="text-xs font-semibold text-[var(--ink)]"
                           title={`User ID: ${req.userId}`}
                         >
-                          {req.user?.displayName || req.user?.email || `Applicant ${req.userId.slice(0, 8)}`}
+                          {req.user?.displayName ||
+                            req.user?.email ||
+                            `Applicant ${req.userId.slice(0, 8)}`}
                         </span>
                         {req.user?.displayName && req.user?.email && (
                           <span className="text-[11px] text-[var(--muted)]">

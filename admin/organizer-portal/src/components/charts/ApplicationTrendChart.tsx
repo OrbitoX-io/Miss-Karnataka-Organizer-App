@@ -10,7 +10,7 @@ export interface TrendSeriesPoint {
 
 export function ApplicationTrendChart({
   points,
-  emptyLabel = 'No timeline data recorded for this edition yet.'
+  emptyLabel = 'No timeline data recorded for this edition yet.',
 }: {
   points: TrendSeriesPoint[];
   emptyLabel?: string;
@@ -23,10 +23,7 @@ export function ApplicationTrendChart({
     );
   }
 
-  const maxVal = Math.max(
-    4,
-    ...points.map((p) => Math.max(p.applications, p.verified))
-  );
+  const maxVal = Math.max(4, ...points.map((p) => Math.max(p.applications, p.verified)));
   const width = 700;
   const height = 205;
   const left = 42;
@@ -50,7 +47,7 @@ export function ApplicationTrendChart({
 
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((ratio) => ({
     value: Math.round(maxVal * ratio),
-    y: bottom - ratio * spanY
+    y: bottom - ratio * spanY,
   }));
 
   return (
@@ -73,14 +70,7 @@ export function ApplicationTrendChart({
       >
         {ticks.map((tick) => (
           <g key={tick.y}>
-            <line
-              x1={left}
-              y1={tick.y}
-              x2={right}
-              y2={tick.y}
-              stroke="#EFEAF1"
-              strokeWidth="1"
-            />
+            <line x1={left} y1={tick.y} x2={right} y2={tick.y} stroke="#EFEAF1" strokeWidth="1" />
             <text x="4" y={tick.y + 4} fontSize="10" fill="#988D9D">
               {tick.value}
             </text>
@@ -115,13 +105,7 @@ export function ApplicationTrendChart({
                 <circle cx={getX(idx)} cy={getY(pt.applications)} r={pointRadius} fill="#7955A5" />
                 <circle cx={getX(idx)} cy={getY(pt.verified)} r={verifiedRadius} fill="#D5AD6A" />
                 {showLabel && (
-                  <text
-                    x={getX(idx)}
-                    y="188"
-                    textAnchor="middle"
-                    fontSize="10"
-                    fill="#988D9D"
-                  >
+                  <text x={getX(idx)} y="188" textAnchor="middle" fontSize="10" fill="#988D9D">
                     {pt.label}
                   </text>
                 )}

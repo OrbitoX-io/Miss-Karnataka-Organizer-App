@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import * as fs from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { PrismaClient } from '@mk/database';
+import { createPrismaClient, PrismaClient } from '@mk/database';
 
 const RUN_FULLSTACK = process.env.RUN_FULLSTACK_E2E === 'true';
 const STATE_FILE = '/tmp/mk-fullstack-e2e-state.json';
@@ -40,9 +40,7 @@ interface HarnessState {
 
 function createSamplePngBytes(): Buffer {
   const REPO_ROOT = resolve(__dirname, '../../../../..');
-  const { createTestPngBuffer } = require(
-    join(REPO_ROOT, 'services/api/dist/test/test-helpers')
-  );
+  const { createTestPngBuffer } = require(join(REPO_ROOT, 'services/api/dist/test/test-helpers'));
   return createTestPngBuffer(256, 256);
 }
 
@@ -77,7 +75,10 @@ async function selectEditionById(page: Page, eventId: string): Promise<void> {
 }
 
 test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () => {
-  test.skip(!RUN_FULLSTACK, 'Skipped unless RUN_FULLSTACK_E2E=true with live NestJS API + Worker harness.');
+  test.skip(
+    !RUN_FULLSTACK,
+    'Skipped unless RUN_FULLSTACK_E2E=true with live NestJS API + Worker harness.',
+  );
   test.setTimeout(240_000);
 
   let state: HarnessState;
@@ -87,15 +88,10 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
     const raw = await fs.readFile(STATE_FILE, 'utf8');
     state = JSON.parse(raw) as HarnessState;
     await fs.mkdir(SCREENSHOT_DIR, { recursive: true });
-    prisma = new PrismaClient({
-      datasources: {
-        db: {
-          url:
-            process.env.DATABASE_URL ||
-            'postgresql://miss_karnataka_app:dev_only_test_password@127.0.0.1:5432/miss_karnataka?schema=public'
-        }
-      }
-    });
+    prisma = createPrismaClient(
+      process.env.DATABASE_URL ||
+        'postgresql://miss_karnataka_app:dev_only_test_password@127.0.0.1:5432/miss_karnataka?schema=public',
+    );
     await prisma.$connect();
   });
 
@@ -106,11 +102,13 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
   });
 
   test('Workflow 1: 9 RBAC roles, disabled admin gate, zero /staff probing, and cross-edition isolation', async ({
-    page
+    page,
   }) => {
     // 1. Disabled admin is blocked cleanly on login without loops
     await signInWithToken(page, state.tokens.disabledAdmin);
-    await expect(page.getByText(/Account unavailable|disabled/i).first()).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(/Account unavailable|disabled/i).first()).toBeVisible({
+      timeout: 10_000,
+    });
 
     // 2. Portfolio Reviewer without STAFF_READ signs in via /admin/auth/session (no /staff probe!)
     const staffRequests: number[] = [];
@@ -132,16 +130,22 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
 
     // Nav hides Staff, Payments, Audit, Reports
     const sidebarNav = page.getByRole('navigation', { name: 'Organizer navigation' });
-    await expect(sidebarNav.getByRole('link', { name: 'Portfolio Review', exact: true })).toBeVisible();
-    await expect(sidebarNav.getByRole('link', { name: 'Staff & Permissions', exact: true })).toHaveCount(0);
-    await expect(sidebarNav.getByRole('link', { name: 'Payments & Refunds', exact: true })).toHaveCount(0);
+    await expect(
+      sidebarNav.getByRole('link', { name: 'Portfolio Review', exact: true }),
+    ).toBeVisible();
+    await expect(
+      sidebarNav.getByRole('link', { name: 'Staff & Permissions', exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      sidebarNav.getByRole('link', { name: 'Payments & Refunds', exact: true }),
+    ).toHaveCount(0);
 
     // Direct API access to staff resource returns 403 and session did not probe /staff
     const staffForbiddenRes = await page.request.get(
       `${API_BASE}/admin/events/${state.event1Id}/staff`,
       {
-        headers: { Authorization: `Bearer ${state.tokens.portfolioRev}` }
-      }
+        headers: { Authorization: `Bearer ${state.tokens.portfolioRev}` },
+      },
     );
     expect(staffForbiddenRes.status()).toBe(403);
     page.off('response', onResponse);
@@ -153,13 +157,41 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
       visibleNav: string;
       hiddenNav: string;
     }> = [
-      { token: state.tokens.eventMgr, visibleNav: 'Pageant Editions', hiddenNav: 'Staff & Permissions' },
-      { token: state.tokens.idVerifier, visibleNav: 'KYC Verification', hiddenNav: 'Payments & Refunds' },
-      { token: state.tokens.financeMgr, visibleNav: 'Payments & Refunds', hiddenNav: 'KYC Verification' },
-      { token: state.tokens.sponsorMgr, visibleNav: 'Sponsors & Partners', hiddenNav: 'Payments & Refunds' },
-      { token: state.tokens.contentMgr, visibleNav: 'Events & Schedule', hiddenNav: 'Staff & Permissions' },
-      { token: state.tokens.notifMgr, visibleNav: 'Notifications', hiddenNav: 'Payments & Refunds' },
-      { token: state.tokens.reportViewer, visibleNav: 'Reports & Exports', hiddenNav: 'Sponsors & Partners' }
+      {
+        token: state.tokens.eventMgr,
+        visibleNav: 'Pageant Editions',
+        hiddenNav: 'Staff & Permissions',
+      },
+      {
+        token: state.tokens.idVerifier,
+        visibleNav: 'KYC Verification',
+        hiddenNav: 'Payments & Refunds',
+      },
+      {
+        token: state.tokens.financeMgr,
+        visibleNav: 'Payments & Refunds',
+        hiddenNav: 'KYC Verification',
+      },
+      {
+        token: state.tokens.sponsorMgr,
+        visibleNav: 'Sponsors & Partners',
+        hiddenNav: 'Payments & Refunds',
+      },
+      {
+        token: state.tokens.contentMgr,
+        visibleNav: 'Events & Schedule',
+        hiddenNav: 'Staff & Permissions',
+      },
+      {
+        token: state.tokens.notifMgr,
+        visibleNav: 'Notifications',
+        hiddenNav: 'Payments & Refunds',
+      },
+      {
+        token: state.tokens.reportViewer,
+        visibleNav: 'Reports & Exports',
+        hiddenNav: 'Sponsors & Partners',
+      },
     ];
 
     for (const rc of roleChecks) {
@@ -175,8 +207,8 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
     const crossIsoRes = await page.request.get(
       `${API_BASE}/admin/events/${state.event1Id}/applications/${state.ev2AppId}`,
       {
-        headers: { Authorization: `Bearer ${state.tokens.superAdmin}` }
-      }
+        headers: { Authorization: `Bearer ${state.tokens.superAdmin}` },
+      },
     );
     expect([403, 404]).toContain(crossIsoRes.status());
 
@@ -190,7 +222,7 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
   });
 
   test('Workflow 2 & 3: Overview real analytics + date window & Contestants multi-filter + URL persistence + Profile', async ({
-    page
+    page,
   }) => {
     const pageErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
@@ -234,14 +266,14 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
     await expect(page.getByText(/Ananya Sharma/i).first()).toBeVisible();
     await page.screenshot({
       path: join(SCREENSHOT_DIR, '04-contestant-profile.png'),
-      fullPage: false
+      fullPage: false,
     });
 
     expect(pageErrors).toEqual([]);
   });
 
   test('Workflow 4: Portfolio Review decrypted photo streaming + slot approve & replacement request', async ({
-    page
+    page,
   }) => {
     const pageErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
@@ -251,42 +283,51 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
 
     // Select applicant & verify real decrypted image loads (naturalWidth > 0)
     await expect(page.getByText(/Ananya Sharma/i).first()).toBeVisible();
-    await page.getByRole('button', { name: /Ananya Sharma/i }).first().click();
+    await page
+      .getByRole('button', { name: /Ananya Sharma/i })
+      .first()
+      .click();
 
     const firstImg = page.locator('img').first();
     await expect(firstImg).toBeVisible({ timeout: 15_000 });
     await expect
       .poll(async () => firstImg.evaluate((el: HTMLImageElement) => el.naturalWidth), {
-        timeout: 15_000
+        timeout: 15_000,
       })
       .toBeGreaterThan(0);
 
     // Approve Slot 1
-    await page.getByRole('button', { name: /^Approve$/ }).first().click();
+    await page
+      .getByRole('button', { name: /^Approve$/ })
+      .first()
+      .click();
     await expect(page.getByText(/Portfolio photo approved|APPROVED/i).first()).toBeVisible({
-      timeout: 10_000
+      timeout: 10_000,
     });
 
     // Request replacement on another slot
-    await page.getByRole('button', { name: /Re-upload/i }).last().click();
+    await page
+      .getByRole('button', { name: /Re-upload/i })
+      .last()
+      .click();
     await page.getByPlaceholder(/LOW_LIGHTING/i).fill('BLURRY_PORTRAIT');
     await page
       .getByPlaceholder(/clear natural-light photo/i)
       .fill('Please upload a clearer full-length photograph without motion blur.');
     await page.getByRole('button', { name: /Send Re-upload Request/i }).click();
     await expect(page.getByText(/Re-upload requested|REUPLOAD_REQUESTED/i).first()).toBeVisible({
-      timeout: 10_000
+      timeout: 10_000,
     });
 
     await page.screenshot({
       path: join(SCREENSHOT_DIR, '05-portfolio-review.png'),
-      fullPage: false
+      fullPage: false,
     });
     expect(pageErrors).toEqual([]);
   });
 
   test('Workflow 5: Identity Verification with decrypted Aadhaar view, verification & AssetAccessLog audit', async ({
-    page
+    page,
   }) => {
     const pageErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
@@ -295,34 +336,41 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
     await navViaSidebar(page, 'KYC Verification', '/identity-verification');
 
     await expect(page.getByText(/Ananya Sharma/i).first()).toBeVisible();
-    await page.getByRole('button', { name: /Ananya Sharma/i }).first().click();
+    await page
+      .getByRole('button', { name: /Ananya Sharma/i })
+      .first()
+      .click();
 
     // Enter audit access purpose and authorize directly via RBAC
-    await page.getByLabel(/Audit access purpose/i).fill('Verify Aadhaar DOB and legal name match application.');
+    await page
+      .getByLabel(/Audit access purpose/i)
+      .fill('Verify Aadhaar DOB and legal name match application.');
     await page.getByRole('button', { name: /^View KYC Document$/i }).click();
 
     const idImg = page.getByRole('img', { name: /KYC document.*for/i });
     await expect(idImg).toBeVisible({ timeout: 15_000 });
     await expect
       .poll(async () => idImg.evaluate((el: HTMLImageElement) => el.naturalWidth), {
-        timeout: 15_000
+        timeout: 15_000,
       })
       .toBeGreaterThan(0);
 
     // Verify identity decision directly
     await page.getByLabel(/Masked ID number/i).fill('XXXX-XXXX-4321');
-    await page.getByLabel(/Verification note/i).fill('Legal name and DOB match Aadhaar scan cleanly.');
+    await page
+      .getByLabel(/Verification note/i)
+      .fill('Legal name and DOB match Aadhaar scan cleanly.');
     await page.getByRole('button', { name: /^Verify KYC$/i }).click();
 
     await expect(page.getByText(/VERIFIED/i).first()).toBeVisible({ timeout: 10_000 });
     await page.screenshot({
       path: join(SCREENSHOT_DIR, '06-identity-verification.png'),
-      fullPage: false
+      fullPage: false,
     });
 
     // Verify PostgreSQL AssetAccessLog & AuditLog persisted
     const accessLogs = await prisma.assetAccessLog.count({
-      where: { purpose: { contains: 'Verify Aadhaar DOB' } }
+      where: { purpose: { contains: 'Verify Aadhaar DOB' } },
     });
     expect(accessLogs).toBeGreaterThanOrEqual(1);
 
@@ -330,7 +378,7 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
   });
 
   test('Workflow 6: Finance pending refund rejection with reason + confirmation & permanent REJECTED closure', async ({
-    page
+    page,
   }) => {
     const pageErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
@@ -339,16 +387,22 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
     await navViaSidebar(page, 'Payments & Refunds', '/finance');
 
     await expect(page.getByText(/Contested convenience fee discrepancy/i).first()).toBeVisible();
-    await page.getByRole('button', { name: /^Reject Refund$/i }).first().click();
+    await page
+      .getByRole('button', { name: /^Reject Refund$/i })
+      .first()
+      .click();
 
     await page
       .locator('#rej-reason')
       .fill('Verified single settlement only; duplicate refund claim is ineligible.');
     await page.getByRole('button', { name: /Review Rejection/i }).click();
-    await page.getByRole('dialog').getByRole('button', { name: /^Reject Refund$/i }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^Reject Refund$/i })
+      .click();
 
     await expect(page.getByText(/Refund request rejected|REJECTED/i).first()).toBeVisible({
-      timeout: 10_000
+      timeout: 10_000,
     });
 
     // Fresh session confirms DB persistence & rejected refund cannot be altered afterwards
@@ -358,11 +412,11 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
     await expect(page.getByText(/0 pending approvals/i).first()).toBeVisible({ timeout: 10_000 });
     await page.getByRole('button', { name: 'Details' }).first().click();
     await expect(page.getByText(/Verified single settlement only/i).first()).toBeVisible({
-      timeout: 10_000
+      timeout: 10_000,
     });
 
     const refundRow = await prisma.paymentRefund.findUnique({
-      where: { id: state.pendingRefundId }
+      where: { id: state.pendingRefundId },
     });
     expect(refundRow?.state).toBe('REJECTED');
 
@@ -371,10 +425,10 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
       {
         headers: {
           Authorization: `Bearer ${state.tokens.financeMgr}`,
-          'x-idempotency-key': `reject-check-${Date.now()}`
+          'x-idempotency-key': `reject-check-${Date.now()}`,
         },
-        data: {}
-      }
+        data: {},
+      },
     );
     expect([400, 409]).toContain(replayApprove.status());
 
@@ -383,7 +437,7 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
   });
 
   test('Workflow 7: Sponsors CRUD + 3-step quarantined logo upload + real worker scan + preview + publish', async ({
-    page
+    page,
   }) => {
     const pageErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
@@ -396,7 +450,9 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
     await page.locator('#tier-name').fill('Heritage Crown Partner');
     await page.getByRole('button', { name: /Create Tier|Save Tier/i }).click();
     await expect(
-      page.getByLabel('Filter sponsors by tier').locator('option', { hasText: /Heritage Crown Partner/i })
+      page
+        .getByLabel('Filter sponsors by tier')
+        .locator('option', { hasText: /Heritage Crown Partner/i }),
     ).toHaveCount(1, { timeout: 10_000 });
 
     // 2. Add Sponsor
@@ -416,15 +472,21 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
     await expect(page.getByText(/Mysore Silk Couture/i).first()).toBeVisible({ timeout: 10_000 });
 
     // 3. Edit Sponsor via PATCH
-    await page.getByRole('button', { name: /^Edit$/ }).first().click();
+    await page
+      .getByRole('button', { name: /^Edit$/ })
+      .first()
+      .click();
     await page.locator('#sp-desc').fill('Updated Heritage Handloom Partner for Grand Finale.');
     await page.getByRole('button', { name: /Save Changes/i }).click();
     await expect(
-      page.getByText(/Updated Heritage Handloom Partner for Grand Finale/i).first()
+      page.getByText(/Updated Heritage Handloom Partner for Grand Finale/i).first(),
     ).toBeVisible({ timeout: 10_000 });
 
     // 4. Upload logo through 3-step quarantine pipeline -> wait for worker -> attach -> publish
-    await page.getByRole('button', { name: /Upload Logo/i }).first().click();
+    await page
+      .getByRole('button', { name: /Upload Logo/i })
+      .first()
+      .click();
     const pngPath = '/tmp/mk-test-sponsor-logo.png';
     await fs.writeFile(pngPath, createSamplePngBytes());
     await page.locator('#sp-logo-file').setInputFiles(pngPath);
@@ -435,17 +497,24 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
       if (await checkBtn.isVisible().catch(() => false)) {
         await checkBtn.click();
       }
-      await expect(page.getByRole('button', { name: /Attach Logo/i })).toBeVisible({ timeout: 2000 });
+      await expect(page.getByRole('button', { name: /Attach Logo/i })).toBeVisible({
+        timeout: 2000,
+      });
     }).toPass({ timeout: 20_000 });
     await page.getByRole('button', { name: /Attach Logo/i }).click();
-    await expect(page.getByText(/Validated logo attached/i).first()).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(/Validated logo attached/i).first()).toBeVisible({
+      timeout: 10_000,
+    });
 
     // Publish Logo & Publish Sponsor (Sponsor Manager holds SPONSOR_PUBLISH + SPONSOR_MANAGE)
     const publishLogoBtn = page.getByRole('button', { name: /^Publish Logo$/ }).first();
     if (await publishLogoBtn.isVisible().catch(() => false)) {
       await publishLogoBtn.click();
     }
-    await page.getByRole('button', { name: /^Publish$/ }).first().click();
+    await page
+      .getByRole('button', { name: /^Publish$/ })
+      .first()
+      .click();
     await expect(page.getByText(/Sponsor published/i).first()).toBeVisible({ timeout: 10_000 });
 
     // Verify uploaded logo preview image renders cleanly
@@ -464,18 +533,21 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
     await navViaSidebar(page, 'Events & Schedule', '/events');
 
     await expect(page.getByText(/Bengaluru Regional Auditions/i).first()).toBeVisible();
-    await page.getByRole('button', { name: /^Edit$/ }).first().click();
+    await page
+      .getByRole('button', { name: /^Edit$/ })
+      .first()
+      .click();
     await page.locator('#ev-venue').fill('Mysore Palace Amphitheatre, VIP Gate');
     await page.getByRole('button', { name: /Save Changes/i }).click();
 
     await expect(page.getByText(/Mysore Palace Amphitheatre, VIP Gate/i).first()).toBeVisible({
-      timeout: 10_000
+      timeout: 10_000,
     });
     await signOutPortal(page);
     await signInWithToken(page, state.tokens.contentMgr);
     await navViaSidebar(page, 'Events & Schedule', '/events');
     await expect(page.getByText(/Mysore Palace Amphitheatre, VIP Gate/i).first()).toBeVisible({
-      timeout: 10_000
+      timeout: 10_000,
     });
 
     await page.screenshot({ path: join(SCREENSHOT_DIR, '10-events.png'), fullPage: false });
@@ -483,7 +555,7 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
   });
 
   test('Workflow 9: Notifications campaign create + preview + distinct second approver + confirm send + worker delivery + reload', async ({
-    page
+    page,
   }) => {
     const pageErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
@@ -492,16 +564,21 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
     await signInWithToken(page, state.tokens.superAdmin);
     await navViaSidebar(page, 'Notifications', '/notifications');
 
-    await page.getByPlaceholder(/Bengaluru Audition Check-In Times/i).fill('Grand Finale Reporting Call');
+    await page
+      .getByPlaceholder(/Bengaluru Audition Check-In Times/i)
+      .fill('Grand Finale Reporting Call');
     await page
       .getByPlaceholder(/Please arrive at the venue/i)
       .fill('Report at Palace Main Courtyard at 8:30 AM IST.');
     await page.getByRole('button', { name: /Create Campaign Draft/i }).click();
 
     await expect(page.getByText(/Grand Finale Reporting Call/i).first()).toBeVisible({
-      timeout: 10_000
+      timeout: 10_000,
     });
-    await page.getByRole('button', { name: /Preview Audience/i }).first().click();
+    await page
+      .getByRole('button', { name: /Preview Audience/i })
+      .first()
+      .click();
     await expect(page.getByText(/Needs Distinct Approver/i).first()).toBeVisible();
     await signOutPortal(page);
 
@@ -509,15 +586,24 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
     await signInWithToken(page, state.tokens.notifMgr);
     await navViaSidebar(page, 'Notifications', '/notifications');
     await expect(page.getByText(/Grand Finale Reporting Call/i).first()).toBeVisible({
-      timeout: 10_000
+      timeout: 10_000,
     });
 
-    await page.getByRole('button', { name: /^Approve$/ }).first().click();
+    await page
+      .getByRole('button', { name: /^Approve$/ })
+      .first()
+      .click();
     await expect(page.getByRole('button', { name: /Send Campaign/i }).first()).toBeVisible({
-      timeout: 10_000
+      timeout: 10_000,
     });
-    await page.getByRole('button', { name: /Send Campaign/i }).first().click();
-    await page.getByRole('dialog').getByRole('button', { name: /Dispatch Campaign/i }).click();
+    await page
+      .getByRole('button', { name: /Send Campaign/i })
+      .first()
+      .click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /Dispatch Campaign/i })
+      .click();
 
     await expect
       .poll(
@@ -525,7 +611,7 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
           const cardText = await page.locator('main').innerText();
           return /SENT|SENDING/.test(cardText);
         },
-        { timeout: 15_000 }
+        { timeout: 15_000 },
       )
       .toBe(true);
 
@@ -534,14 +620,14 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
     await signInWithToken(page, state.tokens.notifMgr);
     await navViaSidebar(page, 'Notifications', '/notifications');
     await expect(page.getByText(/Grand Finale Reporting Call/i).first()).toBeVisible({
-      timeout: 10_000
+      timeout: 10_000,
     });
     await page.screenshot({ path: join(SCREENSHOT_DIR, '12-notifications.png'), fullPage: false });
     expect(pageErrors).toEqual([]);
   });
 
   test('Workflow 10 & Responsive 17 Screens: CSV Export + Worker + Download + All Remaining Screens & Viewports', async ({
-    page
+    page,
   }) => {
     const pageErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
@@ -555,13 +641,16 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
     await page.getByRole('button', { name: /Export Applications/i }).click();
 
     await expect(page.getByRole('button', { name: /Download CSV/i }).first()).toBeVisible({
-      timeout: 20_000
+      timeout: 20_000,
     });
     await page.screenshot({ path: join(SCREENSHOT_DIR, '13-reports.png'), fullPage: false });
 
     const [download] = await Promise.all([
       page.waitForEvent('download'),
-      page.getByRole('button', { name: /Download CSV/i }).first().click()
+      page
+        .getByRole('button', { name: /Download CSV/i })
+        .first()
+        .click(),
     ]);
     const csvPath = await download.path();
     expect(csvPath).toBeTruthy();
@@ -572,12 +661,12 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
     // Requester-bound enforcement: another admin (reportViewer) sees completed job marked Requester-bound & gets 403 on download
     const completedJob = await prisma.exportJob.findFirst({
       where: { eventId: state.event1Id, state: 'COMPLETED' },
-      orderBy: { createdAt: 'desc' }
+      orderBy: { createdAt: 'desc' },
     });
     expect(completedJob).toBeTruthy();
     const otherAdminDownload = await page.request.get(
       `${API_BASE}/admin/events/${state.event1Id}/exports/${completedJob!.id}/content`,
-      { headers: { Authorization: `Bearer ${state.tokens.reportViewer}` } }
+      { headers: { Authorization: `Bearer ${state.tokens.reportViewer}` } },
     );
     expect(otherAdminDownload.status()).toBe(403);
 
@@ -589,7 +678,7 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
       { navLabel: 'Staff & Permissions', path: '/staff', shot: '14-staff.png' },
       { navLabel: 'Privacy Requests', path: '/privacy', shot: '15-privacy.png' },
       { navLabel: 'Audit Logs', path: '/audit', shot: '16-audit.png' },
-      { navLabel: 'Settings', path: '/settings', shot: '17-settings.png' }
+      { navLabel: 'Settings', path: '/settings', shot: '17-settings.png' },
     ];
 
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -604,7 +693,10 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
     await page.locator(`a[href="/editions/${state.event1Id}"]`).first().click();
     await expect(page).toHaveURL(new RegExp(`/editions/${state.event1Id}`));
     await expect(page.locator('h1').first()).toBeVisible({ timeout: 10_000 });
-    await page.screenshot({ path: join(SCREENSHOT_DIR, '02b-edition-detail.png'), fullPage: false });
+    await page.screenshot({
+      path: join(SCREENSHOT_DIR, '02b-edition-detail.png'),
+      fullPage: false,
+    });
 
     // Responsive verification at 390, 768, 1280, 1440 on Overview
     await navViaSidebar(page, 'Overview', '/overview');
@@ -612,19 +704,19 @@ test.describe.serial('Phase 10.2 Real Full-Stack Acceptance (Zero Mocking)', () 
       { width: 390, height: 844, tag: '390' },
       { width: 768, height: 1024, tag: '768' },
       { width: 1280, height: 800, tag: '1280' },
-      { width: 1440, height: 900, tag: '1440' }
+      { width: 1440, height: 900, tag: '1440' },
     ];
 
     for (const vp of viewports) {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await expect(page.locator('h1').first()).toBeVisible();
       const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth > window.innerWidth + 1
+        () => document.documentElement.scrollWidth > window.innerWidth + 1,
       );
       expect(overflow).toBe(false);
       await page.screenshot({
         path: join(SCREENSHOT_DIR, `responsive-overview-${vp.tag}.png`),
-        fullPage: false
+        fullPage: false,
       });
     }
 

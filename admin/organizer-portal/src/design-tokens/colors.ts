@@ -38,7 +38,7 @@ export const PALETTE = {
   amberPale: '#F8EFDF',
   crimson: '#AD5E5B',
   crimsonAlert: BRAND_TOKENS.colors.crimsonAlert, // #B3261E
-  crimsonPale: '#F8ECEB'
+  crimsonPale: '#F8ECEB',
 } as const;
 
 export type ToneVariant = 'violet' | 'gold' | 'green' | 'crimson' | 'neutral';

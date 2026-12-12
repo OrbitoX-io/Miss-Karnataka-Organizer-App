@@ -10,7 +10,8 @@ import { AlertBanner } from '../../../components/feedback/States';
 import { FormField, PrimaryButton, TextInput } from '../../../components/forms/FormFields';
 
 function LoginFormContent() {
-  const { status, firebaseConfigured, authError, signInWithFirebase, signInWithBearerToken } = useAuth();
+  const { status, firebaseConfigured, authError, signInWithFirebase, signInWithBearerToken } =
+    useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextPath = searchParams.get('next') || '/overview';
@@ -39,7 +40,9 @@ function LoginFormContent() {
         await signInWithBearerToken(bearerToken);
       }
     } catch (err) {
-      setError(getErrorMessage(err, 'Authentication failed. Check your credentials and try again.'));
+      setError(
+        getErrorMessage(err, 'Authentication failed. Check your credentials and try again.'),
+      );
     } finally {
       setSubmitting(false);
     }
@@ -55,11 +58,13 @@ function LoginFormContent() {
             OFFICIAL ORGANIZER CONTROL CENTER
           </p>
           <h1 className="font-editorial mt-3 max-w-lg text-3xl font-semibold leading-tight text-[#FFF7E8] sm:text-4xl">
-            Manage editions, contestant verification, and pageant operations in one sovereign workspace.
+            Manage editions, contestant verification, and pageant operations in one sovereign
+            workspace.
           </h1>
           <p className="mt-4 max-w-md text-sm leading-relaxed text-[#C8BDCE]">
             Protected by Firebase Identity, server-tracked administrator sessions, scoped role
-            capabilities, and immutable audit logging across contestant media and finance operations.
+            capabilities, and immutable audit logging across contestant media and finance
+            operations.
           </p>
         </div>
 
@@ -138,8 +143,9 @@ function LoginFormContent() {
               >
                 {status === 'disabled' ? (
                   <>
-                    Your administrator account is disabled or has not been assigned an organizer role
-                    yet. Ask a Super Admin to add your email in <strong>Team &amp; Roles</strong>.
+                    Your administrator account is disabled or has not been assigned an organizer
+                    role yet. Ask a Super Admin to add your email in{' '}
+                    <strong>Team &amp; Roles</strong>.
                     {process.env.NODE_ENV !== 'production' && (
                       <span className="mt-1 block text-[11px] opacity-90">
                         Local dev tip: new accounts can also be provisioned by running the staff
@@ -148,9 +154,7 @@ function LoginFormContent() {
                     )}
                   </>
                 ) : (
-                  error ||
-                  authError ||
-                  'Unable to authenticate organizer credentials.'
+                  error || authError || 'Unable to authenticate organizer credentials.'
                 )}
               </AlertBanner>
             </div>

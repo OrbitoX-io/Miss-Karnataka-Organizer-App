@@ -7,17 +7,17 @@ import { getErrorMessage } from '../../services/api/error-handler';
 
 export function LoadingSkeleton({ className = 'h-24 w-full' }: { className?: string }) {
   return (
-    <div
-      aria-hidden="true"
-      className={`animate-pulse rounded-xl bg-[#EFEAF2] ${className}`}
-    />
+    <div aria-hidden="true" className={`animate-pulse rounded-xl bg-[#EFEAF2] ${className}`} />
   );
 }
 
 export function TableSkeleton({ rows = 5, columns = 5 }: { rows?: number; columns?: number }) {
   return (
     <div className="space-y-3 p-4" aria-label="Loading records" role="status">
-      <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+      <div
+        className="grid gap-3"
+        style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
+      >
         {Array.from({ length: columns }).map((_, idx) => (
           <LoadingSkeleton key={idx} className="h-4 w-full" />
         ))}
@@ -41,7 +41,7 @@ export function EmptyState({
   title,
   description,
   action,
-  showPalace = false
+  showPalace = false,
 }: {
   title: string;
   description: string;
@@ -67,7 +67,7 @@ export function EmptyState({
 export function ErrorState({
   title = 'Unable to load records',
   error,
-  onRetry
+  onRetry,
 }: {
   title?: string;
   error: unknown;
@@ -104,16 +104,13 @@ export function ErrorState({
 
 export function PermissionDeniedState({
   title = 'Restricted operation',
-  description = 'Your current role does not include the required capability for this workspace. Contact a Super Administrator if you need scoped access.'
+  description = 'Your current role does not include the required capability for this workspace. Contact a Super Administrator if you need scoped access.',
 }: {
   title?: string;
   description?: string;
 }) {
   return (
-    <div
-      role="status"
-      className="rounded-2xl border border-[#ECDABA] bg-[#FBF6EC] p-6 text-center"
-    >
+    <div role="status" className="rounded-2xl border border-[#ECDABA] bg-[#FBF6EC] p-6 text-center">
       <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-[#F7EFDF] text-[#946A2C]">
         <Lock className="h-5 w-5" aria-hidden="true" />
       </div>
@@ -128,7 +125,7 @@ export function PermissionDeniedState({
 export function AlertBanner({
   tone = 'info',
   title,
-  children
+  children,
 }: {
   tone?: 'info' | 'warning' | 'danger' | 'success';
   title: string;

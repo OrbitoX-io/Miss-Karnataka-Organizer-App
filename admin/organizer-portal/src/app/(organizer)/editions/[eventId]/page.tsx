@@ -1,7 +1,7 @@
 import { EditionDetailWorkspace } from '../../../../features/editions/EditionDetailWorkspace';
 
 export default async function EditionDetailPage({
-  params
+  params,
 }: {
   params: Promise<{ eventId: string }>;
 }) {

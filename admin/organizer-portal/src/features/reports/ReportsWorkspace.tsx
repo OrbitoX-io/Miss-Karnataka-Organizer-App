@@ -12,14 +12,19 @@ import { getErrorMessage } from '../../services/api/error-handler';
 import type { ExportJobQueryParams, ExportJobRecord } from '../../services/api/types';
 import { formatCompactInrFromPaise, formatIstDateTime } from '../../lib/format';
 import { MetricCard, PanelCard } from '../../components/cards/Cards';
-import { AlertBanner, EmptyState, ErrorState, LoadingSkeleton } from '../../components/feedback/States';
+import {
+  AlertBanner,
+  EmptyState,
+  ErrorState,
+  LoadingSkeleton,
+} from '../../components/feedback/States';
 import { StatusBadge } from '../../components/feedback/StatusBadge';
 import {
   FormField,
   PrimaryButton,
   SecondaryButton,
   SelectField,
-  TextInput
+  TextInput,
 } from '../../components/forms/FormFields';
 import { OrganizerAppShell } from '../../components/shell/OrganizerAppShell';
 import { PageHeader, ResponsiveGrid } from '../../components/shell/PageLayout';
@@ -36,9 +41,9 @@ export function ReportsWorkspace() {
   const [exportTypeFilter, setExportTypeFilter] = useState<
     NonNullable<ExportJobQueryParams['exportType']> | ''
   >('');
-  const [stateFilter, setStateFilter] = useState<
-    NonNullable<ExportJobQueryParams['state']> | ''
-  >('');
+  const [stateFilter, setStateFilter] = useState<NonNullable<ExportJobQueryParams['state']> | ''>(
+    '',
+  );
   const [cursorStack, setCursorStack] = useState<string[]>([]);
   const currentCursor = cursorStack[cursorStack.length - 1];
   const [lookupJobId, setLookupJobId] = useState('');
@@ -56,7 +61,7 @@ export function ReportsWorkspace() {
       notify({
         title: 'Export job queued',
         description: `Job ${job.id.slice(0, 8)} is processing in the background worker.`,
-        tone: 'success'
+        tone: 'success',
       });
     } catch (err) {
       notify({ title: 'Export failed', description: getErrorMessage(err), tone: 'error' });
@@ -68,44 +73,37 @@ export function ReportsWorkspace() {
   const overviewQuery = useQuery({
     queryKey: ['admin', 'analytics', 'overview', selectedEditionId],
     queryFn: () => reportsService.getAnalyticsOverview(selectedEditionId!),
-    enabled: Boolean(selectedEditionId) && canReadAnalytics
+    enabled: Boolean(selectedEditionId) && canReadAnalytics,
   });
 
   const paymentSummaryQuery = useQuery({
     queryKey: ['admin', 'analytics', 'payment-summary', selectedEditionId],
     queryFn: () => reportsService.getPaymentSummaryAnalytics(selectedEditionId!),
-    enabled: Boolean(selectedEditionId) && canReadAnalytics
+    enabled: Boolean(selectedEditionId) && canReadAnalytics,
   });
 
   const selectionQuery = useQuery({
     queryKey: ['admin', 'analytics', 'selection', selectedEditionId],
     queryFn: () => reportsService.getSelectionAnalytics(selectedEditionId!),
-    enabled: Boolean(selectedEditionId) && canReadAnalytics
+    enabled: Boolean(selectedEditionId) && canReadAnalytics,
   });
 
   const exportsQuery = useQuery({
-    queryKey: [
-      'admin',
-      'exports',
-      selectedEditionId,
-      exportTypeFilter,
-      stateFilter,
-      currentCursor
-    ],
+    queryKey: ['admin', 'exports', selectedEditionId, exportTypeFilter, stateFilter, currentCursor],
     queryFn: () =>
       reportsService.listExports(selectedEditionId!, {
         exportType: exportTypeFilter || undefined,
         state: stateFilter || undefined,
         cursor: currentCursor,
-        limit: 10
+        limit: 10,
       }),
     enabled: Boolean(selectedEditionId) && canExport,
     refetchInterval: (query) => {
       const hasActive = query.state.data?.items?.some(
-        (j) => j.state === 'PENDING' || j.state === 'PROCESSING'
+        (j) => j.state === 'PENDING' || j.state === 'PROCESSING',
       );
       return hasActive ? 3000 : false;
-    }
+    },
   });
 
   const handleDownload = async (job: ExportJobRecord) => {
@@ -115,8 +113,7 @@ export function ReportsWorkspace() {
       const url = URL.createObjectURL(res.blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download =
-        res.filename || `${job.exportType.toLowerCase()}_${job.id.slice(0, 8)}.csv`;
+      link.download = res.filename || `${job.exportType.toLowerCase()}_${job.id.slice(0, 8)}.csv`;
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -134,17 +131,19 @@ export function ReportsWorkspace() {
       setLookupJobId('');
       notify({
         title: `Export ${fresh.exportType}: ${fresh.state}`,
-        tone: 'success'
+        tone: 'success',
       });
     } catch (err) {
-      notify({ title: 'Unable to load export job', description: getErrorMessage(err), tone: 'error' });
+      notify({
+        title: 'Unable to load export job',
+        description: getErrorMessage(err),
+        tone: 'error',
+      });
     }
   };
 
   const totalCapturedPaise =
-    paymentSummaryQuery.data?.capturedAmountPaise ??
-    overviewQuery.data?.grossCollectedPaise ??
-    0;
+    paymentSummaryQuery.data?.capturedAmountPaise ?? overviewQuery.data?.grossCollectedPaise ?? 0;
   const exportJobs = exportsQuery.data?.items ?? [];
 
   return (
@@ -219,7 +218,8 @@ export function ReportsWorkspace() {
                         Current applicants: <strong>{st.currentApplicationCount}</strong>
                       </p>
                       <p className="mt-0.5 mb-0 font-mono text-[10px] text-[#7955A5]">
-                        Advanced: {st.countsByResult.ADVANCED} · Invited: {st.countsByResult.INVITED}
+                        Advanced: {st.countsByResult.ADVANCED} · Invited:{' '}
+                        {st.countsByResult.INVITED}
                       </p>
                     </div>
                   ))}
@@ -256,7 +256,9 @@ export function ReportsWorkspace() {
                       className="mt-3 w-full"
                     >
                       <FileSpreadsheet className="h-4 w-4" />
-                      {creatingExportType === 'APPLICATIONS_CSV' ? 'Queueing…' : 'Export Applications'}
+                      {creatingExportType === 'APPLICATIONS_CSV'
+                        ? 'Queueing…'
+                        : 'Export Applications'}
                     </PrimaryButton>
                   </div>
 
@@ -291,7 +293,7 @@ export function ReportsWorkspace() {
                   value={exportTypeFilter}
                   onChange={(e) => {
                     setExportTypeFilter(
-                      e.target.value as NonNullable<ExportJobQueryParams['exportType']> | ''
+                      e.target.value as NonNullable<ExportJobQueryParams['exportType']> | '',
                     );
                     setCursorStack([]);
                   }}
@@ -306,7 +308,7 @@ export function ReportsWorkspace() {
                   value={stateFilter}
                   onChange={(e) => {
                     setStateFilter(
-                      e.target.value as NonNullable<ExportJobQueryParams['state']> | ''
+                      e.target.value as NonNullable<ExportJobQueryParams['state']> | '',
                     );
                     setCursorStack([]);
                   }}

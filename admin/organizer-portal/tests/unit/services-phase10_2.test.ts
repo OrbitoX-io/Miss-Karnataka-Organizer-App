@@ -13,9 +13,9 @@ function jsonOk(data: unknown) {
   return new Response(
     JSON.stringify({
       data,
-      meta: { requestId: 'req_u1', servedAt: '2026-12-03T10:00:00Z' }
+      meta: { requestId: 'req_u1', servedAt: '2026-12-03T10:00:00Z' },
     }),
-    { status: 200, headers: { 'Content-Type': 'application/json' } }
+    { status: 200, headers: { 'Content-Type': 'application/json' } },
   );
 }
 
@@ -34,7 +34,9 @@ describe('Phase 10.2 service modules', () => {
 
   it('serializes all Phase 10.1 application filters into query params', async () => {
     registerTokenProvider(() => 'tok_1');
-    const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonOk({ items: [], nextCursor: null }));
+    const spy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(jsonOk({ items: [], nextCursor: null }));
     await applicationsService.listApplications('ev1', {
       districtId: 'd1',
       paymentState: 'CAPTURED',
@@ -43,7 +45,7 @@ describe('Phase 10.2 service modules', () => {
       createdFrom: '2026-11-01T00:00:00Z',
       createdTo: '2026-11-30T23:59:59Z',
       search: 'MK27',
-      limit: 20
+      limit: 20,
     });
     const url = new URL(String(spy.mock.calls[0][0]));
     expect(url.searchParams.get('districtId')).toBe('d1');
@@ -83,7 +85,7 @@ describe('Phase 10.2 service modules', () => {
       if (String(input).includes('/public-media/') && String(input).endsWith('/content')) {
         return new Response(new Uint8Array([0x89, 0x50, 0x4e, 0x47]), {
           status: 200,
-          headers: { 'Content-Type': 'image/png' }
+          headers: { 'Content-Type': 'image/png' },
         });
       }
       return jsonOk({});
@@ -95,7 +97,7 @@ describe('Phase 10.2 service modules', () => {
     await sponsorsService.updateSponsor('ev1', 'sp1', { brandName: 'Updated Brand' });
     await sponsorsService.createSponsorLogoUploadSession('ev1', {
       declaredMimeType: 'image/png',
-      expectedBytes: 500
+      expectedBytes: 500,
     });
     await sponsorsService.uploadSponsorLogoContent('ev1', 'sess1', new Blob(['png']));
     await sponsorsService.completeSponsorLogoUpload('ev1', 'sess1');

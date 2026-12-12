@@ -8,7 +8,7 @@ import type {
   ApplicationTrendsQueryParams,
   CreateExportDto,
   ExportJobQueryParams,
-  ExportJobRecord
+  ExportJobRecord,
 } from './api/types';
 
 export const reportsService = {
@@ -20,16 +20,13 @@ export const reportsService = {
     if (params.limit) qs.set('limit', String(params.limit));
     const query = qs.toString();
     return apiFetch<{ items: ExportJobRecord[]; nextCursor: string | null }>(
-      `/admin/events/${eventId}/exports${query ? `?${query}` : ''}`
+      `/admin/events/${eventId}/exports${query ? `?${query}` : ''}`,
     );
   },
-  createExportJob: (
-    eventId: string,
-    exportType: CreateExportDto['exportType']
-  ) =>
+  createExportJob: (eventId: string, exportType: CreateExportDto['exportType']) =>
     apiFetch<ExportJobRecord>(`/admin/events/${eventId}/exports`, {
       method: 'POST',
-      body: { exportType }
+      body: { exportType },
     }),
   getExportJob: (eventId: string, jobId: string) =>
     apiFetch<ExportJobRecord>(`/admin/events/${eventId}/exports/${jobId}`),
@@ -37,24 +34,19 @@ export const reportsService = {
     apiFetchBlob(`/admin/events/${eventId}/exports/${jobId}/content`),
   getAnalyticsOverview: (eventId: string) =>
     apiFetch<AnalyticsOverviewData>(`/admin/events/${eventId}/analytics/overview`),
-  getApplicationTrends: (
-    eventId: string,
-    params: ApplicationTrendsQueryParams = {}
-  ) => {
+  getApplicationTrends: (eventId: string, params: ApplicationTrendsQueryParams = {}) => {
     const qs = new URLSearchParams();
     if (params.from) qs.set('from', params.from);
     if (params.to) qs.set('to', params.to);
     const query = qs.toString();
     return apiFetch<AnalyticsTrendsData>(
-      `/admin/events/${eventId}/analytics/application-trends${query ? `?${query}` : ''}`
+      `/admin/events/${eventId}/analytics/application-trends${query ? `?${query}` : ''}`,
     );
   },
   getDistrictAnalytics: (eventId: string) =>
     apiFetch<AnalyticsDistrictsData>(`/admin/events/${eventId}/analytics/districts`),
   getPaymentSummaryAnalytics: (eventId: string) =>
-    apiFetch<AnalyticsPaymentSummaryData>(
-      `/admin/events/${eventId}/analytics/payment-summary`
-    ),
+    apiFetch<AnalyticsPaymentSummaryData>(`/admin/events/${eventId}/analytics/payment-summary`),
   getSelectionAnalytics: (eventId: string) =>
-    apiFetch<AnalyticsSelectionData>(`/admin/events/${eventId}/analytics/selection`)
+    apiFetch<AnalyticsSelectionData>(`/admin/events/${eventId}/analytics/selection`),
 };

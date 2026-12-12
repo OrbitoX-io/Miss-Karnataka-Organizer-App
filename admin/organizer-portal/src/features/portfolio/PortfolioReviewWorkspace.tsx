@@ -25,7 +25,7 @@ import {
   PrimaryButton,
   SecondaryButton,
   TextAreaField,
-  TextInput
+  TextInput,
 } from '../../components/forms/FormFields';
 import { PortfolioSlotCard } from '../../components/reviews/PortfolioSlotCard';
 import { OrganizerAppShell } from '../../components/shell/OrganizerAppShell';
@@ -50,26 +50,25 @@ function PortfolioReviewInner() {
   const [feedbackText, setFeedbackText] = useState('');
   const [reasonCode, setReasonCode] = useState('');
 
-  const [versionsModalAsset, setVersionsModalAsset] = useState<ApplicationAssetSummary | null>(null);
+  const [versionsModalAsset, setVersionsModalAsset] = useState<ApplicationAssetSummary | null>(
+    null,
+  );
 
   const queueQuery = useQuery({
     queryKey: ['admin', 'review-queue', selectedEditionId, onlyMine ? user?.id : 'all'],
     queryFn: () =>
-      portfolioService.getReviewQueue(
-        selectedEditionId!,
-        onlyMine ? user?.id : undefined
-      ),
-    enabled: Boolean(selectedEditionId)
+      portfolioService.getReviewQueue(selectedEditionId!, onlyMine ? user?.id : undefined),
+    enabled: Boolean(selectedEditionId),
   });
 
   const fallbackAppsQuery = useQuery({
     queryKey: ['admin', 'applications', selectedEditionId, 'portfolio-fallback'],
     queryFn: () => applicationsService.listApplications(selectedEditionId!, { limit: 25 }),
-    enabled: Boolean(selectedEditionId)
+    enabled: Boolean(selectedEditionId),
   });
 
   const portfolioQueueItems = (queueQuery.data ?? []).filter(
-    (q) => q.assignmentType === 'PORTFOLIO_REVIEW' && q.application
+    (q) => q.assignmentType === 'PORTFOLIO_REVIEW' && q.application,
   );
 
   const candidateMap = new Map<
@@ -87,7 +86,7 @@ function PortfolioReviewInner() {
       id: q.application!.id,
       fullName: q.application!.fullName,
       contestantCode: q.application!.contestantCode,
-      reviewState: q.application!.reviewState
+      reviewState: q.application!.reviewState,
     });
   }
 
@@ -102,7 +101,7 @@ function PortfolioReviewInner() {
         id: a.id,
         fullName: a.fullName ?? null,
         contestantCode: a.contestantCode ?? null,
-        reviewState: a.reviewState
+        reviewState: a.reviewState,
       });
     }
   }
@@ -129,13 +128,13 @@ function PortfolioReviewInner() {
   const detailQuery = useQuery({
     queryKey: ['admin', 'application-detail', selectedEditionId, selectedAppId],
     queryFn: () => applicationsService.getApplicationDetail(selectedEditionId!, selectedAppId!),
-    enabled: Boolean(selectedEditionId && selectedAppId)
+    enabled: Boolean(selectedEditionId && selectedAppId),
   });
 
   const versionsQuery = useQuery({
     queryKey: ['admin', 'asset-versions', versionsModalAsset?.id],
     queryFn: () => portfolioService.listAssetVersions(versionsModalAsset!.id),
-    enabled: Boolean(versionsModalAsset?.id)
+    enabled: Boolean(versionsModalAsset?.id),
   });
 
   const slotDecisionMutation = useMutation({
@@ -150,16 +149,16 @@ function PortfolioReviewInner() {
         outcome: payload.outcome,
         feedback: payload.feedback,
         reasonCode: payload.reasonCode,
-        expectedVersionId: payload.expectedVersionId
+        expectedVersionId: payload.expectedVersionId,
       }),
     onSuccess: async (_, vars) => {
       await Promise.all([
         queryClient.invalidateQueries({
-          queryKey: ['admin', 'application-detail', selectedEditionId, selectedAppId]
+          queryKey: ['admin', 'application-detail', selectedEditionId, selectedAppId],
         }),
         queryClient.invalidateQueries({ queryKey: ['admin', 'applications', selectedEditionId] }),
         queryClient.invalidateQueries({ queryKey: ['admin', 'review-queue', selectedEditionId] }),
-        queryClient.invalidateQueries({ queryKey: ['admin', 'dashboard', selectedEditionId] })
+        queryClient.invalidateQueries({ queryKey: ['admin', 'dashboard', selectedEditionId] }),
       ]);
       setFeedbackModal(null);
       setFeedbackText('');
@@ -170,30 +169,36 @@ function PortfolioReviewInner() {
           vars.outcome === 'REUPLOAD_REQUESTED'
             ? 'Only the flagged slot was reopened for contestant replacement.'
             : undefined,
-        tone: 'success'
+        tone: 'success',
       });
     },
-    onError: (err) => notify({ title: 'Decision failed', description: getErrorMessage(err), tone: 'error' })
+    onError: (err) =>
+      notify({ title: 'Decision failed', description: getErrorMessage(err), tone: 'error' }),
   });
 
   const overallVerifyMutation = useMutation({
     mutationFn: () =>
       applicationsService.decideApplicationReview(selectedEditionId!, selectedAppId!, {
         outcome: 'VERIFIED',
-        notes: 'Verified from Portfolio Review Workspace'
+        notes: 'Verified from Portfolio Review Workspace',
       }),
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({
-          queryKey: ['admin', 'application-detail', selectedEditionId, selectedAppId]
+          queryKey: ['admin', 'application-detail', selectedEditionId, selectedAppId],
         }),
         queryClient.invalidateQueries({ queryKey: ['admin', 'applications', selectedEditionId] }),
         queryClient.invalidateQueries({ queryKey: ['admin', 'review-queue', selectedEditionId] }),
-        queryClient.invalidateQueries({ queryKey: ['admin', 'dashboard', selectedEditionId] })
+        queryClient.invalidateQueries({ queryKey: ['admin', 'dashboard', selectedEditionId] }),
       ]);
       notify({ title: 'Application marked VERIFIED', tone: 'success' });
     },
-    onError: (err) => notify({ title: 'Cannot verify application', description: getErrorMessage(err), tone: 'error' })
+    onError: (err) =>
+      notify({
+        title: 'Cannot verify application',
+        description: getErrorMessage(err),
+        tone: 'error',
+      }),
   });
 
   const activeIndex = candidateList.findIndex((c) => c.id === selectedAppId);
@@ -207,7 +212,9 @@ function PortfolioReviewInner() {
   return (
     <OrganizerAppShell section="Portfolio Review">
       <PageHeader
-        eyebrow={selectedEdition ? `${selectedEdition.editionLabel} · PHOTO STUDIO` : 'PORTFOLIO REVIEW'}
+        eyebrow={
+          selectedEdition ? `${selectedEdition.editionLabel} · PHOTO STUDIO` : 'PORTFOLIO REVIEW'
+        }
         title="Portfolio Review Workspace"
         description="Inspect the four required contestant photographs side by side. Requesting a replacement affects only the targeted slot."
         actions={
@@ -220,10 +227,7 @@ function PortfolioReviewInner() {
               {onlyMine ? 'Showing: Assigned to me' : 'Showing: All queue'}
             </SecondaryButton>
             {nextCandidate && (
-              <PrimaryButton
-                type="button"
-                onClick={() => setSelectedAppId(nextCandidate.id)}
-              >
+              <PrimaryButton type="button" onClick={() => setSelectedAppId(nextCandidate.id)}>
                 Next Applicant
                 <ChevronRight className="h-4 w-4" />
               </PrimaryButton>
@@ -241,11 +245,7 @@ function PortfolioReviewInner() {
       ) : (
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-[290px_minmax(0,1fr)]">
           {/* Left applicant queue sidebar */}
-          <PanelCard
-            title="Review queue"
-            subtitle={`${candidateList.length} applicants`}
-            noPadding
-          >
+          <PanelCard title="Review queue" subtitle={`${candidateList.length} applicants`} noPadding>
             {queueQuery.isLoading && fallbackAppsQuery.isLoading ? (
               <div className="space-y-2 p-4">
                 <LoadingSkeleton className="h-12" />
@@ -314,8 +314,8 @@ function PortfolioReviewInner() {
                         {detail.fullName || 'Unnamed Applicant'}
                       </h2>
                       <p className="mt-1 mb-0 text-xs text-[var(--muted)]">
-                        {detail.currentDistrict?.name || detail.nativeDistrict?.name || 'Karnataka'} ·
-                        Height: {detail.heightCm ? `${detail.heightCm} cm` : '—'} · Submitted{' '}
+                        {detail.currentDistrict?.name || detail.nativeDistrict?.name || 'Karnataka'}{' '}
+                        · Height: {detail.heightCm ? `${detail.heightCm} cm` : '—'} · Submitted{' '}
                         {formatIstDateTime(detail.submittedAt || detail.createdAt)}
                       </p>
                     </div>
@@ -365,7 +365,7 @@ function PortfolioReviewInner() {
                           slotDecisionMutation.mutate({
                             assetId: target.id,
                             outcome: 'APPROVED',
-                            expectedVersionId: target.currentVersionId ?? undefined
+                            expectedVersionId: target.currentVersionId ?? undefined,
                           })
                         }
                         onRequestReupload={(target) => {
@@ -414,7 +414,7 @@ function PortfolioReviewInner() {
               outcome: feedbackModal.outcome,
               feedback: feedbackText.trim() || undefined,
               reasonCode: reasonCode.trim() || undefined,
-              expectedVersionId: feedbackModal.asset.currentVersionId ?? undefined
+              expectedVersionId: feedbackModal.asset.currentVersionId ?? undefined,
             });
           }}
           className="space-y-4"

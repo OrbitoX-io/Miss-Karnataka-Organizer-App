@@ -8,16 +8,24 @@ import {
   useReactTable,
   type ColumnDef,
   type SortingState,
-  type VisibilityState
+  type VisibilityState,
 } from '@tanstack/react-table';
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Columns3, Search } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  ChevronLeft,
+  ChevronRight,
+  Columns3,
+  Search,
+} from 'lucide-react';
 import { EmptyState, ErrorState, TableSkeleton } from '../feedback/States';
 
 export function SearchInput({
   value,
   onChange,
   placeholder = 'Search…',
-  ariaLabel = 'Search'
+  ariaLabel = 'Search',
 }: {
   value: string;
   onChange: (next: string) => void;
@@ -51,7 +59,7 @@ export function DataTable<TData>({
   toolbar,
   pagination,
   enableColumnToggle = true,
-  onRowClick
+  onRowClick,
 }: {
   data: TData[];
   columns: ColumnDef<TData, unknown>[];
@@ -83,7 +91,7 @@ export function DataTable<TData>({
     onSortingChange: setSorting,
     onColumnVisibilityChange: setColumnVisibility,
     getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel()
+    getSortedRowModel: getSortedRowModel(),
   });
 
   return (
@@ -191,10 +199,7 @@ export function DataTable<TData>({
                     }`}
                   >
                     {row.getVisibleCells().map((cell) => (
-                      <td
-                        key={cell.id}
-                        className="px-4 py-3.5 text-xs text-[#4C3E54] align-middle"
-                      >
+                      <td key={cell.id} className="px-4 py-3.5 text-xs text-[#4C3E54] align-middle">
                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
                       </td>
                     ))}

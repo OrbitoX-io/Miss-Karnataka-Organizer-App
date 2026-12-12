@@ -13,9 +13,13 @@ import {
   AlertBanner,
   EmptyState,
   ErrorState,
-  LoadingSkeleton
+  LoadingSkeleton,
 } from '../../components/feedback/States';
-import { KycProgressCard, KycStatusBadge, KycStatusTimeline } from '../../components/kyc/KycStatusBadge';
+import {
+  KycProgressCard,
+  KycStatusBadge,
+  KycStatusTimeline,
+} from '../../components/kyc/KycStatusBadge';
 import { StatusBadge } from '../../components/feedback/StatusBadge';
 import { IdentityDecisionPanel } from '../../components/reviews/IdentityDecisionPanel';
 import { OrganizerAppShell } from '../../components/shell/OrganizerAppShell';
@@ -32,17 +36,17 @@ function IdentityVerificationInner() {
   const queueQuery = useQuery({
     queryKey: ['admin', 'review-queue', selectedEditionId, 'identity'],
     queryFn: () => portfolioService.getReviewQueue(selectedEditionId!),
-    enabled: Boolean(selectedEditionId)
+    enabled: Boolean(selectedEditionId),
   });
 
   const fallbackAppsQuery = useQuery({
     queryKey: ['admin', 'applications', selectedEditionId, 'identity-fallback'],
     queryFn: () => applicationsService.listApplications(selectedEditionId!, { limit: 25 }),
-    enabled: Boolean(selectedEditionId)
+    enabled: Boolean(selectedEditionId),
   });
 
   const idQueue = (queueQuery.data ?? []).filter(
-    (q) => q.assignmentType === 'IDENTITY_VERIFICATION' && q.application
+    (q) => q.assignmentType === 'IDENTITY_VERIFICATION' && q.application,
   );
 
   const queueMap = new Map<
@@ -61,7 +65,7 @@ function IdentityVerificationInner() {
       id: q.application!.id,
       fullName: q.application!.fullName,
       contestantCode: q.application!.contestantCode,
-      identityVerificationState: q.application!.identityVerificationState
+      identityVerificationState: q.application!.identityVerificationState,
     });
   }
 
@@ -73,7 +77,7 @@ function IdentityVerificationInner() {
         fullName: a.fullName ?? null,
         contestantCode: a.contestantCode ?? null,
         applicationState: a.applicationState,
-        identityVerificationState: a.identityVerificationState
+        identityVerificationState: a.identityVerificationState,
       });
     }
   }
@@ -89,7 +93,10 @@ function IdentityVerificationInner() {
       setSelectedAppId(initialAppId);
       return;
     }
-    if (queueList.length > 0 && (!selectedAppId || !queueList.some((item) => item.id === selectedAppId))) {
+    if (
+      queueList.length > 0 &&
+      (!selectedAppId || !queueList.some((item) => item.id === selectedAppId))
+    ) {
       setSelectedAppId(queueList[0].id);
     }
   }, [initialAppId, selectedAppId, queueList]);
@@ -97,7 +104,7 @@ function IdentityVerificationInner() {
   const detailQuery = useQuery({
     queryKey: ['admin', 'application-detail', selectedEditionId, selectedAppId],
     queryFn: () => applicationsService.getApplicationDetail(selectedEditionId!, selectedAppId!),
-    enabled: Boolean(selectedEditionId && selectedAppId)
+    enabled: Boolean(selectedEditionId && selectedAppId),
   });
 
   const detail = detailQuery.data;
@@ -124,11 +131,7 @@ function IdentityVerificationInner() {
       ) : (
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-[290px_minmax(0,1fr)]">
           {/* Queue */}
-          <PanelCard
-            title="Identity queue"
-            subtitle={`${queueList.length} applicants`}
-            noPadding
-          >
+          <PanelCard title="Identity queue" subtitle={`${queueList.length} applicants`} noPadding>
             {queueQuery.isLoading && fallbackAppsQuery.isLoading ? (
               <div className="space-y-2 p-4">
                 <LoadingSkeleton className="h-12" />
@@ -187,9 +190,10 @@ function IdentityVerificationInner() {
             ) : !detail ? null : (
               <>
                 <AlertBanner tone="warning" title="Audited KYC Document Access">
-                  Every KYC document decryption ticket is recorded in <code>AssetAccessLog</code> with
-                  your staff ID, purpose, and request ID. KYC documents are never cached in browser
-                  storage and reviews reflect organizer inspection (not direct government API lookup).
+                  Every KYC document decryption ticket is recorded in <code>AssetAccessLog</code>{' '}
+                  with your staff ID, purpose, and request ID. KYC documents are never cached in
+                  browser storage and reviews reflect organizer inspection (not direct government
+                  API lookup).
                 </AlertBanner>
 
                 <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.15fr_1fr]">
@@ -206,7 +210,10 @@ function IdentityVerificationInner() {
                     <PanelCard
                       title="Applicant comparison record"
                       action={
-                        <Link href={`/contestants/${detail.id}`} className="text-xs font-semibold text-[#7955A5] no-underline hover:underline">
+                        <Link
+                          href={`/contestants/${detail.id}`}
+                          className="text-xs font-semibold text-[#7955A5] no-underline hover:underline"
+                        >
                           Full profile →
                         </Link>
                       }
@@ -286,7 +293,7 @@ function IdentityVerificationInner() {
                             title: humanizeEnum(r.outcome),
                             detail: r.notes,
                             status: r.outcome,
-                            createdAt: r.createdAt
+                            createdAt: r.createdAt,
                           }))}
                       />
                     </PanelCard>

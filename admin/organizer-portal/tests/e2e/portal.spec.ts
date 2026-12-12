@@ -17,13 +17,13 @@ const REFUND_SELF_ID = '88888888-8888-4888-8888-888888888888';
 // 1x1 tiny PNG buffer for secure media stream verification
 const TINY_PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
-  'base64'
+  'base64',
 );
 
 function envelope(data: unknown) {
   return JSON.stringify({
     data,
-    meta: { requestId: 'req_test_01', servedAt: '2027-01-10T09:00:00.000Z' }
+    meta: { requestId: 'req_test_01', servedAt: '2027-01-10T09:00:00.000Z' },
   });
 }
 
@@ -43,9 +43,9 @@ async function setupApiMocks(page: Page) {
           postgres: 'ok',
           redis: 'ok',
           worker: 'ok',
-          workerLastBeatAt: '2027-01-10T09:00:00.000Z'
-        }
-      })
+          workerLastBeatAt: '2027-01-10T09:00:00.000Z',
+        },
+      }),
     });
   });
 
@@ -65,7 +65,7 @@ async function setupApiMocks(page: Page) {
             displayName: 'Priya Nair',
             email: 'priya@misskarnataka.in',
             phoneNumber: '+919800000001',
-            accountState: 'ACTIVE'
+            accountState: 'ACTIVE',
           },
           admin: {
             active: true,
@@ -73,19 +73,47 @@ async function setupApiMocks(page: Page) {
             mfaEnforced: false,
             hasVerifiedMfa: false,
             lastLoginAt: '2027-01-10T09:00:00.000Z',
-            stepUpRequiredForSensitiveActions: false
+            stepUpRequiredForSensitiveActions: false,
           },
           platformCapabilities: [
-            'DASHBOARD_READ', 'EVENT_READ', 'EVENT_CREATE', 'EVENT_CONFIGURE', 'EVENT_PUBLISH',
-            'APPLICATION_READ', 'APPLICATION_DECIDE', 'REVIEW_QUEUE_READ', 'REVIEW_ASSIGN',
-            'PORTFOLIO_REVIEW', 'PORTFOLIO_REPLACE_REQUEST', 'IDENTITY_DOCUMENT_READ',
-            'IDENTITY_VERIFY', 'SELECTION_READ', 'SELECTION_MANAGE', 'PAYMENT_READ',
-            'PAYMENT_RECONCILE', 'REFUND_INITIATE', 'REFUND_APPROVE', 'SPONSOR_READ',
-            'SPONSOR_MANAGE', 'SPONSOR_PUBLISH', 'PARTNER_LEAD_READ', 'PARTNER_LEAD_MANAGE',
-            'SCHEDULE_MANAGE', 'CONTENT_MANAGE', 'LIVE_MANAGE', 'NOTIFICATION_READ',
-            'NOTIFICATION_DRAFT', 'NOTIFICATION_APPROVE', 'NOTIFICATION_SEND',
-            'REPORT_READ', 'REPORT_EXPORT', 'STAFF_READ', 'STAFF_MANAGE',
-            'MEDIA_MANAGE', 'PRIVACY_REQUEST_MANAGE', 'AUDIT_READ'
+            'DASHBOARD_READ',
+            'EVENT_READ',
+            'EVENT_CREATE',
+            'EVENT_CONFIGURE',
+            'EVENT_PUBLISH',
+            'APPLICATION_READ',
+            'APPLICATION_DECIDE',
+            'REVIEW_QUEUE_READ',
+            'REVIEW_ASSIGN',
+            'PORTFOLIO_REVIEW',
+            'PORTFOLIO_REPLACE_REQUEST',
+            'IDENTITY_DOCUMENT_READ',
+            'IDENTITY_VERIFY',
+            'SELECTION_READ',
+            'SELECTION_MANAGE',
+            'PAYMENT_READ',
+            'PAYMENT_RECONCILE',
+            'REFUND_INITIATE',
+            'REFUND_APPROVE',
+            'SPONSOR_READ',
+            'SPONSOR_MANAGE',
+            'SPONSOR_PUBLISH',
+            'PARTNER_LEAD_READ',
+            'PARTNER_LEAD_MANAGE',
+            'SCHEDULE_MANAGE',
+            'CONTENT_MANAGE',
+            'LIVE_MANAGE',
+            'NOTIFICATION_READ',
+            'NOTIFICATION_DRAFT',
+            'NOTIFICATION_APPROVE',
+            'NOTIFICATION_SEND',
+            'REPORT_READ',
+            'REPORT_EXPORT',
+            'STAFF_READ',
+            'STAFF_MANAGE',
+            'MEDIA_MANAGE',
+            'PRIVACY_REQUEST_MANAGE',
+            'AUDIT_READ',
           ],
           eventCapabilities: {},
           assignedRoles: [
@@ -94,11 +122,11 @@ async function setupApiMocks(page: Page) {
               scopeType: 'PLATFORM',
               eventId: null,
               roleCode: 'SUPER_ADMIN',
-              roleName: 'Super Administrator'
-            }
+              roleName: 'Super Administrator',
+            },
           ],
-          restrictions: []
-        })
+          restrictions: [],
+        }),
       });
     }
 
@@ -117,8 +145,8 @@ async function setupApiMocks(page: Page) {
           accountState: 'ACTIVE',
           createdAt: '2027-01-01T00:00:00.000Z',
           updatedAt: '2027-01-10T00:00:00.000Z',
-          consents: []
-        })
+          consents: [],
+        }),
       });
     }
 
@@ -139,9 +167,9 @@ async function setupApiMocks(page: Page) {
             activeEligibilityVersionId: 'elig-v1',
             activeFeeVersionId: 'fee-v1',
             createdAt: '2026-12-01T00:00:00.000Z',
-            updatedAt: '2027-01-01T00:00:00.000Z'
-          }
-        ])
+            updatedAt: '2027-01-01T00:00:00.000Z',
+          },
+        ]),
       });
     }
 
@@ -155,8 +183,8 @@ async function setupApiMocks(page: Page) {
           submittedCount: 318,
           pendingReviewCount: 44,
           pendingIdCount: 19,
-          paymentExceptions: 2
-        })
+          paymentExceptions: 2,
+        }),
       });
     }
 
@@ -177,7 +205,7 @@ async function setupApiMocks(page: Page) {
               currentSelectionResult: 'INVITED',
               finalOutcome: 'NONE',
               submittedAt: '2027-01-10T07:30:00.000Z',
-              createdAt: '2027-01-10T06:15:00.000Z'
+              createdAt: '2027-01-10T06:15:00.000Z',
             },
             {
               id: '22222222-2222-4222-8222-222222222223',
@@ -190,11 +218,11 @@ async function setupApiMocks(page: Page) {
               currentSelectionResult: 'ADVANCED',
               finalOutcome: 'NONE',
               submittedAt: '2027-01-09T11:20:00.000Z',
-              createdAt: '2027-01-09T10:00:00.000Z'
-            }
+              createdAt: '2027-01-09T10:00:00.000Z',
+            },
           ],
-          nextCursor: null
-        })
+          nextCursor: null,
+        }),
       });
     }
 
@@ -229,11 +257,46 @@ async function setupApiMocks(page: Page) {
           nativeDistrict: { id: 'd2', code: 'MYSURU', name: 'Mysuru' },
           currentDistrict: { id: 'd1', code: 'BENGALURU_URBAN', name: 'Bengaluru Urban' },
           assets: [
-            { id: 'asset-cu', slot: 'CLOSE_UP', state: 'AVAILABLE_FOR_REVIEW', reviewState: slotDecisionCalled ? 'APPROVED' : 'PENDING_REVIEW', reviewFeedback: null, updatedAt: '2027-01-10T07:00:00.000Z' },
-            { id: 'asset-ml', slot: 'MID_LENGTH', state: 'AVAILABLE_FOR_REVIEW', reviewState: 'APPROVED', reviewFeedback: null, updatedAt: '2027-01-10T07:00:00.000Z' },
-            { id: 'asset-fl', slot: 'FULL_LENGTH', state: 'AVAILABLE_FOR_REVIEW', reviewState: 'PENDING_REVIEW', reviewFeedback: null, updatedAt: '2027-01-10T07:00:00.000Z' },
-            { id: 'asset-nm', slot: 'NO_MAKEUP', state: 'AVAILABLE_FOR_REVIEW', reviewState: 'PENDING_REVIEW', reviewFeedback: null, updatedAt: '2027-01-10T07:00:00.000Z' },
-            { id: 'asset-id', slot: 'IDENTITY_DOCUMENT', state: 'AVAILABLE_FOR_REVIEW', reviewState: 'PENDING_REVIEW', reviewFeedback: null, updatedAt: '2027-01-10T07:00:00.000Z' }
+            {
+              id: 'asset-cu',
+              slot: 'CLOSE_UP',
+              state: 'AVAILABLE_FOR_REVIEW',
+              reviewState: slotDecisionCalled ? 'APPROVED' : 'PENDING_REVIEW',
+              reviewFeedback: null,
+              updatedAt: '2027-01-10T07:00:00.000Z',
+            },
+            {
+              id: 'asset-ml',
+              slot: 'MID_LENGTH',
+              state: 'AVAILABLE_FOR_REVIEW',
+              reviewState: 'APPROVED',
+              reviewFeedback: null,
+              updatedAt: '2027-01-10T07:00:00.000Z',
+            },
+            {
+              id: 'asset-fl',
+              slot: 'FULL_LENGTH',
+              state: 'AVAILABLE_FOR_REVIEW',
+              reviewState: 'PENDING_REVIEW',
+              reviewFeedback: null,
+              updatedAt: '2027-01-10T07:00:00.000Z',
+            },
+            {
+              id: 'asset-nm',
+              slot: 'NO_MAKEUP',
+              state: 'AVAILABLE_FOR_REVIEW',
+              reviewState: 'PENDING_REVIEW',
+              reviewFeedback: null,
+              updatedAt: '2027-01-10T07:00:00.000Z',
+            },
+            {
+              id: 'asset-id',
+              slot: 'IDENTITY_DOCUMENT',
+              state: 'AVAILABLE_FOR_REVIEW',
+              reviewState: 'PENDING_REVIEW',
+              reviewFeedback: null,
+              updatedAt: '2027-01-10T07:00:00.000Z',
+            },
           ],
           reviews: [],
           reviewAssignments: [],
@@ -245,8 +308,8 @@ async function setupApiMocks(page: Page) {
               toState: 'SUBMITTED',
               publicMessage: 'Application submitted successfully.',
               createdAt: '2027-01-10T07:30:00.000Z',
-              actor: null
-            }
+              actor: null,
+            },
           ],
           eligibilityVersion: {
             id: 'elig-1',
@@ -254,13 +317,13 @@ async function setupApiMocks(page: Page) {
             ageMinYears: 18,
             ageMaxYears: 27,
             ageCutoffDate: '2027-12-31',
-            minHeightCm: 160
+            minHeightCm: 160,
           },
           currentStage: {
             id: STAGE_ID,
             code: 'AUDITION',
             name: 'Bengaluru Auditions',
-            isFinalStage: false
+            isFinalStage: false,
           },
           readiness: {
             isReadyForApproval: false,
@@ -273,10 +336,10 @@ async function setupApiMocks(page: Page) {
               portfolioTotalCount: 4,
               submitted: true,
               profileComplete: true,
-              declarationsAccepted: true
-            }
-          }
-        })
+              declarationsAccepted: true,
+            },
+          },
+        }),
       });
     }
 
@@ -288,8 +351,8 @@ async function setupApiMocks(page: Page) {
         body: envelope({
           id: APP_ID,
           fullName: body.fullName || 'Ananya Sharma',
-          preferredDisplayName: body.preferredDisplayName ?? 'Ananya S.'
-        })
+          preferredDisplayName: body.preferredDisplayName ?? 'Ananya S.',
+        }),
       });
     }
 
@@ -301,7 +364,7 @@ async function setupApiMocks(page: Page) {
       return route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: envelope({ ticket: 'ticket_demo_1', expiresInSeconds: 60 })
+        body: envelope({ ticket: 'ticket_demo_1', expiresInSeconds: 60 }),
       });
     }
 
@@ -309,7 +372,7 @@ async function setupApiMocks(page: Page) {
       return route.fulfill({
         status: 200,
         contentType: 'image/png',
-        body: TINY_PNG
+        body: TINY_PNG,
       });
     }
 
@@ -325,17 +388,20 @@ async function setupApiMocks(page: Page) {
           state: 'AVAILABLE_FOR_REVIEW',
           reviewState: body.outcome,
           reviewFeedback: body.feedback || null,
-          updatedAt: '2027-01-10T09:00:00.000Z'
-        })
+          updatedAt: '2027-01-10T09:00:00.000Z',
+        }),
       });
     }
 
-    if (p === `/admin/events/${EVENT_ID}/applications/${APP_ID}/identity-document-access` && method === 'POST') {
+    if (
+      p === `/admin/events/${EVENT_ID}/applications/${APP_ID}/identity-document-access` &&
+      method === 'POST'
+    ) {
       identityAccessCalled = true;
       return route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: envelope({ assetId: 'asset-id', ticket: 'id_ticket_1', expiresInSeconds: 60 })
+        body: envelope({ assetId: 'asset-id', ticket: 'id_ticket_1', expiresInSeconds: 60 }),
       });
     }
 
@@ -344,10 +410,34 @@ async function setupApiMocks(page: Page) {
         status: 200,
         contentType: 'application/json',
         body: envelope([
-          { id: STAGE_ID, eventId: EVENT_ID, code: 'AUDITION', name: 'Bengaluru Auditions', displayOrder: 1, isFinalStage: false, createdAt: '2027-01-01T00:00:00.000Z' },
-          { id: '55555555-5555-4555-8555-555555555556', eventId: EVENT_ID, code: 'BOOTCAMP', name: 'Bootcamp & Grooming', displayOrder: 2, isFinalStage: false, createdAt: '2027-01-01T00:00:00.000Z' },
-          { id: '55555555-5555-4555-8555-555555555557', eventId: EVENT_ID, code: 'FINALE', name: 'Grand State Finale', displayOrder: 3, isFinalStage: true, createdAt: '2027-01-01T00:00:00.000Z' }
-        ])
+          {
+            id: STAGE_ID,
+            eventId: EVENT_ID,
+            code: 'AUDITION',
+            name: 'Bengaluru Auditions',
+            displayOrder: 1,
+            isFinalStage: false,
+            createdAt: '2027-01-01T00:00:00.000Z',
+          },
+          {
+            id: '55555555-5555-4555-8555-555555555556',
+            eventId: EVENT_ID,
+            code: 'BOOTCAMP',
+            name: 'Bootcamp & Grooming',
+            displayOrder: 2,
+            isFinalStage: false,
+            createdAt: '2027-01-01T00:00:00.000Z',
+          },
+          {
+            id: '55555555-5555-4555-8555-555555555557',
+            eventId: EVENT_ID,
+            code: 'FINALE',
+            name: 'Grand State Finale',
+            displayOrder: 3,
+            isFinalStage: true,
+            createdAt: '2027-01-01T00:00:00.000Z',
+          },
+        ]),
       });
     }
 
@@ -375,7 +465,7 @@ async function setupApiMocks(page: Page) {
               id: 'rcpt-1',
               receiptNumber: 'RCPT-MK27-0128',
               storageKey: 'receipt.pdf',
-              generatedAt: '2027-01-10T07:26:00.000Z'
+              generatedAt: '2027-01-10T07:26:00.000Z',
             },
             refunds: [
               {
@@ -388,7 +478,7 @@ async function setupApiMocks(page: Page) {
                 initiatedByUserId: USER_ID,
                 approvedByUserId: null,
                 createdAt: '2027-01-10T08:00:00.000Z',
-                updatedAt: '2027-01-10T08:00:00.000Z'
+                updatedAt: '2027-01-10T08:00:00.000Z',
               },
               {
                 id: REFUND_OTHER_ID,
@@ -400,11 +490,11 @@ async function setupApiMocks(page: Page) {
                 initiatedByUserId: OTHER_USER_ID,
                 approvedByUserId: null,
                 createdAt: '2027-01-10T08:10:00.000Z',
-                updatedAt: '2027-01-10T08:10:00.000Z'
-              }
-            ]
-          }
-        ])
+                updatedAt: '2027-01-10T08:10:00.000Z',
+              },
+            ],
+          },
+        ]),
       });
     }
 
@@ -423,7 +513,7 @@ async function setupApiMocks(page: Page) {
             endsAt: '2027-01-17T12:30:00.000Z',
             venueDetails: 'Bengaluru Palace Grounds',
             published: true,
-            createdAt: '2027-01-01T00:00:00.000Z'
+            createdAt: '2027-01-01T00:00:00.000Z',
           },
           {
             id: 'sched-2',
@@ -435,9 +525,9 @@ async function setupApiMocks(page: Page) {
             endsAt: '2027-03-15T16:30:00.000Z',
             venueDetails: 'Bengaluru',
             published: true,
-            createdAt: '2027-01-01T00:00:00.000Z'
-          }
-        ])
+            createdAt: '2027-01-01T00:00:00.000Z',
+          },
+        ]),
       });
     }
 
@@ -458,11 +548,11 @@ async function setupApiMocks(page: Page) {
               endsAt: '2027-01-17T12:30:00.000Z',
               venueDetails: 'Bengaluru Palace Grounds',
               published: true,
-              createdAt: '2027-01-01T00:00:00.000Z'
-            }
+              createdAt: '2027-01-01T00:00:00.000Z',
+            },
           ],
-          nextCursor: null
-        })
+          nextCursor: null,
+        }),
       });
     }
 
@@ -471,19 +561,35 @@ async function setupApiMocks(page: Page) {
     }
 
     if (p === `/admin/events/${EVENT_ID}/sponsor-tiers`) {
-      return route.fulfill({ status: 200, contentType: 'application/json', body: envelope({ items: [] }) });
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: envelope({ items: [] }),
+      });
     }
 
     if (p === `/admin/events/${EVENT_ID}/sponsors`) {
-      return route.fulfill({ status: 200, contentType: 'application/json', body: envelope({ items: [], nextCursor: null }) });
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: envelope({ items: [], nextCursor: null }),
+      });
     }
 
     if (p === `/admin/events/${EVENT_ID}/notification-campaigns`) {
-      return route.fulfill({ status: 200, contentType: 'application/json', body: envelope({ items: [], nextCursor: null }) });
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: envelope({ items: [], nextCursor: null }),
+      });
     }
 
     if (p === `/admin/events/${EVENT_ID}/exports`) {
-      return route.fulfill({ status: 200, contentType: 'application/json', body: envelope({ items: [], nextCursor: null }) });
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: envelope({ items: [], nextCursor: null }),
+      });
     }
 
     if (p === `/admin/events/${EVENT_ID}/analytics/overview`) {
@@ -506,8 +612,8 @@ async function setupApiMocks(page: Page) {
           pendingRefundCount: 2,
           byApplicationState: {},
           byReviewState: {},
-          byIdentityState: {}
-        })
+          byIdentityState: {},
+        }),
       });
     }
 
@@ -521,8 +627,8 @@ async function setupApiMocks(page: Page) {
           from: '2027-01-01T00:00:00.000Z',
           to: '2027-01-10T00:00:00.000Z',
           totals: { created: 48, submitted: 36 },
-          points: [{ date: '2027-01-10', createdCount: 4, submittedCount: 2 }]
-        })
+          points: [{ date: '2027-01-10', createdCount: 4, submittedCount: 2 }],
+        }),
       });
     }
 
@@ -530,7 +636,7 @@ async function setupApiMocks(page: Page) {
       return route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: envelope({ eventId: EVENT_ID, totalApplications: 48, districts: [] })
+        body: envelope({ eventId: EVENT_ID, totalApplications: 48, districts: [] }),
       });
     }
 
@@ -548,8 +654,8 @@ async function setupApiMocks(page: Page) {
           netCollectedPaise: 295000,
           pendingRefundAmountPaise: 150000,
           ordersByState: { EXCEPTION: { count: 1, amountPaise: 0, refundedAmountPaise: 0 } },
-          refundsByState: {}
-        })
+          refundsByState: {},
+        }),
       });
     }
 
@@ -561,13 +667,20 @@ async function setupApiMocks(page: Page) {
           eventId: EVENT_ID,
           unassignedStageCount: 0,
           stages: [],
-          finalOutcomes: { NONE: 0, WINNER: 0, RUNNER_UP: 0, TITLE_HOLDER: 0, NOT_SELECTED: 0 }
-        })
+          finalOutcomes: { NONE: 0, WINNER: 0, RUNNER_UP: 0, TITLE_HOLDER: 0, NOT_SELECTED: 0 },
+        }),
       });
     }
 
-    if (p === `/admin/events/${EVENT_ID}/eligibility-versions` || p === `/admin/events/${EVENT_ID}/fee-versions`) {
-      return route.fulfill({ status: 200, contentType: 'application/json', body: envelope({ eventId: EVENT_ID, items: [] }) });
+    if (
+      p === `/admin/events/${EVENT_ID}/eligibility-versions` ||
+      p === `/admin/events/${EVENT_ID}/fee-versions`
+    ) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: envelope({ eventId: EVENT_ID, items: [] }),
+      });
     }
 
     if (p === '/reference/karnataka-districts') {
@@ -589,8 +702,8 @@ async function setupApiMocks(page: Page) {
           youtubeVideoId: 'dQw4w9WgXcQ',
           state: 'SCHEDULED',
           plannedStartAt: '2027-03-15T12:30:00.000Z',
-          updatedAt: '2027-01-10T08:00:00.000Z'
-        })
+          updatedAt: '2027-01-10T08:00:00.000Z',
+        }),
       });
     }
 
@@ -612,10 +725,10 @@ async function setupApiMocks(page: Page) {
               id: USER_ID,
               displayName: 'Priya Nair',
               email: 'priya@misskarnataka.in',
-              adminProfile: { staffEmail: 'priya@misskarnataka.in', active: true }
-            }
-          }
-        ])
+              adminProfile: { staffEmail: 'priya@misskarnataka.in', active: true },
+            },
+          },
+        ]),
       });
     }
 
@@ -634,11 +747,11 @@ async function setupApiMocks(page: Page) {
               entityId: EVENT_ID,
               reasonCode: null,
               requestId: 'req_open_2027',
-              createdAt: '2027-01-10T08:45:00.000Z'
-            }
+              createdAt: '2027-01-10T08:45:00.000Z',
+            },
           ],
-          nextCursor: null
-        })
+          nextCursor: null,
+        }),
       });
     }
 
@@ -655,12 +768,12 @@ async function setupApiMocks(page: Page) {
 
   return {
     wasSlotDecisionCalled: () => slotDecisionCalled,
-    wasIdentityAccessCalled: () => identityAccessCalled
+    wasIdentityAccessCalled: () => identityAccessCalled,
   };
 }
 
 test('full organizer portal walkthrough, workflows, responsive breakpoints & SVG assets', async ({
-  page
+  page,
 }) => {
   test.setTimeout(180_000);
   fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
@@ -686,14 +799,17 @@ test('full organizer portal walkthrough, workflows, responsive breakpoints & SVG
     imgs.map((img) => ({
       src: (img as HTMLImageElement).getAttribute('src'),
       complete: (img as HTMLImageElement).complete,
-      naturalWidth: (img as HTMLImageElement).naturalWidth
-    }))
+      naturalWidth: (img as HTMLImageElement).naturalWidth,
+    })),
   );
   for (const img of loginImgs) {
     expect(img.complete, `Asset ${img.src} must finish loading`).toBe(true);
     expect(img.naturalWidth, `Asset ${img.src} must have non-zero width`).toBeGreaterThan(0);
   }
-  await page.screenshot({ path: path.join(SCREENSHOT_DIR, '01-login-desktop.png'), fullPage: false });
+  await page.screenshot({
+    path: path.join(SCREENSHOT_DIR, '01-login-desktop.png'),
+    fullPage: false,
+  });
 
   // Authenticate using bearer token input (switch from Firebase tab when configured)
   const tokenTab = page.getByRole('button', { name: /^Identity Token$/i });
@@ -708,37 +824,55 @@ test('full organizer portal walkthrough, workflows, responsive breakpoints & SVG
   await expect(page.getByText('412')).toBeVisible();
   await expect(page.getByText('Ananya Sharma')).toBeVisible();
   await expect(page.getByText('Bengaluru Auditions')).toBeVisible();
-  await page.screenshot({ path: path.join(SCREENSHOT_DIR, '02-overview-1280.png'), fullPage: false });
+  await page.screenshot({
+    path: path.join(SCREENSHOT_DIR, '02-overview-1280.png'),
+    fullPage: false,
+  });
 
   await page.setViewportSize({ width: 1440, height: 900 });
   const overflow1440 = await page.evaluate(
-    () => document.documentElement.scrollWidth > window.innerWidth
+    () => document.documentElement.scrollWidth > window.innerWidth,
   );
   expect(overflow1440, 'No horizontal overflow at 1440px').toBe(false);
 
   // 3. Portfolio Review workflow
   await page.getByRole('link', { name: 'Portfolio Review', exact: true }).click();
-  await expect(page.getByRole('heading', { name: /Portfolio Review Workspace/i })).toBeVisible({ timeout: 25_000 });
+  await expect(page.getByRole('heading', { name: /Portfolio Review Workspace/i })).toBeVisible({
+    timeout: 25_000,
+  });
   await expect(page.getByAltText(/Close-Up/i)).toBeVisible();
-  await page.screenshot({ path: path.join(SCREENSHOT_DIR, '03-portfolio-review.png'), fullPage: false });
+  await page.screenshot({
+    path: path.join(SCREENSHOT_DIR, '03-portfolio-review.png'),
+    fullPage: false,
+  });
 
   await page.getByRole('button', { name: 'Approve' }).first().click();
   await expect.poll(() => apiChecks.wasSlotDecisionCalled()).toBe(true);
 
   // 4. KYC Verification workflow (direct authorization via RBAC, no TOTP step-up)
   await page.getByRole('link', { name: 'KYC Verification', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: /KYC Verification/i })).toBeVisible({ timeout: 25_000 });
+  await expect(page.getByRole('heading', { level: 1, name: /KYC Verification/i })).toBeVisible({
+    timeout: 25_000,
+  });
   await page.getByRole('button', { name: /^View KYC Document$/i }).click();
   await expect.poll(() => apiChecks.wasIdentityAccessCalled()).toBe(true);
   await expect(page.getByAltText(/KYC document.*for/i)).toBeVisible();
-  await page.screenshot({ path: path.join(SCREENSHOT_DIR, '04-identity-verified.png'), fullPage: false });
+  await page.screenshot({
+    path: path.join(SCREENSHOT_DIR, '04-identity-verified.png'),
+    fullPage: false,
+  });
 
   // 5. Payments & Two-Person Refund Control
   await page.getByRole('link', { name: 'Payments & Refunds', exact: true }).click();
-  await expect(page.getByRole('heading', { name: /Payments & Refunds/i })).toBeVisible({ timeout: 25_000 });
+  await expect(page.getByRole('heading', { name: /Payments & Refunds/i })).toBeVisible({
+    timeout: 25_000,
+  });
   await expect(page.getByRole('button', { name: /Awaiting Second Approver/i })).toBeDisabled();
   await expect(page.getByRole('button', { name: /Approve & Execute/i })).toBeEnabled();
-  await page.screenshot({ path: path.join(SCREENSHOT_DIR, '05-finance-refunds.png'), fullPage: false });
+  await page.screenshot({
+    path: path.join(SCREENSHOT_DIR, '05-finance-refunds.png'),
+    fullPage: false,
+  });
 
   // 6. Visit remaining modules & check for zero errors / overflow
   const routes = [
@@ -753,24 +887,33 @@ test('full organizer portal walkthrough, workflows, responsive breakpoints & SVG
     { link: 'Staff & Permissions', heading: /Staff & Permissions/i },
     { link: 'Privacy Requests', heading: /Privacy & Data Erasure Requests/i },
     { link: 'Audit Logs', heading: /Security & Business Audit Logs/i },
-    { link: 'Settings', heading: /Organizer Settings/i }
+    { link: 'Settings', heading: /Organizer Settings/i },
   ];
 
   for (const r of routes) {
     await page.getByRole('link', { name: r.link, exact: true }).click();
-    await expect(page.getByRole('heading', { level: 1, name: r.heading })).toBeVisible({ timeout: 25_000 });
+    await expect(page.getByRole('heading', { level: 1, name: r.heading })).toBeVisible({
+      timeout: 25_000,
+    });
     const hasOverflow = await page.evaluate(
-      () => document.documentElement.scrollWidth > window.innerWidth
+      () => document.documentElement.scrollWidth > window.innerWidth,
     );
     expect(hasOverflow, `No horizontal overflow on ${r.link} at 1440px`).toBe(false);
   }
 
   // 6b. Walk through Redesigned Contestants Directory & 5-Tab Profile Workspace
   await page.getByRole('link', { name: 'Contestants', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: /Contestants Directory/i })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: /Contestants Directory/i }),
+  ).toBeVisible();
   await page.getByRole('button', { name: /More Filters/i }).click();
-  await page.getByRole('link', { name: /Open Profile/i }).first().click();
-  await expect(page.getByRole('heading', { level: 1, name: /Ananya Sharma/i })).toBeVisible({ timeout: 25_000 });
+  await page
+    .getByRole('link', { name: /Open Profile/i })
+    .first()
+    .click();
+  await expect(page.getByRole('heading', { level: 1, name: /Ananya Sharma/i })).toBeVisible({
+    timeout: 25_000,
+  });
   await expect(page.getByText(/Verification readiness/i)).toBeVisible();
   await page.getByRole('tab', { name: /Portfolio/i }).click();
   await expect(page.getByText('Close-Up Portrait')).toBeVisible();
@@ -779,10 +922,13 @@ test('full organizer portal walkthrough, workflows, responsive breakpoints & SVG
   await page.getByRole('tab', { name: /Review & Decision History/i }).click();
   await expect(page.getByText(/Application submitted successfully\./i)).toBeVisible();
   const profileOverflow = await page.evaluate(
-    () => document.documentElement.scrollWidth > window.innerWidth
+    () => document.documentElement.scrollWidth > window.innerWidth,
   );
   expect(profileOverflow, 'No horizontal overflow on Contestant Profile at 1440px').toBe(false);
-  await page.screenshot({ path: path.join(SCREENSHOT_DIR, '05b-contestant-profile.png'), fullPage: false });
+  await page.screenshot({
+    path: path.join(SCREENSHOT_DIR, '05b-contestant-profile.png'),
+    fullPage: false,
+  });
 
   // 7. Tablet 768px & Mobile 390px responsiveness + drawer check
   await page.getByRole('link', { name: 'Overview', exact: true }).click();
@@ -790,17 +936,23 @@ test('full organizer portal walkthrough, workflows, responsive breakpoints & SVG
 
   await page.setViewportSize({ width: 768, height: 1024 });
   const overflow768 = await page.evaluate(
-    () => document.documentElement.scrollWidth > window.innerWidth
+    () => document.documentElement.scrollWidth > window.innerWidth,
   );
   expect(overflow768, 'No horizontal overflow at 768px tablet').toBe(false);
-  await page.screenshot({ path: path.join(SCREENSHOT_DIR, '06-overview-tablet-768.png'), fullPage: false });
+  await page.screenshot({
+    path: path.join(SCREENSHOT_DIR, '06-overview-tablet-768.png'),
+    fullPage: false,
+  });
 
   await page.setViewportSize({ width: 390, height: 844 });
   const overflow390 = await page.evaluate(
-    () => document.documentElement.scrollWidth > window.innerWidth
+    () => document.documentElement.scrollWidth > window.innerWidth,
   );
   expect(overflow390, 'No horizontal overflow at 390px mobile').toBe(false);
-  await page.screenshot({ path: path.join(SCREENSHOT_DIR, '07-overview-mobile-390.png'), fullPage: false });
+  await page.screenshot({
+    path: path.join(SCREENSHOT_DIR, '07-overview-mobile-390.png'),
+    fullPage: false,
+  });
 
   // Open mobile drawer
   await page.getByRole('button', { name: /Open navigation menu/i }).click();

@@ -4,7 +4,7 @@ import {
   apiFetch,
   apiFetchBlob,
   registerTokenProvider,
-  registerUnauthenticatedHandler
+  registerUnauthenticatedHandler,
 } from '../../src/services/api/api-client';
 
 describe('apiFetch client', () => {
@@ -20,16 +20,16 @@ describe('apiFetch client', () => {
       new Response(
         JSON.stringify({
           data: { ok: true },
-          meta: { requestId: 'req_1', servedAt: '2027-01-01T00:00:00Z' }
+          meta: { requestId: 'req_1', servedAt: '2027-01-01T00:00:00Z' },
         }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } }
-      )
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
     );
 
     const res = await apiFetch<{ ok: boolean }>('/admin/events', {
       method: 'POST',
       idempotencyKey: 'idem-xyz',
-      body: { title: 'Miss Karnataka 2027' }
+      body: { title: 'Miss Karnataka 2027' },
     });
 
     expect(res).toEqual({ ok: true });
@@ -51,11 +51,11 @@ describe('apiFetch client', () => {
           error: {
             code: 'UNAUTHENTICATED',
             message: 'Session expired',
-            requestId: 'req_401'
-          }
+            requestId: 'req_401',
+          },
         }),
-        { status: 401, headers: { 'Content-Type': 'application/json' } }
-      )
+        { status: 401, headers: { 'Content-Type': 'application/json' } },
+      ),
     );
 
     await expect(apiFetch('/me')).rejects.toBeInstanceOf(ApiClientError);
@@ -71,15 +71,15 @@ describe('apiFetch client', () => {
           error: {
             code: 'UNAUTHENTICATED',
             message: 'Media stream ticket has already been used or expired.',
-            requestId: 'req_media_401'
-          }
+            requestId: 'req_media_401',
+          },
         }),
-        { status: 401, headers: { 'Content-Type': 'application/json' } }
-      )
+        { status: 401, headers: { 'Content-Type': 'application/json' } },
+      ),
     );
 
     await expect(
-      apiFetchBlob('/assets/a1/content?ticket=used&variant=original', { skipAuth: true })
+      apiFetchBlob('/assets/a1/content?ticket=used&variant=original', { skipAuth: true }),
     ).rejects.toBeInstanceOf(ApiClientError);
     expect(onUnauth).not.toHaveBeenCalled();
   });

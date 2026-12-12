@@ -14,7 +14,7 @@ import {
   RefreshCw,
   RotateCcw,
   ShieldCheck,
-  SlidersHorizontal
+  SlidersHorizontal,
 } from 'lucide-react';
 import { useAuth } from '../../providers/auth-provider';
 import { useEdition } from '../../providers/edition-provider';
@@ -24,11 +24,7 @@ import { editionsService } from '../../services/editions.service';
 import { paymentsService } from '../../services/payments.service';
 import { getErrorMessage } from '../../services/api/error-handler';
 import type { PaymentOrderRecord, PaymentState } from '../../services/api/types';
-import {
-  formatCompactInrFromPaise,
-  formatInrFromPaise,
-  formatIstDateTime
-} from '../../lib/format';
+import { formatCompactInrFromPaise, formatInrFromPaise, formatIstDateTime } from '../../lib/format';
 import { MetricCard, PanelCard } from '../../components/cards/Cards';
 import { FeeConfigurationCard } from '../../components/finance/FeeConfigurationCard';
 import { ConfirmDialog, ModalDialog } from '../../components/dialogs/ConfirmDialog';
@@ -41,7 +37,7 @@ import {
   SecondaryButton,
   SelectField,
   TextAreaField,
-  TextInput
+  TextInput,
 } from '../../components/forms/FormFields';
 import { DataTable, SearchInput } from '../../components/tables/DataTable';
 import { OrganizerAppShell } from '../../components/shell/OrganizerAppShell';
@@ -56,7 +52,7 @@ const PAYMENT_STATES: PaymentState[] = [
   'EXCEPTION',
   'REFUND_PENDING',
   'PARTIALLY_REFUNDED',
-  'REFUNDED'
+  'REFUNDED',
 ];
 
 function FinanceWorkspaceInner() {
@@ -76,12 +72,14 @@ function FinanceWorkspaceInner() {
   const [refundReason, setRefundReason] = useState('');
   const [approveRefundId, setApproveRefundId] = useState<string | null>(null);
   const [rejectDraft, setRejectDraft] = useState<{ refundId: string; reason: string } | null>(null);
-  const [rejectConfirm, setRejectConfirm] = useState<{ refundId: string; reason: string } | null>(null);
+  const [rejectConfirm, setRejectConfirm] = useState<{ refundId: string; reason: string } | null>(
+    null,
+  );
 
   const feeVersionsQuery = useQuery({
     queryKey: ['admin', 'fee-versions', selectedEditionId],
     queryFn: () => editionsService.listFeeVersions(selectedEditionId!),
-    enabled: Boolean(selectedEditionId)
+    enabled: Boolean(selectedEditionId),
   });
 
   const activeFee = useMemo(
@@ -89,14 +87,13 @@ function FinanceWorkspaceInner() {
       feeVersionsQuery.data?.items.find((f) => f.isActive) ??
       feeVersionsQuery.data?.items?.[0] ??
       null,
-    [feeVersionsQuery.data]
+    [feeVersionsQuery.data],
   );
 
   const paymentsQuery = useQuery({
     queryKey: ['admin', 'payments', selectedEditionId, stateFilter],
-    queryFn: () =>
-      paymentsService.listPayments(selectedEditionId!, stateFilter || undefined),
-    enabled: Boolean(selectedEditionId)
+    queryFn: () => paymentsService.listPayments(selectedEditionId!, stateFilter || undefined),
+    enabled: Boolean(selectedEditionId),
   });
 
   const reconcileMutation = useMutation({
@@ -107,17 +104,18 @@ function FinanceWorkspaceInner() {
       notify({
         title: 'Reconciliation completed',
         description: `State: ${res.state}${res.providerStatus ? ` (Provider: ${res.providerStatus})` : ''}`,
-        tone: 'success'
+        tone: 'success',
       });
     },
-    onError: (err) => notify({ title: 'Reconciliation failed', description: getErrorMessage(err), tone: 'error' })
+    onError: (err) =>
+      notify({ title: 'Reconciliation failed', description: getErrorMessage(err), tone: 'error' }),
   });
 
   const initiateRefundMutation = useMutation({
     mutationFn: (payload: { paymentId: string; amountPaise: number; reason: string }) =>
       paymentsService.initiateRefund(selectedEditionId!, payload.paymentId, {
         amountPaise: payload.amountPaise,
-        reason: payload.reason
+        reason: payload.reason,
       }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['admin', 'payments', selectedEditionId] });
@@ -127,25 +125,30 @@ function FinanceWorkspaceInner() {
       notify({
         title: 'Refund request initiated',
         description: 'A distinct second finance approver must authorize and execute this refund.',
-        tone: 'success'
+        tone: 'success',
       });
     },
-    onError: (err) => notify({ title: 'Unable to initiate refund', description: getErrorMessage(err), tone: 'error' })
+    onError: (err) =>
+      notify({
+        title: 'Unable to initiate refund',
+        description: getErrorMessage(err),
+        tone: 'error',
+      }),
   });
 
   const approveRefundMutation = useMutation({
-    mutationFn: (refundId: string) =>
-      paymentsService.approveRefund(selectedEditionId!, refundId),
+    mutationFn: (refundId: string) => paymentsService.approveRefund(selectedEditionId!, refundId),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['admin', 'payments', selectedEditionId] });
       setApproveRefundId(null);
       notify({
         title: 'Refund approved & processed',
         description: 'Razorpay refund executed and ledger updated.',
-        tone: 'success'
+        tone: 'success',
       });
     },
-    onError: (err) => notify({ title: 'Refund approval failed', description: getErrorMessage(err), tone: 'error' })
+    onError: (err) =>
+      notify({ title: 'Refund approval failed', description: getErrorMessage(err), tone: 'error' }),
   });
 
   const rejectRefundMutation = useMutation({
@@ -157,10 +160,15 @@ function FinanceWorkspaceInner() {
       notify({
         title: 'Refund request rejected',
         description: 'Rejection decision and audit log entry recorded.',
-        tone: 'success'
+        tone: 'success',
       });
     },
-    onError: (err) => notify({ title: 'Refund rejection failed', description: getErrorMessage(err), tone: 'error' })
+    onError: (err) =>
+      notify({
+        title: 'Refund rejection failed',
+        description: getErrorMessage(err),
+        tone: 'error',
+      }),
   });
 
   const handleDownloadReceipt = async (paymentId: string) => {
@@ -189,7 +197,7 @@ function FinanceWorkspaceInner() {
         p.providerOrderId.toLowerCase().includes(q) ||
         (p.providerPaymentId || '').toLowerCase().includes(q) ||
         (p.receipt?.receiptNumber || '').toLowerCase().includes(q) ||
-        p.applicationId.toLowerCase().includes(q)
+        p.applicationId.toLowerCase().includes(q),
     );
   }, [allPayments, search]);
 
@@ -220,7 +228,7 @@ function FinanceWorkspaceInner() {
       capturedCount,
       pendingCount,
       failedCount,
-      exceptionCount
+      exceptionCount,
     };
   }, [allPayments]);
 
@@ -228,7 +236,7 @@ function FinanceWorkspaceInner() {
     return allPayments.flatMap((payment) =>
       (payment.refunds ?? [])
         .filter((r) => r.state === 'REQUESTED')
-        .map((refund) => ({ refund, payment }))
+        .map((refund) => ({ refund, payment })),
     );
   }, [allPayments]);
 
@@ -247,12 +255,13 @@ function FinanceWorkspaceInner() {
               {row.original.providerPaymentId || 'Awaiting capture'}
             </p>
           </div>
-        )
+        ),
       },
       {
         id: 'contestant',
         header: 'Contestant',
-        accessorFn: (r) => r.application?.fullName || r.application?.contestantCode || r.applicationId,
+        accessorFn: (r) =>
+          r.application?.fullName || r.application?.contestantCode || r.applicationId,
         cell: ({ row }) => {
           const appInfo = row.original.application;
           return (
@@ -269,7 +278,7 @@ function FinanceWorkspaceInner() {
               </span>
             </Link>
           );
-        }
+        },
       },
       {
         id: 'amount',
@@ -286,13 +295,13 @@ function FinanceWorkspaceInner() {
               </p>
             )}
           </div>
-        )
+        ),
       },
       {
         id: 'state',
         header: 'Payment State',
         accessorKey: 'state',
-        cell: ({ row }) => <StatusBadge status={row.original.state} />
+        cell: ({ row }) => <StatusBadge status={row.original.state} />,
       },
       {
         id: 'receipt',
@@ -313,7 +322,7 @@ function FinanceWorkspaceInner() {
             </button>
           ) : (
             <span className="text-[11px] text-[var(--muted)]">Pending</span>
-          )
+          ),
       },
       {
         id: 'createdAt',
@@ -323,7 +332,7 @@ function FinanceWorkspaceInner() {
           <span className="tabular-nums text-[11px] text-[var(--muted)]">
             {formatIstDateTime(row.original.capturedAt || row.original.createdAt)}
           </span>
-        )
+        ),
       },
       {
         id: 'actions',
@@ -343,10 +352,10 @@ function FinanceWorkspaceInner() {
               Details
             </SecondaryButton>
           </div>
-        )
-      }
+        ),
+      },
     ],
-    []
+    [],
   );
 
   return (
@@ -414,8 +423,9 @@ function FinanceWorkspaceInner() {
                     </>
                   ) : (
                     <>
-                      Paid Registration via Razorpay: {formatInrFromPaise(activeFee.totalAmountPaise)}{' '}
-                      (Base {formatInrFromPaise(activeFee.baseAmountPaise)} + Tax{' '}
+                      Paid Registration via Razorpay:{' '}
+                      {formatInrFromPaise(activeFee.totalAmountPaise)} (Base{' '}
+                      {formatInrFromPaise(activeFee.baseAmountPaise)} + Tax{' '}
                       {formatInrFromPaise(activeFee.taxAmountPaise)}, {activeFee.taxTreatment}) · v
                       {activeFee.versionNumber}
                     </>
@@ -502,9 +512,7 @@ function FinanceWorkspaceInner() {
                           title={refund.initiatedByUserId}
                         >
                           Requested by{' '}
-                          <span className="font-mono">
-                            {refund.initiatedByUserId.slice(0, 8)}
-                          </span>{' '}
+                          <span className="font-mono">{refund.initiatedByUserId.slice(0, 8)}</span>{' '}
                           · {formatIstDateTime(refund.createdAt)}
                         </p>
                       </div>
@@ -714,7 +722,7 @@ function FinanceWorkspaceInner() {
                     initiateRefundMutation.mutate({
                       paymentId: activePayment.id,
                       amountPaise: paise,
-                      reason: refundReason
+                      reason: refundReason,
                     });
                   }}
                   className="space-y-3 rounded-xl border border-[var(--line)] bg-[#FCFAFC] p-4"
@@ -725,7 +733,7 @@ function FinanceWorkspaceInner() {
                   </AlertBanner>
                   <FormField
                     label={`Refund amount in INR (max ${formatInrFromPaise(
-                      activePayment.amountPaise - activePayment.refundedAmountPaise
+                      activePayment.amountPaise - activePayment.refundedAmountPaise,
                     )})`}
                     htmlFor="ref-amt"
                     required
@@ -796,7 +804,7 @@ function FinanceWorkspaceInner() {
               }
               setRejectConfirm({
                 refundId: rejectDraft.refundId,
-                reason: rejectDraft.reason.trim()
+                reason: rejectDraft.reason.trim(),
               });
               setRejectDraft(null);
             }}
@@ -814,18 +822,14 @@ function FinanceWorkspaceInner() {
                 maxLength={300}
                 placeholder="Duplicate claim already settled or ineligible per policy…"
                 value={rejectDraft.reason}
-                onChange={(e) =>
-                  setRejectDraft({ ...rejectDraft, reason: e.target.value })
-                }
+                onChange={(e) => setRejectDraft({ ...rejectDraft, reason: e.target.value })}
               />
             </FormField>
             <FormActions>
               <SecondaryButton type="button" onClick={() => setRejectDraft(null)}>
                 Cancel
               </SecondaryButton>
-              <PrimaryButton type="submit">
-                Review Rejection
-              </PrimaryButton>
+              <PrimaryButton type="submit">Review Rejection</PrimaryButton>
             </FormActions>
           </form>
         )}
@@ -851,7 +855,9 @@ function FinanceWorkspaceInner() {
 
 export function FinanceWorkspace() {
   return (
-    <Suspense fallback={<div className="p-8 text-xs text-[var(--muted)]">Loading finance ledger…</div>}>
+    <Suspense
+      fallback={<div className="p-8 text-xs text-[var(--muted)]">Loading finance ledger…</div>}
+    >
       <FinanceWorkspaceInner />
     </Suspense>
   );

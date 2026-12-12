@@ -6,8 +6,6 @@ export const auditService = {
     const qs = new URLSearchParams();
     if (cursor) qs.set('cursor', cursor);
     qs.set('limit', String(limit));
-    return apiFetch<PaginatedAuditLogsData>(
-      `/admin/events/${eventId}/audit-logs?${qs.toString()}`
-    );
-  }
+    return apiFetch<PaginatedAuditLogsData>(`/admin/events/${eventId}/audit-logs?${qs.toString()}`);
+  },
 };

@@ -12,11 +12,7 @@ import { editionsService } from '../../services/editions.service';
 import { getErrorMessage } from '../../services/api/error-handler';
 import type { FeeVersionItem } from '../../services/api/types';
 import { formatInrFromPaise, formatIstDateTime } from '../../lib/format';
-import {
-  calculateFeeBreakdown,
-  formatPaiseToRupeeInput,
-  type GstFeeMode
-} from '../../lib/money';
+import { calculateFeeBreakdown, formatPaiseToRupeeInput, type GstFeeMode } from '../../lib/money';
 import { PanelCard } from '../cards/Cards';
 import { AlertBanner, LoadingSkeleton } from '../feedback/States';
 import { StatusBadge } from '../feedback/StatusBadge';
@@ -26,7 +22,7 @@ import {
   PrimaryButton,
   SecondaryButton,
   SelectField,
-  TextInput
+  TextInput,
 } from '../forms/FormFields';
 
 const FEE_PRESETS: Array<{ label: string; mode: 'FREE' | 'PAID'; amountRupees: string }> = [
@@ -34,7 +30,7 @@ const FEE_PRESETS: Array<{ label: string; mode: 'FREE' | 'PAID'; amountRupees: s
   { label: '₹499', mode: 'PAID', amountRupees: '499' },
   { label: '₹999', mode: 'PAID', amountRupees: '999' },
   { label: '₹1,499', mode: 'PAID', amountRupees: '1499' },
-  { label: '₹2,500', mode: 'PAID', amountRupees: '2500' }
+  { label: '₹2,500', mode: 'PAID', amountRupees: '2500' },
 ];
 
 const feeSchema = z.object({
@@ -46,7 +42,7 @@ const feeSchema = z.object({
     .regex(/^\d+(?:\.\d{1,2})?$/, 'Enter a valid non-negative INR amount (e.g. 1499 or 999.50).'),
   customTaxRupees: z.string().optional(),
   legalIssuerName: z.string().trim().min(2, 'Enter the legal issuer / entity name.'),
-  gstNumber: z.string().trim().optional()
+  gstNumber: z.string().trim().optional(),
 });
 
 type FeeFormValues = z.infer<typeof feeSchema>;
@@ -74,7 +70,7 @@ function mapVersionToFormValues(version: FeeVersionItem): FeeFormValues {
     amountRupees: primaryRupees,
     customTaxRupees: formatPaiseToRupeeInput(version.taxAmountPaise),
     legalIssuerName: version.legalIssuerName,
-    gstNumber: version.gstNumber ?? ''
+    gstNumber: version.gstNumber ?? '',
   };
 }
 
@@ -85,14 +81,14 @@ function buildPayload(values: FeeFormValues) {
       taxAmountPaise: 0,
       taxTreatment: 'NO_GST',
       legalIssuerName: values.legalIssuerName.trim(),
-      ...(values.gstNumber?.trim() ? { gstNumber: values.gstNumber.trim() } : {})
+      ...(values.gstNumber?.trim() ? { gstNumber: values.gstNumber.trim() } : {}),
     };
   }
 
   const breakdown = calculateFeeBreakdown({
     mode: values.gstMode,
     amountRupees: values.amountRupees,
-    customTaxRupees: values.customTaxRupees
+    customTaxRupees: values.customTaxRupees,
   });
 
   return {
@@ -100,13 +96,13 @@ function buildPayload(values: FeeFormValues) {
     taxAmountPaise: breakdown.taxAmountPaise,
     taxTreatment: values.gstMode === 'EXEMPT' ? 'NO_GST' : values.gstMode,
     legalIssuerName: values.legalIssuerName.trim(),
-    ...(values.gstNumber?.trim() ? { gstNumber: values.gstNumber.trim() } : {})
+    ...(values.gstNumber?.trim() ? { gstNumber: values.gstNumber.trim() } : {}),
   };
 }
 
 export function FeeConfigurationCard({
   eventId,
-  editionLabel
+  editionLabel,
 }: {
   eventId: string;
   editionLabel?: string;
@@ -120,7 +116,7 @@ export function FeeConfigurationCard({
   const feeHistoryQuery = useQuery({
     queryKey: ['admin', 'fee-versions', eventId],
     queryFn: () => editionsService.listFeeVersions(eventId),
-    enabled: Boolean(eventId)
+    enabled: Boolean(eventId),
   });
 
   const feeForm = useForm<FeeFormValues>({
@@ -131,19 +127,19 @@ export function FeeConfigurationCard({
       amountRupees: '2500',
       customTaxRupees: '0',
       legalIssuerName: 'Miss Karnataka Official',
-      gstNumber: ''
-    }
+      gstNumber: '',
+    },
   });
 
   const feeItems = feeHistoryQuery.data?.items ?? [];
   const activeFee = useMemo(
     () => feeItems.find((f) => f.isActive) ?? feeItems[0] ?? null,
-    [feeItems]
+    [feeItems],
   );
 
   const selectedVersion = useMemo(
     () => feeItems.find((f) => f.id === selectedVersionId) ?? activeFee,
-    [feeItems, selectedVersionId, activeFee]
+    [feeItems, selectedVersionId, activeFee],
   );
 
   useEffect(() => {
@@ -159,7 +155,7 @@ export function FeeConfigurationCard({
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ['admin', 'fee-versions', eventId] }),
       queryClient.invalidateQueries({ queryKey: ['admin', 'payments', eventId] }),
-      queryClient.invalidateQueries({ queryKey: ['admin', 'editions'] })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'editions'] }),
     ]);
   };
 
@@ -187,7 +183,7 @@ export function FeeConfigurationCard({
       return calculateFeeBreakdown({
         mode: watchedGstMode,
         amountRupees: watchedAmountRupees || '0',
-        customTaxRupees: watchedCustomTaxRupees
+        customTaxRupees: watchedCustomTaxRupees,
       });
     } catch {
       return null;
@@ -207,11 +203,7 @@ export function FeeConfigurationCard({
     }
 
     void runFeeMutation(async () => {
-      const updated = await editionsService.updateFeeVersion(
-        eventId,
-        selectedVersion.id,
-        payload
-      );
+      const updated = await editionsService.updateFeeVersion(eventId, selectedVersion.id, payload);
       feeForm.reset(mapVersionToFormValues(updated));
       await invalidateFeeQueries();
       notify({
@@ -220,7 +212,7 @@ export function FeeConfigurationCard({
           updated.totalAmountPaise === 0
             ? 'Free / fee-waived registration saved.'
             : `Total payable updated to ${formatInrFromPaise(updated.totalAmountPaise)}.`,
-        tone: 'success'
+        tone: 'success',
       });
     });
   };
@@ -245,8 +237,8 @@ export function FeeConfigurationCard({
           createdAt: created.publishedAt ?? new Date().toISOString(),
           isActive: true,
           paymentOrdersCount: 0,
-          isEditable: true
-        })
+          isEditable: true,
+        }),
       );
       await invalidateFeeQueries();
       notify({
@@ -255,7 +247,7 @@ export function FeeConfigurationCard({
           created.totalAmountPaise === 0
             ? 'Edition is now Free / Fee-Waived (₹0 · Direct Submission).'
             : `New payable registration fee: ${formatInrFromPaise(created.totalAmountPaise)}.`,
-        tone: 'success'
+        tone: 'success',
       });
     });
   };
@@ -273,7 +265,7 @@ export function FeeConfigurationCard({
           version.totalAmountPaise === 0
             ? 'New submissions now bypass Razorpay checkout (₹0 fee-waived).'
             : `New submissions require ${formatInrFromPaise(version.totalAmountPaise)} via Razorpay.`,
-        tone: 'success'
+        tone: 'success',
       });
     });
   };
@@ -282,7 +274,7 @@ export function FeeConfigurationCard({
     feeForm.setValue('paymentMode', preset.mode, { shouldDirty: true, shouldValidate: true });
     feeForm.setValue('amountRupees', preset.amountRupees, {
       shouldDirty: true,
-      shouldValidate: true
+      shouldValidate: true,
     });
     if (preset.mode === 'FREE') {
       feeForm.setValue('gstMode', 'EXEMPT', { shouldDirty: true, shouldValidate: true });
@@ -331,7 +323,7 @@ export function FeeConfigurationCard({
                   onClick={() => {
                     feeForm.setValue('paymentMode', 'PAID', {
                       shouldDirty: true,
-                      shouldValidate: true
+                      shouldValidate: true,
                     });
                     if (feeForm.getValues('amountRupees') === '0') {
                       feeForm.setValue('amountRupees', '2500', { shouldDirty: true });
@@ -350,9 +342,7 @@ export function FeeConfigurationCard({
                     }`}
                   />
                   <div>
-                    <div className="text-xs font-semibold text-[var(--ink)]">
-                      Paid Registration
-                    </div>
+                    <div className="text-xs font-semibold text-[var(--ink)]">Paid Registration</div>
                     <div className="mt-0.5 text-[11px] text-[var(--muted)]">
                       Razorpay online checkout before review
                     </div>
@@ -475,7 +465,11 @@ export function FeeConfigurationCard({
                 htmlFor="fee-gstin"
                 error={feeForm.formState.errors.gstNumber?.message}
               >
-                <TextInput id="fee-gstin" placeholder="29AAACM1234F1Z5" {...feeForm.register('gstNumber')} />
+                <TextInput
+                  id="fee-gstin"
+                  placeholder="29AAACM1234F1Z5"
+                  {...feeForm.register('gstNumber')}
+                />
               </FormField>
             </div>
 

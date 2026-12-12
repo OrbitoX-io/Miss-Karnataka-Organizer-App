@@ -13,10 +13,7 @@ import { PermissionGate } from '../../permissions/PermissionGate';
 import { applicationsService } from '../../services/applications.service';
 import { selectionService } from '../../services/selection.service';
 import { getErrorMessage } from '../../services/api/error-handler';
-import type {
-  ApplicationListItem,
-  SetStageResultDto
-} from '../../services/api/types';
+import type { ApplicationListItem, SetStageResultDto } from '../../services/api/types';
 import { deriveStageCode, getInitials } from '../../lib/format';
 import { PanelCard } from '../../components/cards/Cards';
 import { ModalDialog } from '../../components/dialogs/ConfirmDialog';
@@ -29,7 +26,7 @@ import {
   SecondaryButton,
   SelectField,
   TextAreaField,
-  TextInput
+  TextInput,
 } from '../../components/forms/FormFields';
 import { OrganizerAppShell } from '../../components/shell/OrganizerAppShell';
 import { PageHeader } from '../../components/shell/PageLayout';
@@ -38,7 +35,7 @@ const createStageSchema = z.object({
   code: z.string().trim().min(2).max(64),
   name: z.string().trim().min(2).max(120),
   displayOrder: z.coerce.number().int().min(0),
-  isFinalStage: z.boolean().optional()
+  isFinalStage: z.boolean().optional(),
 });
 
 type CreateStageForm = z.infer<typeof createStageSchema>;
@@ -49,7 +46,7 @@ const STAGE_RESULTS: SetStageResultDto['result'][] = [
   'ATTENDED',
   'ADVANCED',
   'NOT_ADVANCED',
-  'WITHDRAWN'
+  'WITHDRAWN',
 ];
 
 const FINAL_OUTCOMES: NonNullable<SetStageResultDto['finalOutcome']>[] = [
@@ -57,7 +54,7 @@ const FINAL_OUTCOMES: NonNullable<SetStageResultDto['finalOutcome']>[] = [
   'WINNER',
   'RUNNER_UP',
   'TITLE_HOLDER',
-  'NOT_SELECTED'
+  'NOT_SELECTED',
 ];
 
 const REASON_CODE_PRESETS = [
@@ -66,7 +63,7 @@ const REASON_CODE_PRESETS = [
   'FINALIST_SELECTED',
   'PANEL_RECOMMENDED',
   'WAITLISTED',
-  'ABSENT_NO_SHOW'
+  'ABSENT_NO_SHOW',
 ];
 
 export function SelectionWorkspace() {
@@ -84,7 +81,8 @@ export function SelectionWorkspace() {
 
   const [targetStageId, setTargetStageId] = useState('');
   const [stageResult, setStageResult] = useState<SetStageResultDto['result']>('INVITED');
-  const [finalOutcome, setFinalOutcome] = useState<NonNullable<SetStageResultDto['finalOutcome']>>('NONE');
+  const [finalOutcome, setFinalOutcome] =
+    useState<NonNullable<SetStageResultDto['finalOutcome']>>('NONE');
   const [reasonCode, setReasonCode] = useState('');
   const [notes, setNotes] = useState('');
 
@@ -101,14 +99,14 @@ export function SelectionWorkspace() {
       code: '',
       name: '',
       displayOrder: 1,
-      isFinalStage: false
-    }
+      isFinalStage: false,
+    },
   });
 
   const stagesQuery = useQuery({
     queryKey: ['admin', 'stages', selectedEditionId],
     queryFn: () => selectionService.listStages(selectedEditionId!),
-    enabled: Boolean(selectedEditionId)
+    enabled: Boolean(selectedEditionId),
   });
 
   const appsQuery = useQuery({
@@ -118,9 +116,9 @@ export function SelectionWorkspace() {
         applicationState: 'SUBMITTED',
         search: searchTerm.trim() || undefined,
         cursor,
-        limit: 50
+        limit: 50,
       }),
-    enabled: Boolean(selectedEditionId)
+    enabled: Boolean(selectedEditionId),
   });
 
   const createStageMutation = useMutation({
@@ -134,10 +132,11 @@ export function SelectionWorkspace() {
       notify({
         title: 'Selection stage added',
         description: `${created.name} (${created.code}) is now active for this edition.`,
-        tone: 'success'
+        tone: 'success',
       });
     },
-    onError: (err) => notify({ title: 'Unable to create stage', description: getErrorMessage(err), tone: 'error' })
+    onError: (err) =>
+      notify({ title: 'Unable to create stage', description: getErrorMessage(err), tone: 'error' }),
   });
 
   const setResultMutation = useMutation({
@@ -147,18 +146,23 @@ export function SelectionWorkspace() {
         result: stageResult,
         finalOutcome,
         reasonCode: reasonCode.trim() || undefined,
-        notes: notes.trim() || undefined
+        notes: notes.trim() || undefined,
       }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({
-        queryKey: ['admin', 'applications', selectedEditionId]
+        queryKey: ['admin', 'applications', selectedEditionId],
       });
       setSelectedContestant(null);
       setReasonCode('');
       setNotes('');
       notify({ title: 'Selection decision recorded', tone: 'success' });
     },
-    onError: (err) => notify({ title: 'Selection update failed', description: getErrorMessage(err), tone: 'error' })
+    onError: (err) =>
+      notify({
+        title: 'Selection update failed',
+        description: getErrorMessage(err),
+        tone: 'error',
+      }),
   });
 
   const stages = stagesQuery.data ?? [];
@@ -166,14 +170,13 @@ export function SelectionWorkspace() {
   const nextCursor = appsQuery.data?.nextCursor ?? null;
 
   const openAddStageModal = () => {
-    const nextOrder =
-      stages.length > 0 ? Math.max(...stages.map((s) => s.displayOrder)) + 1 : 1;
+    const nextOrder = stages.length > 0 ? Math.max(...stages.map((s) => s.displayOrder)) + 1 : 1;
     stageCodeManuallyEditedRef.current = false;
     stageForm.reset({
       code: '',
       name: '',
       displayOrder: nextOrder,
-      isFinalStage: false
+      isFinalStage: false,
     });
     setStageModalOpen(true);
   };
@@ -192,13 +195,11 @@ export function SelectionWorkspace() {
       contestant.currentSelectionStageId &&
       stages.some((s) => s.id === contestant.currentSelectionStageId)
         ? contestant.currentSelectionStageId
-        : stages[0]?.id ?? '';
+        : (stages[0]?.id ?? '');
     setTargetStageId(preferredStage);
-    setStageResult(
-      (contestant.currentSelectionResult as SetStageResultDto['result']) || 'INVITED'
-    );
+    setStageResult((contestant.currentSelectionResult as SetStageResultDto['result']) || 'INVITED');
     setFinalOutcome(
-      (contestant.finalOutcome as NonNullable<SetStageResultDto['finalOutcome']>) || 'NONE'
+      (contestant.finalOutcome as NonNullable<SetStageResultDto['finalOutcome']>) || 'NONE',
     );
     setReasonCode('');
     setNotes('');
@@ -207,7 +208,9 @@ export function SelectionWorkspace() {
   return (
     <OrganizerAppShell section="Selection & Shortlisting">
       <PageHeader
-        eyebrow={selectedEdition ? `${selectedEdition.editionLabel} · SELECTION PIPELINE` : 'SELECTION'}
+        eyebrow={
+          selectedEdition ? `${selectedEdition.editionLabel} · SELECTION PIPELINE` : 'SELECTION'
+        }
         title="Selection & Shortlisting"
         description="Configure edition selection rounds (auditions, bootcamp, finale) and record server-validated contestant progression."
         actions={
@@ -463,10 +466,10 @@ export function SelectionWorkspace() {
                   const nextName = event.target.value as string;
                   if (!stageCodeManuallyEditedRef.current) {
                     stageForm.setValue('code', deriveStageCode(nextName), {
-                      shouldValidate: false
+                      shouldValidate: false,
                     });
                   }
-                }
+                },
               })}
             />
           </FormField>
@@ -484,7 +487,7 @@ export function SelectionWorkspace() {
                 {...stageForm.register('code', {
                   onChange: () => {
                     stageCodeManuallyEditedRef.current = true;
-                  }
+                  },
                 })}
               />
             </FormField>
@@ -494,11 +497,7 @@ export function SelectionWorkspace() {
               error={stageForm.formState.errors.displayOrder?.message}
               required
             >
-              <TextInput
-                id="st-order"
-                type="number"
-                {...stageForm.register('displayOrder')}
-              />
+              <TextInput id="st-order" type="number" {...stageForm.register('displayOrder')} />
             </FormField>
           </div>
           <label className="flex items-center gap-2 text-xs font-medium text-[var(--ink)]">
@@ -569,9 +568,7 @@ export function SelectionWorkspace() {
                 id="sel-final"
                 value={finalOutcome}
                 onChange={(e) =>
-                  setFinalOutcome(
-                    e.target.value as NonNullable<SetStageResultDto['finalOutcome']>
-                  )
+                  setFinalOutcome(e.target.value as NonNullable<SetStageResultDto['finalOutcome']>)
                 }
               >
                 {FINAL_OUTCOMES.map((o) => (

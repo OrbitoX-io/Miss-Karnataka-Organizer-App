@@ -4,14 +4,14 @@ import type {
   ApplicationState,
   AssetSlot,
   IdentityVerificationState,
-  PaymentState
+  PaymentState,
 } from '../../services/api/types';
 
 export const PORTFOLIO_SLOTS_ORDER: Exclude<AssetSlot, 'IDENTITY_DOCUMENT'>[] = [
   'CLOSE_UP',
   'MID_LENGTH',
   'FULL_LENGTH',
-  'NO_MAKEUP'
+  'NO_MAKEUP',
 ];
 
 export const PORTFOLIO_SLOT_LABELS: Record<AssetSlot, string> = {
@@ -19,7 +19,7 @@ export const PORTFOLIO_SLOT_LABELS: Record<AssetSlot, string> = {
   MID_LENGTH: 'Mid-Length Shot',
   FULL_LENGTH: 'Full-Length Silhouette',
   NO_MAKEUP: 'No Make-Up Natural',
-  IDENTITY_DOCUMENT: 'KYC Document'
+  IDENTITY_DOCUMENT: 'KYC Document',
 };
 
 export const APPLICATION_STATE_OPTIONS: Array<{ value: ApplicationState; label: string }> = [
@@ -28,7 +28,7 @@ export const APPLICATION_STATE_OPTIONS: Array<{ value: ApplicationState; label: 
   { value: 'PAYMENT_REQUIRED', label: 'Payment Pending' },
   { value: 'SUBMITTED', label: 'Submitted' },
   { value: 'WITHDRAWAL_REQUESTED', label: 'Withdrawal Requested' },
-  { value: 'WITHDRAWN', label: 'Withdrawn' }
+  { value: 'WITHDRAWN', label: 'Withdrawn' },
 ];
 
 export const REVIEW_STATE_OPTIONS: Array<{ value: ApplicationReviewState; label: string }> = [
@@ -37,7 +37,7 @@ export const REVIEW_STATE_OPTIONS: Array<{ value: ApplicationReviewState; label:
   { value: 'ACTION_REQUIRED', label: 'Action Required' },
   { value: 'RESUBMITTED', label: 'Resubmitted' },
   { value: 'VERIFIED', label: 'Verified' },
-  { value: 'NOT_APPROVED', label: 'Not Approved' }
+  { value: 'NOT_APPROVED', label: 'Not Approved' },
 ];
 
 export const IDENTITY_STATE_OPTIONS: Array<{
@@ -50,7 +50,7 @@ export const IDENTITY_STATE_OPTIONS: Array<{
   { value: 'UNDER_REVIEW', label: 'KYC Under Review' },
   { value: 'REUPLOAD_REQUESTED', label: 'KYC Action Required' },
   { value: 'VERIFIED', label: 'KYC Verified' },
-  { value: 'REJECTED', label: 'KYC Not Approved' }
+  { value: 'REJECTED', label: 'KYC Not Approved' },
 ];
 
 export const PAYMENT_STATE_OPTIONS: Array<{ value: PaymentState; label: string }> = [
@@ -63,7 +63,7 @@ export const PAYMENT_STATE_OPTIONS: Array<{ value: PaymentState; label: string }
   { value: 'REFUND_PENDING', label: 'Refund Pending' },
   { value: 'PARTIALLY_REFUNDED', label: 'Partially Refunded' },
   { value: 'REFUNDED', label: 'Refunded' },
-  { value: 'EXCEPTION', label: 'Exception' }
+  { value: 'EXCEPTION', label: 'Exception' },
 ];
 
 const ALL_STATE_LABELS: Record<string, string> = Object.fromEntries([
@@ -89,7 +89,7 @@ const ALL_STATE_LABELS: Record<string, string> = Object.fromEntries([
   ['RUNNER_UP', 'Runner-Up'],
   ['TITLE_HOLDER', 'Title Holder'],
   ['NOT_SELECTED', 'Not Selected'],
-  ['NONE', 'None']
+  ['NONE', 'None'],
 ]);
 
 export function humanizeEnum(raw: string | null | undefined): string {
@@ -139,7 +139,7 @@ const SCOPE_LABELS: Record<string, string> = {
   PORTFOLIO_SLOT: 'Portfolio Photo',
   IDENTITY: 'KYC (Identity Document)',
   ELIGIBILITY: 'Eligibility',
-  APPLICATION_OVERALL: 'Overall Application'
+  APPLICATION_OVERALL: 'Overall Application',
 };
 
 function scrubRawTokens(text: string): string {
@@ -185,7 +185,7 @@ export function buildUnifiedHistory(app: AdminApplicationDetail): UnifiedHistory
       detail: rev.notes ?? undefined,
       outcome: rev.outcome,
       reasonCode: rev.reasonCode,
-      createdAt: rev.createdAt
+      createdAt: rev.createdAt,
     });
   }
 
@@ -195,7 +195,11 @@ export function buildUnifiedHistory(app: AdminApplicationDetail): UnifiedHistory
     const isDuplicateOfReview = items.some((existing) => {
       const diff = Math.abs(new Date(existing.createdAt).getTime() - evTime);
       if (diff > 3000) return false;
-      if (ev.dimension === 'REVIEW' || ev.dimension === 'IDENTITY' || ev.dimension === 'ELIGIBILITY') {
+      if (
+        ev.dimension === 'REVIEW' ||
+        ev.dimension === 'IDENTITY' ||
+        ev.dimension === 'ELIGIBILITY'
+      ) {
         return existing.outcome === ev.toState;
       }
       return false;
@@ -219,7 +223,7 @@ export function buildUnifiedHistory(app: AdminApplicationDetail): UnifiedHistory
       title = `${humanizeEnum(stageCode)} · ${humanizeEnum(res)}`;
     } else if (ev.dimension === 'MEDIA' && ev.toState === 'AVAILABLE_FOR_REVIEW') {
       const matchedSlot = Object.entries(PORTFOLIO_SLOT_LABELS).find(([k]) =>
-        ev.publicMessage?.includes(k)
+        ev.publicMessage?.includes(k),
       );
       title = matchedSlot ? `${matchedSlot[1]} Validated` : 'Media Validated';
     }
@@ -230,7 +234,7 @@ export function buildUnifiedHistory(app: AdminApplicationDetail): UnifiedHistory
       title,
       detail: ev.publicMessage ? scrubRawTokens(ev.publicMessage) : undefined,
       outcome: ev.toState.includes(':') ? ev.toState.split(':')[1] : ev.toState,
-      createdAt: ev.createdAt
+      createdAt: ev.createdAt,
     });
   }
 

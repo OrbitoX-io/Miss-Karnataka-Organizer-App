@@ -24,7 +24,7 @@ import {
   PrimaryButton,
   SecondaryButton,
   SelectField,
-  TextInput
+  TextInput,
 } from '../../components/forms/FormFields';
 import { OrganizerAppShell } from '../../components/shell/OrganizerAppShell';
 import { PageHeader } from '../../components/shell/PageLayout';
@@ -37,7 +37,7 @@ const assignStaffSchema = z.object({
     .optional()
     .refine((val) => !val || val.length >= 3, 'Firebase UID must be at least 3 characters'),
   roleCode: z.string().trim().min(2),
-  reason: z.string().trim().min(3, 'Audit reason is required')
+  reason: z.string().trim().min(3, 'Audit reason is required'),
 });
 
 type AssignStaffForm = z.infer<typeof assignStaffSchema>;
@@ -61,7 +61,7 @@ export function StaffWorkspace() {
   const staffQuery = useQuery({
     queryKey: ['admin', 'staff', selectedEditionId],
     queryFn: () => staffService.listStaff(selectedEditionId!),
-    enabled: Boolean(selectedEditionId)
+    enabled: Boolean(selectedEditionId),
   });
 
   const form = useForm<AssignStaffForm>({
@@ -70,8 +70,8 @@ export function StaffWorkspace() {
       staffEmail: '',
       externalAuthUid: '',
       roleCode: 'PORTFOLIO_REVIEWER',
-      reason: ''
-    }
+      reason: '',
+    },
   });
 
   const handleToggleActive = (member: StaffAssignmentRecord) => {
@@ -86,14 +86,14 @@ export function StaffWorkspace() {
       run: async () => {
         await staffService.updateStaff(selectedEditionId!, member.userId, {
           active: nextActive,
-          reason: `Staff ${nextActive ? 'activated' : 'deactivated'} from Organizer Portal`
+          reason: `Staff ${nextActive ? 'activated' : 'deactivated'} from Organizer Portal`,
         });
         await queryClient.invalidateQueries({ queryKey: ['admin', 'staff', selectedEditionId] });
         notify({
           title: `Staff access ${nextActive ? 'activated' : 'deactivated'}`,
-          tone: 'success'
+          tone: 'success',
         });
-      }
+      },
     });
   };
 
@@ -151,7 +151,10 @@ export function StaffWorkspace() {
           </div>
 
           {tab === 'directory' && (
-            <PanelCard title="Assigned edition staff" subtitle="Staff assignments and status changes are audit-logged under STAFF_MANAGE.">
+            <PanelCard
+              title="Assigned edition staff"
+              subtitle="Staff assignments and status changes are audit-logged under STAFF_MANAGE."
+            >
               {staffQuery.isLoading ? (
                 <LoadingSkeleton className="h-44" />
               ) : staffQuery.error ? (
@@ -165,8 +168,7 @@ export function StaffWorkspace() {
               ) : (
                 <div className="divide-y divide-[#F0ECF1]">
                   {staffQuery.data!.map((member) => {
-                    const email =
-                      member.user.adminProfile?.staffEmail || member.user.email || '—';
+                    const email = member.user.adminProfile?.staffEmail || member.user.email || '—';
                     const name = member.user.displayName || email;
                     return (
                       <div
@@ -271,14 +273,14 @@ export function StaffWorkspace() {
                     ? { externalAuthUid: values.externalAuthUid.trim() }
                     : {}),
                   roleCode: values.roleCode,
-                  reason: values.reason
+                  reason: values.reason,
                 });
                 await queryClient.invalidateQueries({
-                  queryKey: ['admin', 'staff', selectedEditionId]
+                  queryKey: ['admin', 'staff', selectedEditionId],
                 });
                 form.reset();
                 notify({ title: 'Staff role assigned', tone: 'success' });
-              }
+              },
             });
           })}
           className="space-y-4"
@@ -359,7 +361,7 @@ export function StaffWorkspace() {
             notify({
               title: 'Staff governance action failed',
               description: getErrorMessage(err),
-              tone: 'error'
+              tone: 'error',
             });
           } finally {
             setConfirmBusy(false);

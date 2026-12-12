@@ -6,38 +6,30 @@ import { join, resolve } from 'node:path';
 import { Test } from '@nestjs/testing';
 import { Worker, Queue } from 'bullmq';
 import IORedis from 'ioredis';
-import { PrismaClient } from '@mk/database';
+import { createPrismaClient, PrismaClient } from '@mk/database';
 import { encryptEnvelope } from '@mk/media-core';
 
 const REPO_ROOT = resolve(__dirname, '../../../../..');
 
 const { AppModule } = require(join(REPO_ROOT, 'services/api/dist/src/app.module'));
 const { configureApp } = require(join(REPO_ROOT, 'services/api/dist/src/app.setup'));
-const { IDENTITY_VERIFIER } = require(join(
-  REPO_ROOT,
-  'services/api/dist/src/auth/identity-verifier.port'
-));
-const { createTestPngBuffer } = require(join(
-  REPO_ROOT,
-  'services/api/dist/test/test-helpers'
-));
+const { IDENTITY_VERIFIER } = require(
+  join(REPO_ROOT, 'services/api/dist/src/auth/identity-verifier.port'),
+);
+const { createTestPngBuffer } = require(join(REPO_ROOT, 'services/api/dist/test/test-helpers'));
 
-const { MediaValidationProcessor } = require(join(
-  REPO_ROOT,
-  'services/worker/dist/src/jobs/media-validation.processor'
-));
-const { ExportsProcessor } = require(join(
-  REPO_ROOT,
-  'services/worker/dist/src/jobs/exports.processor'
-));
-const { OutboxDispatcherProcessor } = require(join(
-  REPO_ROOT,
-  'services/worker/dist/src/jobs/outbox-dispatcher.processor'
-));
-const { NotificationsProcessor } = require(join(
-  REPO_ROOT,
-  'services/worker/dist/src/jobs/notifications.processor'
-));
+const { MediaValidationProcessor } = require(
+  join(REPO_ROOT, 'services/worker/dist/src/jobs/media-validation.processor'),
+);
+const { ExportsProcessor } = require(
+  join(REPO_ROOT, 'services/worker/dist/src/jobs/exports.processor'),
+);
+const { OutboxDispatcherProcessor } = require(
+  join(REPO_ROOT, 'services/worker/dist/src/jobs/outbox-dispatcher.processor'),
+);
+const { NotificationsProcessor } = require(
+  join(REPO_ROOT, 'services/worker/dist/src/jobs/notifications.processor'),
+);
 
 const STATE_FILE = '/tmp/mk-fullstack-e2e-state.json';
 
@@ -51,65 +43,62 @@ const TOKENS = {
   contentMgr: 'fs-tok-content',
   notifMgr: 'fs-tok-notif',
   reportViewer: 'fs-tok-report',
-  disabledAdmin: 'fs-tok-disabled'
+  disabledAdmin: 'fs-tok-disabled',
 } as const;
 
 class ControlledFirebaseVerifier {
   async verifyBearerToken(token: string) {
-    const map: Record<
-      string,
-      { externalUid: string; email: string; displayName: string }
-    > = {
+    const map: Record<string, { externalUid: string; email: string; displayName: string }> = {
       [TOKENS.superAdmin]: {
         externalUid: 'fs-super-uid',
         email: 'fs-super@misskarnataka.in',
-        displayName: 'Priya Nair'
+        displayName: 'Priya Nair',
       },
       [TOKENS.eventMgr]: {
         externalUid: 'fs-event-uid',
         email: 'fs-event@misskarnataka.in',
-        displayName: 'Rohan Kulkarni'
+        displayName: 'Rohan Kulkarni',
       },
       [TOKENS.portfolioRev]: {
         externalUid: 'fs-portfolio-uid',
         email: 'fs-portfolio@misskarnataka.in',
-        displayName: 'Meera Shetty'
+        displayName: 'Meera Shetty',
       },
       [TOKENS.idVerifier]: {
         externalUid: 'fs-id-uid',
         email: 'fs-id@misskarnataka.in',
-        displayName: 'Vikram Rao'
+        displayName: 'Vikram Rao',
       },
       [TOKENS.financeMgr]: {
         externalUid: 'fs-finance-uid',
         email: 'fs-finance@misskarnataka.in',
-        displayName: 'Anil Deshmukh'
+        displayName: 'Anil Deshmukh',
       },
       [TOKENS.sponsorMgr]: {
         externalUid: 'fs-sponsor-uid',
         email: 'fs-sponsor@misskarnataka.in',
-        displayName: 'Kavya Gowda'
+        displayName: 'Kavya Gowda',
       },
       [TOKENS.contentMgr]: {
         externalUid: 'fs-content-uid',
         email: 'fs-content@misskarnataka.in',
-        displayName: 'Sneha Patil'
+        displayName: 'Sneha Patil',
       },
       [TOKENS.notifMgr]: {
         externalUid: 'fs-notif-uid',
         email: 'fs-notif@misskarnataka.in',
-        displayName: 'Deepak Hegde'
+        displayName: 'Deepak Hegde',
       },
       [TOKENS.reportViewer]: {
         externalUid: 'fs-report-uid',
         email: 'fs-report@misskarnataka.in',
-        displayName: 'Nisha Bhat'
+        displayName: 'Nisha Bhat',
       },
       [TOKENS.disabledAdmin]: {
         externalUid: 'fs-disabled-uid',
         email: 'fs-disabled@misskarnataka.in',
-        displayName: 'Disabled Officer'
-      }
+        displayName: 'Disabled Officer',
+      },
     };
     const found = map[token];
     if (!found) {
@@ -120,7 +109,7 @@ class ControlledFirebaseVerifier {
       externalUid: found.externalUid,
       email: found.email,
       emailVerified: true,
-      phoneVerified: true
+      phoneVerified: true,
     };
   }
 }
@@ -137,13 +126,13 @@ async function main() {
     fs.mkdir(publicMediaRoot, { recursive: true }),
     fs.mkdir(quarantineRoot, { recursive: true }),
     fs.mkdir(exportsRoot, { recursive: true }),
-    fs.mkdir(receiptsRoot, { recursive: true })
+    fs.mkdir(receiptsRoot, { recursive: true }),
   ]);
 
   const { publicKey, privateKey } = generateKeyPairSync('rsa', {
     modulusLength: 2048,
     publicKeyEncoding: { type: 'spki', format: 'pem' },
-    privateKeyEncoding: { type: 'pkcs8', format: 'pem' }
+    privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
   });
 
   process.env.DATABASE_URL =
@@ -151,8 +140,7 @@ async function main() {
     'postgresql://miss_karnataka_app:dev_only_test_password@127.0.0.1:5432/miss_karnataka?schema=public';
   process.env.REDIS_HOST = process.env.REDIS_HOST || '127.0.0.1';
   process.env.REDIS_PORT = process.env.REDIS_PORT || '6379';
-  process.env.CORS_ALLOWED_ORIGINS =
-    'http://localhost:3001,http://127.0.0.1:3001';
+  process.env.CORS_ALLOWED_ORIGINS = 'http://localhost:3001,http://127.0.0.1:3001';
   process.env.APP_CHECK_MODE = 'off';
   process.env.ADMIN_SESSION_SECRET =
     process.env.ADMIN_SESSION_SECRET || randomBytes(32).toString('hex');
@@ -171,12 +159,8 @@ async function main() {
   process.env.ID_DOC_UNWRAPPING_PRIVATE_KEY = privateKey;
   process.env.DISK_CIRCUIT_BREAKER_PERCENT = '100';
 
-  const migratorPrisma = new PrismaClient({
-    datasources: { db: { url: process.env.DATABASE_URL } }
-  });
-  const workerPrisma = new PrismaClient({
-    datasources: { db: { url: process.env.DATABASE_URL } }
-  });
+  const migratorPrisma = createPrismaClient(process.env.DATABASE_URL);
+  const workerPrisma = createPrismaClient(process.env.DATABASE_URL);
 
   const runSuffix = Date.now().toString(36);
 
@@ -184,16 +168,16 @@ async function main() {
     const role = await migratorPrisma.role.upsert({
       where: { code },
       update: { name },
-      create: { code, name }
+      create: { code, name },
     });
     const perms = await migratorPrisma.permission.findMany({
-      where: { code: { in: caps } }
+      where: { code: { in: caps } },
     });
     for (const p of perms) {
       await migratorPrisma.rolePermission.upsert({
         where: { roleId_permissionId: { roleId: role.id, permissionId: p.id } },
         update: {},
-        create: { roleId: role.id, permissionId: p.id }
+        create: { roleId: role.id, permissionId: p.id },
       });
     }
     return role;
@@ -212,13 +196,13 @@ async function main() {
       where: {
         externalAuthProvider_externalAuthUid: {
           externalAuthProvider: 'FIREBASE',
-          externalAuthUid: opts.uid
-        }
+          externalAuthUid: opts.uid,
+        },
       },
       update: {
         email: opts.email,
         displayName: opts.displayName,
-        accountState: 'ACTIVE'
+        accountState: 'ACTIVE',
       },
       create: {
         externalAuthProvider: 'FIREBASE',
@@ -226,8 +210,8 @@ async function main() {
         email: opts.email,
         displayName: opts.displayName,
         emailVerified: true,
-        phoneVerified: true
-      }
+        phoneVerified: true,
+      },
     });
 
     await migratorPrisma.adminUser.upsert({
@@ -235,32 +219,32 @@ async function main() {
       update: {
         staffEmail: opts.email,
         active: opts.active ?? true,
-        mfaEnforced: false
+        mfaEnforced: false,
       },
       create: {
         userId: user.id,
         staffEmail: opts.email,
         active: opts.active ?? true,
-        mfaEnforced: false
-      }
+        mfaEnforced: false,
+      },
     });
 
     await migratorPrisma.adminRoleAssignment.updateMany({
       where: { userId: user.id },
-      data: { active: false }
+      data: { active: false },
     });
     const existing = await migratorPrisma.adminRoleAssignment.findFirst({
       where: {
         userId: user.id,
         roleId: opts.roleId,
         scopeType: opts.scopeType,
-        eventId: opts.eventId
-      }
+        eventId: opts.eventId,
+      },
     });
     if (existing) {
       await migratorPrisma.adminRoleAssignment.update({
         where: { id: existing.id },
-        data: { active: true }
+        data: { active: true },
       });
     } else {
       await migratorPrisma.adminRoleAssignment.create({
@@ -269,8 +253,8 @@ async function main() {
           roleId: opts.roleId,
           scopeType: opts.scopeType,
           eventId: opts.eventId,
-          active: true
-        }
+          active: true,
+        },
       });
     }
 
@@ -285,16 +269,16 @@ async function main() {
       publicSlug: `mk-fs-2027-${runSuffix}`,
       state: 'REGISTRATION_OPEN',
       registrationOpensAt: new Date('2026-10-01T00:00:00Z'),
-      registrationClosesAt: new Date('2027-03-01T00:00:00Z')
-    }
+      registrationClosesAt: new Date('2027-03-01T00:00:00Z'),
+    },
   });
   const ev2 = await migratorPrisma.event.create({
     data: {
       title: `Miss Karnataka Isolated (${runSuffix})`,
       editionLabel: `2028 Draft`,
       publicSlug: `mk-fs-2028-${runSuffix}`,
-      state: 'DRAFT'
-    }
+      state: 'DRAFT',
+    },
   });
 
   const elig1 = await migratorPrisma.eventEligibilityVersion.create({
@@ -312,8 +296,8 @@ async function main() {
       requiredDeclarations: ['ELIGIBILITY_TRUE', 'TERMS_AND_PRIVACY'],
       requiredDocumentTypes: ['AADHAAR', 'PASSPORT'],
       rulesTextVersion: 'v2027.1',
-      publishedAt: new Date('2026-10-01T00:00:00Z')
-    }
+      publishedAt: new Date('2026-10-01T00:00:00Z'),
+    },
   });
   const fee1 = await migratorPrisma.eventFeeVersion.create({
     data: {
@@ -324,12 +308,12 @@ async function main() {
       totalAmountPaise: 295000,
       taxTreatment: 'GST_18_EXCLUSIVE',
       legalIssuerName: 'Miss Karnataka Operations',
-      publishedAt: new Date('2026-10-01T00:00:00Z')
-    }
+      publishedAt: new Date('2026-10-01T00:00:00Z'),
+    },
   });
   await migratorPrisma.event.update({
     where: { id: ev1.id },
-    data: { activeEligibilityVersionId: elig1.id, activeFeeVersionId: fee1.id }
+    data: { activeEligibilityVersionId: elig1.id, activeFeeVersionId: fee1.id },
   });
   const elig2 = await migratorPrisma.eventEligibilityVersion.create({
     data: {
@@ -345,43 +329,82 @@ async function main() {
       karnatakaRule: 'BORN_OR_RESIDING_IN_KARNATAKA',
       requiredDeclarations: ['TERMS'],
       requiredDocumentTypes: ['PASSPORT'],
-      rulesTextVersion: 'v2028.1'
-    }
+      rulesTextVersion: 'v2028.1',
+    },
   });
 
   // Seed 9 roles & 11 users
   const superRole = await migratorPrisma.role.findUniqueOrThrow({
-    where: { code: 'SUPER_ADMIN' }
+    where: { code: 'SUPER_ADMIN' },
   });
   const eventMgrRole = await ensureRole('FS_EVENT_MANAGER', 'Event Manager', [
-    'DASHBOARD_READ', 'EVENT_READ', 'EVENT_CONFIGURE', 'APPLICATION_READ',
-    'APPLICATION_DECIDE', 'SELECTION_READ', 'SELECTION_MANAGE',
-    'SCHEDULE_MANAGE', 'CONTENT_MANAGE', 'NOTIFICATION_READ', 'NOTIFICATION_DRAFT', 'REPORT_READ'
+    'DASHBOARD_READ',
+    'EVENT_READ',
+    'EVENT_CONFIGURE',
+    'APPLICATION_READ',
+    'APPLICATION_DECIDE',
+    'SELECTION_READ',
+    'SELECTION_MANAGE',
+    'SCHEDULE_MANAGE',
+    'CONTENT_MANAGE',
+    'NOTIFICATION_READ',
+    'NOTIFICATION_DRAFT',
+    'REPORT_READ',
   ]);
   const portfolioRole = await ensureRole('FS_PORTFOLIO_REVIEWER', 'Portfolio Reviewer', [
-    'DASHBOARD_READ', 'EVENT_READ', 'APPLICATION_READ', 'REVIEW_QUEUE_READ',
-    'PORTFOLIO_REVIEW', 'PORTFOLIO_REPLACE_REQUEST'
+    'DASHBOARD_READ',
+    'EVENT_READ',
+    'APPLICATION_READ',
+    'REVIEW_QUEUE_READ',
+    'PORTFOLIO_REVIEW',
+    'PORTFOLIO_REPLACE_REQUEST',
   ]);
   const idVerifierRole = await ensureRole('FS_IDENTITY_VERIFIER', 'Identity Verifier', [
-    'DASHBOARD_READ', 'EVENT_READ', 'APPLICATION_READ', 'REVIEW_QUEUE_READ',
-    'IDENTITY_DOCUMENT_READ', 'IDENTITY_VERIFY'
+    'DASHBOARD_READ',
+    'EVENT_READ',
+    'APPLICATION_READ',
+    'REVIEW_QUEUE_READ',
+    'IDENTITY_DOCUMENT_READ',
+    'IDENTITY_VERIFY',
   ]);
   const financeRole = await ensureRole('FS_FINANCE_MANAGER', 'Finance Manager', [
-    'DASHBOARD_READ', 'EVENT_READ', 'PAYMENT_READ', 'PAYMENT_RECONCILE',
-    'REFUND_INITIATE', 'REFUND_APPROVE', 'REPORT_READ', 'REPORT_EXPORT'
+    'DASHBOARD_READ',
+    'EVENT_READ',
+    'PAYMENT_READ',
+    'PAYMENT_RECONCILE',
+    'REFUND_INITIATE',
+    'REFUND_APPROVE',
+    'REPORT_READ',
+    'REPORT_EXPORT',
   ]);
   const sponsorRole = await ensureRole('FS_SPONSOR_MANAGER', 'Sponsor Manager', [
-    'DASHBOARD_READ', 'EVENT_READ', 'SPONSOR_READ', 'SPONSOR_MANAGE',
-    'SPONSOR_PUBLISH', 'PARTNER_LEAD_READ', 'PARTNER_LEAD_MANAGE'
+    'DASHBOARD_READ',
+    'EVENT_READ',
+    'SPONSOR_READ',
+    'SPONSOR_MANAGE',
+    'SPONSOR_PUBLISH',
+    'PARTNER_LEAD_READ',
+    'PARTNER_LEAD_MANAGE',
   ]);
   const contentRole = await ensureRole('FS_CONTENT_MANAGER', 'Content Manager', [
-    'DASHBOARD_READ', 'EVENT_READ', 'CONTENT_MANAGE', 'SCHEDULE_MANAGE', 'LIVE_MANAGE'
+    'DASHBOARD_READ',
+    'EVENT_READ',
+    'CONTENT_MANAGE',
+    'SCHEDULE_MANAGE',
+    'LIVE_MANAGE',
   ]);
   const notifRole = await ensureRole('FS_NOTIFICATION_MANAGER', 'Notification Manager', [
-    'DASHBOARD_READ', 'EVENT_READ', 'NOTIFICATION_READ', 'NOTIFICATION_APPROVE', 'NOTIFICATION_SEND', 'SELECTION_READ'
+    'DASHBOARD_READ',
+    'EVENT_READ',
+    'NOTIFICATION_READ',
+    'NOTIFICATION_APPROVE',
+    'NOTIFICATION_SEND',
+    'SELECTION_READ',
   ]);
   const reportRole = await ensureRole('FS_REPORT_VIEWER', 'Report Viewer', [
-    'DASHBOARD_READ', 'EVENT_READ', 'REPORT_READ'
+    'DASHBOARD_READ',
+    'EVENT_READ',
+    'REPORT_READ',
   ]);
 
   await upsertStaff({
@@ -390,7 +413,7 @@ async function main() {
     displayName: 'Priya Nair',
     roleId: superRole.id,
     scopeType: 'PLATFORM',
-    eventId: null
+    eventId: null,
   });
   await upsertStaff({
     uid: 'fs-event-uid',
@@ -398,7 +421,7 @@ async function main() {
     displayName: 'Rohan Kulkarni',
     roleId: eventMgrRole.id,
     scopeType: 'EVENT',
-    eventId: ev1.id
+    eventId: ev1.id,
   });
   await upsertStaff({
     uid: 'fs-portfolio-uid',
@@ -406,7 +429,7 @@ async function main() {
     displayName: 'Meera Shetty',
     roleId: portfolioRole.id,
     scopeType: 'EVENT',
-    eventId: ev1.id
+    eventId: ev1.id,
   });
   await upsertStaff({
     uid: 'fs-id-uid',
@@ -414,7 +437,7 @@ async function main() {
     displayName: 'Vikram Rao',
     roleId: idVerifierRole.id,
     scopeType: 'EVENT',
-    eventId: ev1.id
+    eventId: ev1.id,
   });
   await upsertStaff({
     uid: 'fs-finance-uid',
@@ -422,7 +445,7 @@ async function main() {
     displayName: 'Anil Deshmukh',
     roleId: financeRole.id,
     scopeType: 'EVENT',
-    eventId: ev1.id
+    eventId: ev1.id,
   });
   await upsertStaff({
     uid: 'fs-sponsor-uid',
@@ -430,7 +453,7 @@ async function main() {
     displayName: 'Kavya Gowda',
     roleId: sponsorRole.id,
     scopeType: 'EVENT',
-    eventId: ev1.id
+    eventId: ev1.id,
   });
   await upsertStaff({
     uid: 'fs-content-uid',
@@ -438,7 +461,7 @@ async function main() {
     displayName: 'Sneha Patil',
     roleId: contentRole.id,
     scopeType: 'EVENT',
-    eventId: ev1.id
+    eventId: ev1.id,
   });
   await upsertStaff({
     uid: 'fs-notif-uid',
@@ -446,7 +469,7 @@ async function main() {
     displayName: 'Deepak Hegde',
     roleId: notifRole.id,
     scopeType: 'EVENT',
-    eventId: ev1.id
+    eventId: ev1.id,
   });
   await upsertStaff({
     uid: 'fs-report-uid',
@@ -454,7 +477,7 @@ async function main() {
     displayName: 'Nisha Bhat',
     roleId: reportRole.id,
     scopeType: 'EVENT',
-    eventId: ev1.id
+    eventId: ev1.id,
   });
   await upsertStaff({
     uid: 'fs-disabled-uid',
@@ -463,15 +486,15 @@ async function main() {
     roleId: eventMgrRole.id,
     scopeType: 'EVENT',
     eventId: ev1.id,
-    active: false
+    active: false,
   });
 
   // Districts & Stages
   const bengaluru = await migratorPrisma.district.findUniqueOrThrow({
-    where: { code: 'BENGALURU_URBAN' }
+    where: { code: 'BENGALURU_URBAN' },
   });
   const mysuru = await migratorPrisma.district.findUniqueOrThrow({
-    where: { code: 'MYSURU' }
+    where: { code: 'MYSURU' },
   });
 
   const stage1 = await migratorPrisma.selectionStage.create({
@@ -479,8 +502,8 @@ async function main() {
       eventId: ev1.id,
       code: 'AUDITION_R1',
       name: 'Bengaluru Auditions',
-      displayOrder: 1
-    }
+      displayOrder: 1,
+    },
   });
   const stage2 = await migratorPrisma.selectionStage.create({
     data: {
@@ -488,8 +511,8 @@ async function main() {
       code: 'FINALE',
       name: 'Grand State Finale',
       displayOrder: 2,
-      isFinalStage: true
-    }
+      isFinalStage: true,
+    },
   });
 
   // Contestants + Encrypted Real PNG Portfolio & Identity Doc Assets
@@ -499,8 +522,8 @@ async function main() {
       externalAuthUid: `fs-c1-${runSuffix}`,
       displayName: 'Ananya Sharma',
       phoneNumber: '+919900110001',
-      phoneVerified: true
-    }
+      phoneVerified: true,
+    },
   });
   const c2 = await migratorPrisma.user.create({
     data: {
@@ -508,8 +531,8 @@ async function main() {
       externalAuthUid: `fs-c2-${runSuffix}`,
       displayName: 'Diya Deshpande',
       phoneNumber: '+919900110002',
-      phoneVerified: true
-    }
+      phoneVerified: true,
+    },
   });
 
   const app1 = await migratorPrisma.application.create({
@@ -528,15 +551,15 @@ async function main() {
       currentDistrictId: bengaluru.id,
       nativeDistrictId: bengaluru.id,
       submittedAt: new Date(),
-      createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000)
-    }
+      createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+    },
   });
   await migratorPrisma.applicationPrivateDetails.create({
     data: {
       applicationId: app1.id,
       idDocumentType: 'AADHAAR',
-      maskedIdNumber: 'XXXX-XXXX-4321'
-    }
+      maskedIdNumber: 'XXXX-XXXX-4321',
+    },
   });
 
   const app2 = await migratorPrisma.application.create({
@@ -554,8 +577,8 @@ async function main() {
       currentSelectionResult: 'INVITED',
       currentDistrictId: mysuru.id,
       submittedAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000),
-      createdAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000)
-    }
+      createdAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000),
+    },
   });
   // Isolated application in Edition 2
   const ev2App = await migratorPrisma.application.create({
@@ -569,14 +592,20 @@ async function main() {
       eligibilityVersionId: elig2.id,
       identityVerificationState: 'VERIFIED',
       reviewState: 'VERIFIED',
-      currentDistrictId: bengaluru.id
-    }
+      currentDistrictId: bengaluru.id,
+    },
   });
 
   // Create encrypted assets for app1 (all 5 slots)
   const samplePng = createTestPngBuffer(240, 240);
   const pngSha = createHash('sha256').update(samplePng).digest('hex');
-  const slots = ['CLOSE_UP', 'MID_LENGTH', 'FULL_LENGTH', 'NO_MAKEUP', 'IDENTITY_DOCUMENT'] as const;
+  const slots = [
+    'CLOSE_UP',
+    'MID_LENGTH',
+    'FULL_LENGTH',
+    'NO_MAKEUP',
+    'IDENTITY_DOCUMENT',
+  ] as const;
   for (const slot of slots) {
     const asset = await migratorPrisma.applicationAsset.create({
       data: {
@@ -584,14 +613,14 @@ async function main() {
         eventId: ev1.id,
         slot,
         state: 'AVAILABLE_FOR_REVIEW',
-        reviewState: 'PENDING_REVIEW'
-      }
+        reviewState: 'PENDING_REVIEW',
+      },
     });
     const relKey = `fs/${ev1.id}/${app1.id}/${asset.id}/v1.enc`;
     const sealed = encryptEnvelope(samplePng, publicKey, 'v1');
     const absPath = join(mediaRoot, relKey);
     await fs.mkdir(join(mediaRoot, `fs/${ev1.id}/${app1.id}/${asset.id}`), {
-      recursive: true
+      recursive: true,
     });
     await fs.writeFile(absPath, sealed.encryptedBuffer);
     const ver = await migratorPrisma.applicationAssetVersion.create({
@@ -611,12 +640,12 @@ async function main() {
         encryptionKeyVersion: 'v1',
         validationState: 'PASSED',
         scannerResult: 'CLAMAV_CLEAN',
-        validatedAt: new Date()
-      }
+        validatedAt: new Date(),
+      },
     });
     await migratorPrisma.applicationAsset.update({
       where: { id: asset.id },
-      data: { currentVersionId: ver.id }
+      data: { currentVersionId: ver.id },
     });
   }
 
@@ -628,8 +657,8 @@ async function main() {
       assigneeUserId: portfolioInfo.userId,
       assignmentType: 'PORTFOLIO_REVIEW',
       assignedById: superInfo.userId,
-      active: true
-    }
+      active: true,
+    },
   });
   await migratorPrisma.reviewAssignment.create({
     data: {
@@ -638,8 +667,8 @@ async function main() {
       assigneeUserId: idInfo.userId,
       assignmentType: 'IDENTITY_VERIFICATION',
       assignedById: superInfo.userId,
-      active: true
-    }
+      active: true,
+    },
   });
 
   // Payment order & REQUESTED refund initiated by Super Admin (so Finance Manager can reject it)
@@ -654,8 +683,8 @@ async function main() {
       state: 'CAPTURED',
       feeVersionId: fee1.id,
       idempotencyKey: `idem_fs_${runSuffix}`,
-      capturedAt: new Date()
-    }
+      capturedAt: new Date(),
+    },
   });
   const pendingRefund = await migratorPrisma.paymentRefund.create({
     data: {
@@ -663,8 +692,8 @@ async function main() {
       amountPaise: 50000,
       reason: 'Contested convenience fee discrepancy',
       state: 'REQUESTED',
-      initiatedByUserId: superInfo.userId
-    }
+      initiatedByUserId: superInfo.userId,
+    },
   });
 
   // Initial schedule milestone, privacy request & audit log
@@ -676,16 +705,16 @@ async function main() {
       startsAt: new Date('2027-01-17T04:30:00.000Z'),
       endsAt: new Date('2027-01-17T12:30:00.000Z'),
       venueDetails: 'Bengaluru Palace Grounds',
-      published: true
-    }
+      published: true,
+    },
   });
   const privReq = await migratorPrisma.privacyRequest.create({
     data: {
       userId: c2.id,
       requestType: 'CORRECTION',
       reason: 'Update district residence spelling',
-      state: 'SUBMITTED'
-    }
+      state: 'SUBMITTED',
+    },
   });
   await migratorPrisma.auditLog.create({
     data: {
@@ -696,13 +725,13 @@ async function main() {
       entityType: 'EVENT',
       entityId: ev1.id,
       requestId: `req_seed_${runSuffix}`,
-      source: 'REST_API'
-    }
+      source: 'REST_API',
+    },
   });
 
   // Boot real NestJS API server
   const mod = await Test.createTestingModule({
-    imports: [AppModule]
+    imports: [AppModule],
   })
     .overrideProvider(IDENTITY_VERIFIER)
     .useValue(new ControlledFirebaseVerifier())
@@ -719,13 +748,16 @@ async function main() {
     port: Number(process.env.REDIS_PORT),
     username: process.env.REDIS_USERNAME || undefined,
     password: process.env.REDIS_PASSWORD || undefined,
-    maxRetriesPerRequest: null
+    maxRetriesPerRequest: null,
   });
 
   const queues = new Map<string, Queue>([
-    ['media-validation', new Queue('media-validation', { connection: redisConn, prefix: bullPrefix })],
+    [
+      'media-validation',
+      new Queue('media-validation', { connection: redisConn, prefix: bullPrefix }),
+    ],
     ['exports', new Queue('exports', { connection: redisConn, prefix: bullPrefix })],
-    ['notifications', new Queue('notifications', { connection: redisConn, prefix: bullPrefix })]
+    ['notifications', new Queue('notifications', { connection: redisConn, prefix: bullPrefix })],
   ]);
   const outbox = new OutboxDispatcherProcessor(workerPrisma, queues);
   const outboxTimer = setInterval(() => {
@@ -737,7 +769,7 @@ async function main() {
     publicMediaRoot,
     quarantineRoot,
     wrappingPublicKeyPem: publicKey,
-    keyVersion: 'v1'
+    keyVersion: 'v1',
   });
   const exportsProcessor = new ExportsProcessor(workerPrisma, exportsRoot);
   const notificationsProcessor = new NotificationsProcessor(
@@ -746,26 +778,25 @@ async function main() {
       sendMulticast: async (tokens: string[]) => ({
         successCount: tokens.length,
         failureCount: 0,
-        results: tokens.map((token) => ({ token, ok: true }))
-      })
+        results: tokens.map((token) => ({ token, ok: true })),
+      }),
     },
-    () => true
+    () => true,
   );
 
   const mediaWorker = new Worker(
     'media-validation',
     async (job) => mediaProcessor.process(job.data),
-    { connection: redisConn, prefix: bullPrefix }
+    { connection: redisConn, prefix: bullPrefix },
   );
-  const exportsWorker = new Worker(
-    'exports',
-    async (job) => exportsProcessor.process(job.data),
-    { connection: redisConn, prefix: bullPrefix }
-  );
+  const exportsWorker = new Worker('exports', async (job) => exportsProcessor.process(job.data), {
+    connection: redisConn,
+    prefix: bullPrefix,
+  });
   const notificationsWorker = new Worker(
     'notifications',
     async (job) => notificationsProcessor.process(job.data),
-    { connection: redisConn, prefix: bullPrefix }
+    { connection: redisConn, prefix: bullPrefix },
   );
 
   await fs.writeFile(
@@ -786,11 +817,11 @@ async function main() {
         stage1Id: stage1.id,
         stage2Id: stage2.id,
         districts: { bengaluruId: bengaluru.id, mysuruId: mysuru.id },
-        tokens: TOKENS
+        tokens: TOKENS,
       },
       null,
-      2
-    )
+      2,
+    ),
   );
 
   console.log('MK_FULLSTACK_READY');
@@ -800,7 +831,7 @@ async function main() {
     await Promise.all([
       mediaWorker.close(),
       exportsWorker.close(),
-      notificationsWorker.close()
+      notificationsWorker.close(),
     ]).catch(() => undefined);
     for (const q of queues.values()) {
       await q.close().catch(() => undefined);

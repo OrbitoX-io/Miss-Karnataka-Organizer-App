@@ -1,8 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import {
-  getClientRuntimeConfig,
-  getServerRuntimeConfig
-} from '../../src/lib/runtime-config';
+import { getClientRuntimeConfig, getServerRuntimeConfig } from '../../src/lib/runtime-config';
 
 describe('Organizer Portal runtime configuration', () => {
   afterEach(() => {
@@ -16,7 +13,7 @@ describe('Organizer Portal runtime configuration', () => {
       NEXT_PUBLIC_FIREBASE_API_KEY: 'pub-key',
       NEXT_PUBLIC_FIREBASE_PROJECT_ID: 'mk-prod',
       DATABASE_URL: 'postgresql://secret:secret@postgres:5432/mk',
-      ADMIN_SESSION_SECRET: 'top-secret'
+      ADMIN_SESSION_SECRET: 'top-secret',
     });
 
     expect(cfg.apiBaseUrl).toBe('https://api.misskarnataka.in/api/v1');
@@ -35,8 +32,8 @@ describe('Organizer Portal runtime configuration', () => {
         apiKey: 'staging-fb-key',
         authDomain: 'staging.firebaseapp.com',
         projectId: 'mk-staging',
-        appId: '1:123:web:abc'
-      }
+        appId: '1:123:web:abc',
+      },
     });
     document.head.appendChild(meta);
 
@@ -46,4 +43,3 @@ describe('Organizer Portal runtime configuration', () => {
     expect(cfg.firebase.projectId).toBe('mk-staging');
   });
 });
-

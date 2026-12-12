@@ -17,7 +17,7 @@ import {
   FormField,
   PrimaryButton,
   SecondaryButton,
-  TextInput
+  TextInput,
 } from '../../components/forms/FormFields';
 import { OrganizerAppShell } from '../../components/shell/OrganizerAppShell';
 import { PageHeader, ResponsiveGrid } from '../../components/shell/PageLayout';
@@ -39,7 +39,8 @@ export function SettingsWorkspace() {
       await refreshProfile();
       notify({ title: 'Organizer profile updated', tone: 'success' });
     },
-    onError: (err) => notify({ title: 'Update failed', description: getErrorMessage(err), tone: 'error' })
+    onError: (err) =>
+      notify({ title: 'Update failed', description: getErrorMessage(err), tone: 'error' }),
   });
 
   return (
@@ -51,7 +52,10 @@ export function SettingsWorkspace() {
       />
 
       <ResponsiveGrid cols={2}>
-        <PanelCard title="Organizer profile" subtitle="Bound to your authenticated Firebase identity.">
+        <PanelCard
+          title="Organizer profile"
+          subtitle="Bound to your authenticated Firebase identity."
+        >
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -61,7 +65,9 @@ export function SettingsWorkspace() {
           >
             <div className="flex items-center justify-between rounded-xl border border-[var(--line)] bg-[#FAF7F2] px-4 py-3 text-xs">
               <div>
-                <p className="m-0 font-semibold text-[var(--ink)]">{user?.email || user?.phoneNumber || 'Organizer'}</p>
+                <p className="m-0 font-semibold text-[var(--ink)]">
+                  {user?.email || user?.phoneNumber || 'Organizer'}
+                </p>
                 <p className="m-0 text-[11px] text-[var(--muted)]">Role: {roleLabel}</p>
               </div>
               <StatusBadge status={user?.accountState || 'ACTIVE'} />

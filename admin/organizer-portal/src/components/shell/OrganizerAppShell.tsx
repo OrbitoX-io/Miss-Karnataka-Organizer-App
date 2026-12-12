@@ -18,7 +18,7 @@ const SIDEBAR_COLLAPSED_STORAGE_KEY = 'mk_sidebar_collapsed';
 export function OrganizerAppShell({
   section,
   detail,
-  children
+  children,
 }: {
   section: string;
   detail?: string;
@@ -57,7 +57,7 @@ export function OrganizerAppShell({
     queryFn: () => systemHealthService.getReadiness(),
     enabled: status === 'authenticated',
     refetchInterval: 30_000,
-    retry: false
+    retry: false,
   });
 
   useEffect(() => {
@@ -97,10 +97,7 @@ export function OrganizerAppShell({
   return (
     <div className="flex min-h-screen bg-[var(--paper)]">
       <Sidebar collapsed={sidebarCollapsed} />
-      <MobileNavigationDrawer
-        open={mobileMenuOpen}
-        onClose={() => setMobileMenuOpen(false)}
-      />
+      <MobileNavigationDrawer open={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar
           section={section}

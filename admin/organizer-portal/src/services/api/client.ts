@@ -9,7 +9,7 @@ export class ApiClientError extends Error {
   constructor(
     public readonly code: string,
     message: string,
-    public readonly requestId: string
+    public readonly requestId: string,
   ) {
     super(message);
   }
@@ -21,11 +21,11 @@ export async function apiFetch<T>(
     method?: string;
     token?: string;
     body?: unknown;
-  } = {}
+  } = {},
 ): Promise<T> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
-    'X-Request-Id': `web_${crypto.randomUUID()}`
+    'X-Request-Id': `web_${crypto.randomUUID()}`,
   };
   if (options.token) {
     headers.Authorization = `Bearer ${options.token}`;
@@ -35,12 +35,15 @@ export async function apiFetch<T>(
     method: options.method ?? 'GET',
     headers,
     body: options.body ? JSON.stringify(options.body) : undefined,
-    cache: 'no-store'
+    cache: 'no-store',
   });
 
   const json = (await res.json()) as SuccessEnvelope<T> | ErrorEnvelope;
   if (!res.ok || 'error' in json) {
-    const err = 'error' in json ? json.error : { code: 'INTERNAL', message: 'Request failed', requestId: 'unknown' };
+    const err =
+      'error' in json
+        ? json.error
+        : { code: 'INTERNAL', message: 'Request failed', requestId: 'unknown' };
     throw new ApiClientError(err.code, err.message, err.requestId);
   }
   return json.data;

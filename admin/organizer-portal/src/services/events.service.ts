@@ -4,13 +4,13 @@ import type {
   EventScheduleRecord,
   ScheduleQueryParams,
   UpdateScheduleDto,
-  UpsertContentDto
+  UpsertContentDto,
 } from './api/types';
 
 export const eventsService = {
   listPublishedSchedules: (eventId: string) =>
     apiFetch<EventScheduleRecord[]>(`/public/events/${eventId}/schedules`, {
-      skipAuth: true
+      skipAuth: true,
     }),
   listSchedules: (eventId: string, params: ScheduleQueryParams = {}) => {
     const qs = new URLSearchParams();
@@ -28,16 +28,13 @@ export const eventsService = {
   createSchedule: (eventId: string, dto: CreateScheduleDto) =>
     apiFetch<EventScheduleRecord>(`/admin/events/${eventId}/schedules`, {
       method: 'POST',
-      body: dto
+      body: dto,
     }),
   updateSchedule: (eventId: string, scheduleId: string, dto: UpdateScheduleDto) =>
-    apiFetch<EventScheduleRecord>(
-      `/admin/events/${eventId}/schedules/${scheduleId}`,
-      {
-        method: 'PATCH',
-        body: dto
-      }
-    ),
+    apiFetch<EventScheduleRecord>(`/admin/events/${eventId}/schedules/${scheduleId}`, {
+      method: 'PATCH',
+      body: dto,
+    }),
   listContent: (
     eventId: string,
     query: {
@@ -46,7 +43,7 @@ export const eventsService = {
       search?: string;
       cursor?: string;
       limit?: number;
-    } = {}
+    } = {},
   ) => {
     const params = new URLSearchParams();
     if (query.contentType) params.set('contentType', query.contentType);
@@ -90,6 +87,6 @@ export const eventsService = {
       bodyJson: Record<string, unknown>;
       published: boolean;
     }>(`/public/events/${eventId}/content/${encodeURIComponent(slug)}`, {
-      skipAuth: true
-    })
+      skipAuth: true,
+    }),
 };

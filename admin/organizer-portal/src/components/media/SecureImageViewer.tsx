@@ -16,7 +16,7 @@ function fetchWithPreIssuedCoalescing(
   assetId: string,
   ticket: string,
   variant: 'preview' | 'original',
-  side?: 'FRONT' | 'BACK'
+  side?: 'FRONT' | 'BACK',
 ): Promise<ProtectedAssetResult> {
   const cacheKey = `${assetId}:${variant}:${side || 'FRONT'}:${ticket}`;
   const existing = inFlightPreIssuedFetches.get(cacheKey);
@@ -50,7 +50,7 @@ export function SecureImageViewer({
   side,
   purpose,
   preIssuedTicket,
-  className = 'aspect-[3/4] w-full'
+  className = 'aspect-[3/4] w-full',
 }: {
   assetId: string;
   alt: string;
@@ -79,23 +79,10 @@ export function SecureImageViewer({
         const result = usablePreIssued
           ? await fetchWithPreIssuedCoalescing(assetId, usablePreIssued, variant, side)
           : await (async () => {
-              const issued = await portfolioService.issuePreviewTicket(
-                assetId,
-                variant,
-                purpose
-              );
+              const issued = await portfolioService.issuePreviewTicket(assetId, variant, purpose);
               return side
-                ? portfolioService.fetchProtectedAssetBlob(
-                    assetId,
-                    issued.ticket,
-                    variant,
-                    side
-                  )
-                : portfolioService.fetchProtectedAssetBlob(
-                    assetId,
-                    issued.ticket,
-                    variant
-                  );
+                ? portfolioService.fetchProtectedAssetBlob(assetId, issued.ticket, variant, side)
+                : portfolioService.fetchProtectedAssetBlob(assetId, issued.ticket, variant);
             })();
 
         if (!active) return;
@@ -130,9 +117,7 @@ export function SecureImageViewer({
         className={`flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[#DFD2E6] bg-[#FAF7FB] p-4 text-center ${className}`}
       >
         <Lock className="h-5 w-5 text-[#8B7F90]" aria-hidden="true" />
-        <p className="m-0 text-[11px] font-medium text-[#66586D]">
-          {error || 'Media unavailable'}
-        </p>
+        <p className="m-0 text-[11px] font-medium text-[#66586D]">{error || 'Media unavailable'}</p>
         <button
           type="button"
           onClick={() => setReloadNonce((n) => n + 1)}
@@ -172,7 +157,9 @@ export function SecureImageViewer({
   }
 
   return (
-    <div className={`group relative overflow-hidden rounded-xl border border-[var(--line)] bg-[#1F1426] ${className}`}>
+    <div
+      className={`group relative overflow-hidden rounded-xl border border-[var(--line)] bg-[#1F1426] ${className}`}
+    >
       <img
         src={objectUrl}
         alt={alt}

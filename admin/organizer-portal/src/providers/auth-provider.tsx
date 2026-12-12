@@ -8,13 +8,13 @@ import {
   useMemo,
   useRef,
   useState,
-  type ReactNode
+  type ReactNode,
 } from 'react';
 import {
   onIdTokenChanged,
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
-  type User as FirebaseUser
+  type User as FirebaseUser,
 } from 'firebase/auth';
 import { useQueryClient } from '@tanstack/react-query';
 import type { Capability } from '@mk/shared-types';
@@ -23,20 +23,13 @@ import { getFirebaseAuth, isFirebaseClientConfigured } from '../lib/firebase';
 import {
   registerSessionIdProvider,
   registerTokenProvider,
-  registerUnauthenticatedHandler
+  registerUnauthenticatedHandler,
 } from '../services/api/api-client';
-import {
-  getErrorMessage,
-  isPermissionError
-} from '../services/api/error-handler';
+import { getErrorMessage, isPermissionError } from '../services/api/error-handler';
 import { authService } from '../services/auth.service';
 import type { AdminSessionData, MeProfile } from '../services/api/types';
 
-export type AuthStatus =
-  | 'loading'
-  | 'unauthenticated'
-  | 'authenticated'
-  | 'disabled';
+export type AuthStatus = 'loading' | 'unauthenticated' | 'authenticated' | 'disabled';
 
 interface AuthContextValue {
   status: AuthStatus;
@@ -57,7 +50,7 @@ interface AuthContextValue {
 
 function buildCapabilitySet(
   sessionData: AdminSessionData,
-  eventId: string | null
+  eventId: string | null,
 ): { caps: ReadonlySet<Capability>; label: string } {
   if (!sessionData.admin.active || sessionData.restrictions.includes('ADMIN_DISABLED')) {
     return { caps: new Set<Capability>(), label: 'Disabled Administrator' };
@@ -78,14 +71,12 @@ function buildCapabilitySet(
 
   const primaryRole =
     (eventId
-      ? sessionData.assignedRoles.find(
-          (r) => r.scopeType === 'PLATFORM' || r.eventId === eventId
-        )
+      ? sessionData.assignedRoles.find((r) => r.scopeType === 'PLATFORM' || r.eventId === eventId)
       : sessionData.assignedRoles[0]) ?? sessionData.assignedRoles[0];
 
   return {
     caps: merged,
-    label: primaryRole?.roleName || 'Organizer Staff'
+    label: primaryRole?.roleName || 'Organizer Staff',
   };
 }
 
@@ -99,7 +90,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<AdminSessionData | null>(null);
   const activeEventIdRef = useRef<string | null>(null);
   const [roleLabel, setRoleLabel] = useState<string>('Organizer Staff');
-  const [grantedCapabilities, setGrantedCapabilities] = useState<ReadonlySet<Capability> | null>(null);
+  const [grantedCapabilities, setGrantedCapabilities] = useState<ReadonlySet<Capability> | null>(
+    null,
+  );
   const [authError, setAuthError] = useState<string | null>(null);
 
   // Sensitive bearer and server application session tokens stay strictly in memory.
@@ -108,7 +101,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const lastFirebaseUidRef = useRef<string | null>(null);
   const appSessionIdRef = useRef<string | null>(null);
   const inFlightHydrationRef = useRef<Promise<{ status: AuthStatus; error?: unknown }> | null>(
-    null
+    null,
   );
   const currentUserIdRef = useRef<string | null>(null);
 
@@ -162,7 +155,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
           const [sessionData, meProfile] = await Promise.all([
             authService.getSession(establishSession),
-            authService.getMe().catch(() => null)
+            authService.getMe().catch(() => null),
           ]);
 
           currentUserIdRef.current = sessionData.user.id;
@@ -187,7 +180,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                   : 'DISABLED',
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
-            consents: []
+            consents: [],
           };
           setUser(resolvedUser);
 
@@ -232,7 +225,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw result.error;
       }
     },
-    [getToken]
+    [getToken],
   );
 
   useEffect(() => {
@@ -287,7 +280,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await cred.user.getIdToken(true);
       await hydrateSession(true, true);
     },
-    [hydrateSession]
+    [hydrateSession],
   );
 
   const signInWithBearerToken = useCallback(
@@ -304,7 +297,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       memoryTokenRef.current = trimmed;
       await hydrateSession(true, true);
     },
-    [hydrateSession]
+    [hydrateSession],
   );
 
   const signOut = useCallback(async () => {
@@ -347,7 +340,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setGrantedCapabilities(caps);
       setRoleLabel(label);
     },
-    [session]
+    [session],
   );
 
   const hasCapability = useCallback(
@@ -355,7 +348,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!grantedCapabilities) return false;
       return grantedCapabilities.has(cap);
     },
-    [grantedCapabilities]
+    [grantedCapabilities],
   );
 
   const value = useMemo<AuthContextValue>(
@@ -373,7 +366,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOut,
       refreshProfile,
       syncEditionSession,
-      hasCapability
+      hasCapability,
     }),
     [
       status,
@@ -388,8 +381,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOut,
       refreshProfile,
       syncEditionSession,
-      hasCapability
-    ]
+      hasCapability,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

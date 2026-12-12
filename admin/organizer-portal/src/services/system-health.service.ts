@@ -25,11 +25,11 @@ export const systemHealthService = {
   async getReadiness(): Promise<SystemHealthReadiness> {
     const response = await fetch(`${getHealthRootUrl()}/health/ready`, {
       method: 'GET',
-      cache: 'no-store'
+      cache: 'no-store',
     });
     if (!response.ok) {
       throw new Error(`Health readiness check returned HTTP ${response.status}`);
     }
     return (await response.json()) as SystemHealthReadiness;
-  }
+  },
 };

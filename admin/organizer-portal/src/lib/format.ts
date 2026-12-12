@@ -10,7 +10,7 @@ export function formatInrFromPaise(paise: number | null | undefined): string {
   return new Intl.NumberFormat('en-IN', {
     style: 'currency',
     currency: 'INR',
-    maximumFractionDigits: rupees % 1 === 0 ? 0 : 2
+    maximumFractionDigits: rupees % 1 === 0 ? 0 : 2,
   }).format(rupees);
 }
 
@@ -34,15 +34,15 @@ export function formatIstDateTime(
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-    hour12: true
-  }
+    hour12: true,
+  },
 ): string {
   if (!value) return '—';
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
   return new Intl.DateTimeFormat('en-IN', {
     timeZone: IST_TIMEZONE,
-    ...options
+    ...options,
   }).format(date);
 }
 
@@ -50,7 +50,7 @@ export function formatIstDate(value: string | Date | null | undefined): string {
   return formatIstDateTime(value, {
     day: '2-digit',
     month: 'short',
-    year: 'numeric'
+    year: 'numeric',
   });
 }
 
@@ -64,19 +64,19 @@ export function formatIstMonthDay(value: string | Date | null | undefined): {
   if (Number.isNaN(date.getTime())) return { month: '—', day: '—', time: '—' };
   const month = new Intl.DateTimeFormat('en-IN', {
     timeZone: IST_TIMEZONE,
-    month: 'short'
+    month: 'short',
   })
     .format(date)
     .toUpperCase();
   const day = new Intl.DateTimeFormat('en-IN', {
     timeZone: IST_TIMEZONE,
-    day: '2-digit'
+    day: '2-digit',
   }).format(date);
   const time = new Intl.DateTimeFormat('en-IN', {
     timeZone: IST_TIMEZONE,
     hour: '2-digit',
     minute: '2-digit',
-    hour12: true
+    hour12: true,
   }).format(date);
   return { month, day, time };
 }
@@ -187,7 +187,7 @@ const IST_DATE_TIME_PARTS_FORMATTER = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit',
   hour: '2-digit',
   minute: '2-digit',
-  hour12: false
+  hour12: false,
 });
 
 /**

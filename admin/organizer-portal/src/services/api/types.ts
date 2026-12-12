@@ -104,12 +104,7 @@ export type ApplicationState =
   | 'WITHDRAWAL_REQUESTED'
   | 'WITHDRAWN';
 export type ApplicationReviewState =
-  | 'NOT_STARTED'
-  | 'IN_REVIEW'
-  | 'ACTION_REQUIRED'
-  | 'RESUBMITTED'
-  | 'VERIFIED'
-  | 'NOT_APPROVED';
+  'NOT_STARTED' | 'IN_REVIEW' | 'ACTION_REQUIRED' | 'RESUBMITTED' | 'VERIFIED' | 'NOT_APPROVED';
 export type IdentityVerificationState =
   | 'NOT_STARTED'
   | 'PENDING_REVIEW'
@@ -119,11 +114,7 @@ export type IdentityVerificationState =
   | 'REJECTED';
 export type IdentityFilterValue = IdentityVerificationState | 'INCOMPLETE';
 export type AssetSlot =
-  | 'CLOSE_UP'
-  | 'MID_LENGTH'
-  | 'FULL_LENGTH'
-  | 'NO_MAKEUP'
-  | 'IDENTITY_DOCUMENT';
+  'CLOSE_UP' | 'MID_LENGTH' | 'FULL_LENGTH' | 'NO_MAKEUP' | 'IDENTITY_DOCUMENT';
 export type PaymentState =
   | 'NOT_STARTED'
   | 'ORDER_CREATED'
@@ -505,10 +496,7 @@ export interface AnalyticsSelectionData {
       number
     >;
   }>;
-  finalOutcomes: Record<
-    'NONE' | 'WINNER' | 'RUNNER_UP' | 'TITLE_HOLDER' | 'NOT_SELECTED',
-    number
-  >;
+  finalOutcomes: Record<'NONE' | 'WINNER' | 'RUNNER_UP' | 'TITLE_HOLDER' | 'NOT_SELECTED', number>;
 }
 
 export interface EligibilityVersionItem extends EligibilityRulesRecord {

@@ -33,7 +33,7 @@ export interface AdminNavItem {
 export const NAV_GROUPS: Array<{ id: NavGroupId; label: string }> = [
   { id: 'core', label: 'PAGEANT MANAGEMENT' },
   { id: 'operations', label: 'OPERATIONS & MEDIA' },
-  { id: 'administration', label: 'GOVERNANCE & ADMIN' }
+  { id: 'administration', label: 'GOVERNANCE & ADMIN' },
 ];
 
 export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
@@ -44,7 +44,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     icon: 'overview',
     group: 'core',
     requiredCapability: 'DASHBOARD_READ',
-    description: 'Operational summary, live KPIs, and pending organizer actions.'
+    description: 'Operational summary, live KPIs, and pending organizer actions.',
   },
   {
     id: 'editions',
@@ -53,7 +53,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     icon: 'editions',
     group: 'core',
     requiredCapability: 'EVENT_READ',
-    description: 'Manage annual editions, publication lifecycle, eligibility, and fee versions.'
+    description: 'Manage annual editions, publication lifecycle, eligibility, and fee versions.',
   },
   {
     id: 'contestants',
@@ -62,7 +62,8 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     icon: 'contestants',
     group: 'core',
     requiredCapability: 'APPLICATION_READ',
-    description: 'Search contestants & applications, review readiness, Karnataka connections, KYC, and assign reviewers.'
+    description:
+      'Search contestants & applications, review readiness, Karnataka connections, KYC, and assign reviewers.',
   },
   {
     id: 'portfolio-review',
@@ -71,7 +72,8 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     icon: 'portfolio',
     group: 'core',
     requiredCapability: 'PORTFOLIO_REVIEW',
-    description: 'Photo-first workspace for close-up, mid-length, full-length, and no make-up slots.'
+    description:
+      'Photo-first workspace for close-up, mid-length, full-length, and no make-up slots.',
   },
   {
     id: 'identity-verification',
@@ -80,7 +82,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     icon: 'identity',
     group: 'core',
     requiredCapability: 'IDENTITY_DOCUMENT_READ',
-    description: 'Audited workspace for KYC (identity document verification).'
+    description: 'Audited workspace for KYC (identity document verification).',
   },
   {
     id: 'selection',
@@ -89,7 +91,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     icon: 'selection',
     group: 'core',
     requiredCapability: 'SELECTION_READ',
-    description: 'Manage selection stages, audition advancement, bootcamp, and finalist outcomes.'
+    description: 'Manage selection stages, audition advancement, bootcamp, and finalist outcomes.',
   },
   {
     id: 'finance',
@@ -98,7 +100,8 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     icon: 'payments',
     group: 'operations',
     requiredCapability: 'PAYMENT_READ',
-    description: 'Monitor Razorpay captures, receipts, reconciliation exceptions, and dual-control refunds.'
+    description:
+      'Monitor Razorpay captures, receipts, reconciliation exceptions, and dual-control refunds.',
   },
   {
     id: 'sponsors',
@@ -107,7 +110,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     icon: 'sponsors',
     group: 'operations',
     requiredCapability: 'SPONSOR_READ',
-    description: 'Manage sponsor tiers, brand profiles, publication state, and partner leads.'
+    description: 'Manage sponsor tiers, brand profiles, publication state, and partner leads.',
   },
   {
     id: 'events',
@@ -116,7 +119,8 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     icon: 'events',
     group: 'operations',
     requiredCapability: 'EVENT_READ',
-    description: 'Schedule auditions, bootcamp milestones, editorial blocks, and finale dates in IST.'
+    description:
+      'Schedule auditions, bootcamp milestones, editorial blocks, and finale dates in IST.',
   },
   {
     id: 'live',
@@ -125,7 +129,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     icon: 'live',
     group: 'operations',
     requiredCapability: 'LIVE_MANAGE',
-    description: 'Configure YouTube Live stream state, video validation, and replay availability.'
+    description: 'Configure YouTube Live stream state, video validation, and replay availability.',
   },
   {
     id: 'notifications',
@@ -134,7 +138,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     icon: 'notifications',
     group: 'operations',
     requiredCapability: 'NOTIFICATION_READ',
-    description: 'Draft, preview audience counts, approve, and dispatch segment notifications.'
+    description: 'Draft, preview audience counts, approve, and dispatch segment notifications.',
   },
   {
     id: 'reports',
@@ -143,7 +147,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     icon: 'reports',
     group: 'administration',
     requiredCapability: 'REPORT_READ',
-    description: 'Operational insights and authorized CSV export generation.'
+    description: 'Operational insights and authorized CSV export generation.',
   },
   {
     id: 'staff',
@@ -152,7 +156,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     icon: 'staff',
     group: 'administration',
     requiredCapability: 'STAFF_READ',
-    description: 'Assign edition-scoped roles, view capability matrix, and reset staff MFA.'
+    description: 'Assign edition-scoped roles, view capability matrix, and reset staff MFA.',
   },
   {
     id: 'privacy',
@@ -161,7 +165,8 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     icon: 'privacy',
     group: 'administration',
     requiredCapability: 'PRIVACY_REQUEST_MANAGE',
-    description: 'Process DPDP data access, correction, and deletion requests respecting legal holds.'
+    description:
+      'Process DPDP data access, correction, and deletion requests respecting legal holds.',
   },
   {
     id: 'audit',
@@ -170,7 +175,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     icon: 'audit',
     group: 'administration',
     requiredCapability: 'AUDIT_READ',
-    description: 'Read-only immutable trail of security and operational actions.'
+    description: 'Read-only immutable trail of security and operational actions.',
   },
   {
     id: 'settings',
@@ -179,8 +184,8 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     icon: 'settings',
     group: 'administration',
     requiredCapability: 'DASHBOARD_READ',
-    description: 'Organizer profile, active session security, and edition config.'
-  }
+    description: 'Organizer profile, active session security, and edition config.',
+  },
 ];
 
 export const ALL_CAPABILITIES = CAPABILITIES;

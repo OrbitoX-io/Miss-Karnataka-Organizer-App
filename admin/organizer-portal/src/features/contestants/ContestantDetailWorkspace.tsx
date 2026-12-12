@@ -16,7 +16,7 @@ import {
   MapPin,
   ShieldCheck,
   UserPlus,
-  XCircle
+  XCircle,
 } from 'lucide-react';
 import { useAuth } from '../../providers/auth-provider';
 import { useEdition } from '../../providers/edition-provider';
@@ -33,12 +33,17 @@ import type {
   ApplicationAssetSummary,
   ApplicationDecisionDto,
   SetStageResultDto,
-  UpdateAdminApplicationDto
+  UpdateAdminApplicationDto,
 } from '../../services/api/types';
 import { formatBytes, formatIstDate, formatIstDateTime, getInitials } from '../../lib/format';
 import { PanelCard } from '../../components/cards/Cards';
 import { ConfirmDialog, ModalDialog } from '../../components/dialogs/ConfirmDialog';
-import { KycProgressCard, KycStatusBadge, KycStatusTimeline, toCanonicalKycStatus } from '../../components/kyc/KycStatusBadge';
+import {
+  KycProgressCard,
+  KycStatusBadge,
+  KycStatusTimeline,
+  toCanonicalKycStatus,
+} from '../../components/kyc/KycStatusBadge';
 import { AlertBanner, ErrorState, LoadingSkeleton } from '../../components/feedback/States';
 import { StatusBadge } from '../../components/feedback/StatusBadge';
 import {
@@ -50,7 +55,7 @@ import {
   SecondaryButton,
   SelectField,
   TextAreaField,
-  TextInput
+  TextInput,
 } from '../../components/forms/FormFields';
 import { SecureImageViewer } from '../../components/media/SecureImageViewer';
 import { IdentityDecisionPanel } from '../../components/reviews/IdentityDecisionPanel';
@@ -62,7 +67,7 @@ import {
   getContestantCodeSummary,
   humanizeEnum,
   PORTFOLIO_SLOT_LABELS,
-  PORTFOLIO_SLOTS_ORDER
+  PORTFOLIO_SLOTS_ORDER,
 } from './contestant-labels';
 
 type ProfileTab = 'overview' | 'connections' | 'portfolio' | 'assignments' | 'history';
@@ -81,7 +86,7 @@ interface JourneyStep {
 function getApplicationJourney(
   app: AdminApplicationDetail,
   portfolioAssets: ApplicationAssetSummary[],
-  identityAsset: ApplicationAssetSummary | undefined
+  identityAsset: ApplicationAssetSummary | undefined,
 ): { steps: JourneyStep[]; currentStep: JourneyStep; completedCount: number } {
   const eligibilityDone = app.eligibilityState === 'PASSED';
   const eligibilityAttention =
@@ -89,15 +94,15 @@ function getApplicationJourney(
 
   const profileDone = Boolean(
     app.fullName &&
-      app.dateOfBirth &&
-      app.heightCm &&
-      (app.currentDistrict || app.nativeDistrict || app.birthDistrict)
+    app.dateOfBirth &&
+    app.heightCm &&
+    (app.currentDistrict || app.nativeDistrict || app.birthDistrict),
   );
 
   const uploadedPortfolioCount = portfolioAssets.filter((a) => a.state !== 'NOT_UPLOADED').length;
   const approvedPortfolioCount = portfolioAssets.filter((a) => a.reviewState === 'APPROVED').length;
   const portfolioAttention = portfolioAssets.some(
-    (a) => a.reviewState === 'REUPLOAD_REQUESTED' || a.reviewState === 'REJECTED'
+    (a) => a.reviewState === 'REUPLOAD_REQUESTED' || a.reviewState === 'REJECTED',
   );
   const portfolioDone = uploadedPortfolioCount >= 4 && !portfolioAttention;
 
@@ -112,8 +117,7 @@ function getApplicationJourney(
 
   const submittedDone = app.applicationState === 'SUBMITTED';
   const withdrawn =
-    app.applicationState === 'WITHDRAWN' ||
-    app.applicationState === 'WITHDRAWAL_REQUESTED';
+    app.applicationState === 'WITHDRAWN' || app.applicationState === 'WITHDRAWAL_REQUESTED';
 
   const selectionDone =
     app.reviewState === 'VERIFIED' ||
@@ -128,25 +132,23 @@ function getApplicationJourney(
       detail: eligibilityDone ? 'Passed' : humanizeEnum(app.eligibilityState),
       done: eligibilityDone,
       attention: eligibilityAttention,
-      targetTab: 'overview'
+      targetTab: 'overview',
     },
     {
       stepNumber: 2,
       title: 'Profile & Districts',
       detail: profileDone ? 'Personal details saved' : 'Incomplete details',
       done: profileDone,
-      targetTab: 'connections'
+      targetTab: 'connections',
     },
     {
       stepNumber: 3,
       title: 'Portfolio Photos',
       detail:
-        approvedPortfolioCount === 4
-          ? '4/4 approved'
-          : `${uploadedPortfolioCount}/4 uploaded`,
+        approvedPortfolioCount === 4 ? '4/4 approved' : `${uploadedPortfolioCount}/4 uploaded`,
       done: portfolioDone,
       attention: portfolioAttention,
-      targetTab: 'portfolio'
+      targetTab: 'portfolio',
     },
     {
       stepNumber: 4,
@@ -162,7 +164,7 @@ function getApplicationJourney(
               : 'Not Started',
       done: idDone,
       attention: idAttention,
-      targetTab: 'assignments'
+      targetTab: 'assignments',
     },
     {
       stepNumber: 5,
@@ -176,7 +178,7 @@ function getApplicationJourney(
           : humanizeEnum(app.applicationState),
       done: submittedDone,
       attention: withdrawn,
-      targetTab: 'overview'
+      targetTab: 'overview',
     },
     {
       stepNumber: 6,
@@ -189,8 +191,8 @@ function getApplicationJourney(
             : humanizeEnum(app.reviewState),
       done: selectionDone,
       attention: app.reviewState === 'NOT_APPROVED' || app.reviewState === 'ACTION_REQUIRED',
-      targetTab: 'history'
-    }
+      targetTab: 'history',
+    },
   ];
 
   const firstPendingIndex = rawSteps.findIndex((s) => !s.done);
@@ -207,13 +209,13 @@ function getApplicationJourney(
         ? 'done'
         : idx === activeIndex
           ? 'current'
-          : 'upcoming'
+          : 'upcoming',
   }));
 
   return {
     steps,
     currentStep: steps[activeIndex] ?? steps[0]!,
-    completedCount: rawSteps.filter((s) => s.done).length
+    completedCount: rawSteps.filter((s) => s.done).length,
   };
 }
 
@@ -238,24 +240,28 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
   } | null>(null);
   const [slotFeedbackText, setSlotFeedbackText] = useState('');
   const [slotReasonCode, setSlotReasonCode] = useState('');
-  const [versionsModalAsset, setVersionsModalAsset] = useState<ApplicationAssetSummary | null>(null);
+  const [versionsModalAsset, setVersionsModalAsset] = useState<ApplicationAssetSummary | null>(
+    null,
+  );
 
   // Assign reviewer state
   const [assigneeUserId, setAssigneeUserId] = useState('');
   const [showManualAssigneeId, setShowManualAssigneeId] = useState(false);
-  const [assignmentType, setAssignmentType] = useState<'PORTFOLIO_REVIEW' | 'IDENTITY_VERIFICATION'>(
-    'PORTFOLIO_REVIEW'
-  );
+  const [assignmentType, setAssignmentType] = useState<
+    'PORTFOLIO_REVIEW' | 'IDENTITY_VERIFICATION'
+  >('PORTFOLIO_REVIEW');
 
   // Application decision state
-  const [decisionOutcome, setDecisionOutcome] = useState<ApplicationDecisionDto['outcome']>('IN_REVIEW');
+  const [decisionOutcome, setDecisionOutcome] =
+    useState<ApplicationDecisionDto['outcome']>('IN_REVIEW');
   const [decisionReason, setDecisionReason] = useState('');
   const [decisionNotes, setDecisionNotes] = useState('');
 
   // Selection stage update state
   const [selStageId, setSelStageId] = useState('');
   const [selResult, setSelResult] = useState<SetStageResultDto['result']>('ADVANCED');
-  const [selFinalOutcome, setSelFinalOutcome] = useState<NonNullable<SetStageResultDto['finalOutcome']>>('NONE');
+  const [selFinalOutcome, setSelFinalOutcome] =
+    useState<NonNullable<SetStageResultDto['finalOutcome']>>('NONE');
   const [selReasonCode, setSelReasonCode] = useState('');
   const [selNotes, setSelNotes] = useState('');
 
@@ -275,20 +281,20 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
   const detailQuery = useQuery({
     queryKey: ['admin', 'application-detail', selectedEditionId, applicationId],
     queryFn: () => applicationsService.getApplicationDetail(selectedEditionId!, applicationId),
-    enabled: Boolean(selectedEditionId && applicationId)
+    enabled: Boolean(selectedEditionId && applicationId),
   });
 
   const districtsQuery = useQuery({
     queryKey: ['public', 'districts'],
     queryFn: () => editionsService.listDistricts(),
     enabled: editModalOpen,
-    staleTime: 60 * 60 * 1000
+    staleTime: 60 * 60 * 1000,
   });
 
   const stagesQuery = useQuery({
     queryKey: ['admin', 'stages', selectedEditionId],
     queryFn: () => selectionService.listStages(selectedEditionId!),
-    enabled: Boolean(selectedEditionId) && hasCapability('SELECTION_READ')
+    enabled: Boolean(selectedEditionId) && hasCapability('SELECTION_READ'),
   });
 
   const staffQuery = useQuery({
@@ -298,29 +304,29 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
       Boolean(selectedEditionId) &&
       hasCapability('STAFF_READ') &&
       (assignModalOpen || tab === 'assignments'),
-    retry: false
+    retry: false,
   });
 
   const versionsQuery = useQuery({
     queryKey: ['admin', 'asset-versions', versionsModalAsset?.id],
     queryFn: () => portfolioService.listAssetVersions(versionsModalAsset!.id),
-    enabled: Boolean(versionsModalAsset?.id)
+    enabled: Boolean(versionsModalAsset?.id),
   });
 
   async function invalidateProfileQueries() {
     await Promise.all([
       queryClient.invalidateQueries({
-        queryKey: ['admin', 'application-detail', selectedEditionId, applicationId]
+        queryKey: ['admin', 'application-detail', selectedEditionId, applicationId],
       }),
       queryClient.invalidateQueries({
-        queryKey: ['admin', 'applications', selectedEditionId]
+        queryKey: ['admin', 'applications', selectedEditionId],
       }),
       queryClient.invalidateQueries({
-        queryKey: ['admin', 'review-queue', selectedEditionId]
+        queryKey: ['admin', 'review-queue', selectedEditionId],
       }),
       queryClient.invalidateQueries({
-        queryKey: ['admin', 'dashboard', selectedEditionId]
-      })
+        queryKey: ['admin', 'dashboard', selectedEditionId],
+      }),
     ]);
   }
 
@@ -350,7 +356,7 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
     mutationFn: () => {
       const current = detailQuery.data!;
       const dto: UpdateAdminApplicationDto = {
-        expectedUpdatedAt: current.updatedAt
+        expectedUpdatedAt: current.updatedAt,
       };
       const trimmedName = editFullName.trim();
       if (trimmedName && trimmedName !== (current.fullName ?? '')) {
@@ -402,14 +408,14 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
       notify({ title: 'Contestant profile updated', tone: 'success' });
     },
     onError: (err) =>
-      notify({ title: 'Update failed', description: getErrorMessage(err), tone: 'error' })
+      notify({ title: 'Update failed', description: getErrorMessage(err), tone: 'error' }),
   });
 
   const assignMutation = useMutation({
     mutationFn: () =>
       applicationsService.assignReviewer(selectedEditionId!, applicationId, {
         assigneeUserId: assigneeUserId.trim(),
-        assignmentType
+        assignmentType,
       }),
     onSuccess: async () => {
       await invalidateProfileQueries();
@@ -417,7 +423,7 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
       notify({ title: 'Reviewer assigned', tone: 'success' });
     },
     onError: (err) =>
-      notify({ title: 'Assignment failed', description: getErrorMessage(err), tone: 'error' })
+      notify({ title: 'Assignment failed', description: getErrorMessage(err), tone: 'error' }),
   });
 
   const decisionMutation = useMutation({
@@ -430,7 +436,7 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
       notify({ title: `Application marked ${humanizeEnum(vars.outcome)}`, tone: 'success' });
     },
     onError: (err) =>
-      notify({ title: 'Decision failed', description: getErrorMessage(err), tone: 'error' })
+      notify({ title: 'Decision failed', description: getErrorMessage(err), tone: 'error' }),
   });
 
   const slotDecisionMutation = useMutation({
@@ -445,7 +451,7 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
         outcome: payload.outcome,
         feedback: payload.feedback,
         reasonCode: payload.reasonCode,
-        expectedVersionId: payload.expectedVersionId
+        expectedVersionId: payload.expectedVersionId,
       }),
     onSuccess: async (_data, vars) => {
       await invalidateProfileQueries();
@@ -455,7 +461,7 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
       notify({ title: `Photo marked ${humanizeEnum(vars.outcome)}`, tone: 'success' });
     },
     onError: (err) =>
-      notify({ title: 'Photo decision failed', description: getErrorMessage(err), tone: 'error' })
+      notify({ title: 'Photo decision failed', description: getErrorMessage(err), tone: 'error' }),
   });
 
   const selectionMutation = useMutation({
@@ -465,7 +471,7 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
         result: selResult,
         finalOutcome: selFinalOutcome,
         reasonCode: selReasonCode.trim() || undefined,
-        notes: selNotes.trim() || undefined
+        notes: selNotes.trim() || undefined,
       }),
     onSuccess: async () => {
       await invalidateProfileQueries();
@@ -475,7 +481,11 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
       notify({ title: 'Selection status updated', tone: 'success' });
     },
     onError: (err) =>
-      notify({ title: 'Selection update failed', description: getErrorMessage(err), tone: 'error' })
+      notify({
+        title: 'Selection update failed',
+        description: getErrorMessage(err),
+        tone: 'error',
+      }),
   });
 
   useEffect(() => {
@@ -500,10 +510,9 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
   const isAppVerified = app?.reviewState === 'VERIFIED';
   const latestOverallVerifyReview = useMemo(
     () =>
-      app?.reviews.find(
-        (r) => r.scope === 'APPLICATION_OVERALL' && r.outcome === 'VERIFIED'
-      ) ?? null,
-    [app]
+      app?.reviews.find((r) => r.scope === 'APPLICATION_OVERALL' && r.outcome === 'VERIFIED') ??
+      null,
+    [app],
   );
 
   return (
@@ -563,12 +572,10 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
                 <SecondaryButton
                   type="button"
                   onClick={() => {
-                    setSelStageId(
-                      app.currentStage?.id ?? stagesQuery.data?.[0]?.id ?? ''
-                    );
+                    setSelStageId(app.currentStage?.id ?? stagesQuery.data?.[0]?.id ?? '');
                     setSelFinalOutcome(
                       (app.finalOutcome as NonNullable<SetStageResultDto['finalOutcome']>) ||
-                        'NONE'
+                        'NONE',
                     );
                     setSelectionModalOpen(true);
                   }}
@@ -592,9 +599,7 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
                   <PrimaryButton
                     type="button"
                     onClick={() =>
-                      openDecisionModal(
-                        readiness?.isReadyForApproval ? 'VERIFIED' : 'IN_REVIEW'
-                      )
+                      openDecisionModal(readiness?.isReadyForApproval ? 'VERIFIED' : 'IN_REVIEW')
                     }
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
@@ -619,8 +624,8 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
         <div className="space-y-5">
           {app.legalHold && (
             <AlertBanner tone="danger" title="Active Legal Hold">
-              Reason: {app.legalHoldReason || 'Compliance hold active'}. Erasure requests are blocked
-              while legal hold remains enabled.
+              Reason: {app.legalHoldReason || 'Compliance hold active'}. Erasure requests are
+              blocked while legal hold remains enabled.
             </AlertBanner>
           )}
 
@@ -657,7 +662,11 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
                     {app.fullName || 'Unnamed Contestant'}
                   </h2>
                   <p className="mt-0.5 text-xs text-[var(--muted)]">
-                    <span className={codeSummary?.isCode ? 'font-mono font-semibold text-[#5E3E82]' : ''}>
+                    <span
+                      className={
+                        codeSummary?.isCode ? 'font-mono font-semibold text-[#5E3E82]' : ''
+                      }
+                    >
                       {codeSummary?.isCode ? `Code: ${codeSummary.label}` : codeSummary?.label}
                     </span>
                     {app.preferredDisplayName ? ` · Stage name: ${app.preferredDisplayName}` : ''}
@@ -684,7 +693,7 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
                       toCanonicalKycStatus(app.identityVerificationState, {
                         hasAsset: Boolean(identityAsset),
                         assetState: identityAsset?.state,
-                        hasMaskedNumber: Boolean(app.privateDetails?.maskedIdNumber)
+                        hasMaskedNumber: Boolean(app.privateDetails?.maskedIdNumber),
                       })
                     }
                   />
@@ -778,7 +787,9 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
                         </span>
                       </div>
                       <p className="m-0 text-xs font-semibold text-[var(--ink)]">{step.title}</p>
-                      <p className="m-0 text-[11px] leading-snug text-[var(--muted)]">{step.detail}</p>
+                      <p className="m-0 text-[11px] leading-snug text-[var(--muted)]">
+                        {step.detail}
+                      </p>
                     </button>
                   );
                 })}
@@ -794,7 +805,7 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
                 ['connections', 'Karnataka Connections'],
                 ['portfolio', `Portfolio (${approvedPortfolioCount}/4 Approved)`],
                 ['assignments', 'KYC & Assignments'],
-                ['history', `Review & Decision History (${unifiedHistory.length})`]
+                ['history', `Review & Decision History (${unifiedHistory.length})`],
               ] as Array<[ProfileTab, string]>
             ).map(([key, label]) => (
               <button
@@ -862,7 +873,9 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
                   <div>
                     <dt className="text-[var(--muted)]">Instagram</dt>
                     <dd className="m-0 mt-1 font-semibold text-[var(--ink)]">
-                      {app.instagramHandle ? `@${app.instagramHandle.replace(/^@/, '')}` : 'Not provided'}
+                      {app.instagramHandle
+                        ? `@${app.instagramHandle.replace(/^@/, '')}`
+                        : 'Not provided'}
                     </dd>
                   </div>
                   <div>
@@ -908,7 +921,8 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
                     <div className="mt-4 rounded-xl border border-[#ECDABA] bg-[#F8EFDF] p-3 text-xs text-[#7A5923]">
                       <p className="m-0 font-semibold">Manual eligibility review pending</p>
                       <p className="mt-1 mb-2 text-[11px]">
-                        Inspect district/domicile or age/height details and resolve eligibility with an audit reason.
+                        Inspect district/domicile or age/height details and resolve eligibility with
+                        an audit reason.
                       </p>
                       <SecondaryButton
                         type="button"
@@ -940,13 +954,13 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
                           label: 'Eligibility passed',
                           passed: readiness.checks.eligibilityPassed,
                           actionLabel: 'Resolve',
-                          onAction: () => openEditModal(app)
+                          onAction: () => openEditModal(app),
                         },
                         {
                           label: 'KYC verified',
                           passed: readiness.checks.identityVerified,
                           actionLabel: 'Inspect KYC →',
-                          onAction: () => setTab('assignments')
+                          onAction: () => setTab('assignments'),
                         },
                         {
                           label: `Portfolio photos (${readiness.checks.portfolioApprovedCount}/${readiness.checks.portfolioTotalCount} approved)`,
@@ -954,18 +968,18 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
                             readiness.checks.portfolioApprovedCount >=
                             readiness.checks.portfolioTotalCount,
                           actionLabel: 'Review Photos →',
-                          onAction: () => setTab('portfolio')
+                          onAction: () => setTab('portfolio'),
                         },
                         {
                           label: 'Application submitted (not draft)',
-                          passed: readiness.checks.submitted
+                          passed: readiness.checks.submitted,
                         },
                         {
                           label: 'Personal details & districts complete',
                           passed: readiness.checks.profileComplete,
                           actionLabel: 'Edit',
-                          onAction: () => setTab('connections')
-                        }
+                          onAction: () => setTab('connections'),
+                        },
                       ].map((row) => (
                         <div
                           key={row.label}
@@ -1080,10 +1094,16 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
                   )}
 
                   <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px]">
-                    <Link href={`/portfolio-review?applicationId=${app.id}`} className="font-semibold text-[#6E4A97] no-underline hover:underline">
+                    <Link
+                      href={`/portfolio-review?applicationId=${app.id}`}
+                      className="font-semibold text-[#6E4A97] no-underline hover:underline"
+                    >
                       Open in Portfolio Queue →
                     </Link>
-                    <Link href={`/identity-verification?applicationId=${app.id}`} className="font-semibold text-[#356F52] no-underline hover:underline">
+                    <Link
+                      href={`/identity-verification?applicationId=${app.id}`}
+                      className="font-semibold text-[#356F52] no-underline hover:underline"
+                    >
                       Open in Identity Queue →
                     </Link>
                   </div>
@@ -1115,7 +1135,7 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
                 {[
                   { label: 'Birth district', value: app.birthDistrict?.name },
                   { label: 'Native district', value: app.nativeDistrict?.name },
-                  { label: 'Current district', value: app.currentDistrict?.name }
+                  { label: 'Current district', value: app.currentDistrict?.name },
                 ].map((d) => (
                   <div
                     key={d.label}
@@ -1168,7 +1188,7 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
                         slotDecisionMutation.mutate({
                           assetId: target.id,
                           outcome: 'APPROVED',
-                          expectedVersionId: target.currentVersionId ?? undefined
+                          expectedVersionId: target.currentVersionId ?? undefined,
                         })
                       }
                       onRequestReupload={(target) => {
@@ -1216,7 +1236,7 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
                     toCanonicalKycStatus(app.identityVerificationState, {
                       hasAsset: Boolean(identityAsset),
                       assetState: identityAsset?.state,
-                      hasMaskedNumber: Boolean(app.privateDetails?.maskedIdNumber)
+                      hasMaskedNumber: Boolean(app.privateDetails?.maskedIdNumber),
                     })
                   }
                   documentType={app.privateDetails?.idDocumentType}
@@ -1260,68 +1280,70 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
                           title: humanizeEnum(r.outcome),
                           detail: r.notes,
                           status: r.outcome,
-                          createdAt: r.createdAt
+                          createdAt: r.createdAt,
                         }))}
                     />
                   </PanelCard>
 
                   <PanelCard
                     title="Reviewer & verifier assignments"
-                subtitle="Scoped officers authorized to verify identity or review portfolio frames."
-                action={
-                  <PermissionGate capability="REVIEW_ASSIGN">
-                    <SecondaryButton
-                      type="button"
-                      onClick={() => {
-                        setShowManualAssigneeId(false);
-                        setAssignModalOpen(true);
-                      }}
-                      className="px-3 py-1.5 text-xs"
-                    >
-                      <UserPlus className="h-3.5 w-3.5" />
-                      Assign Officer
-                    </SecondaryButton>
-                  </PermissionGate>
-                }
-              >
-                {(app.reviewAssignments ?? []).length === 0 ? (
-                  <p className="m-0 text-xs text-[var(--muted)]">
-                    No reviewers assigned yet. Platform administrators can inspect directly, or assign a dedicated officer.
-                  </p>
-                ) : (
-                  <div className="space-y-2.5">
-                    {(app.reviewAssignments ?? []).map((a) => {
-                      const matchedStaff = staffQuery.data?.find(
-                        (s) => s.userId === a.assigneeUserId
-                      );
-                      const assigneeDisplay =
-                        matchedStaff?.user.displayName ||
-                        matchedStaff?.user.adminProfile?.staffEmail ||
-                        'Assigned staff officer';
-                      return (
-                        <div
-                          key={a.id}
-                          className="flex items-center justify-between rounded-xl border border-[var(--line)] bg-[#FAF7F2] px-4 py-3 text-xs"
+                    subtitle="Scoped officers authorized to verify identity or review portfolio frames."
+                    action={
+                      <PermissionGate capability="REVIEW_ASSIGN">
+                        <SecondaryButton
+                          type="button"
+                          onClick={() => {
+                            setShowManualAssigneeId(false);
+                            setAssignModalOpen(true);
+                          }}
+                          className="px-3 py-1.5 text-xs"
                         >
-                          <div>
-                            <p className="m-0 font-semibold text-[var(--ink)]">
-                              {a.assignmentType === 'IDENTITY_VERIFICATION'
-                                ? 'KYC Verification'
-                                : 'Portfolio Review'}
-                            </p>
-                            <p className="mt-0.5 text-[11px] text-[var(--muted)]">
-                              Assignee: <strong className="text-[var(--ink)]">{assigneeDisplay}</strong>
-                              {matchedStaff ? ` · ${matchedStaff.role.name}` : ''}
-                            </p>
-                          </div>
-                          <span className="text-[11px] text-[var(--muted)]">
-                            {formatIstDateTime(a.assignedAt)}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
+                          <UserPlus className="h-3.5 w-3.5" />
+                          Assign Officer
+                        </SecondaryButton>
+                      </PermissionGate>
+                    }
+                  >
+                    {(app.reviewAssignments ?? []).length === 0 ? (
+                      <p className="m-0 text-xs text-[var(--muted)]">
+                        No reviewers assigned yet. Platform administrators can inspect directly, or
+                        assign a dedicated officer.
+                      </p>
+                    ) : (
+                      <div className="space-y-2.5">
+                        {(app.reviewAssignments ?? []).map((a) => {
+                          const matchedStaff = staffQuery.data?.find(
+                            (s) => s.userId === a.assigneeUserId,
+                          );
+                          const assigneeDisplay =
+                            matchedStaff?.user.displayName ||
+                            matchedStaff?.user.adminProfile?.staffEmail ||
+                            'Assigned staff officer';
+                          return (
+                            <div
+                              key={a.id}
+                              className="flex items-center justify-between rounded-xl border border-[var(--line)] bg-[#FAF7F2] px-4 py-3 text-xs"
+                            >
+                              <div>
+                                <p className="m-0 font-semibold text-[var(--ink)]">
+                                  {a.assignmentType === 'IDENTITY_VERIFICATION'
+                                    ? 'KYC Verification'
+                                    : 'Portfolio Review'}
+                                </p>
+                                <p className="mt-0.5 text-[11px] text-[var(--muted)]">
+                                  Assignee:{' '}
+                                  <strong className="text-[var(--ink)]">{assigneeDisplay}</strong>
+                                  {matchedStaff ? ` · ${matchedStaff.role.name}` : ''}
+                                </p>
+                              </div>
+                              <span className="text-[11px] text-[var(--muted)]">
+                                {formatIstDateTime(a.assignedAt)}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </PanelCard>
                 </div>
               </ResponsiveGrid>
@@ -1352,9 +1374,7 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
                           </span>
                           <p className="m-0 font-semibold text-[var(--ink)]">{item.title}</p>
                         </div>
-                        {item.detail && (
-                          <p className="m-0 text-[var(--muted)]">{item.detail}</p>
-                        )}
+                        {item.detail && <p className="m-0 text-[var(--muted)]">{item.detail}</p>}
                         {item.reasonCode && (
                           <p className="m-0 font-mono text-[10px] text-[#8A6E3F]">
                             Reason code: {item.reasonCode}
@@ -1516,7 +1536,9 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
                   setEditEligibilityState(e.target.value as '' | 'PASSED' | 'FAILED')
                 }
               >
-                <option value="">Keep current ({app ? humanizeEnum(app.eligibilityState) : '—'})</option>
+                <option value="">
+                  Keep current ({app ? humanizeEnum(app.eligibilityState) : '—'})
+                </option>
                 <option value="PASSED">Resolve to Passed</option>
                 <option value="FAILED">Resolve to Failed</option>
               </SelectField>
@@ -1562,7 +1584,9 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
             ? 'Request Photo Re-upload'
             : 'Reject Portfolio Photograph'
         }
-        eyebrow={slotFeedbackModal ? PORTFOLIO_SLOT_LABELS[slotFeedbackModal.asset.slot] : undefined}
+        eyebrow={
+          slotFeedbackModal ? PORTFOLIO_SLOT_LABELS[slotFeedbackModal.asset.slot] : undefined
+        }
         description="Only this photograph slot is updated; payment state and other approved slots remain intact."
       >
         <form
@@ -1574,7 +1598,7 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
               outcome: slotFeedbackModal.outcome,
               feedback: slotFeedbackText.trim(),
               reasonCode: slotReasonCode.trim() || undefined,
-              expectedVersionId: slotFeedbackModal.asset.currentVersionId ?? undefined
+              expectedVersionId: slotFeedbackModal.asset.currentVersionId ?? undefined,
             });
           }}
           className="space-y-4"
@@ -1693,7 +1717,10 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
                   .filter((s) => s.active)
                   .map((s) => (
                     <option key={s.id} value={s.userId}>
-                      {s.user.displayName || s.user.adminProfile?.staffEmail || s.userId.slice(0, 8)} — {s.role.name}
+                      {s.user.displayName ||
+                        s.user.adminProfile?.staffEmail ||
+                        s.userId.slice(0, 8)}{' '}
+                      — {s.role.name}
                     </option>
                   ))}
               </SelectField>
@@ -1733,7 +1760,10 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
             <SecondaryButton type="button" onClick={() => setAssignModalOpen(false)}>
               Cancel
             </SecondaryButton>
-            <PrimaryButton type="submit" disabled={assignMutation.isPending || !assigneeUserId.trim()}>
+            <PrimaryButton
+              type="submit"
+              disabled={assignMutation.isPending || !assigneeUserId.trim()}
+            >
               {assignMutation.isPending ? 'Assigning…' : 'Assign Officer'}
             </PrimaryButton>
           </FormActions>
@@ -1781,9 +1811,7 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
                 <SelectField
                   id="sel-result"
                   value={selResult}
-                  onChange={(e) =>
-                    setSelResult(e.target.value as SetStageResultDto['result'])
-                  }
+                  onChange={(e) => setSelResult(e.target.value as SetStageResultDto['result'])}
                 >
                   <option value="PENDING">Pending</option>
                   <option value="INVITED">Invited</option>
@@ -1799,7 +1827,7 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
                   value={selFinalOutcome}
                   onChange={(e) =>
                     setSelFinalOutcome(
-                      e.target.value as NonNullable<SetStageResultDto['finalOutcome']>
+                      e.target.value as NonNullable<SetStageResultDto['finalOutcome']>,
                     )
                   }
                 >
@@ -1853,7 +1881,7 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
             decisionMutation.mutate({
               outcome: decisionOutcome,
               reasonCode: decisionReason.trim() || undefined,
-              notes: decisionNotes.trim() || undefined
+              notes: decisionNotes.trim() || undefined,
             });
           }}
           className="space-y-4"
@@ -1876,7 +1904,11 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
               <option value="NOT_APPROVED">Not Approved</option>
             </SelectField>
           </FormField>
-          <FormField label="Reason code" htmlFor="dec-reason" required={decisionOutcome === 'NOT_APPROVED'}>
+          <FormField
+            label="Reason code"
+            htmlFor="dec-reason"
+            required={decisionOutcome === 'NOT_APPROVED'}
+          >
             <TextInput
               id="dec-reason"
               placeholder={
@@ -1888,7 +1920,11 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
               onChange={(e) => setDecisionReason(e.target.value)}
             />
           </FormField>
-          <FormField label="Review notes" htmlFor="dec-notes" required={decisionOutcome === 'NOT_APPROVED' && !decisionReason.trim()}>
+          <FormField
+            label="Review notes"
+            htmlFor="dec-notes"
+            required={decisionOutcome === 'NOT_APPROVED' && !decisionReason.trim()}
+          >
             <TextAreaField
               id="dec-notes"
               required={decisionOutcome === 'NOT_APPROVED' && !decisionReason.trim()}
@@ -1905,8 +1941,7 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
               <DangerButton
                 type="submit"
                 disabled={
-                  decisionMutation.isPending ||
-                  (!decisionReason.trim() && !decisionNotes.trim())
+                  decisionMutation.isPending || (!decisionReason.trim() && !decisionNotes.trim())
                 }
               >
                 {decisionMutation.isPending ? 'Recording…' : 'Confirm Not Approved'}

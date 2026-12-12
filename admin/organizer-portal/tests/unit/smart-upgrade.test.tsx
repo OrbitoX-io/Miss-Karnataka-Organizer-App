@@ -3,7 +3,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider, useAuth } from '../../src/providers/auth-provider';
-import { EditionProvider, pickDefaultEdition, useEdition } from '../../src/providers/edition-provider';
+import {
+  EditionProvider,
+  pickDefaultEdition,
+  useEdition,
+} from '../../src/providers/edition-provider';
 import { ToastProvider } from '../../src/providers/toast-provider';
 import { SELECTED_EDITION_STORAGE_KEY } from '../../src/lib/format';
 import { authService } from '../../src/services/auth.service';
@@ -15,7 +19,7 @@ import type { AdminSessionData, MeProfile, PageantEdition } from '../../src/serv
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   usePathname: () => '/overview',
-  useSearchParams: () => new URLSearchParams()
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 function buildSessionFixture(userId = 'u-admin-1'): AdminSessionData {
@@ -25,7 +29,7 @@ function buildSessionFixture(userId = 'u-admin-1'): AdminSessionData {
       displayName: 'Deepa Organizer',
       email: 'deepa@misskarnataka.in',
       phoneNumber: null,
-      accountState: 'ACTIVE'
+      accountState: 'ACTIVE',
     },
     admin: {
       active: true,
@@ -33,14 +37,14 @@ function buildSessionFixture(userId = 'u-admin-1'): AdminSessionData {
       mfaEnforced: false,
       hasVerifiedMfa: false,
       lastLoginAt: null,
-      stepUpRequiredForSensitiveActions: false
+      stepUpRequiredForSensitiveActions: false,
     },
     platformCapabilities: [
       'EVENT_READ',
       'EVENT_CONFIGURE',
       'REPORT_READ',
       'REPORT_EXPORT',
-      'STAFF_MANAGE'
+      'STAFF_MANAGE',
     ],
     eventCapabilities: {},
     assignedRoles: [
@@ -48,10 +52,10 @@ function buildSessionFixture(userId = 'u-admin-1'): AdminSessionData {
         scopeType: 'PLATFORM',
         eventId: null,
         roleCode: 'SUPER_ADMIN',
-        roleName: 'Super Administrator'
-      }
+        roleName: 'Super Administrator',
+      },
     ],
-    restrictions: []
+    restrictions: [],
   };
 }
 
@@ -67,7 +71,7 @@ function buildMeFixture(userId = 'u-admin-1'): MeProfile {
     accountState: 'ACTIVE',
     createdAt: '2027-01-01T00:00:00.000Z',
     updatedAt: '2027-01-01T00:00:00.000Z',
-    consents: []
+    consents: [],
   };
 }
 
@@ -85,7 +89,7 @@ function buildEditionFixture(overrides: Partial<PageantEdition> = {}): PageantEd
     activeFeeVersionId: null,
     createdAt: '2027-01-01T00:00:00.000Z',
     updatedAt: '2027-01-01T00:00:00.000Z',
-    ...overrides
+    ...overrides,
   };
 }
 
@@ -103,9 +107,7 @@ describe('smart upgrade unit verification', () => {
       .spyOn(authService, 'getSession')
       .mockResolvedValue(buildSessionFixture());
     vi.spyOn(authService, 'getMe').mockResolvedValue(buildMeFixture());
-    const logoutSpy = vi
-      .spyOn(authService, 'logoutSession')
-      .mockResolvedValue({ loggedOut: true });
+    const logoutSpy = vi.spyOn(authService, 'logoutSession').mockResolvedValue({ loggedOut: true });
     vi.spyOn(editionsService, 'listEvents').mockResolvedValue([buildEditionFixture()]);
 
     window.sessionStorage.setItem(SELECTED_EDITION_STORAGE_KEY, 'ed-live-1');
@@ -122,7 +124,7 @@ describe('smart upgrade unit verification', () => {
         <AuthProvider>
           <Probe />
         </AuthProvider>
-      </QueryClientProvider>
+      </QueryClientProvider>,
     );
 
     await act(async () => {
@@ -146,13 +148,13 @@ describe('smart upgrade unit verification', () => {
       id: 'ed-test',
       title: 'Test P101',
       publicSlug: 'miss-karnataka-p101-1234',
-      state: 'REGISTRATION_OPEN'
+      state: 'REGISTRATION_OPEN',
     });
     const realEd = buildEditionFixture({
       id: 'ed-real',
       title: 'Miss Karnataka 2027',
       publicSlug: 'miss-karnataka-2027',
-      state: 'DRAFT'
+      state: 'DRAFT',
     });
     expect(pickDefaultEdition([testEd, realEd])?.id).toBe('ed-real');
 
@@ -176,7 +178,7 @@ describe('smart upgrade unit verification', () => {
             <EditionProbe />
           </EditionProvider>
         </AuthProvider>
-      </QueryClientProvider>
+      </QueryClientProvider>,
     );
 
     await act(async () => {
@@ -214,7 +216,7 @@ describe('smart upgrade unit verification', () => {
       pendingRefundCount: 0,
       byApplicationState: {} as never,
       byReviewState: {} as never,
-      byIdentityState: {} as never
+      byIdentityState: {} as never,
     });
     vi.spyOn(reportsService, 'getPaymentSummaryAnalytics').mockResolvedValue({
       eventId: 'ed-live-1',
@@ -222,12 +224,12 @@ describe('smart upgrade unit verification', () => {
       refundedAmountPaise: 0,
       netCollectedPaise: 250000,
       ordersByState: {} as never,
-      refundsByState: {} as never
+      refundsByState: {} as never,
     });
     vi.spyOn(reportsService, 'getSelectionAnalytics').mockResolvedValue({
       eventId: 'ed-live-1',
       stages: [],
-      byFinalOutcome: {}
+      byFinalOutcome: {},
     });
     vi.spyOn(reportsService, 'listExports').mockResolvedValue({
       items: [
@@ -242,11 +244,11 @@ describe('smart upgrade unit verification', () => {
           requester: {
             id: 'u-1',
             displayName: null,
-            staffEmail: null
-          }
-        }
+            staffEmail: null,
+          },
+        },
       ],
-      nextCursor: null
+      nextCursor: null,
     });
 
     let authRef!: ReturnType<typeof useAuth>;
@@ -265,7 +267,7 @@ describe('smart upgrade unit verification', () => {
             </EditionProvider>
           </AuthProvider>
         </ToastProvider>
-      </QueryClientProvider>
+      </QueryClientProvider>,
     );
 
     await act(async () => {

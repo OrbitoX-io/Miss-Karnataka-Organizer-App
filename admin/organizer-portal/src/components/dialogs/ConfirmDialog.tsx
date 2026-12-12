@@ -16,7 +16,7 @@ export function ModalDialog({
   eyebrow,
   description,
   children,
-  maxWidthClass = 'max-w-lg'
+  maxWidthClass = 'max-w-lg',
 }: {
   open: boolean;
   onClose: () => void;
@@ -57,7 +57,7 @@ export function ModalDialog({
       }
       if (event.key === 'Tab' && panelRef.current) {
         const focusable = Array.from(
-          panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+          panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
         );
         if (focusable.length === 0) return;
         const first = focusable[0];
@@ -146,7 +146,7 @@ export function ConfirmDialog({
   confirmLabel = 'Confirm',
   cancelLabel = 'Cancel',
   destructive = false,
-  loading = false
+  loading = false,
 }: {
   open: boolean;
   onClose: () => void;

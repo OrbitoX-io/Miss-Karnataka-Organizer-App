@@ -12,10 +12,15 @@ import {
   extractYouTubeVideoId,
   formatIstDateTime,
   formatIstDateTimeInput,
-  parseIstDateTimeInput
+  parseIstDateTimeInput,
 } from '../../lib/format';
 import { PanelCard } from '../../components/cards/Cards';
-import { AlertBanner, EmptyState, ErrorState, LoadingSkeleton } from '../../components/feedback/States';
+import {
+  AlertBanner,
+  EmptyState,
+  ErrorState,
+  LoadingSkeleton,
+} from '../../components/feedback/States';
 import { StatusBadge } from '../../components/feedback/StatusBadge';
 import {
   DateField,
@@ -23,7 +28,7 @@ import {
   FormField,
   PrimaryButton,
   SelectField,
-  TextInput
+  TextInput,
 } from '../../components/forms/FormFields';
 import { OrganizerAppShell } from '../../components/shell/OrganizerAppShell';
 import { PageHeader } from '../../components/shell/PageLayout';
@@ -33,7 +38,7 @@ const BROADCAST_STATES: BroadcastRecord['state'][] = [
   'SCHEDULED',
   'LIVE',
   'ENDED',
-  'REPLAY_AVAILABLE'
+  'REPLAY_AVAILABLE',
 ];
 
 export function LiveBroadcastWorkspace() {
@@ -49,7 +54,7 @@ export function LiveBroadcastWorkspace() {
   const broadcastQuery = useQuery({
     queryKey: ['public', 'broadcast', selectedEditionId],
     queryFn: () => livestreamService.getBroadcast(selectedEditionId!),
-    enabled: Boolean(selectedEditionId)
+    enabled: Boolean(selectedEditionId),
   });
 
   useEffect(() => {
@@ -72,7 +77,7 @@ export function LiveBroadcastWorkspace() {
         youtubeVideoId: parsedVideoId,
         title: title.trim(),
         state,
-        plannedStartAt: parseIstDateTimeInput(plannedStartAt)
+        plannedStartAt: parseIstDateTimeInput(plannedStartAt),
       });
     },
     onSuccess: async (saved) => {
@@ -80,10 +85,15 @@ export function LiveBroadcastWorkspace() {
       notify({
         title: `Broadcast updated (${saved.state})`,
         description: `Video ID: ${saved.youtubeVideoId}`,
-        tone: 'success'
+        tone: 'success',
       });
     },
-    onError: (err) => notify({ title: 'Broadcast update failed', description: getErrorMessage(err), tone: 'error' })
+    onError: (err) =>
+      notify({
+        title: 'Broadcast update failed',
+        description: getErrorMessage(err),
+        tone: 'error',
+      }),
   });
 
   const liveRecord = broadcastQuery.data;
@@ -91,7 +101,9 @@ export function LiveBroadcastWorkspace() {
   return (
     <OrganizerAppShell section="Live Broadcast">
       <PageHeader
-        eyebrow={selectedEdition ? `${selectedEdition.editionLabel} · LIVE OPERATIONS` : 'BROADCAST'}
+        eyebrow={
+          selectedEdition ? `${selectedEdition.editionLabel} · LIVE OPERATIONS` : 'BROADCAST'
+        }
         title="Live Broadcast Control"
         description="Configure the official YouTube Live stream URL, broadcast lifecycle state, and replay availability."
       />
@@ -143,7 +155,11 @@ export function LiveBroadcastWorkspace() {
                     ? `Validated YouTube ID: ${parsedVideoId}`
                     : 'Paste full YouTube URL (youtube.com/watch?v=... or youtu.be/...) or 11-character video ID.'
                 }
-                error={rawUrlOrId && !parsedVideoId ? 'Invalid YouTube URL or 11-char video ID.' : undefined}
+                error={
+                  rawUrlOrId && !parsedVideoId
+                    ? 'Invalid YouTube URL or 11-char video ID.'
+                    : undefined
+                }
                 required
               >
                 <TextInput
@@ -210,8 +226,8 @@ export function LiveBroadcastWorkspace() {
                 </div>
                 {liveRecord?.state !== 'LIVE' && (
                   <AlertBanner tone="info" title="Not currently LIVE">
-                    Saving a stream URL does not mark the event LIVE. Set state to{' '}
-                    <code>LIVE</code> and save when the broadcast begins.
+                    Saving a stream URL does not mark the event LIVE. Set state to <code>LIVE</code>{' '}
+                    and save when the broadcast begins.
                   </AlertBanner>
                 )}
               </div>

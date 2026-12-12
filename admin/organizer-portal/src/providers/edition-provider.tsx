@@ -7,7 +7,7 @@ import {
   useEffect,
   useMemo,
   useState,
-  type ReactNode
+  type ReactNode,
 } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { SELECTED_EDITION_STORAGE_KEY } from '../lib/format';
@@ -21,7 +21,7 @@ const TEST_EDITION_SLUG_PREFIXES = [
   'mk-fs-',
   'miss-karnataka-test-',
   'miss-karnataka-media-test-',
-  'miss-karnataka-worker-test-'
+  'miss-karnataka-worker-test-',
 ];
 
 function isTestEditionSlug(slug: string): boolean {
@@ -57,9 +57,7 @@ export function pickDefaultEdition(editions: PageantEdition[]): PageantEdition |
   return (
     pool.find(
       (e) =>
-        e.state === 'REGISTRATION_OPEN' ||
-        e.state === 'IN_PROGRESS' ||
-        e.state === 'SCHEDULED'
+        e.state === 'REGISTRATION_OPEN' || e.state === 'IN_PROGRESS' || e.state === 'SCHEDULED',
     ) ?? pool[0]
   );
 }
@@ -79,17 +77,22 @@ const EditionContext = createContext<EditionContextValue | null>(null);
 export function EditionProvider({ children }: { children: ReactNode }) {
   const { status, session, hasCapability, syncEditionSession } = useAuth();
   const [selectedEditionId, setSelectedEditionId] = useState<string | null>(() =>
-    readStoredEditionId()
+    readStoredEditionId(),
   );
 
   const isReady = status === 'authenticated';
   const canReadEvents = hasCapability('EVENT_READ');
 
-  const { data: editions = [], isLoading, error, refetch } = useQuery({
+  const {
+    data: editions = [],
+    isLoading,
+    error,
+    refetch,
+  } = useQuery({
     queryKey: ['admin', 'editions'],
     queryFn: () => editionsService.listEvents(),
     enabled: isReady && canReadEvents,
-    retry: false
+    retry: false,
   });
 
   useEffect(() => {
@@ -102,8 +105,7 @@ export function EditionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!isReady) return;
     if (editions.length > 0) {
-      const currentValid =
-        selectedEditionId && editions.some((e) => e.id === selectedEditionId);
+      const currentValid = selectedEditionId && editions.some((e) => e.id === selectedEditionId);
       if (currentValid) {
         writeStoredEditionId(selectedEditionId);
         return;
@@ -130,9 +132,7 @@ export function EditionProvider({ children }: { children: ReactNode }) {
       }
       const storedId = readStoredEditionId();
       const nextId =
-        storedId && assignedEventIds.includes(storedId)
-          ? storedId
-          : assignedEventIds[0];
+        storedId && assignedEventIds.includes(storedId) ? storedId : assignedEventIds[0];
       setSelectedEditionId(nextId);
       writeStoredEditionId(nextId);
     }
@@ -150,7 +150,7 @@ export function EditionProvider({ children }: { children: ReactNode }) {
 
   const selectedEdition = useMemo(
     () => editions.find((e) => e.id === selectedEditionId) ?? null,
-    [editions, selectedEditionId]
+    [editions, selectedEditionId],
   );
 
   const value = useMemo<EditionContextValue>(
@@ -163,9 +163,9 @@ export function EditionProvider({ children }: { children: ReactNode }) {
       selectEdition,
       refetchEditions: () => {
         void refetch();
-      }
+      },
     }),
-    [editions, selectedEditionId, selectedEdition, isLoading, error, selectEdition, refetch]
+    [editions, selectedEditionId, selectedEdition, isLoading, error, selectEdition, refetch],
   );
 
   return <EditionContext.Provider value={value}>{children}</EditionContext.Provider>;
