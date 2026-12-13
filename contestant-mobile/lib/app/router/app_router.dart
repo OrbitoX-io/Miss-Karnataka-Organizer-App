@@ -18,6 +18,7 @@ import '../../features/events/presentation/screens/ticket_viewer_screen.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/home/presentation/screens/season_hub_screen.dart';
 import '../../features/identity_profile/presentation/screens/identity_profile_form_screen.dart';
+import '../../features/identity_profile/presentation/screens/kyc_flow_screens.dart';
 import '../../features/live/presentation/screens/live_experience_screen.dart';
 import '../../features/notifications/presentation/screens/notifications_screen.dart';
 import '../../features/notifications/presentation/view_models/notifications_view_model.dart';
@@ -250,6 +251,22 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                         MkPageTransitions.sharedAxisHorizontal(
                       key: state.pageKey,
                       child: const IdentityProfileFormScreen(),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'kyc-status',
+                    pageBuilder: (context, state) =>
+                        MkPageTransitions.sharedAxisHorizontal(
+                      key: state.pageKey,
+                      child: const KycStatusScreen(),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'kyc-view',
+                    pageBuilder: (context, state) =>
+                        MkPageTransitions.sharedAxisHorizontal(
+                      key: state.pageKey,
+                      child: const KycViewScreen(),
                     ),
                   ),
                   GoRoute(

@@ -8,7 +8,6 @@ import '../../../../core/design_system/components/mk_buttons.dart';
 import '../../../../core/design_system/components/mk_dialogs.dart';
 import '../../../../core/design_system/components/mk_layout.dart';
 import '../../../../core/design_system/components/mk_luminous_surfaces.dart';
-import '../../../../core/design_system/components/mk_media_preview.dart';
 import '../../../../core/design_system/components/mk_pastel_dialogs.dart';
 import '../../../../core/design_system/components/mk_scaffold.dart';
 import '../../../../core/design_system/components/mk_skeleton.dart';
@@ -504,11 +503,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 onAddOrEdit: () => context.push(RoutePaths.governmentIdProfile),
                 onViewDocument:
                     idProfile.exists && idProfile.currentVersion != null
-                        ? () => _previewIdentityDocument(
-                              context,
-                              idProfile.currentVersion!.id,
-                              idProfile.currentVersion!.hasBackSide,
-                            )
+                        ? () => context.push(RoutePaths.kycView)
                         : null,
               ),
             ),
@@ -616,36 +611,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ],
         ),
       ),
-    );
-  }
-
-  Future<void> _previewIdentityDocument(
-    BuildContext context,
-    String versionId,
-    bool hasBackSide,
-  ) async {
-    final notifier = ref.read(identityProfileViewModelProvider.notifier);
-    final bytes =
-        await notifier.loadPreviewBytes(versionId: versionId, side: 'FRONT');
-    if (!context.mounted) return;
-    if (bytes == null) {
-      MkDialogs.showSnackBar(
-        context,
-        'Unable to load encrypted Government ID preview.',
-        isError: true,
-      );
-      return;
-    }
-
-    await MkPastelMediaPreview.show(
-      context,
-      title: 'Government ID Proof',
-      eyebrow: 'ENCRYPTED KYC RECORD',
-      subtitle: hasBackSide ? 'Front & back sides stored encrypted' : null,
-      bytes: bytes,
-      onLoadSecondary: hasBackSide
-          ? () => notifier.loadPreviewBytes(versionId: versionId, side: 'BACK')
-          : null,
     );
   }
 

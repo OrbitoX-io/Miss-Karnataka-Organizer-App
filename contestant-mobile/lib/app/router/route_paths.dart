@@ -14,6 +14,8 @@ class RoutePaths {
   static const String notifications = '/notifications';
   static const String profile = '/profile';
   static const String governmentIdProfile = '/profile/government-id';
+  static const String kycStatus = '/profile/kyc-status';
+  static const String kycView = '/profile/kyc-view';
   static const String personalDetails = '/profile/personal-details';
   static const String securitySettings = '/profile/security';
   static const String paymentHistory = '/profile/payment-history';
