@@ -95,6 +95,7 @@ class MkColors {
   static const Color warningPale = Color(0xFFF8EEDB);
   static const Color error = Color(0xFFB5495B);
   static const Color crimsonSoft = Color(0xFFB5495B);
+  static const Color liveCoral = Color(0xFFF26B5E);
   static const Color errorPale = Color(0xFFFAE8EB);
   static const Color info = royalViolet;
   static const Color infoPale = softPlum;

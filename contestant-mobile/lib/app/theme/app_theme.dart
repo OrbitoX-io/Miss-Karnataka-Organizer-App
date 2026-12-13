@@ -10,141 +10,197 @@ class AppTheme {
 
   static ThemeData light() {
     final baseScheme = ColorScheme.fromSeed(
-      seedColor: MkColors.primaryPlum,
+      seedColor: MkColors.softViolet,
       brightness: Brightness.light,
-      primary: MkColors.primaryPlum,
-      onPrimary: MkColors.surface,
-      secondary: MkColors.mutedGold,
-      onSecondary: MkColors.surface,
-      surface: MkColors.surface,
+      primary: MkColors.primaryInk,
+      onPrimary: MkColors.pureWhite,
+      secondary: MkColors.softViolet,
+      onSecondary: MkColors.pureWhite,
+      tertiary: MkColors.champagne,
+      surface: MkColors.pureWhite,
       onSurface: MkColors.primaryInk,
-      error: MkColors.error,
-      onError: MkColors.surface,
+      error: MkColors.liveCoral,
+      onError: MkColors.pureWhite,
     );
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: baseScheme,
       scaffoldBackgroundColor: MkColors.canvas,
-      dividerColor: MkColors.border,
+      dividerColor: MkColors.pearlLavender.withValues(alpha: 0.55),
       splashFactory: InkSparkle.splashFactory,
       textTheme: MkTypography.buildTextTheme(),
       appBarTheme: AppBarTheme(
-        backgroundColor: MkColors.canvas,
+        backgroundColor: Colors.transparent,
         foregroundColor: MkColors.primaryInk,
         elevation: 0,
         scrolledUnderElevation: 0,
         systemOverlayStyle: SystemUiOverlayStyle.dark,
         titleTextStyle: MkTypography.sectionTitle,
       ),
-      dividerTheme: const DividerThemeData(
-        color: MkColors.border,
+      dividerTheme: DividerThemeData(
+        color: MkColors.pearlLavender.withValues(alpha: 0.55),
         thickness: 1,
         space: 1,
       ),
       cardTheme: CardThemeData(
-        color: MkColors.surface,
+        color: MkColors.pureWhite.withValues(alpha: 0.85),
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: MkRadii.xlAll,
-          side: const BorderSide(color: MkColors.border),
+          borderRadius: BorderRadius.circular(24),
+          side: const BorderSide(color: MkColors.pureWhite),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: MkColors.surface,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 15,
-        ),
+        fillColor: MkColors.pureWhite,
+        contentPadding: const EdgeInsets.all(18),
         hintStyle: MkTypography.body.copyWith(
-          color: MkColors.inkSubtle,
+          color: MkColors.primaryInk.withValues(alpha: 0.35),
           fontSize: 14,
         ),
-        labelStyle: MkTypography.label.copyWith(color: MkColors.secondaryInk),
+        labelStyle: MkTypography.label.copyWith(
+          color: MkColors.primaryInk.withValues(alpha: 0.65),
+        ),
         border: OutlineInputBorder(
-          borderRadius: MkRadii.lgAll,
-          borderSide: const BorderSide(color: MkColors.border),
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: MkRadii.lgAll,
-          borderSide: const BorderSide(color: MkColors.border),
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: MkRadii.lgAll,
-          borderSide: const BorderSide(color: MkColors.primaryPlum, width: 1.4),
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(
+            color: MkColors.softViolet.withValues(alpha: 0.5),
+            width: 1.5,
+          ),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: MkRadii.lgAll,
-          borderSide: const BorderSide(color: MkColors.error),
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: MkColors.liveCoral),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: MkRadii.lgAll,
-          borderSide: const BorderSide(color: MkColors.error, width: 1.4),
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: MkColors.liveCoral, width: 1.5),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: MkColors.primaryPlum,
-          foregroundColor: MkColors.surface,
+          backgroundColor: MkColors.primaryInk,
+          foregroundColor: MkColors.pureWhite,
           elevation: 0,
           minimumSize: const Size(0, 52),
-          shape: RoundedRectangleBorder(borderRadius: MkRadii.lgAll),
+          shape: RoundedRectangleBorder(borderRadius: MkRadii.pillAll),
           textStyle: MkTypography.button,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: MkColors.primaryPlum,
-          side: const BorderSide(color: MkColors.lavender),
+          foregroundColor: MkColors.primaryInk,
+          backgroundColor: MkColors.pureWhite,
+          side: BorderSide(
+            color: MkColors.pearlLavender.withValues(alpha: 0.85),
+          ),
           minimumSize: const Size(0, 50),
-          shape: RoundedRectangleBorder(borderRadius: MkRadii.lgAll),
+          shape: RoundedRectangleBorder(borderRadius: MkRadii.pillAll),
           textStyle: MkTypography.button,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: MkColors.primaryPlum,
+          foregroundColor: MkColors.softViolet,
           textStyle: MkTypography.label.copyWith(fontWeight: FontWeight.w700),
         ),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: MkColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: MkRadii.xxlAll),
+        backgroundColor: MkColors.pureWhite,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
         titleTextStyle: MkTypography.sectionTitle,
         contentTextStyle: MkTypography.body.copyWith(
           color: MkColors.secondaryInk,
         ),
       ),
+      datePickerTheme: DatePickerThemeData(
+        backgroundColor: MkColors.pureWhite,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        headerBackgroundColor: MkColors.primaryInk,
+        headerForegroundColor: MkColors.pureWhite,
+        headerHeadlineStyle: MkTypography.serifDisplayFont(
+          fontSize: 30,
+          fontWeight: FontWeight.w600,
+          color: MkColors.pureWhite,
+        ),
+        headerHelpStyle: MkTypography.eyebrow.copyWith(
+          color: MkColors.champagne,
+        ),
+        weekdayStyle: MkTypography.caption.copyWith(
+          color: MkColors.softViolet,
+          fontWeight: FontWeight.w700,
+        ),
+        dayStyle: MkTypography.bodyMedium.copyWith(fontSize: 13),
+        dayForegroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return MkColors.pureWhite;
+          if (states.contains(WidgetState.disabled)) {
+            return MkColors.secondaryInk.withValues(alpha: 0.38);
+          }
+          return MkColors.primaryInk;
+        }),
+        dayBackgroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return MkColors.softViolet;
+          return null;
+        }),
+        todayForegroundColor: WidgetStateProperty.all(MkColors.softViolet),
+        todayBorder: const BorderSide(color: MkColors.softViolet),
+        yearForegroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return MkColors.pureWhite;
+          return MkColors.primaryInk;
+        }),
+        yearBackgroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return MkColors.softViolet;
+          return null;
+        }),
+        dividerColor: MkColors.border,
+        confirmButtonStyle: TextButton.styleFrom(
+          foregroundColor: MkColors.softViolet,
+          textStyle: MkTypography.label.copyWith(fontWeight: FontWeight.w700),
+        ),
+        cancelButtonStyle: TextButton.styleFrom(
+          foregroundColor: MkColors.secondaryInk,
+          textStyle: MkTypography.label,
+        ),
+      ),
       bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: MkColors.surface,
+        backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(36)),
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: MkColors.surface,
-        selectedColor: MkColors.primaryPlum,
+        backgroundColor: MkColors.pureWhite,
+        selectedColor: MkColors.primaryInk,
         labelStyle: MkTypography.label,
         shape: RoundedRectangleBorder(borderRadius: MkRadii.pillAll),
-        side: const BorderSide(color: MkColors.border),
+        side: BorderSide(color: MkColors.pearlLavender.withValues(alpha: 0.7)),
       ),
       checkboxTheme: CheckboxThemeData(
         fillColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return MkColors.primaryPlum;
+            return MkColors.softViolet;
           }
           return null;
         }),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: MkColors.deepPlum,
-        contentTextStyle: MkTypography.body.copyWith(color: MkColors.inkOnDark),
+        backgroundColor: MkColors.primaryInk,
+        contentTextStyle: MkTypography.body.copyWith(color: MkColors.pureWhite),
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: MkRadii.mdAll),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       ),
     );
   }

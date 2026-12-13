@@ -32,13 +32,13 @@ class MkEmptyState extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 64,
-                height: 64,
-                decoration: const BoxDecoration(
+                width: 68,
+                height: 68,
+                decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: MkColors.softPlum,
+                  color: MkColors.pearlLavender.withValues(alpha: 0.45),
                 ),
-                child: Icon(icon, size: 28, color: MkColors.primaryPlum),
+                child: Icon(icon, size: 30, color: MkColors.softViolet),
               ),
               const SizedBox(height: MkSpacing.md),
               Text(

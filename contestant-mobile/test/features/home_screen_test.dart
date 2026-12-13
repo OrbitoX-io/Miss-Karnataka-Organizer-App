@@ -190,6 +190,7 @@ void main() {
           RoutePaths.documents,
           RoutePaths.payment,
           RoutePaths.events,
+          RoutePaths.seasonHub,
           RoutePaths.notifications,
           RoutePaths.profile,
           RoutePaths.live,
@@ -251,7 +252,7 @@ void main() {
   }
 
   testWidgets(
-      'HomeScreen renders guest welcome, quick actions, feed sections, and navigates to Sign In',
+      'HomeScreen renders guest welcome, demo hero, status bento, The Season carousel, and routes cleanly',
       (tester) async {
     stubEditionData(broadcast: broadcast1);
     final routes = <String>[];
@@ -277,21 +278,13 @@ void main() {
     expect(find.textContaining('₹2950'), findsOneWidget);
     expect(find.text('Begin your contestant entry'), findsOneWidget);
     expect(find.text('Sign In / Register'), findsOneWidget);
-    expect(find.text('Portfolio'), findsOneWidget);
-    expect(find.text('ID Vault'), findsOneWidget);
-    expect(find.text('Live Stage'), findsOneWidget);
-    expect(find.text('FAQs'), findsOneWidget);
-    expect(find.text('LIVE NOW'), findsOneWidget);
+    expect(find.text('The Season'), findsOneWidget);
+    expect(find.text('View All'), findsOneWidget);
     expect(find.text('Bengaluru Regional Auditions'), findsOneWidget);
-    expect(find.text('Audition Dress Code Notice'), findsOneWidget);
-    expect(find.text('Meghana Kulkarni'), findsOneWidget);
-    expect(find.text('Silk House'), findsOneWidget);
+    expect(find.text('Portfolio'), findsNothing);
+    expect(find.text('Silk House'), findsNothing);
+    expect(find.text('FAQs'), findsNothing);
 
-    await tester.scrollUntilVisible(
-      find.text('Sign In / Register'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
     await tester.tap(find.text('Sign In / Register'));
     await tester.pumpAndSettle();
     expect(routes, contains(RoutePaths.auth));
@@ -571,8 +564,9 @@ void main() {
   });
 
   testWidgets(
-      'HomeScreen renders maintenance, empty editions, error retry, and FAQ sheet cleanly',
+      'HomeScreen renders maintenance, empty editions, error retry, and View All Season Hub route',
       (tester) async {
+    final routes = <String>[];
     // 1. Maintenance mode
     when(() => publicRepo.getBootstrap()).thenAnswer(
       (_) async => const AppBootstrapData(
@@ -585,6 +579,7 @@ void main() {
 
     await tester.pumpWidget(
       buildRoutedHome(
+        navigatedPaths: routes,
         overrides: [
           secureStorageProvider.overrideWithValue(storage),
           authGatewayProvider.overrideWithValue(gateway),
@@ -599,11 +594,12 @@ void main() {
     expect(find.text('Scheduled server maintenance until 6 PM IST.'),
         findsOneWidget);
 
-    // 2. Recoverable error retry -> loads FAQ sheet
+    // 2. Recoverable error retry -> opens Season Hub via View All
     when(() => publicRepo.getBootstrap()).thenThrow(const ApiError(
         code: ApiErrorCode.networkUnavailable, message: 'Network offline'));
     await tester.pumpWidget(
       buildRoutedHome(
+        navigatedPaths: routes,
         overrides: [
           secureStorageProvider.overrideWithValue(storage),
           authGatewayProvider.overrideWithValue(gateway),
@@ -622,14 +618,13 @@ void main() {
 
     expect(find.text('Miss Karnataka 2027'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('FAQs'),
+      find.text('View All'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.tap(find.text('FAQs'));
+    await tester.tap(find.text('View All'));
     await tester.pumpAndSettle();
-    expect(find.text('Frequently Asked Questions'), findsOneWidget);
-    expect(find.text('What is the minimum height?'), findsOneWidget);
+    expect(routes, contains(RoutePaths.seasonHub));
   });
 
   testWidgets(

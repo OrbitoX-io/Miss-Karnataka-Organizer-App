@@ -1,20 +1,14 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../../app/router/route_paths.dart';
-import '../../../../core/design_system/components/mk_buttons.dart';
-import '../../../../core/design_system/components/mk_luminous_surfaces.dart';
-import '../../../../core/design_system/components/mk_progress_bar.dart';
-import '../../../../core/design_system/components/mk_status_badge.dart';
 import '../../../../core/design_system/tokens/mk_colors.dart';
-import '../../../../core/design_system/tokens/mk_shadows.dart';
-import '../../../../core/design_system/tokens/mk_spacing.dart';
 import '../../../../core/design_system/tokens/mk_typography.dart';
 import '../../../application/data/models/application_models.dart';
 import '../../../application/domain/eligibility_rules_domain.dart';
 import '../../../home/data/models/public_models.dart';
 
-/// Floating Light Frosted Contestant Application Summary bridging the dark
-/// Luminous canopy and bright Mist feed canvas cleanly with zero redundant copy.
+/// Floating Pastel Couture Journey Bento bridging the Hero Card and The Season.
 class ContestantStatusBand extends StatelessWidget {
   const ContestantStatusBand({
     super.key,
@@ -37,107 +31,198 @@ class ContestantStatusBand extends StatelessWidget {
   final ValueChanged<String> onNavigateRoute;
   final VoidCallback? onRetryApplication;
 
+  HomeStatusSpec resolveSpec() => resolveHomeStatusSpec(
+        edition: edition,
+        isAuthenticated: isAuthenticated,
+        application: application,
+        checklist: checklist,
+        authoritativeFeePaise: authoritativeFeePaise,
+        applicationErrorMessage: applicationErrorMessage,
+        onNavigateRoute: onNavigateRoute,
+        onRetryApplication: onRetryApplication,
+      );
+
+  static HomeStatusSpec resolveHomeStatusSpec({
+    required EditionSummary edition,
+    required bool isAuthenticated,
+    required ApplicationModel? application,
+    required ApplicationChecklistSummary? checklist,
+    int? authoritativeFeePaise,
+    String? applicationErrorMessage,
+    required ValueChanged<String> onNavigateRoute,
+    VoidCallback? onRetryApplication,
+  }) {
+    return _resolveSpecHelper(
+      edition: edition,
+      isAuthenticated: isAuthenticated,
+      application: application,
+      checklist: checklist,
+      authoritativeFeePaise: authoritativeFeePaise,
+      applicationErrorMessage: applicationErrorMessage,
+      onNavigateRoute: onNavigateRoute,
+      onRetryApplication: onRetryApplication,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final vm = _resolveSpec();
+    final vm = resolveSpec();
+    final radius = BorderRadius.circular(32);
 
-    return MkGlassSurface(
-      variant: MkGlassVariant.lightFrosted,
-      enableBlur: true,
-      blurSigma: 12,
-      borderRadius: MkRadii.xlAll,
-      shadows: MkShadows.floatingGlass,
-      padding: const EdgeInsets.all(17),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              MkStatusBadge(
-                label: vm.badgeLabel,
-                tone: vm.badgeTone,
-                compact: true,
-              ),
-              const Spacer(),
-              if (vm.rightMetric != null)
-                Text(
-                  vm.rightMetric!,
-                  style: MkTypography.caption.copyWith(
-                    color: MkColors.royalViolet,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.4,
+    return ClipRRect(
+      borderRadius: radius,
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: vm.onPressed,
+            borderRadius: radius,
+            child: Container(
+              padding: const EdgeInsets.all(22),
+              decoration: BoxDecoration(
+                color: MkColors.pureWhite.withValues(alpha: 0.88),
+                borderRadius: radius,
+                border: Border.all(color: MkColors.pureWhite, width: 2),
+                boxShadow: [
+                  BoxShadow(
+                    color: MkColors.softViolet.withValues(alpha: 0.08),
+                    blurRadius: 30,
+                    offset: const Offset(0, 15),
                   ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 11),
-          Text(
-            vm.title,
-            style: MkTypography.serifDisplayFont(
-              color: MkColors.primaryInk,
-              fontSize: 21,
-              fontWeight: FontWeight.w600,
-              height: 1.15,
-            ),
-          ),
-          if (vm.subtitle != null) ...[
-            const SizedBox(height: 4),
-            Text(
-              vm.subtitle!,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: MkTypography.body.copyWith(
-                color: MkColors.secondaryInk,
-                fontSize: 12.5,
-                height: 1.4,
+                ],
+              ),
+              child: Row(
+                children: [
+                  _CircularStepRing(
+                    progress: vm.progressValue ??
+                        (vm.badgeLabel == 'SUBMITTED' ? 1.0 : 0.0),
+                    centerLabel: vm.progressValue != null
+                        ? (checklist != null
+                            ? '${checklist!.completedCount}/${checklist!.totalCount}'
+                            : '${(vm.progressValue! * 100).round()}%')
+                        : null,
+                    centerIcon: vm.progressValue == null
+                        ? (vm.ctaIcon ?? Icons.auto_awesome_rounded)
+                        : null,
+                    accentColor: vm.accentColor,
+                  ),
+                  const SizedBox(width: 18),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                vm.badgeLabel,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: MkTypography.eyebrow.copyWith(
+                                  color: vm.accentColor,
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 1.1,
+                                ),
+                              ),
+                            ),
+                            if (vm.rightMetric != null) ...[
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  vm.rightMetric!,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: MkTypography.caption.copyWith(
+                                    color: MkColors.primaryInk
+                                        .withValues(alpha: 0.65),
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          vm.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: MkTypography.serifDisplayFont(
+                            color: MkColors.primaryInk,
+                            fontSize: 23,
+                            fontWeight: FontWeight.w700,
+                            height: 1.1,
+                          ),
+                        ),
+                        if (vm.subtitle != null) ...[
+                          const SizedBox(height: 5),
+                          Text(
+                            vm.subtitle!,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: MkTypography.body.copyWith(
+                              color: MkColors.primaryInk.withValues(alpha: 0.6),
+                              fontSize: 12,
+                              height: 1.35,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: const BoxDecoration(
+                      color: MkColors.canvas,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.arrow_forward_rounded,
+                      color: vm.accentColor,
+                      size: 20,
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
-          if (vm.progressValue != null) ...[
-            const SizedBox(height: 10),
-            MkProgressBar(value: vm.progressValue!, height: 4.5),
-          ],
-          if (vm.ctaLabel != null && vm.onPressed != null) ...[
-            const SizedBox(height: 14),
-            if (vm.useSecondaryCta)
-              MkSecondaryButton(
-                label: vm.ctaLabel!,
-                icon: vm.ctaIcon,
-                onPressed: vm.onPressed,
-              )
-            else
-              MkPrimaryButton(
-                label: vm.ctaLabel!,
-                icon: vm.ctaIcon,
-                onPressed: vm.onPressed,
-              ),
-          ],
-        ],
+          ),
+        ),
       ),
     );
   }
 
-  _StatusBandSpec _resolveSpec() {
+  static HomeStatusSpec _resolveSpecHelper({
+    required EditionSummary edition,
+    required bool isAuthenticated,
+    required ApplicationModel? application,
+    required ApplicationChecklistSummary? checklist,
+    int? authoritativeFeePaise,
+    String? applicationErrorMessage,
+    required ValueChanged<String> onNavigateRoute,
+    VoidCallback? onRetryApplication,
+  }) {
     if (!isAuthenticated) {
-      return _StatusBandSpec(
+      return HomeStatusSpec(
         badgeLabel: 'APPLICANTS',
-        badgeTone: MkBadgeTone.gold,
+        accentColor: MkColors.softViolet,
         title: 'Begin your contestant entry',
-        subtitle:
-            'Sign in to verify eligibility and register for ${edition.title}.',
+        subtitle: 'Sign in to register for ${edition.title}.',
         ctaLabel: 'Sign In / Register',
-        ctaIcon: Icons.arrow_forward_rounded,
+        ctaIcon: Icons.person_outline_rounded,
         onPressed: () => onNavigateRoute(RoutePaths.auth),
       );
     }
 
     if (applicationErrorMessage != null && application == null) {
-      return _StatusBandSpec(
+      return HomeStatusSpec(
         badgeLabel: 'SYNC ERROR',
-        badgeTone: MkBadgeTone.error,
+        accentColor: MkColors.liveCoral,
         title: 'Application status unavailable',
-        subtitle: applicationErrorMessage!,
+        subtitle: applicationErrorMessage,
         ctaLabel: 'Retry Sync',
         ctaIcon: Icons.refresh_rounded,
         onPressed: onRetryApplication,
@@ -146,9 +231,9 @@ class ContestantStatusBand extends StatelessWidget {
 
     final app = application;
     if (app == null) {
-      return _StatusBandSpec(
+      return HomeStatusSpec(
         badgeLabel: 'GET STARTED',
-        badgeTone: MkBadgeTone.plum,
+        accentColor: MkColors.softViolet,
         title: 'Check eligibility first',
         subtitle: 'Confirm criteria to unlock your application draft.',
         ctaLabel: 'Check Eligibility & Begin',
@@ -159,16 +244,15 @@ class ContestantStatusBand extends StatelessWidget {
 
     if (app.isWithdrawnOrRequested) {
       final isRequested = app.applicationState == 'WITHDRAWAL_REQUESTED';
-      return _StatusBandSpec(
+      return HomeStatusSpec(
         badgeLabel: isRequested ? 'WITHDRAWAL REQUESTED' : 'WITHDRAWN',
-        badgeTone: MkBadgeTone.error,
+        accentColor: MkColors.liveCoral,
         title: isRequested
             ? 'Withdrawal request recorded'
             : 'Application withdrawn',
         subtitle: 'Editing and submission actions are locked.',
         ctaLabel: 'View Timeline',
         ctaIcon: Icons.history_rounded,
-        useSecondaryCta: true,
         onPressed: () => onNavigateRoute(RoutePaths.journey),
       );
     }
@@ -191,15 +275,15 @@ class ContestantStatusBand extends StatelessWidget {
         _ => 'Queued for organizer verification',
       };
 
-      return _StatusBandSpec(
+      return HomeStatusSpec(
         badgeLabel: 'SUBMITTED',
-        badgeTone: MkBadgeTone.success,
+        accentColor: needsReupload ? MkColors.warning : MkColors.success,
         rightMetric: hasCode ? app.contestantCode!.trim() : null,
         title: '$completed/$total completed',
         subtitle: reviewExplanation,
+        progressValue: 1.0,
         ctaLabel: 'Track Journey',
         ctaIcon: Icons.route_outlined,
-        useSecondaryCta: !needsReupload,
         onPressed: () => onNavigateRoute(RoutePaths.journey),
       );
     }
@@ -209,9 +293,9 @@ class ContestantStatusBand extends StatelessWidget {
     final feeLabel = _formatInr(effectiveFee);
 
     if (app.isPaymentRequired) {
-      return _StatusBandSpec(
+      return HomeStatusSpec(
         badgeLabel: isFree ? 'READY TO SUBMIT' : 'PAYMENT DUE',
-        badgeTone: isFree ? MkBadgeTone.success : MkBadgeTone.warning,
+        accentColor: isFree ? MkColors.success : MkColors.warning,
         rightMetric: !isFree ? feeLabel : '₹0 WAIVED',
         title: isFree
             ? 'Confirm final submission'
@@ -219,6 +303,7 @@ class ContestantStatusBand extends StatelessWidget {
         subtitle: isFree
             ? 'Draft locked with waived registration fee.'
             : 'Draft locked. Complete INR Razorpay checkout.',
+        progressValue: 1.0,
         ctaLabel: isFree ? 'Confirm Submission' : 'Pay Registration Fee',
         ctaIcon: isFree
             ? Icons.check_circle_outline_rounded
@@ -230,28 +315,27 @@ class ContestantStatusBand extends StatelessWidget {
     }
 
     if (app.isManualEligibilityReview) {
-      return _StatusBandSpec(
+      return HomeStatusSpec(
         badgeLabel: 'MANUAL REVIEW',
-        badgeTone: MkBadgeTone.plum,
+        accentColor: MkColors.softViolet,
         title: 'Eligibility verification pending',
         subtitle: 'Organizers are reviewing your domicile criteria.',
         ctaLabel: 'View Review Status',
         ctaIcon: Icons.hourglass_top_rounded,
-        useSecondaryCta: true,
         onPressed: () => onNavigateRoute(RoutePaths.journey),
       );
     }
 
-    if (app.isEditable && checklist != null && checklist!.readyToSubmit) {
-      return _StatusBandSpec(
+    if (app.isEditable && checklist != null && checklist.readyToSubmit) {
+      return HomeStatusSpec(
         badgeLabel: 'READY TO SUBMIT',
-        badgeTone: MkBadgeTone.success,
-        rightMetric: '${checklist!.completedCount}/${checklist!.totalCount}',
+        accentColor: MkColors.success,
+        rightMetric: '${checklist.completedCount}/${checklist.totalCount}',
         title: 'Ready to lock and submit',
         subtitle: isFree
             ? 'All steps verified. Submit directly for ₹0.'
             : 'All steps verified${feeLabel != null ? ' · $feeLabel registration fee' : ''}.',
-        progressValue: checklist!.progress.clamp(0.0, 1.0),
+        progressValue: checklist.progress.clamp(0.0, 1.0),
         ctaLabel: 'Review and Submit',
         ctaIcon: Icons.task_alt_rounded,
         onPressed: () => onNavigateRoute(RoutePaths.journey),
@@ -270,14 +354,14 @@ class ContestantStatusBand extends StatelessWidget {
       _ => RoutePaths.journey,
     };
 
-    return _StatusBandSpec(
-      badgeLabel: 'DRAFT',
-      badgeTone: MkBadgeTone.gold,
+    return HomeStatusSpec(
+      badgeLabel: 'DRAFT IN PROGRESS',
+      accentColor: MkColors.softViolet,
       rightMetric: '$completed/$total completed',
       title: nextStep != null
           ? 'Next: ${nextStep.title}'
           : 'Continue your application',
-      subtitle: nextStep?.subtitle,
+      subtitle: nextStep?.subtitle ?? 'Complete your next registration step.',
       progressValue: progress,
       ctaLabel: 'Continue Application',
       ctaIcon: Icons.arrow_forward_rounded,
@@ -285,7 +369,7 @@ class ContestantStatusBand extends StatelessWidget {
     );
   }
 
-  String? _formatInr(int? paise) {
+  static String? _formatInr(int? paise) {
     if (paise == null) return null;
     if (paise == 0) return '₹0';
     final fmt = NumberFormat.currency(
@@ -297,28 +381,76 @@ class ContestantStatusBand extends StatelessWidget {
   }
 }
 
-class _StatusBandSpec {
-  const _StatusBandSpec({
+class _CircularStepRing extends StatelessWidget {
+  const _CircularStepRing({
+    required this.progress,
+    this.centerLabel,
+    this.centerIcon,
+    required this.accentColor,
+  });
+
+  final double progress;
+  final String? centerLabel;
+  final IconData? centerIcon;
+  final Color accentColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 68,
+      height: 68,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          SizedBox(
+            width: 68,
+            height: 68,
+            child: CircularProgressIndicator(
+              value: progress.clamp(0.0, 1.0),
+              strokeWidth: 7.5,
+              backgroundColor: MkColors.canvas,
+              valueColor: AlwaysStoppedAnimation<Color>(accentColor),
+              strokeCap: StrokeCap.round,
+            ),
+          ),
+          if (centerLabel != null)
+            Text(
+              centerLabel!,
+              style: MkTypography.label.copyWith(
+                color: MkColors.primaryInk,
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+              ),
+            )
+          else if (centerIcon != null)
+            Icon(centerIcon, color: accentColor, size: 24),
+        ],
+      ),
+    );
+  }
+}
+
+@immutable
+class HomeStatusSpec {
+  const HomeStatusSpec({
     required this.badgeLabel,
-    required this.badgeTone,
+    required this.accentColor,
     required this.title,
     this.subtitle,
     this.rightMetric,
     this.progressValue,
     this.ctaLabel,
     this.ctaIcon,
-    this.useSecondaryCta = false,
     this.onPressed,
   });
 
   final String badgeLabel;
-  final MkBadgeTone badgeTone;
+  final Color accentColor;
   final String title;
   final String? subtitle;
   final String? rightMetric;
   final double? progressValue;
   final String? ctaLabel;
   final IconData? ctaIcon;
-  final bool useSecondaryCta;
   final VoidCallback? onPressed;
 }

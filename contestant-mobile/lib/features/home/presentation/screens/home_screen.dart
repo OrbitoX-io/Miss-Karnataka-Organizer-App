@@ -1,13 +1,13 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import '../../../../app/router/route_paths.dart';
 import '../../../../core/authentication/auth_provider.dart';
 import '../../../../core/design_system/animations/mk_animations.dart';
-import '../../../../core/design_system/components/mk_cards.dart';
-import '../../../../core/design_system/components/mk_dialogs.dart';
-import '../../../../core/design_system/components/mk_luminous_surfaces.dart';
+import '../../../../core/design_system/components/mk_floating_background.dart';
 import '../../../../core/design_system/components/mk_state_views.dart';
 import '../../../../core/design_system/tokens/mk_colors.dart';
 import '../../../../core/design_system/tokens/mk_motion.dart';
@@ -22,10 +22,8 @@ import '../../data/repositories/public_discovery_repository.dart';
 import '../view_models/home_view_model.dart';
 import '../widgets/application_action_card.dart';
 import '../widgets/edition_showcase.dart';
-import '../widgets/home_feed_sections.dart';
 import '../widgets/home_header.dart';
 import '../widgets/home_loading_state.dart';
-import '../widgets/home_quick_actions.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -103,14 +101,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       notificationsViewModelProvider.select((s) => s.unreadCount),
     );
 
-    final useDarkCanopyHeader = homeState is InitialState<HomeDashboardData> ||
-        homeState is LoadingState<HomeDashboardData> ||
-        homeState.dataOrNull != null;
-
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: useDarkCanopyHeader
-          ? SystemUiOverlayStyle.light
-          : SystemUiOverlayStyle.dark,
+      value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: MkColors.canvas,
         body: switch (homeState) {
@@ -205,6 +197,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       }
     }
 
+    final statusSpec = ContestantStatusBand.resolveHomeStatusSpec(
+      edition: edition,
+      isAuthenticated: isAuthenticated,
+      application: application,
+      checklist: checklist,
+      authoritativeFeePaise: authoritativeFeePaise,
+      applicationErrorMessage: appErrorMessage,
+      onNavigateRoute: handleRoute,
+      onRetryApplication: _syncDependentProviders,
+    );
     final topInset = MediaQuery.paddingOf(context).top;
 
     return Column(
@@ -229,16 +231,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
               child: Stack(
                 children: [
-                  // Midnight Indigo curved canopy behind Masthead & Signature Hero
-                  ClipRRect(
-                    borderRadius: const BorderRadius.vertical(
-                      bottom: Radius.elliptical(520, 44),
-                    ),
-                    child: SizedBox(
-                      height: (offlineMessage != null ? 0 : topInset) + 392,
-                      width: double.infinity,
-                      child: const MkAtmosphericBackdrop(),
-                    ),
+                  const Positioned.fill(
+                    child: MkFloatingBackground(),
                   ),
                   Center(
                     child: ConstrainedBox(
@@ -250,24 +244,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           MkSpacing.screenPadding.left,
                           (offlineMessage != null ? 12 : topInset + 12),
                           MkSpacing.screenPadding.right,
-                          44,
+                          110,
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // 1. Reduced-Footprint Masthead over Midnight Canopy
+                            // 1. Pastel Couture Header
                             HomeMastheadHeader(
                               isAuthenticated: isAuthenticated,
                               contestantName: resolvedName,
                               unreadNotifications: unreadCount,
+                              onDark: false,
                               onNotificationsTap: () =>
                                   context.go(RoutePaths.notifications),
                               onProfileTap: () =>
                                   context.go(RoutePaths.profile),
                             ),
-                            const SizedBox(height: 14),
+                            const SizedBox(height: 16),
 
-                            // 2. Luminous Royal Campaign Cover Hero with Parallax
+                            // 2. Parallax Pebble Edition Hero + Glass CTA Pill
                             MkStaggeredEntrance(
                               index: 0,
                               child: EditionCoverHero(
@@ -276,6 +271,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 repo: repo,
                                 heroBannerAssetId: coverAssetId,
                                 scrollOffsetNotifier: _scrollOffset,
+                                ctaLabel: statusSpec.ctaLabel,
+                                onCtaTap: statusSpec.onPressed,
                                 onSelectEdition: (id) async {
                                   await ref
                                       .read(homeViewModelProvider.notifier)
@@ -284,94 +281,37 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 },
                               ),
                             ),
-                            const SizedBox(height: 14),
 
-                            // 3. Translucent Floating Status Band across the horizon
-                            MkStaggeredEntrance(
-                              index: 1,
-                              child: ContestantStatusBand(
-                                edition: edition,
-                                isAuthenticated: isAuthenticated,
-                                application: application,
-                                checklist: checklist,
-                                authoritativeFeePaise: authoritativeFeePaise,
-                                applicationErrorMessage: appErrorMessage,
-                                onNavigateRoute: handleRoute,
-                                onRetryApplication: _syncDependentProviders,
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-
-                            // 4. Illuminated 3-Tile Quick Access Rail
-                            MkStaggeredEntrance(
-                              index: 2,
-                              child: HomeQuickAccessRail(
-                                onPortfolioTap: () =>
-                                    context.push(RoutePaths.portfolio),
-                                onDocumentsTap: () =>
-                                    context.push(RoutePaths.documents),
-                                onLiveTap: () => context.push(RoutePaths.live),
-                              ),
-                            ),
-
-                            // 5. Image-Led Live Broadcast Feature
-                            if (data.homeFeed.broadcast != null) ...[
-                              const SizedBox(height: 26),
-                              MkStaggeredEntrance(
-                                index: 3,
-                                child: LiveBroadcastFeature(
-                                  broadcast: data.homeFeed.broadcast!,
-                                  onTap: () => context.push(RoutePaths.live),
+                            // 3. Overlapping Frosted Journey Bento Card
+                            Transform.translate(
+                              offset: const Offset(0, -30),
+                              child: MkStaggeredEntrance(
+                                index: 1,
+                                child: ContestantStatusBand(
+                                  edition: edition,
+                                  isAuthenticated: isAuthenticated,
+                                  application: application,
+                                  checklist: checklist,
+                                  authoritativeFeePaise: authoritativeFeePaise,
+                                  applicationErrorMessage: appErrorMessage,
+                                  onNavigateRoute: handleRoute,
+                                  onRetryApplication: _syncDependentProviders,
                                 ),
                               ),
-                            ],
+                            ),
 
-                            // 6. Editorial Calendar Events List
-                            const SizedBox(height: 26),
+                            // 4. The Season Horizontal Events Feed
                             MkStaggeredEntrance(
-                              index: 4,
-                              child: UpcomingEventsSection(
+                              index: 2,
+                              child: _HomeSeasonSection(
                                 schedules: data.homeFeed.upcomingSchedules,
-                                editionLabel: edition.editionLabel,
                                 repo: repo,
-                                onViewAll: () => context.go(RoutePaths.events),
+                                onViewAll: () =>
+                                    context.push(RoutePaths.seasonHub),
                                 onEventTap: (schedule) => context.push(
                                   RoutePaths.eventDetailPath(schedule.id),
                                 ),
                               ),
-                            ),
-
-                            // 7. Editorial Dispatches (hidden when empty)
-                            if (data.homeFeed.announcements.isNotEmpty) ...[
-                              const SizedBox(height: 26),
-                              AnnouncementsSection(
-                                announcements: data.homeFeed.announcements,
-                              ),
-                            ],
-
-                            // 8. Titleholders & Winners Lookbook (hidden when empty)
-                            if (data.winners.isNotEmpty) ...[
-                              const SizedBox(height: 26),
-                              WinnersSection(
-                                winners: data.winners,
-                                editionLabel: edition.editionLabel,
-                                repo: repo,
-                              ),
-                            ],
-
-                            // 9. Restrained Sponsors Brand Strip + Partner Inquiry
-                            const SizedBox(height: 26),
-                            SponsorsSection(
-                              sponsors: data.homeFeed.sponsors,
-                              repo: repo,
-                              onPartnerInquiry: () => _showPartnerInquirySheet(
-                                  context, edition.id, repo),
-                            ),
-
-                            // 10. Secondary Contestant Handbook / FAQs Destination
-                            const SizedBox(height: 24),
-                            HomeHandbookLink(
-                              onTap: () => _showFaqSheet(context, data.faqs),
                             ),
                           ],
                         ),
@@ -395,58 +335,281 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
     return null;
   }
+}
 
-  void _showFaqSheet(BuildContext context, List<PublicContentItem> faqs) {
-    MkDialogs.showSheet<void>(
-      context,
-      eyebrow: 'CONTESTANT HANDBOOK',
-      title: 'Frequently Asked Questions',
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxHeight: 380),
-        child: faqs.isEmpty
-            ? const MkEmptyState(
-                title: 'No FAQs Published Yet',
-                message:
-                    'Official eligibility and audition FAQs will appear here when published.',
-              )
-            : ListView.separated(
-                shrinkWrap: true,
-                itemCount: faqs.length,
-                separatorBuilder: (_, __) =>
-                    const SizedBox(height: MkSpacing.sm),
-                itemBuilder: (context, i) {
-                  final f = faqs[i];
-                  return MkCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+class _HomeSeasonSection extends StatelessWidget {
+  const _HomeSeasonSection({
+    required this.schedules,
+    required this.repo,
+    required this.onViewAll,
+    required this.onEventTap,
+  });
+
+  final List<ScheduleItem> schedules;
+  final PublicDiscoveryRepository repo;
+  final VoidCallback onViewAll;
+  final ValueChanged<ScheduleItem> onEventTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Transform.translate(
+      offset: const Offset(0, -10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  'The Season',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: MkTypography.serifDisplayFont(
+                    color: MkColors.primaryInk,
+                    fontSize: 28,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              GestureDetector(
+                onTap: onViewAll,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Text(
+                    'View All',
+                    style: MkTypography.label.copyWith(
+                      color: MkColors.softViolet,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          if (schedules.isEmpty)
+            GestureDetector(
+              onTap: onViewAll,
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(22),
+                decoration: BoxDecoration(
+                  color: MkColors.pureWhite,
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: [
+                    BoxShadow(
+                      color: MkColors.softViolet.withValues(alpha: 0.06),
+                      blurRadius: 20,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: MkColors.pearlLavender.withValues(alpha: 0.35),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.event_note_outlined,
+                        color: MkColors.softViolet,
+                        size: 22,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'The schedule is being prepared',
+                            style: MkTypography.bodyMedium.copyWith(
+                              color: MkColors.primaryInk,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Tap to open Season Hub for announcements & winners.',
+                            style: MkTypography.caption,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            SizedBox(
+              height: 176,
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                clipBehavior: Clip.none,
+                itemCount: schedules.length,
+                itemBuilder: (context, index) => _HomeSeasonEventCard(
+                  schedule: schedules[index],
+                  repo: repo,
+                  onTap: () => onEventTap(schedules[index]),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HomeSeasonEventCard extends StatelessWidget {
+  const _HomeSeasonEventCard({
+    required this.schedule,
+    required this.repo,
+    required this.onTap,
+  });
+
+  final ScheduleItem schedule;
+  final PublicDiscoveryRepository repo;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final local = schedule.startsAt.toLocal();
+    final dateBadge = DateFormat('d MMM').format(local).toUpperCase();
+    final timeLabel = DateFormat('h:mm a').format(local);
+    final hasImage =
+        schedule.bannerAssetId != null && schedule.bannerAssetId!.isNotEmpty;
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 276,
+        margin: const EdgeInsets.only(right: 16),
+        decoration: BoxDecoration(
+          color: MkColors.pureWhite,
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: [
+            BoxShadow(
+              color: MkColors.softViolet.withValues(alpha: 0.06),
+              blurRadius: 20,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            ClipRRect(
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(24),
+                bottomLeft: Radius.circular(24),
+              ),
+              child: SizedBox(
+                width: 96,
+                height: double.infinity,
+                child: hasImage
+                    ? CachedNetworkImage(
+                        imageUrl: repo.publicMediaUrl(schedule.bannerAssetId!),
+                        fit: BoxFit.cover,
+                        placeholder: (_, __) => _eventArtFallback(),
+                        errorWidget: (_, __, ___) => _eventArtFallback(),
+                      )
+                    : _eventArtFallback(),
+              ),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: MkColors.pearlLavender.withValues(alpha: 0.35),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        dateBadge,
+                        style: MkTypography.eyebrow.copyWith(
+                          color: MkColors.softViolet,
+                          fontSize: 10,
+                          letterSpacing: 0.6,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      schedule.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: MkTypography.bodyMedium.copyWith(
+                        color: MkColors.primaryInk,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        height: 1.3,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
                       children: [
-                        Text(f.title, style: MkTypography.cardTitle),
-                        const SizedBox(height: 6),
-                        Text(
-                          f.bodyText,
-                          style: MkTypography.body.copyWith(
-                            color: MkColors.secondaryInk,
+                        Icon(
+                          Icons.access_time_rounded,
+                          color: MkColors.primaryInk.withValues(alpha: 0.4),
+                          size: 14,
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            timeLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: MkTypography.caption.copyWith(
+                              color:
+                                  MkColors.primaryInk.withValues(alpha: 0.55),
+                              fontSize: 11,
+                            ),
                           ),
                         ),
                       ],
                     ),
-                  );
-                },
+                  ],
+                ),
               ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  void _showPartnerInquirySheet(
-    BuildContext context,
-    String eventId,
-    PublicDiscoveryRepository repo,
-  ) {
-    MkDialogs.showSheet<void>(
-      context,
-      eyebrow: 'OFFICIAL PARTNERSHIPS',
-      title: 'Sponsor & Partner Inquiry',
-      child: PartnerInquiryFormSheet(eventId: eventId, repo: repo),
+  Widget _eventArtFallback() {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            MkColors.pearlLavender.withValues(alpha: 0.65),
+            MkColors.champagne.withValues(alpha: 0.4),
+          ],
+        ),
+      ),
+      child: const Center(
+        child: Icon(
+          Icons.auto_awesome_rounded,
+          color: MkColors.softViolet,
+          size: 26,
+        ),
+      ),
     );
   }
 }

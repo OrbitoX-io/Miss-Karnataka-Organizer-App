@@ -1,6 +1,8 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../tokens/mk_colors.dart';
 import '../tokens/mk_motion.dart';
+import '../tokens/mk_shadows.dart';
 import '../tokens/mk_spacing.dart';
 
 class MkNavDestination {
@@ -133,6 +135,135 @@ class MkBottomNavBar extends StatelessWidget {
                 ),
               );
             }),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Floating frosted-glass pill navigation bar from the Pastel Couture system.
+class MkFloatingBottomNav extends StatelessWidget {
+  const MkFloatingBottomNav({
+    super.key,
+    required this.currentIndex,
+    required this.onTap,
+    required this.destinations,
+  });
+
+  final int currentIndex;
+  final ValueChanged<int> onTap;
+  final List<MkNavDestination> destinations;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 0, 20, bottomInset > 0 ? bottomInset + 8 : 16),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: MkBreakpoints.maxContentWidth),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(38),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+              child: Container(
+                height: 68,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                decoration: BoxDecoration(
+                  color: MkColors.pureWhite.withValues(alpha: 0.86),
+                  borderRadius: BorderRadius.circular(38),
+                  border: Border.all(color: MkColors.pureWhite, width: 2),
+                  boxShadow: MkShadows.pastelSoft,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: List.generate(destinations.length, (i) {
+                    final item = destinations[i];
+                    final selected = i == currentIndex;
+                    return Expanded(
+                      child: Semantics(
+                        selected: selected,
+                        button: true,
+                        label: item.badgeCount > 0
+                            ? '${item.label}, ${item.badgeCount} unread'
+                            : item.label,
+                        child: Tooltip(
+                          message: item.label,
+                          child: InkWell(
+                            onTap: () => onTap(i),
+                            borderRadius: MkRadii.pillAll,
+                            child: Center(
+                              child: AnimatedContainer(
+                                duration: reduceMotion
+                                    ? Duration.zero
+                                    : MkMotion.fast,
+                                curve: MkMotion.easeEditorial,
+                                padding: const EdgeInsets.all(11),
+                                decoration: selected
+                                    ? BoxDecoration(
+                                        color: MkColors.primaryInk,
+                                        shape: BoxShape.circle,
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: MkColors.primaryInk
+                                                .withValues(alpha: 0.28),
+                                            blurRadius: 10,
+                                            offset: const Offset(0, 4),
+                                          ),
+                                        ],
+                                      )
+                                    : null,
+                                child: Stack(
+                                  clipBehavior: Clip.none,
+                                  children: [
+                                    Icon(
+                                      selected ? item.selectedIcon : item.icon,
+                                      size: 22,
+                                      color: selected
+                                          ? MkColors.pureWhite
+                                          : MkColors.primaryInk
+                                              .withValues(alpha: 0.45),
+                                    ),
+                                    if (item.badgeCount > 0)
+                                      Positioned(
+                                        right: -5,
+                                        top: -4,
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 4,
+                                            vertical: 1,
+                                          ),
+                                          decoration: const BoxDecoration(
+                                            color: MkColors.liveCoral,
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: Text(
+                                            item.badgeCount > 9
+                                                ? '9+'
+                                                : '${item.badgeCount}',
+                                            style: const TextStyle(
+                                              color: MkColors.pureWhite,
+                                              fontSize: 8.5,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+                ),
+              ),
+            ),
           ),
         ),
       ),

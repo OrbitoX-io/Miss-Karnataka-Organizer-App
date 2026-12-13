@@ -1,10 +1,141 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../tokens/mk_colors.dart';
+import '../tokens/mk_shadows.dart';
 import '../tokens/mk_spacing.dart';
 import '../tokens/mk_typography.dart';
 import 'mk_buttons.dart';
+import 'mk_luminous_surfaces.dart';
+import 'mk_pastel_dialogs.dart';
 
-/// Standardized Miss Karnataka editorial dialogs, bottom sheets, and snackbars.
+/// Shared Pastel Couture frosted modal sheet container used by bottom sheets and pickers.
+class MkPastelSheetFrame extends StatelessWidget {
+  const MkPastelSheetFrame({
+    super.key,
+    required this.title,
+    required this.child,
+    this.eyebrow,
+    this.scrollable = true,
+  });
+
+  final String title;
+  final String? eyebrow;
+  final Widget child;
+  final bool scrollable;
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    final header = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Center(
+          child: Container(
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: MkColors.pearlLavender,
+              borderRadius: MkRadii.pillAll,
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (eyebrow != null && eyebrow!.trim().isNotEmpty) ...[
+                    Text(
+                      eyebrow!.toUpperCase(),
+                      style: MkTypography.eyebrow.copyWith(
+                        color: MkColors.softViolet,
+                        fontSize: 9.5,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                  ],
+                  Text(
+                    title,
+                    style: MkTypography.serifDisplayFont(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w600,
+                      color: MkColors.primaryInk,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            MkCircleIconButton(
+              icon: Icons.close_rounded,
+              tooltip: 'Close',
+              onTap: () => Navigator.of(context).maybePop(),
+            ),
+          ],
+        ),
+        const SizedBox(height: MkSpacing.md),
+      ],
+    );
+
+    final inner = SafeArea(
+      top: false,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          22,
+          12,
+          22,
+          22 + (scrollable ? bottomInset : 0),
+        ),
+        child: scrollable
+            ? SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [header, child],
+                ),
+              )
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [header, Flexible(child: child)],
+              ),
+      ),
+    );
+
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(36)),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                MkColors.pureWhite.withValues(alpha: 0.94),
+                MkColors.canvas.withValues(alpha: 0.96),
+              ],
+            ),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(36)),
+            border: Border(
+              top: BorderSide(
+                color: MkColors.pearlLavender.withValues(alpha: 0.7),
+              ),
+            ),
+            boxShadow: MkShadows.pastelLifted,
+          ),
+          child: inner,
+        ),
+      ),
+    );
+  }
+}
+
+/// Standardized Miss Karnataka editorial dialogs, frosted bottom sheets, and toast banners.
 class MkDialogs {
   const MkDialogs._();
 
@@ -15,42 +146,15 @@ class MkDialogs {
     String confirmLabel = 'Confirm',
     String cancelLabel = 'Cancel',
     bool destructive = false,
-  }) async {
-    final res = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: MkColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: MkRadii.xxlAll),
-        title: Text(title, style: MkTypography.sectionTitle),
-        content: Text(
-          message,
-          style: MkTypography.body.copyWith(color: MkColors.secondaryInk),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(
-              cancelLabel,
-              style: MkTypography.label.copyWith(color: MkColors.secondaryInk),
-            ),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            style: FilledButton.styleFrom(
-              backgroundColor:
-                  destructive ? MkColors.error : MkColors.primaryPlum,
-              minimumSize: const Size(0, 42),
-              shape: RoundedRectangleBorder(borderRadius: MkRadii.mdAll),
-            ),
-            child: Text(
-              confirmLabel,
-              style: MkTypography.label.copyWith(color: MkColors.surface),
-            ),
-          ),
-        ],
-      ),
+  }) {
+    return MkPastelDialog.confirm(
+      context,
+      title: title,
+      message: message,
+      confirmLabel: confirmLabel,
+      cancelLabel: cancelLabel,
+      destructive: destructive,
     );
-    return res ?? false;
   }
 
   static Future<T?> showSheet<T>(
@@ -62,50 +166,14 @@ class MkDialogs {
     return showModalBottomSheet<T>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: MkColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      backgroundColor: Colors.transparent,
+      barrierColor: MkColors.primaryInk.withValues(alpha: 0.42),
+      elevation: 0,
+      builder: (_) => MkPastelSheetFrame(
+        eyebrow: eyebrow,
+        title: title,
+        child: child,
       ),
-      builder: (ctx) {
-        final bottomInset = MediaQuery.viewInsetsOf(ctx).bottom;
-        return SafeArea(
-          child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(
-              MkSpacing.lg,
-              MkSpacing.sm,
-              MkSpacing.lg,
-              MkSpacing.lg + bottomInset,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: MkColors.lavender,
-                      borderRadius: MkRadii.pillAll,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: MkSpacing.md),
-                if (eyebrow != null) ...[
-                  Text(eyebrow.toUpperCase(), style: MkTypography.eyebrow),
-                  const SizedBox(height: 4),
-                ],
-                Text(
-                  title,
-                  style: MkTypography.pageTitle.copyWith(fontSize: 23),
-                ),
-                const SizedBox(height: MkSpacing.md),
-                child,
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 
@@ -114,18 +182,52 @@ class MkDialogs {
     String message, {
     bool isError = false,
   }) {
+    final accent = isError ? MkColors.error : MkColors.softViolet;
+    final badgeBg = isError
+        ? MkColors.errorPale
+        : MkColors.pearlLavender.withValues(alpha: 0.42);
+    final icon = isError
+        ? Icons.priority_high_rounded
+        : Icons.notifications_active_rounded;
+
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          backgroundColor: isError ? MkColors.error : MkColors.deepPlum,
-          shape: RoundedRectangleBorder(borderRadius: MkRadii.mdAll),
-          content: Text(
-            message,
-            style: MkTypography.body.copyWith(
-              color: MkColors.inkOnDark,
-              fontSize: 13,
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          padding: EdgeInsets.zero,
+          content: MkGlassSurface(
+            variant: MkGlassVariant.pastelFrosted,
+            enableBlur: true,
+            blurSigma: 16,
+            borderRadius: BorderRadius.circular(20),
+            borderColor: accent.withValues(alpha: 0.35),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: badgeBg,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, color: accent, size: 18),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    message,
+                    style: MkTypography.bodyMedium.copyWith(
+                      color: MkColors.primaryInk,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -154,11 +256,14 @@ class MkSuccessSheet extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 64,
-          height: 64,
-          decoration: const BoxDecoration(
+          width: 68,
+          height: 68,
+          decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: MkColors.successPale,
+            border: Border.all(
+              color: MkColors.success.withValues(alpha: 0.25),
+            ),
           ),
           child: const Icon(
             Icons.verified_rounded,
@@ -170,7 +275,11 @@ class MkSuccessSheet extends StatelessWidget {
         Text(
           title,
           textAlign: TextAlign.center,
-          style: MkTypography.sectionTitle,
+          style: MkTypography.serifDisplayFont(
+            fontSize: 25,
+            fontWeight: FontWeight.w600,
+            color: MkColors.primaryInk,
+          ),
         ),
         const SizedBox(height: MkSpacing.xs),
         Text(

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../core/design_system/components/mk_cards.dart';
+import '../../../../core/design_system/components/mk_luminous_surfaces.dart';
 import '../../../../core/design_system/components/mk_progress_bar.dart';
 import '../../../../core/design_system/components/mk_status_badge.dart';
 import '../../../../core/design_system/tokens/mk_colors.dart';
@@ -54,7 +54,9 @@ class _JourneyReviewSummaryCardState extends State<JourneyReviewSummaryCard> {
     final nextStage = _pickNextRelevantStage(stages);
     final (badgeLabel, badgeTone) = _resolveReviewStatus(app, nextStage);
 
-    return MkCard(
+    return MkGlassSurface(
+      variant: MkGlassVariant.pastelFrosted,
+      enableBlur: true,
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
       borderRadius: MkRadii.xlAll,
       child: Column(

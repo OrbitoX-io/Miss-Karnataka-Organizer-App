@@ -8,10 +8,11 @@ import '../../../../core/design_system/components/mk_buttons.dart';
 import '../../../../core/design_system/components/mk_cards.dart';
 import '../../../../core/design_system/components/mk_dialogs.dart';
 import '../../../../core/design_system/components/mk_layout.dart';
+import '../../../../core/design_system/components/mk_luminous_surfaces.dart';
 import '../../../../core/design_system/components/mk_progress_bar.dart';
+import '../../../../core/design_system/components/mk_scaffold.dart';
 import '../../../../core/design_system/components/mk_state_views.dart';
 import '../../../../core/design_system/components/mk_text_field.dart';
-import '../../../../core/design_system/tokens/mk_colors.dart';
 import '../../../../core/design_system/tokens/mk_spacing.dart';
 import '../../../../core/design_system/tokens/mk_typography.dart';
 import '../../../../core/state/async_state.dart';
@@ -144,11 +145,51 @@ class _RegistrationWizardScreenState
           context.pop();
         }
       },
-      child: Scaffold(
+      child: MkScaffold(
         appBar: const MkAppBar(
           title: 'Application Draft',
           subtitle: 'Registration Details',
         ),
+        safeTop: false,
+        bottomBar: app != null && app.isEditable
+            ? MkFrostedBottomBar(
+                child: Row(
+                  children: [
+                    if (_step > 1) ...[
+                      Expanded(
+                        child: MkSecondaryButton(
+                          label: 'Back',
+                          onPressed: () => setState(() => _step -= 1),
+                        ),
+                      ),
+                      const SizedBox(width: MkSpacing.sm),
+                    ],
+                    Expanded(
+                      flex: 2,
+                      child: MkPrimaryButton(
+                        label: _step < 3
+                            ? 'Save & Continue'
+                            : 'Save Draft & Open Portfolio',
+                        icon: Icons.arrow_forward_rounded,
+                        isLoading: appState.isSubmitting,
+                        onPressed: () async {
+                          if (!(_formKey.currentState?.validate() ?? false)) {
+                            return;
+                          }
+                          final saved = await _saveDraft();
+                          if (!saved || !context.mounted) return;
+                          if (_step < 3) {
+                            setState(() => _step += 1);
+                          } else {
+                            context.go(RoutePaths.portfolio);
+                          }
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            : null,
         body: app == null
             ? MkEmptyState(
                 title: 'Start Eligibility First',
@@ -168,6 +209,7 @@ class _RegistrationWizardScreenState
                 : Form(
                     key: _formKey,
                     child: MkPageScroll(
+                      bottomPadding: 112,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -185,7 +227,11 @@ class _RegistrationWizardScreenState
                             MkStaggeredEntrance(
                               key: const ValueKey('wizard_step_1'),
                               index: 0,
-                              child: MkCard(
+                              child: MkGlassSurface(
+                                variant: MkGlassVariant.pastelFrosted,
+                                enableBlur: true,
+                                blurSigma: 14,
+                                borderRadius: BorderRadius.circular(28),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -194,7 +240,7 @@ class _RegistrationWizardScreenState
                                       style: MkTypography.eyebrow,
                                     ),
                                     const SizedBox(height: MkSpacing.md),
-                                    MkTextField(
+                                    MkGlassTextField(
                                       label: 'Full Legal Name',
                                       controller: _fullNameCtrl,
                                       hintText:
@@ -208,7 +254,7 @@ class _RegistrationWizardScreenState
                                               : null,
                                     ),
                                     const SizedBox(height: MkSpacing.md),
-                                    MkTextField(
+                                    MkGlassTextField(
                                       label: 'Stage / Preferred Display Name',
                                       controller: _displayNameCtrl,
                                       hintText: 'Optional stage name',
@@ -218,18 +264,16 @@ class _RegistrationWizardScreenState
                                     ),
                                     if (_dob != null) ...[
                                       const SizedBox(height: MkSpacing.md),
-                                      MkTextField(
+                                      MkGlassTextField(
                                         label: 'Date of Birth (Verified)',
                                         initialValue: _dob,
                                         readOnly: true,
                                         enabled: false,
                                         prefixIcon: Icons.cake_outlined,
-                                        helperText:
-                                            'Verified during edition eligibility check',
                                       ),
                                     ],
                                     const SizedBox(height: MkSpacing.md),
-                                    MkTextField(
+                                    MkGlassTextField(
                                       label: 'Height (cm)',
                                       controller: _heightCtrl,
                                       keyboardType: TextInputType.number,
@@ -246,7 +290,7 @@ class _RegistrationWizardScreenState
                                       },
                                     ),
                                     const SizedBox(height: MkSpacing.md),
-                                    MkTextField(
+                                    MkGlassTextField(
                                       label: 'Instagram Handle (optional)',
                                       controller: _instaCtrl,
                                       hintText: '@ananyarao',
@@ -262,7 +306,11 @@ class _RegistrationWizardScreenState
                             MkStaggeredEntrance(
                               key: const ValueKey('wizard_step_2'),
                               index: 0,
-                              child: MkCard(
+                              child: MkGlassSurface(
+                                variant: MkGlassVariant.pastelFrosted,
+                                enableBlur: true,
+                                blurSigma: 14,
+                                borderRadius: BorderRadius.circular(28),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -301,7 +349,7 @@ class _RegistrationWizardScreenState
                                       }),
                                     ),
                                     const SizedBox(height: MkSpacing.md),
-                                    MkTextField(
+                                    MkGlassTextField(
                                       label:
                                           'Outside Karnataka Note (if applicable)',
                                       controller: _outsideNoteCtrl,
@@ -317,7 +365,11 @@ class _RegistrationWizardScreenState
                             MkStaggeredEntrance(
                               key: const ValueKey('wizard_step_3'),
                               index: 0,
-                              child: MkCard(
+                              child: MkGlassSurface(
+                                variant: MkGlassVariant.pastelFrosted,
+                                enableBlur: true,
+                                blurSigma: 14,
+                                borderRadius: BorderRadius.circular(28),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -328,27 +380,21 @@ class _RegistrationWizardScreenState
                                     const SizedBox(height: MkSpacing.xs),
                                     ...(rules?.requiredDeclarations ?? const [])
                                         .map(
-                                      (code) => CheckboxListTile(
-                                        contentPadding: EdgeInsets.zero,
-                                        controlAffinity:
-                                            ListTileControlAffinity.leading,
-                                        activeColor: MkColors.primaryPlum,
-                                        value: _declarations.contains(code),
-                                        title: Text(
-                                          EligibilityRulesDomain
+                                      (code) => Padding(
+                                        padding: const EdgeInsets.only(top: 10),
+                                        child: MkPastelCheckTile(
+                                          value: _declarations.contains(code),
+                                          label: EligibilityRulesDomain
                                               .humanDeclarationLabel(code),
-                                          style: MkTypography.body.copyWith(
-                                            fontSize: 13.5,
-                                          ),
+                                          onChanged: (v) => setState(() {
+                                            if (v) {
+                                              _declarations.add(code);
+                                            } else {
+                                              _declarations.remove(code);
+                                            }
+                                            _dirty = true;
+                                          }),
                                         ),
-                                        onChanged: (v) => setState(() {
-                                          if (v == true) {
-                                            _declarations.add(code);
-                                          } else {
-                                            _declarations.remove(code);
-                                          }
-                                          _dirty = true;
-                                        }),
                                       ),
                                     ),
                                     const Divider(height: MkSpacing.lg),
@@ -363,43 +409,6 @@ class _RegistrationWizardScreenState
                                 ),
                               ),
                             ),
-                          const SizedBox(height: MkSpacing.lg),
-                          Row(
-                            children: [
-                              if (_step > 1) ...[
-                                Expanded(
-                                  child: MkSecondaryButton(
-                                    label: 'Back',
-                                    onPressed: () => setState(() => _step -= 1),
-                                  ),
-                                ),
-                                const SizedBox(width: MkSpacing.sm),
-                              ],
-                              Expanded(
-                                flex: 2,
-                                child: MkPrimaryButton(
-                                  label: _step < 3
-                                      ? 'Save & Continue'
-                                      : 'Save Draft & Open Portfolio',
-                                  icon: Icons.arrow_forward_rounded,
-                                  isLoading: appState.isSubmitting,
-                                  onPressed: () async {
-                                    if (!(_formKey.currentState?.validate() ??
-                                        false)) {
-                                      return;
-                                    }
-                                    final saved = await _saveDraft();
-                                    if (!saved || !context.mounted) return;
-                                    if (_step < 3) {
-                                      setState(() => _step += 1);
-                                    } else {
-                                      context.go(RoutePaths.portfolio);
-                                    }
-                                  },
-                                ),
-                              ),
-                            ],
-                          ),
                         ],
                       ),
                     ),

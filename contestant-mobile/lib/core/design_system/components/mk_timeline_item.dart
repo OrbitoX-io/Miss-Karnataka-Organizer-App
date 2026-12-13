@@ -43,7 +43,7 @@ class MkTimelineItem extends StatelessWidget {
         (isCompleted
             ? MkColors.success
             : isHighlighted
-                ? MkColors.primaryPlum
+                ? MkColors.softViolet
                 : const Color(0xFFB8B0BB));
 
     final circleBg = onDark
@@ -51,7 +51,7 @@ class MkTimelineItem extends StatelessWidget {
         : (isCompleted
             ? MkColors.successPale
             : isHighlighted
-                ? MkColors.softPlum
+                ? MkColors.pearlLavender.withValues(alpha: 0.45)
                 : MkColors.softSurface);
 
     final connectorColor = onDark

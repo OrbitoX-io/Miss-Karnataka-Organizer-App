@@ -6,9 +6,11 @@ import '../../../../app/router/route_paths.dart';
 import '../../../../core/design_system/animations/mk_animations.dart';
 import '../../../../core/design_system/components/mk_app_bar.dart';
 import '../../../../core/design_system/components/mk_buttons.dart';
-import '../../../../core/design_system/components/mk_cards.dart';
+import '../../../../core/design_system/components/mk_cards.dart' show MkInfoBanner;
 import '../../../../core/design_system/components/mk_dialogs.dart';
 import '../../../../core/design_system/components/mk_layout.dart';
+import '../../../../core/design_system/components/mk_luminous_surfaces.dart';
+import '../../../../core/design_system/components/mk_scaffold.dart';
 import '../../../../core/design_system/components/mk_state_views.dart';
 import '../../../../core/design_system/components/mk_status_badge.dart';
 import '../../../../core/design_system/components/mk_text_field.dart';
@@ -73,11 +75,65 @@ class _EligibilityScreenState extends ConsumerState<EligibilityScreen> {
       'MARRIED',
     }.toList();
 
-    return Scaffold(
+    return MkScaffold(
+      safeTop: false,
       appBar: const MkAppBar(
         title: 'Eligibility Check',
         subtitle: 'Step 1 of Registration',
       ),
+      bottomBar: eventId == null || rules == null
+          ? null
+          : MkFrostedBottomBar(
+              child: MkPrimaryButton(
+                label: 'Verify Eligibility & Start Application',
+                icon: Icons.arrow_forward_rounded,
+                isLoading: appState.isSubmitting,
+                onPressed: () async {
+                  if (!(_formKey.currentState?.validate() ?? false)) {
+                    return;
+                  }
+                  if (rules.requiredDeclarations.any(
+                    (d) => !_acceptedDeclarations.contains(d),
+                  )) {
+                    MkDialogs.showSnackBar(
+                      context,
+                      'Please accept all required declarations.',
+                      isError: true,
+                    );
+                    return;
+                  }
+
+                  final input = EligibilityEvaluationInput(
+                    dateOfBirth: DateFormat('yyyy-MM-dd').format(_dob),
+                    heightCm: int.parse(_heightCtrl.text.trim()),
+                    nationalityCategory: _nationality,
+                    maritalStatus: _maritalStatus,
+                    karnatakaConnection: _karnatakaConnection,
+                    declarations: _acceptedDeclarations.toList(),
+                  );
+
+                  final result = await ref
+                      .read(applicationViewModelProvider.notifier)
+                      .evaluateAndStartApplication(
+                        eventId: eventId,
+                        input: input,
+                      );
+                  if (!context.mounted) return;
+                  if (result != null && result.canStartApplication) {
+                    context.go(RoutePaths.registration);
+                  } else if (result == null) {
+                    final st = ref.read(applicationViewModelProvider);
+                    if (st is RecoverableErrorState<ApplicationDashboardData>) {
+                      MkDialogs.showSnackBar(
+                        context,
+                        st.error.message,
+                        isError: true,
+                      );
+                    }
+                  }
+                },
+              ),
+            ),
       body: eventId == null || rules == null
           ? const MkEmptyState(
               title: 'Eligibility Rules Unavailable',
@@ -87,6 +143,7 @@ class _EligibilityScreenState extends ConsumerState<EligibilityScreen> {
           : Form(
               key: _formKey,
               child: MkPageScroll(
+                bottomPadding: 112,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -104,14 +161,18 @@ class _EligibilityScreenState extends ConsumerState<EligibilityScreen> {
                         message:
                             'Age ${rules.ageMinYears}–${rules.ageMaxYears} years as of ${DateFormat('d MMM y').format(rules.ageCutoffDate)} • Minimum height ${rules.minHeightCm} cm • ${rules.maritalStatusRule.replaceAll('_', ' ')}.',
                         icon: Icons.verified_outlined,
-                        tintColor: MkColors.softPlum,
-                        iconColor: MkColors.primaryPlum,
+                        tintColor: MkColors.mist,
+                        iconColor: MkColors.softViolet,
                       ),
                     ),
                     const SizedBox(height: MkSpacing.md),
                     MkStaggeredEntrance(
                       index: 1,
-                      child: MkCard(
+                      child: MkGlassSurface(
+                        variant: MkGlassVariant.pastelFrosted,
+                        enableBlur: true,
+                        borderRadius: BorderRadius.circular(24),
+                        padding: const EdgeInsets.all(20),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -120,7 +181,7 @@ class _EligibilityScreenState extends ConsumerState<EligibilityScreen> {
                               style: MkTypography.eyebrow,
                             ),
                             const SizedBox(height: MkSpacing.md),
-                            MkTextField(
+                            MkGlassTextField(
                               label: 'Date of Birth',
                               readOnly: true,
                               initialValue:
@@ -144,13 +205,12 @@ class _EligibilityScreenState extends ConsumerState<EligibilityScreen> {
                               },
                             ),
                             const SizedBox(height: MkSpacing.md),
-                            MkTextField(
-                              label: 'Height (cm)',
+                            MkGlassTextField(
+                              label:
+                                  'Height (cm) — Min ${rules.minHeightCm} cm',
                               controller: _heightCtrl,
                               keyboardType: TextInputType.number,
                               prefixIcon: Icons.height_rounded,
-                              helperText:
-                                  'Minimum required height for this edition: ${rules.minHeightCm} cm',
                               validator: (v) {
                                 final parsed = int.tryParse((v ?? '').trim());
                                 if (parsed == null ||
@@ -242,7 +302,11 @@ class _EligibilityScreenState extends ConsumerState<EligibilityScreen> {
                     const SizedBox(height: MkSpacing.md),
                     MkStaggeredEntrance(
                       index: 2,
-                      child: MkCard(
+                      child: MkGlassSurface(
+                        variant: MkGlassVariant.pastelFrosted,
+                        enableBlur: true,
+                        borderRadius: BorderRadius.circular(24),
+                        padding: const EdgeInsets.all(20),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -257,29 +321,22 @@ class _EligibilityScreenState extends ConsumerState<EligibilityScreen> {
                             ),
                             const SizedBox(height: MkSpacing.xs),
                             ...rules.requiredDeclarations.map(
-                              (code) => CheckboxListTile(
-                                value: _acceptedDeclarations.contains(code),
-                                contentPadding: EdgeInsets.zero,
-                                controlAffinity:
-                                    ListTileControlAffinity.leading,
-                                activeColor: MkColors.primaryPlum,
-                                title: Text(
-                                  EligibilityRulesDomain.humanDeclarationLabel(
-                                    code,
-                                  ),
-                                  style: MkTypography.body.copyWith(
-                                    fontSize: 13.5,
-                                  ),
+                              (code) => Padding(
+                                padding: const EdgeInsets.only(top: 10),
+                                child: MkPastelCheckTile(
+                                  value: _acceptedDeclarations.contains(code),
+                                  label: EligibilityRulesDomain
+                                      .humanDeclarationLabel(code),
+                                  onChanged: (checked) {
+                                    setState(() {
+                                      if (checked) {
+                                        _acceptedDeclarations.add(code);
+                                      } else {
+                                        _acceptedDeclarations.remove(code);
+                                      }
+                                    });
+                                  },
                                 ),
-                                onChanged: (checked) {
-                                  setState(() {
-                                    if (checked == true) {
-                                      _acceptedDeclarations.add(code);
-                                    } else {
-                                      _acceptedDeclarations.remove(code);
-                                    }
-                                  });
-                                },
                               ),
                             ),
                           ],
@@ -292,57 +349,6 @@ class _EligibilityScreenState extends ConsumerState<EligibilityScreen> {
                         result: data!.lastEligibilityResult!,
                       ),
                     ],
-                    const SizedBox(height: MkSpacing.lg),
-                    MkPrimaryButton(
-                      label: 'Verify Eligibility & Start Application',
-                      icon: Icons.arrow_forward_rounded,
-                      isLoading: appState.isSubmitting,
-                      onPressed: () async {
-                        if (!(_formKey.currentState?.validate() ?? false)) {
-                          return;
-                        }
-                        if (rules.requiredDeclarations.any(
-                          (d) => !_acceptedDeclarations.contains(d),
-                        )) {
-                          MkDialogs.showSnackBar(
-                            context,
-                            'Please accept all required declarations.',
-                            isError: true,
-                          );
-                          return;
-                        }
-
-                        final input = EligibilityEvaluationInput(
-                          dateOfBirth: DateFormat('yyyy-MM-dd').format(_dob),
-                          heightCm: int.parse(_heightCtrl.text.trim()),
-                          nationalityCategory: _nationality,
-                          maritalStatus: _maritalStatus,
-                          karnatakaConnection: _karnatakaConnection,
-                          declarations: _acceptedDeclarations.toList(),
-                        );
-
-                        final result = await ref
-                            .read(applicationViewModelProvider.notifier)
-                            .evaluateAndStartApplication(
-                              eventId: eventId,
-                              input: input,
-                            );
-                        if (!context.mounted) return;
-                        if (result != null && result.canStartApplication) {
-                          context.go(RoutePaths.registration);
-                        } else if (result == null) {
-                          final st = ref.read(applicationViewModelProvider);
-                          if (st is RecoverableErrorState<
-                              ApplicationDashboardData>) {
-                            MkDialogs.showSnackBar(
-                              context,
-                              st.error.message,
-                              isError: true,
-                            );
-                          }
-                        }
-                      },
-                    ),
                   ],
                 ),
               ),
@@ -363,13 +369,14 @@ class _EvaluationFeedbackCard extends StatelessWidget {
             ? MkBadgeTone.warning
             : MkBadgeTone.error;
 
-    return MkCard(
-      backgroundColor: result.outcome == 'FAILED'
-          ? MkColors.errorPale
-          : MkColors.warningPale,
+    return MkGlassSurface(
+      variant: MkGlassVariant.pastelFrosted,
+      enableBlur: true,
+      borderRadius: BorderRadius.circular(20),
+      padding: const EdgeInsets.all(18),
       borderColor:
           (result.outcome == 'FAILED' ? MkColors.error : MkColors.warning)
-              .withValues(alpha: 0.35),
+              .withValues(alpha: 0.45),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

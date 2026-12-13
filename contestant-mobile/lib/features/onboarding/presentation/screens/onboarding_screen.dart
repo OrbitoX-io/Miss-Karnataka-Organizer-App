@@ -3,9 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router/route_paths.dart';
 import '../../../../core/design_system/components/mk_buttons.dart';
-import '../../../../core/design_system/components/mk_cards.dart';
 import '../../../../core/design_system/components/mk_crown_emblem.dart';
 import '../../../../core/design_system/components/mk_layout.dart';
+import '../../../../core/design_system/components/mk_luminous_surfaces.dart';
+import '../../../../core/design_system/components/mk_scaffold.dart';
 import '../../../../core/design_system/tokens/mk_colors.dart';
 import '../../../../core/design_system/tokens/mk_motion.dart';
 import '../../../../core/design_system/tokens/mk_spacing.dart';
@@ -61,12 +62,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    return Scaffold(
-      backgroundColor: MkColors.canvas,
-      body: SafeArea(
-        child: MkContentWidth(
-          child: Padding(
-            padding: const EdgeInsets.all(MkSpacing.lg),
+    return MkScaffold(
+      showBottomNav: false,
+      body: MkContentWidth(
+        child: Padding(
+          padding: const EdgeInsets.all(MkSpacing.lg),
             child: Column(
               children: [
                 Row(
@@ -107,7 +107,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     itemBuilder: (context, index) {
                       final slide = _slides[index];
                       return Center(
-                        child: MkCard(
+                        child: MkGlassSurface(
+                          variant: MkGlassVariant.pastelFrosted,
+                          enableBlur: true,
+                          borderRadius: MkRadii.organicTopLeft,
                           padding: const EdgeInsets.symmetric(
                             horizontal: MkSpacing.xl,
                             vertical: MkSpacing.xxl,
@@ -194,7 +197,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 ),
               ],
             ),
-          ),
         ),
       ),
     );

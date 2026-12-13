@@ -8,9 +8,11 @@ import '../../../../core/authentication/auth_service.dart';
 import '../../../../core/config/app_environment.dart';
 import '../../../../core/design_system/animations/mk_animations.dart';
 import '../../../../core/design_system/components/mk_buttons.dart';
-import '../../../../core/design_system/components/mk_cards.dart';
+import '../../../../core/design_system/components/mk_cards.dart' show MkInfoBanner;
 import '../../../../core/design_system/components/mk_dialogs.dart';
 import '../../../../core/design_system/components/mk_layout.dart';
+import '../../../../core/design_system/components/mk_luminous_surfaces.dart';
+import '../../../../core/design_system/components/mk_scaffold.dart';
 import '../../../../core/design_system/components/mk_text_field.dart';
 import '../../../../core/design_system/tokens/mk_colors.dart';
 import '../../../../core/design_system/tokens/mk_spacing.dart';
@@ -189,12 +191,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     final firebaseAvailable =
         ref.watch(authGatewayProvider).isFirebaseAvailable;
 
-    return Scaffold(
-      backgroundColor: MkColors.canvas,
-      body: SafeArea(
-        child: Form(
-          key: _formKey,
-          child: MkPageScroll(
+    return MkScaffold(
+      showBottomNav: false,
+      body: Form(
+        key: _formKey,
+        child: MkPageScroll(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -297,12 +298,16 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 const SizedBox(height: MkSpacing.md),
                 MkStaggeredEntrance(
                   index: 1,
-                  child: MkCard(
+                  child: MkGlassSurface(
+                    variant: MkGlassVariant.pastelFrosted,
+                    enableBlur: true,
+                    borderRadius: BorderRadius.circular(24),
+                    padding: const EdgeInsets.all(20),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         if (_tab == _AuthTab.phoneOtp) ...[
-                          MkTextField(
+                          MkGlassTextField(
                             label: 'Mobile Number',
                             controller: _phoneCtrl,
                             hintText: '98765 43210',
@@ -328,7 +333,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           ),
                           if (_otpChallenge != null) ...[
                             const SizedBox(height: MkSpacing.md),
-                            MkTextField(
+                            MkGlassTextField(
                               label: '6-Digit Verification OTP',
                               controller: _otpCtrl,
                               hintText: '123456',
@@ -369,7 +374,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           ],
                         ] else if (_tab == _AuthTab.email) ...[
                           if (_isRegister) ...[
-                            MkTextField(
+                            MkGlassTextField(
                               label: 'Full Name',
                               controller: _nameCtrl,
                               hintText: 'Ananya Rao',
@@ -380,7 +385,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                             ),
                             const SizedBox(height: MkSpacing.md),
                           ],
-                          MkTextField(
+                          MkGlassTextField(
                             label: 'Email Address',
                             controller: _emailCtrl,
                             hintText: 'contestant@example.com',
@@ -391,7 +396,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                 : null,
                           ),
                           const SizedBox(height: MkSpacing.md),
-                          MkTextField(
+                          MkGlassTextField(
                             label: 'Password',
                             controller: _passwordCtrl,
                             obscureText: _obscurePassword,
@@ -437,7 +442,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                             ],
                           ),
                         ] else ...[
-                          MkTextField(
+                          MkGlassTextField(
                             label: 'Firebase Bearer ID Token (Development)',
                             controller: _tokenCtrl,
                             hintText: 'Paste valid Firebase JWT token',
@@ -478,7 +483,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 ),
               ],
             ),
-          ),
         ),
       ),
     );
@@ -541,7 +545,7 @@ class _PasswordResetFormState extends State<_PasswordResetForm> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        MkTextField(
+        MkGlassTextField(
           label: 'Registered Email Address',
           controller: _ctrl,
           keyboardType: TextInputType.emailAddress,

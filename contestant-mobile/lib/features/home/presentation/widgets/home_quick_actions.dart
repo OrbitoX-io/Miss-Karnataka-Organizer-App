@@ -104,10 +104,9 @@ class _LuminousShortcutTile extends StatelessWidget {
       button: true,
       label: item.label,
       child: MkGlassSurface(
-        variant: item.accent
-            ? MkGlassVariant.mistTranslucent
-            : MkGlassVariant.lightFrosted,
-        borderRadius: MkRadii.lgAll,
+        variant: MkGlassVariant.pastelFrosted,
+        enableBlur: true,
+        borderRadius: MkRadii.pillAll,
         padding: EdgeInsets.symmetric(
           horizontal: expand ? 7 : 14,
           vertical: 10,

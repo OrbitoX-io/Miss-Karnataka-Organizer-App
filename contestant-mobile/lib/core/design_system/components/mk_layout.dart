@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../tokens/mk_colors.dart';
 import '../tokens/mk_motion.dart';
+import '../tokens/mk_shadows.dart';
 import '../tokens/mk_spacing.dart';
 import '../tokens/mk_typography.dart';
 
@@ -133,6 +134,7 @@ class MkSectionHeader extends StatelessWidget {
     this.eyebrow,
     this.actionLabel,
     this.onAction,
+    this.onDark = false,
   });
 
   final String title;
@@ -140,6 +142,7 @@ class MkSectionHeader extends StatelessWidget {
   final String? eyebrow;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final bool onDark;
 
   @override
   Widget build(BuildContext context) {
@@ -151,18 +154,29 @@ class MkSectionHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (eyebrow != null && eyebrow!.isNotEmpty) ...[
-                Text(eyebrow!.toUpperCase(), style: MkTypography.eyebrow),
+                Text(
+                  eyebrow!.toUpperCase(),
+                  style: MkTypography.eyebrow.copyWith(
+                    color: onDark ? MkColors.champagne : null,
+                  ),
+                ),
                 const SizedBox(height: 2),
               ],
               Text(
                 title,
-                style: MkTypography.cardTitle.copyWith(fontSize: 17),
+                style: MkTypography.cardTitle.copyWith(
+                  fontSize: 17,
+                  color: onDark ? MkColors.pureWhite : null,
+                ),
               ),
               if (subtitle != null && subtitle!.isNotEmpty) ...[
                 const SizedBox(height: 2),
                 Text(
                   subtitle!,
-                  style: MkTypography.caption.copyWith(fontSize: 12),
+                  style: MkTypography.caption.copyWith(
+                    fontSize: 12,
+                    color: onDark ? MkColors.pearlLavender : null,
+                  ),
                 ),
               ],
             ],
@@ -179,7 +193,7 @@ class MkSectionHeader extends StatelessWidget {
             child: Text(
               actionLabel!,
               style: MkTypography.label.copyWith(
-                color: MkColors.primaryPlum,
+                color: onDark ? MkColors.champagne : MkColors.softViolet,
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
               ),
@@ -218,18 +232,23 @@ class MkFilterPill extends StatelessWidget {
           child: AnimatedContainer(
             duration: reduceMotion ? Duration.zero : MkMotion.fast,
             curve: MkMotion.easeEditorial,
-            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(
-              color: selected ? MkColors.primaryPlum : MkColors.surface,
+              color: selected
+                  ? MkColors.primaryInk
+                  : MkColors.pureWhite.withValues(alpha: 0.85),
               borderRadius: MkRadii.pillAll,
               border: Border.all(
-                color: selected ? MkColors.primaryPlum : MkColors.border,
+                color: selected
+                    ? MkColors.primaryInk
+                    : MkColors.pearlLavender.withValues(alpha: 0.75),
               ),
+              boxShadow: MkShadows.pastelSoft,
             ),
             child: Text(
               label,
               style: MkTypography.label.copyWith(
-                color: selected ? MkColors.surface : MkColors.secondaryInk,
+                color: selected ? MkColors.pureWhite : MkColors.secondaryInk,
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),

@@ -7,12 +7,15 @@ import '../../../../core/authentication/auth_provider.dart';
 import '../../../../core/design_system/animations/mk_animations.dart';
 import '../../../../core/design_system/components/mk_app_bar.dart';
 import '../../../../core/design_system/components/mk_buttons.dart';
-import '../../../../core/design_system/components/mk_cards.dart';
 import '../../../../core/design_system/components/mk_dialogs.dart';
 import '../../../../core/design_system/components/mk_layout.dart';
+import '../../../../core/design_system/components/mk_luminous_surfaces.dart';
+import '../../../../core/design_system/components/mk_media_preview.dart';
+import '../../../../core/design_system/components/mk_scaffold.dart';
 import '../../../../core/design_system/components/mk_state_views.dart';
 import '../../../../core/design_system/components/mk_status_badge.dart';
 import '../../../../core/design_system/tokens/mk_colors.dart';
+import '../../../../core/design_system/tokens/mk_shadows.dart';
 import '../../../../core/design_system/tokens/mk_spacing.dart';
 import '../../../../core/design_system/tokens/mk_typography.dart';
 import '../../../../core/state/async_state.dart';
@@ -67,7 +70,8 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
     final payData = payState.dataOrNull;
     final auth = ref.watch(authProvider);
 
-    return Scaffold(
+    return MkScaffold(
+      safeTop: false,
       appBar: const MkAppBar(
         title: 'Registration Payment',
         subtitle: 'INR Checkout',
@@ -86,13 +90,29 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                 children: [
                   MkStaggeredEntrance(
                     index: 0,
-                    child: MkRoyalCard(
+                    child: Container(
+                      padding: const EdgeInsets.all(22),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            MkColors.deepRoyalPlum,
+                            MkColors.primaryInk,
+                          ],
+                        ),
+                        borderRadius: MkRadii.organicTopLeft,
+                        boxShadow: MkShadows.pastelLifted,
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             'AUTHORITATIVE SERVER CHECKOUT',
-                            style: MkTypography.eyebrowGold,
+                            style: MkTypography.eyebrow.copyWith(
+                              color: MkColors.champagne,
+                              letterSpacing: 1.3,
+                            ),
                           ),
                           const SizedBox(height: 8),
                           Text(
@@ -144,9 +164,12 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                   if (payState is RecoverableErrorState<PaymentFlowData>)
                     Padding(
                       padding: const EdgeInsets.only(bottom: MkSpacing.md),
-                      child: MkCard(
-                        backgroundColor: MkColors.errorPale,
-                        borderColor: MkColors.error.withValues(alpha: 0.35),
+                      child: MkGlassSurface(
+                        variant: MkGlassVariant.pastelFrosted,
+                        enableBlur: true,
+                        borderRadius: BorderRadius.circular(20),
+                        padding: const EdgeInsets.all(18),
+                        borderColor: MkColors.error.withValues(alpha: 0.45),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -171,7 +194,11 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                   if (app.isEditable) ...[
                     MkStaggeredEntrance(
                       index: 1,
-                      child: MkCard(
+                      child: MkGlassSurface(
+                        variant: MkGlassVariant.pastelFrosted,
+                        enableBlur: true,
+                        borderRadius: BorderRadius.circular(24),
+                        padding: const EdgeInsets.all(20),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -204,7 +231,11 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                   ] else if (app.isPaymentRequired && isFreeEdition) ...[
                     MkStaggeredEntrance(
                       index: 1,
-                      child: MkCard(
+                      child: MkGlassSurface(
+                        variant: MkGlassVariant.pastelFrosted,
+                        enableBlur: true,
+                        borderRadius: BorderRadius.circular(24),
+                        padding: const EdgeInsets.all(20),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -250,7 +281,11 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                       payData?.isCaptured != true) ...[
                     MkStaggeredEntrance(
                       index: 1,
-                      child: MkCard(
+                      child: MkGlassSurface(
+                        variant: MkGlassVariant.pastelFrosted,
+                        enableBlur: true,
+                        borderRadius: BorderRadius.circular(24),
+                        padding: const EdgeInsets.all(20),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -332,7 +367,11 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                       payData?.isCaptured == true) ...[
                     MkStaggeredEntrance(
                       index: 1,
-                      child: MkCard(
+                      child: MkGlassSurface(
+                        variant: MkGlassVariant.pastelFrosted,
+                        enableBlur: true,
+                        borderRadius: BorderRadius.circular(24),
+                        padding: const EdgeInsets.all(20),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -372,9 +411,13 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                                       .fetchReceipt(payData!.status!.id);
                                   if (!context.mounted) return;
                                   if (bytes != null && bytes.isNotEmpty) {
-                                    MkDialogs.showSnackBar(
+                                    await MkPastelMediaPreview.show(
                                       context,
-                                      'Official PDF receipt fetched (${(bytes.length / 1024).round()} KB).',
+                                      title: 'Official Payment Receipt',
+                                      eyebrow: 'VERIFIED RECEIPT PDF',
+                                      subtitle:
+                                          payData.status?.receipt?.receiptNumber,
+                                      bytes: bytes,
                                     );
                                   } else {
                                     MkDialogs.showSnackBar(

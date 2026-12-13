@@ -364,19 +364,11 @@ void main() {
       navigatedRoutes: routes1,
     );
     expect(find.text('Complete personal details'), findsOneWidget);
-    expect(find.text('1 of 5 application steps complete'), findsOneWidget);
-    // Checklist collapsed by default; no misleading Organizer Review card on Draft
-    expect(find.text('View checklist'), findsOneWidget);
-    expect(find.text('1. Eligibility'), findsNothing);
-    expect(find.text('Organizer review'), findsNothing);
-
-    // Expanding View checklist reveals compact 5 steps
-    await tester.ensureVisible(find.text('View checklist'));
-    await tester.tap(find.text('View checklist'));
-    await tester.pumpAndSettle();
-    expect(find.text('Hide checklist'), findsOneWidget);
+    expect(find.text('4 steps left (1 of 5 complete).'), findsOneWidget);
+    // Vertical demo timeline steps are directly visible; no Organizer Review card on Draft
     expect(find.text('1. Eligibility'), findsOneWidget);
     expect(find.text('2. Registration Details'), findsOneWidget);
+    expect(find.text('Organizer review'), findsNothing);
 
     await tester.ensureVisible(find.text('Continue Registration'));
     await tester.tap(find.text('Continue Registration'));

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/design_system/components/mk_buttons.dart';
-import '../../../../core/design_system/components/mk_cards.dart';
 import '../../../../core/design_system/components/mk_layout.dart';
+import '../../../../core/design_system/components/mk_luminous_surfaces.dart';
 import '../../../../core/design_system/components/mk_skeleton.dart';
 import '../../../../core/design_system/components/mk_text_field.dart';
 import '../../../../core/design_system/tokens/mk_colors.dart';
@@ -41,7 +41,9 @@ class JourneyGateView extends StatelessWidget {
         children: [
           JourneyHeader(editionName: editionName),
           const SizedBox(height: 18),
-          MkCard(
+          MkGlassSurface(
+            variant: MkGlassVariant.pastelFrosted,
+            enableBlur: true,
             padding: const EdgeInsets.all(20),
             borderRadius: MkRadii.xlAll,
             child: Column(
@@ -144,7 +146,9 @@ class JourneyNoApplicationView extends StatelessWidget {
             editionSubtitle: editionSubtitle,
           ),
           const SizedBox(height: 18),
-          MkCard(
+          MkGlassSurface(
+            variant: MkGlassVariant.pastelFrosted,
+            enableBlur: true,
             padding: const EdgeInsets.all(20),
             borderRadius: MkRadii.xlAll,
             child: Column(
@@ -346,7 +350,7 @@ class _JourneyWithdrawSheetBodyState extends State<JourneyWithdrawSheetBody> {
           ),
         ),
         const SizedBox(height: MkSpacing.md),
-        MkTextField(
+        MkGlassTextField(
           label: 'Reason (optional)',
           controller: _reasonCtrl,
           maxLines: 3,

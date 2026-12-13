@@ -22,6 +22,8 @@ import 'package:miss_karnataka_contestant/features/events/presentation/screens/e
 import 'package:miss_karnataka_contestant/features/home/data/models/public_models.dart';
 import 'package:miss_karnataka_contestant/features/home/data/repositories/public_discovery_repository.dart';
 import 'package:miss_karnataka_contestant/features/home/presentation/screens/home_screen.dart';
+import 'package:miss_karnataka_contestant/features/home/presentation/screens/season_hub_screen.dart';
+import 'package:miss_karnataka_contestant/features/home/presentation/view_models/home_view_model.dart';
 import 'package:miss_karnataka_contestant/features/notifications/presentation/screens/notifications_screen.dart';
 import 'package:miss_karnataka_contestant/features/profile/data/repositories/account_repository.dart';
 import 'package:mocktail/mocktail.dart';
@@ -285,7 +287,7 @@ void main() {
     });
 
     testWidgets(
-        'HomeScreen displays published sponsors with fallback icon and opens detail sheet',
+        'SeasonHubScreen displays published sponsors with fallback icon and opens detail sheet',
         (tester) async {
       const edition = EditionSummary(
         id: 'evt-1',
@@ -326,18 +328,24 @@ void main() {
         const ApiError(code: ApiErrorCode.notFound, message: 'None'),
       );
 
+      final container = ProviderContainer(
+        overrides: [
+          secureStorageProvider.overrideWithValue(storage),
+          authGatewayProvider.overrideWithValue(gateway),
+          publicDiscoveryRepositoryProvider.overrideWithValue(publicRepo),
+          applicationRepositoryProvider.overrideWithValue(appRepo),
+          accountRepositoryProvider.overrideWithValue(accountRepo),
+        ],
+      );
+      addTearDown(container.dispose);
+      await container.read(homeViewModelProvider.notifier).load();
+
       await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            secureStorageProvider.overrideWithValue(storage),
-            authGatewayProvider.overrideWithValue(gateway),
-            publicDiscoveryRepositoryProvider.overrideWithValue(publicRepo),
-            applicationRepositoryProvider.overrideWithValue(appRepo),
-            accountRepositoryProvider.overrideWithValue(accountRepo),
-          ],
+        UncontrolledProviderScope(
+          container: container,
           child: MaterialApp(
             theme: AppTheme.light(),
-            home: const HomeScreen(),
+            home: const SeasonHubScreen(),
           ),
         ),
       );

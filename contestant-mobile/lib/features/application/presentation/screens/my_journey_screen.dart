@@ -6,6 +6,7 @@ import '../../../../app/router/route_paths.dart';
 import '../../../../core/authentication/auth_provider.dart';
 import '../../../../core/design_system/components/mk_dialogs.dart';
 import '../../../../core/design_system/components/mk_layout.dart';
+import '../../../../core/design_system/components/mk_scaffold.dart';
 import '../../../../core/design_system/components/mk_state_views.dart';
 import '../../../../core/design_system/tokens/mk_colors.dart';
 import '../../../../core/state/async_state.dart';
@@ -75,11 +76,8 @@ class _MyJourneyScreenState extends ConsumerState<MyJourneyScreen> {
     final editionName = selectedEdition?.title ?? 'Miss Karnataka';
     final editionSubtitle = selectedEdition?.editionLabel;
 
-    return Scaffold(
-      backgroundColor: MkColors.canvas,
-      body: SafeArea(
-        bottom: false,
-        child: !auth.isAuthenticated
+    return MkScaffold(
+      body: !auth.isAuthenticated
             ? JourneyGateView(
                 icon: Icons.person_outline_rounded,
                 eyebrow: 'YOUR CONTESTANT ACCOUNT',
@@ -132,7 +130,6 @@ class _MyJourneyScreenState extends ConsumerState<MyJourneyScreen> {
                             : null,
                       ),
                   },
-      ),
     );
   }
 
@@ -208,16 +205,23 @@ class _MyJourneyScreenState extends ConsumerState<MyJourneyScreen> {
             onRefresh: _refresh,
             child: MkPageScroll(
               topPadding: 14,
-              bottomPadding: 44,
+              bottomPadding: 112,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // A. Compact Page Header
+                  // A. Clean Demo Header
                   JourneyHeader(
                     editionName: editionTitle,
                     editionSubtitle: editionSubtitle,
                     unreadAlertsCount: unreadAlertsCount,
                     onAlertsTap: () => context.go(RoutePaths.notifications),
+                    onWithdrawTap: canWithdraw
+                        ? () => _confirmAndOpenWithdrawal(
+                              context,
+                              data.eventId,
+                              app.id,
+                            )
+                        : null,
                   ),
 
                   // Priority State: Organizer Re-upload Request
@@ -231,8 +235,8 @@ class _MyJourneyScreenState extends ConsumerState<MyJourneyScreen> {
                     ),
                   ],
 
-                  // B. Unified Application Summary Card (Status, Progress, Action & Checklist Disclosure)
-                  const SizedBox(height: 16),
+                  // B. Dark-Ink Progress Hero + Visible Vertical Demo Timeline
+                  const SizedBox(height: 20),
                   JourneySummaryCard(
                     app: app,
                     checklist: checklist,
@@ -274,18 +278,6 @@ class _MyJourneyScreenState extends ConsumerState<MyJourneyScreen> {
                       timeline: journey.timeline,
                       onViewAllUpdates: () =>
                           context.go(RoutePaths.notifications),
-                    ),
-                  ],
-
-                  // Calm Secondary Withdrawal Affordance
-                  if (canWithdraw) ...[
-                    const SizedBox(height: 12),
-                    JourneyMoreActionsSection(
-                      onWithdrawTap: () => _confirmAndOpenWithdrawal(
-                        context,
-                        data.eventId,
-                        app.id,
-                      ),
                     ),
                   ],
                 ],

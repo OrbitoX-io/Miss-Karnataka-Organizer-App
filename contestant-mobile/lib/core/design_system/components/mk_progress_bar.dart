@@ -1,22 +1,21 @@
 import 'package:flutter/material.dart';
 import '../tokens/mk_colors.dart';
 import '../tokens/mk_motion.dart';
-import '../tokens/mk_shadows.dart';
 import '../tokens/mk_spacing.dart';
 import '../tokens/mk_typography.dart';
 
-/// Clean horizontal animated progress bar matching the reference prototype (`MkProgressBar`).
+/// Clean horizontal animated progress bar matching Pastel Couture styling.
 class MkProgressBar extends StatelessWidget {
   const MkProgressBar({
     super.key,
     required this.value,
     this.height = 7,
-    this.trackColor = MkColors.softPlum,
+    this.trackColor,
   });
 
   final double value;
   final double height;
-  final Color trackColor;
+  final Color? trackColor;
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +26,7 @@ class MkProgressBar extends StatelessWidget {
       child: Container(
         height: height,
         width: double.infinity,
-        color: trackColor,
+        color: trackColor ?? MkColors.pearlLavender.withValues(alpha: 0.45),
         alignment: Alignment.centerLeft,
         child: AnimatedFractionallySizedBox(
           duration: reduceMotion ? Duration.zero : MkMotion.slow,
@@ -35,7 +34,9 @@ class MkProgressBar extends StatelessWidget {
           widthFactor: safeValue,
           child: Container(
             decoration: BoxDecoration(
-              gradient: MkGradients.plumProgress,
+              gradient: const LinearGradient(
+                colors: [MkColors.softViolet, MkColors.champagne],
+              ),
               borderRadius: MkRadii.pillAll,
             ),
           ),
@@ -71,9 +72,22 @@ class MkStepProgressBar extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text(
-                'STEP $currentStep OF $totalSteps',
-                style: MkTypography.eyebrow,
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: MkColors.pearlLavender.withValues(alpha: 0.45),
+                  borderRadius: MkRadii.pillAll,
+                ),
+                child: Text(
+                  'STEP $currentStep OF $totalSteps',
+                  style: MkTypography.eyebrow.copyWith(
+                    color: MkColors.softViolet,
+                    fontSize: 9.5,
+                  ),
+                ),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -83,7 +97,7 @@ class MkStepProgressBar extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: MkTypography.caption.copyWith(
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
                     color: MkColors.primaryInk,
                   ),
                 ),

@@ -1,14 +1,16 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../../app/router/route_paths.dart';
+import '../../../../core/design_system/animations/mk_animations.dart';
 import '../../../../core/design_system/components/mk_buttons.dart';
-import '../../../../core/design_system/components/mk_cards.dart';
 import '../../../../core/design_system/components/mk_layout.dart';
+import '../../../../core/design_system/components/mk_luminous_surfaces.dart';
+import '../../../../core/design_system/components/mk_scaffold.dart';
 import '../../../../core/design_system/components/mk_skeleton.dart';
 import '../../../../core/design_system/components/mk_state_views.dart';
-import '../../../../core/design_system/components/mk_status_badge.dart';
 import '../../../../core/design_system/tokens/mk_colors.dart';
 import '../../../../core/design_system/tokens/mk_spacing.dart';
 import '../../../../core/design_system/tokens/mk_typography.dart';
@@ -40,216 +42,246 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
   Widget build(BuildContext context) {
     final eventId = ref.watch(selectedEditionIdProvider);
     final homeData = ref.watch(homeViewModelProvider).dataOrNull;
+    final repo = ref.read(publicDiscoveryRepositoryProvider);
+    final broadcast = homeData?.homeFeed.broadcast;
 
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: eventId == null
-            ? const MkEmptyState(
-                title: 'No Edition Selected',
-                message:
-                    'Select a Miss Karnataka edition from Home to view events.',
-                icon: Icons.calendar_month_outlined,
-              )
-            : ref.watch(eventSchedulesProvider(eventId)).when(
-                  loading: () => const MkDashboardSkeleton(),
-                  error: (err, _) => MkErrorState(
-                    title: 'Could Not Load Schedules',
-                    message: ErrorMapper.fromObject(err).message,
-                    onRetry: () =>
+    return MkScaffold(
+      body: eventId == null
+          ? const MkEmptyState(
+              title: 'No Edition Selected',
+              message:
+                  'Select a Miss Karnataka edition from Home to view events.',
+              icon: Icons.calendar_month_outlined,
+            )
+          : ref.watch(eventSchedulesProvider(eventId)).when(
+                loading: () => const MkDashboardSkeleton(),
+                error: (err, _) => MkErrorState(
+                  title: 'Could Not Load Schedules',
+                  message: ErrorMapper.fromObject(err).message,
+                  onRetry: () =>
+                      ref.invalidate(eventSchedulesProvider(eventId)),
+                ),
+                data: (schedules) {
+                  final filtered = _filteredSchedules(schedules);
+                  return RefreshIndicator(
+                    color: MkColors.softViolet,
+                    onRefresh: () async =>
                         ref.invalidate(eventSchedulesProvider(eventId)),
-                  ),
-                  data: (schedules) {
-                    final filtered = _filteredSchedules(schedules);
-                    return RefreshIndicator(
-                      color: MkColors.primaryPlum,
-                      onRefresh: () async =>
-                          ref.invalidate(eventSchedulesProvider(eventId)),
-                      child: MkPageScroll(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            MkPageHeader(
-                              eyebrow: 'DISCOVER',
-                              title: 'Events',
-                              subtitle: homeData?.selectedEdition.editionLabel
-                                          .isNotEmpty ==
-                                      true
-                                  ? '${homeData!.selectedEdition.editionLabel} • Important moments and dates.'
-                                  : 'Important moments, all in one place.',
-                              trailing: MkCircleIconButton(
+                    child: MkPageScroll(
+                      bottomPadding: 112,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // 1. Demo Header
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'DISCOVER',
+                                      style: MkTypography.eyebrow.copyWith(
+                                        color: MkColors.softViolet,
+                                        fontSize: 10,
+                                        letterSpacing: 2.0,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'Events & Auditions',
+                                      style: MkTypography.serifDisplayFont(
+                                        color: MkColors.primaryInk,
+                                        fontSize: 28,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (broadcast != null) ...[
+                                MkCircleIconButton(
+                                  icon: Icons.live_tv_rounded,
+                                  tooltip: 'Live Stage',
+                                  onTap: () => context.push(RoutePaths.live),
+                                ),
+                                const SizedBox(width: 8),
+                              ],
+                              MkCircleIconButton(
                                 icon: _calendarMode
                                     ? Icons.view_agenda_outlined
-                                    : Icons.calendar_month_outlined,
+                                    : Icons.tune_rounded,
                                 tooltip: _calendarMode
                                     ? 'Switch to list view'
-                                    : 'Switch to calendar view',
+                                    : 'Filter by calendar date',
                                 onTap: () => setState(
                                   () => _calendarMode = !_calendarMode,
                                 ),
                               ),
-                            ),
-                            const SizedBox(height: 18),
+                            ],
+                          ),
+                          const SizedBox(height: 20),
 
-                            // Filter Pills Row
-                            SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: Row(
+                          // 2. Demo Filter Pills Row
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            physics: const BouncingScrollPhysics(),
+                            child: Row(
+                              children: [
+                                MkFilterPill(
+                                  label: 'All',
+                                  selected: _filter == _EventFilter.all,
+                                  onTap: () => setState(
+                                    () => _filter = _EventFilter.all,
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                MkFilterPill(
+                                  label: 'Upcoming',
+                                  selected: _filter == _EventFilter.upcoming,
+                                  onTap: () => setState(
+                                    () => _filter = _EventFilter.upcoming,
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                MkFilterPill(
+                                  label: 'Auditions',
+                                  selected: _filter == _EventFilter.auditions,
+                                  onTap: () => setState(
+                                    () => _filter = _EventFilter.auditions,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 22),
+
+                          if (schedules.isEmpty)
+                            const MkEmptyState(
+                              title: 'Schedule Coming Soon',
+                              message:
+                                  'Auditions, workshops, and finale timelines will appear here once published.',
+                              icon: Icons.event_note_outlined,
+                            )
+                          else ...[
+                            if (_calendarMode) ...[
+                              MkGlassSurface(
+                                variant: MkGlassVariant.pastelFrosted,
+                                enableBlur: true,
+                                borderRadius: BorderRadius.circular(24),
+                                padding: const EdgeInsets.all(8),
+                                child: CalendarDatePicker(
+                                  initialDate: _selectedDay ??
+                                      schedules.first.startsAt.toLocal(),
+                                  firstDate: DateTime(2025),
+                                  lastDate: DateTime(2030),
+                                  onDateChanged: (day) =>
+                                      setState(() => _selectedDay = day),
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              Row(
                                 children: [
-                                  MkFilterPill(
-                                    label: 'All events',
-                                    selected: _filter == _EventFilter.all,
-                                    onTap: () => setState(
-                                      () => _filter = _EventFilter.all,
+                                  Expanded(
+                                    child: Text(
+                                      _selectedDay != null
+                                          ? 'Events on ${DateFormat('d MMM y').format(_selectedDay!)}'
+                                          : '${schedules.length} scheduled date(s) — tap a date to filter',
+                                      style: MkTypography.caption.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                     ),
                                   ),
-                                  const SizedBox(width: 8),
-                                  MkFilterPill(
-                                    label: 'Upcoming',
-                                    selected: _filter == _EventFilter.upcoming,
-                                    onTap: () => setState(
-                                      () => _filter = _EventFilter.upcoming,
+                                  if (_selectedDay != null)
+                                    TextButton(
+                                      onPressed: () =>
+                                          setState(() => _selectedDay = null),
+                                      child: const Text('Show all dates'),
                                     ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  MkFilterPill(
-                                    label: 'Auditions',
-                                    selected: _filter == _EventFilter.auditions,
-                                    onTap: () => setState(
-                                      () => _filter = _EventFilter.auditions,
-                                    ),
-                                  ),
                                 ],
                               ),
-                            ),
-                            const SizedBox(height: 18),
-
-                            // Broadcast Link Card if active/scheduled
-                            if (homeData?.homeFeed.broadcast != null) ...[
-                              MkRoyalCard(
-                                onTap: () => context.push(RoutePaths.live),
-                                padding: const EdgeInsets.all(16),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width: 42,
-                                      height: 42,
-                                      decoration: BoxDecoration(
-                                        color: MkColors.surface
-                                            .withValues(alpha: 0.14),
-                                        borderRadius: MkRadii.mdAll,
-                                      ),
-                                      child: const Icon(
-                                        Icons.live_tv_rounded,
-                                        color: MkColors.goldLight,
-                                        size: 22,
-                                      ),
-                                    ),
-                                    const SizedBox(width: MkSpacing.md),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            'LIVE BROADCAST STAGE',
-                                            style:
-                                                MkTypography.eyebrow.copyWith(
-                                              color: MkColors.goldLight,
-                                              fontSize: 9.5,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            homeData!.homeFeed.broadcast!.title,
-                                            style:
-                                                MkTypography.cardTitle.copyWith(
-                                              color: MkColors.surface,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    const Icon(
-                                      Icons.chevron_right_rounded,
-                                      color: MkColors.goldLight,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 18),
+                              const SizedBox(height: 14),
                             ],
-
-                            if (schedules.isEmpty)
+                            if (filtered.isEmpty)
                               const MkEmptyState(
-                                title: 'Schedule Coming Soon',
+                                title: 'No Matching Events',
                                 message:
-                                    'Auditions, workshops, and finale timelines will appear here once published.',
-                                icon: Icons.event_note_outlined,
+                                    'Adjust your filter or selected calendar date to view published schedule items.',
+                                icon: Icons.filter_list_off_rounded,
                               )
                             else ...[
-                              if (_calendarMode) ...[
-                                MkCard(
-                                  padding: const EdgeInsets.all(8),
-                                  child: CalendarDatePicker(
-                                    initialDate: _selectedDay ??
-                                        schedules.first.startsAt.toLocal(),
-                                    firstDate: DateTime(2025),
-                                    lastDate: DateTime(2030),
-                                    onDateChanged: (day) =>
-                                        setState(() => _selectedDay = day),
+                              // 3. Featured Event Organic Hero
+                              if (!_calendarMode && filtered.isNotEmpty) ...[
+                                MkStaggeredEntrance(
+                                  index: 0,
+                                  child: _FeaturedEventHeroCard(
+                                    item: filtered.first,
+                                    repo: repo,
+                                    onTap: () => context.push(
+                                      RoutePaths.eventDetailPath(
+                                          filtered.first.id),
+                                    ),
                                   ),
                                 ),
-                                const SizedBox(height: 10),
+                                const SizedBox(height: 28),
+                              ],
+
+                              // 4. Upcoming Event List with Date Block Cards
+                              if (_calendarMode || filtered.length > 1) ...[
                                 Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Expanded(
-                                      child: Text(
-                                        _selectedDay != null
-                                            ? 'Events on ${DateFormat('d MMM y').format(_selectedDay!)}'
-                                            : '${schedules.length} scheduled date(s) — tap a date to filter',
-                                        style: MkTypography.caption.copyWith(
-                                          fontWeight: FontWeight.w600,
-                                        ),
+                                    Text(
+                                      'Upcoming',
+                                      style: MkTypography.serifDisplayFont(
+                                        color: MkColors.primaryInk,
+                                        fontSize: 24,
+                                        fontWeight: FontWeight.w700,
                                       ),
                                     ),
-                                    if (_selectedDay != null)
-                                      TextButton(
-                                        onPressed: () =>
-                                            setState(() => _selectedDay = null),
-                                        child: const Text('Show all dates'),
+                                    Text(
+                                      homeData?.selectedEdition.editionLabel ??
+                                          'Schedule',
+                                      style: MkTypography.label.copyWith(
+                                        color: MkColors.primaryInk
+                                            .withValues(alpha: 0.45),
+                                        fontSize: 12,
                                       ),
+                                    ),
                                   ],
                                 ),
-                                const SizedBox(height: 10),
+                                const SizedBox(height: 16),
                               ],
-                              if (filtered.isEmpty)
-                                const MkEmptyState(
-                                  title: 'No Matching Events',
-                                  message:
-                                      'Adjust your filter or selected calendar date to view published schedule items.',
-                                  icon: Icons.filter_list_off_rounded,
-                                )
-                              else
-                                ...filtered.map(
-                                  (s) => Padding(
-                                    padding: const EdgeInsets.only(bottom: 13),
+                              ...(_calendarMode ? filtered : filtered.skip(1))
+                                  .toList()
+                                  .asMap()
+                                  .entries
+                                  .map(
+                                (entry) => Padding(
+                                  padding: const EdgeInsets.only(bottom: 16),
+                                  child: MkStaggeredEntrance(
+                                    index: entry.key + 1,
                                     child: _EventFeatureCard(
-                                      item: s,
+                                      item: entry.value,
                                       onTap: () => context.push(
-                                        RoutePaths.eventDetailPath(s.id),
+                                        RoutePaths.eventDetailPath(
+                                            entry.value.id),
                                       ),
                                     ),
                                   ),
                                 ),
+                              ),
                             ],
                           ],
-                        ),
+                        ],
                       ),
-                    );
-                  },
-                ),
-      ),
+                    ),
+                  );
+                },
+              ),
     );
   }
 
@@ -275,6 +307,185 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
   }
 }
 
+class _FeaturedEventHeroCard extends StatelessWidget {
+  const _FeaturedEventHeroCard({
+    required this.item,
+    required this.repo,
+    required this.onTap,
+  });
+
+  final ScheduleItem item;
+  final PublicDiscoveryRepository repo;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final localStart = item.startsAt.toLocal();
+    final now = DateTime.now();
+    final isLive = !now.isBefore(item.startsAt) && now.isBefore(item.endsAt);
+    final hasBanner =
+        item.bannerAssetId != null && item.bannerAssetId!.isNotEmpty;
+
+    const organicRadius = BorderRadius.only(
+      topLeft: Radius.circular(40),
+      topRight: Radius.circular(15),
+      bottomLeft: Radius.circular(15),
+      bottomRight: Radius.circular(40),
+    );
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: 256,
+        width: double.infinity,
+        decoration: BoxDecoration(
+          borderRadius: organicRadius,
+          color: MkColors.primaryInk,
+          boxShadow: [
+            BoxShadow(
+              color: MkColors.softViolet.withValues(alpha: 0.2),
+              blurRadius: 30,
+              offset: const Offset(0, 15),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: organicRadius,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (hasBanner)
+                CachedNetworkImage(
+                  imageUrl: repo.publicMediaUrl(item.bannerAssetId!),
+                  fit: BoxFit.cover,
+                  errorWidget: (_, __, ___) => _heroFallbackGradient(),
+                )
+              else
+                _heroFallbackGradient(),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.transparent,
+                      MkColors.primaryInk.withValues(alpha: 0.88),
+                    ],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (isLive)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: MkColors.liveCoral,
+                          borderRadius: MkRadii.pillAll,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 6,
+                              height: 6,
+                              decoration: const BoxDecoration(
+                                color: MkColors.pureWhite,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            const Text(
+                              'HAPPENING NOW',
+                              style: TextStyle(
+                                color: MkColors.pureWhite,
+                                fontSize: 9,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    else
+                      Text(
+                        '${item.scheduleType.replaceAll('_', ' ').toUpperCase()} · ${DateFormat('d MMM').format(localStart).toUpperCase()}',
+                        style: MkTypography.eyebrow.copyWith(
+                          color: MkColors.champagne,
+                          fontSize: 10,
+                          letterSpacing: 1.4,
+                        ),
+                      ),
+                    const SizedBox(height: 10),
+                    Text(
+                      item.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: MkTypography.serifDisplayFont(
+                        color: MkColors.pureWhite,
+                        fontSize: 29,
+                        fontWeight: FontWeight.w600,
+                        height: 1.08,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.location_on_outlined,
+                          color: MkColors.champagne,
+                          size: 14,
+                        ),
+                        const SizedBox(width: 5),
+                        Expanded(
+                          child: Text(
+                            item.venueDetails?.isNotEmpty == true
+                                ? '${DateFormat('h:mm a').format(localStart)} · ${item.venueDetails}'
+                                : DateFormat('EEE, d MMM · h:mm a')
+                                    .format(localStart),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: MkTypography.caption.copyWith(
+                              color: MkColors.pureWhite.withValues(alpha: 0.78),
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _heroFallbackGradient() {
+    return const DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            MkColors.deepRoyalPlum,
+            MkColors.midnightIndigo,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _EventFeatureCard extends StatelessWidget {
   const _EventFeatureCard({
     required this.item,
@@ -287,111 +498,125 @@ class _EventFeatureCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localStart = item.startsAt.toLocal();
-    final localEnd = item.endsAt.toLocal();
-    final typeUpper = item.scheduleType.toUpperCase();
-    final isAudition = typeUpper.contains('AUDITION');
-    final accent = isAudition
-        ? MkColors.primaryPlum
-        : typeUpper.contains('FINALE')
-            ? MkColors.mutedGold
-            : const Color(0xFF71627C);
-    final icon = isAudition
-        ? Icons.groups_2_outlined
-        : typeUpper.contains('FINALE')
-            ? Icons.event_available_outlined
-            : Icons.calendar_today_outlined;
+    final month = DateFormat('MMM').format(localStart).toUpperCase();
+    final day = DateFormat('dd').format(localStart);
+    final timeStr = DateFormat('h:mm a').format(localStart);
 
-    return MkCard(
+    return GestureDetector(
       onTap: onTap,
-      padding: const EdgeInsets.all(17),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.11),
-                  borderRadius: MkRadii.mdAll,
-                ),
-                child: Icon(icon, color: accent, size: 22),
-              ),
-              const Spacer(),
-              MkStatusBadge(
-                label: DateFormat('d MMM').format(localStart).toUpperCase(),
-                tone: isAudition ? MkBadgeTone.plum : MkBadgeTone.gold,
-                compact: true,
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Text(
-            item.scheduleType.replaceAll('_', ' ').toUpperCase(),
-            style: TextStyle(
-              color: accent,
-              fontSize: 9.5,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.2,
-            ),
-          ),
-          const SizedBox(height: 5),
-          Text(
-            item.title,
-            style: MkTypography.cardTitle.copyWith(fontSize: 16.5),
-          ),
-          if (item.description != null &&
-              item.description!.trim().isNotEmpty) ...[
-            const SizedBox(height: 5),
-            Text(
-              item.description!,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: MkTypography.caption.copyWith(fontSize: 12.5),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: MkColors.pureWhite.withValues(alpha: 0.86),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: MkColors.pureWhite, width: 1.5),
+          boxShadow: [
+            BoxShadow(
+              color: MkColors.softViolet.withValues(alpha: 0.05),
+              blurRadius: 20,
+              offset: const Offset(0, 10),
             ),
           ],
-          const SizedBox(height: 14),
-          const Divider(height: 1),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              const Icon(
-                Icons.schedule_rounded,
-                size: 14,
-                color: MkColors.secondaryInk,
+        ),
+        child: Row(
+          children: [
+            // Demo 60x70 Mist Date Block
+            Container(
+              width: 60,
+              height: 70,
+              decoration: BoxDecoration(
+                color: MkColors.canvas,
+                borderRadius: BorderRadius.circular(16),
               ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  item.venueDetails != null && item.venueDetails!.isNotEmpty
-                      ? '${DateFormat('h:mm a').format(localStart)} – ${DateFormat('h:mm a').format(localEnd)} IST • ${item.venueDetails}'
-                      : '${DateFormat('EEE, d MMM • h:mm a').format(localStart)} IST',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: MkTypography.caption.copyWith(
-                    fontWeight: FontWeight.w500,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    month,
+                    style: MkTypography.eyebrow.copyWith(
+                      color: MkColors.softViolet,
+                      fontSize: 10,
+                      letterSpacing: 0.6,
+                    ),
                   ),
-                ),
+                  Text(
+                    day,
+                    style: MkTypography.serifDisplayFont(
+                      color: MkColors.primaryInk,
+                      fontSize: 26,
+                      fontWeight: FontWeight.w700,
+                      height: 1.05,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
-              Text(
-                'Details',
-                style: MkTypography.label.copyWith(
-                  color: MkColors.primaryPlum,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
+            ),
+            const SizedBox(width: 16),
+            // Details
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: MkColors.pearlLavender.withValues(alpha: 0.35),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      item.scheduleType.replaceAll('_', ' ').toUpperCase(),
+                      style: MkTypography.eyebrow.copyWith(
+                        color: MkColors.softViolet,
+                        fontSize: 8.5,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    item.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: MkTypography.bodyMedium.copyWith(
+                      color: MkColors.primaryInk,
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w600,
+                      height: 1.25,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.access_time_rounded,
+                        color: MkColors.primaryInk.withValues(alpha: 0.42),
+                        size: 13.5,
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          item.venueDetails != null &&
+                                  item.venueDetails!.isNotEmpty
+                              ? '$timeStr · ${item.venueDetails}'
+                              : timeStr,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: MkTypography.caption.copyWith(
+                            color: MkColors.primaryInk.withValues(alpha: 0.55),
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              const SizedBox(width: 3),
-              const Icon(
-                Icons.arrow_forward_rounded,
-                size: 14,
-                color: MkColors.primaryPlum,
-              ),
-            ],
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }

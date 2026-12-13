@@ -1,9 +1,11 @@
 import 'dart:math' as math;
+import 'dart:ui';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/design_system/animations/mk_animations.dart';
+import '../../../../core/design_system/components/mk_dialogs.dart';
 import '../../../../core/design_system/components/mk_luminous_surfaces.dart';
 import '../../../../core/design_system/tokens/mk_colors.dart';
 import '../../../../core/design_system/tokens/mk_shadows.dart';
@@ -24,6 +26,8 @@ class EditionCoverHero extends StatelessWidget {
     this.heroBannerAssetId,
     this.scrollOffsetNotifier,
     required this.onSelectEdition,
+    this.ctaLabel,
+    this.onCtaTap,
   });
 
   final EditionSummary edition;
@@ -32,6 +36,8 @@ class EditionCoverHero extends StatelessWidget {
   final String? heroBannerAssetId;
   final ValueListenable<double>? scrollOffsetNotifier;
   final ValueChanged<String> onSelectEdition;
+  final String? ctaLabel;
+  final VoidCallback? onCtaTap;
 
   @override
   Widget build(BuildContext context) {
@@ -49,22 +55,32 @@ class EditionCoverHero extends StatelessWidget {
         'Closes ${DateFormat('d MMM').format(edition.registrationClosesAt!.toLocal())}',
     ];
 
+    const pebbleRadius = BorderRadius.only(
+      topLeft: Radius.circular(50),
+      topRight: Radius.circular(20),
+      bottomLeft: Radius.circular(20),
+      bottomRight: Radius.circular(50),
+    );
+
     return MkMaskedReveal(
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: MkColors.glassBorderDark),
-          boxShadow: MkShadows.luminousViolet,
+          borderRadius: pebbleRadius,
+          border: Border.all(
+            color: MkColors.pureWhite.withValues(alpha: 0.45),
+            width: 1.5,
+          ),
+          boxShadow: MkShadows.pastelLifted,
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(23),
+          borderRadius: pebbleRadius,
           child: Material(
             color: MkColors.midnightIndigo,
             child: InkWell(
               onTap: canSwitch ? () => _openEditionPicker(context) : null,
               child: SizedBox(
                 width: double.infinity,
-                height: 266,
+                height: 368,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
@@ -110,7 +126,7 @@ class EditionCoverHero extends StatelessWidget {
 
                     // 3. Asymmetric Glass Controls & Editorial Title Lockup
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 16, 16, 20),
+                      padding: const EdgeInsets.fromLTRB(24, 22, 24, 46),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -118,24 +134,38 @@ class EditionCoverHero extends StatelessWidget {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Flexible(
-                                child: MkGlassSurface(
-                                  variant: MkGlassVariant.darkFrosted,
-                                  enableBlur: true,
-                                  blurSigma: 8,
+                                child: ClipRRect(
                                   borderRadius: MkRadii.pillAll,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 5,
-                                  ),
-                                  child: Text(
-                                    stateLabel,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: MkColors.pearlLavender,
-                                      fontSize: 9,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: 1.05,
+                                  child: BackdropFilter(
+                                    filter: ImageFilter.blur(
+                                      sigmaX: 10,
+                                      sigmaY: 10,
+                                    ),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 7,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: MkColors.pureWhite
+                                            .withValues(alpha: 0.20),
+                                        borderRadius: MkRadii.pillAll,
+                                        border: Border.all(
+                                          color: MkColors.pureWhite
+                                              .withValues(alpha: 0.40),
+                                        ),
+                                      ),
+                                      child: Text(
+                                        stateLabel,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: MkColors.pureWhite,
+                                          fontSize: 9.5,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: 1.1,
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -152,38 +182,15 @@ class EditionCoverHero extends StatelessWidget {
                             ],
                           ),
                           const Spacer(),
-                          Row(
-                            children: [
-                              Container(
-                                width: 18,
-                                height: 1.2,
-                                color: MkColors.champagne,
-                              ),
-                              const SizedBox(width: 8),
-                              Flexible(
-                                child: Text(
-                                  'OFFICIAL PAGEANT EDITION',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: MkTypography.eyebrow.copyWith(
-                                    color: MkColors.champagne,
-                                    fontSize: 9.5,
-                                    letterSpacing: 1.9,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
                           Text(
                             edition.title,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: MkTypography.serifDisplayFont(
                               color: MkColors.pureWhite,
-                              fontSize: 31,
-                              height: 1.04,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 34,
+                              height: 1.06,
+                              fontWeight: FontWeight.w500,
                               letterSpacing: -0.5,
                             ),
                           ),
@@ -195,10 +202,50 @@ class EditionCoverHero extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: MkTypography.caption.copyWith(
                                 color: MkColors.pearlLavender
-                                    .withValues(alpha: 0.92),
+                                    .withValues(alpha: 0.94),
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
                                 letterSpacing: 0.25,
+                              ),
+                            ),
+                          ],
+                          if (ctaLabel != null && onCtaTap != null) ...[
+                            const SizedBox(height: 18),
+                            GestureDetector(
+                              onTap: onCtaTap,
+                              child: ClipRRect(
+                                borderRadius: MkRadii.pillAll,
+                                child: BackdropFilter(
+                                  filter: ImageFilter.blur(
+                                    sigmaX: 10,
+                                    sigmaY: 10,
+                                  ),
+                                  child: Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 16,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: MkColors.pureWhite
+                                          .withValues(alpha: 0.22),
+                                      borderRadius: MkRadii.pillAll,
+                                      border: Border.all(
+                                        color: MkColors.pureWhite
+                                            .withValues(alpha: 0.50),
+                                      ),
+                                    ),
+                                    child: Center(
+                                      child: Text(
+                                        ctaLabel!,
+                                        style: MkTypography.button.copyWith(
+                                          color: MkColors.pureWhite,
+                                          fontSize: 13,
+                                          letterSpacing: 0.8,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
                           ],
@@ -471,111 +518,77 @@ class EditionPickerSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: Container(
-        decoration: const BoxDecoration(
-          color: MkColors.pureWhite,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: MkColors.pearlLavender,
-                  borderRadius: MkRadii.pillAll,
+    return MkPastelSheetFrame(
+      eyebrow: 'ACTIVE EDITION',
+      title: 'Choose your edition',
+      scrollable: false,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxHeight: 360),
+        child: ListView.separated(
+          shrinkWrap: true,
+          itemCount: editions.length,
+          separatorBuilder: (_, __) => const SizedBox(height: MkSpacing.xs),
+          itemBuilder: (context, i) {
+            final e = editions[i];
+            final selected = e.id == selectedEditionId;
+            return Material(
+              color: selected ? MkColors.mist : MkColors.pureWhite,
+              shape: RoundedRectangleBorder(
+                borderRadius: MkRadii.lgAll,
+                side: BorderSide(
+                  color: selected ? MkColors.softViolet : MkColors.border,
                 ),
               ),
-            ),
-            const SizedBox(height: MkSpacing.md),
-            Text(
-              'ACTIVE EDITION',
-              style: MkTypography.eyebrow.copyWith(
-                color: MkColors.royalViolet,
-                fontSize: 9.5,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text('Choose your edition', style: MkTypography.sectionTitle),
-            const SizedBox(height: MkSpacing.md),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 360),
-              child: ListView.separated(
-                shrinkWrap: true,
-                itemCount: editions.length,
-                separatorBuilder: (_, __) =>
-                    const SizedBox(height: MkSpacing.xs),
-                itemBuilder: (context, i) {
-                  final e = editions[i];
-                  final selected = e.id == selectedEditionId;
-                  return Material(
-                    color: selected ? MkColors.mist : MkColors.canvas,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: MkRadii.lgAll,
-                      side: BorderSide(
-                        color:
-                            selected ? MkColors.royalViolet : MkColors.border,
-                      ),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: () => Navigator.of(context).pop(e.id),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 15,
-                          vertical: 13,
-                        ),
-                        child: Row(
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => Navigator.of(context).pop(e.id),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 15,
+                    vertical: 13,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    e.title,
-                                    style: MkTypography.cardTitle.copyWith(
-                                      color: selected
-                                          ? MkColors.royalViolet
-                                          : MkColors.primaryInk,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    [
-                                      e.state.replaceAll('_', ' '),
-                                      if (e.isFreeEntry)
-                                        'Free Entry'
-                                      else if (e.formattedFeeLabel != null)
-                                        e.formattedFeeLabel!,
-                                    ].join(' · '),
-                                    style: MkTypography.caption,
-                                  ),
-                                ],
+                            Text(
+                              e.title,
+                              style: MkTypography.cardTitle.copyWith(
+                                color: selected
+                                    ? MkColors.softViolet
+                                    : MkColors.primaryInk,
                               ),
                             ),
-                            Icon(
-                              selected
-                                  ? Icons.check_circle_rounded
-                                  : Icons.chevron_right_rounded,
-                              color: selected
-                                  ? MkColors.royalViolet
-                                  : MkColors.secondaryInk,
+                            const SizedBox(height: 3),
+                            Text(
+                              [
+                                e.state.replaceAll('_', ' '),
+                                if (e.isFreeEntry)
+                                  'Free Entry'
+                                else if (e.formattedFeeLabel != null)
+                                  e.formattedFeeLabel!,
+                              ].join(' · '),
+                              style: MkTypography.caption,
                             ),
                           ],
                         ),
                       ),
-                    ),
-                  );
-                },
+                      Icon(
+                        selected
+                            ? Icons.check_circle_rounded
+                            : Icons.chevron_right_rounded,
+                        color: selected
+                            ? MkColors.softViolet
+                            : MkColors.secondaryInk,
+                      ),
+                    ],
+                  ),
+                ),
               ),
-            ),
-          ],
+            );
+          },
         ),
       ),
     );

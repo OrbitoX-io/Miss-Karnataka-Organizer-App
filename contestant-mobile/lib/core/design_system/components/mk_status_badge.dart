@@ -23,8 +23,11 @@ class MkStatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg) = switch (tone) {
-      MkBadgeTone.gold => (MkColors.softGold, MkColors.goldText),
-      MkBadgeTone.plum => (MkColors.softPlum, MkColors.primaryPlum),
+      MkBadgeTone.gold => (MkColors.champagneGlow, MkColors.goldText),
+      MkBadgeTone.plum => (
+          MkColors.pearlLavender.withValues(alpha: 0.45),
+          MkColors.softViolet,
+        ),
       MkBadgeTone.success => (MkColors.successPale, MkColors.success),
       MkBadgeTone.warning => (MkColors.warningPale, MkColors.warning),
       MkBadgeTone.error => (MkColors.errorPale, MkColors.error),

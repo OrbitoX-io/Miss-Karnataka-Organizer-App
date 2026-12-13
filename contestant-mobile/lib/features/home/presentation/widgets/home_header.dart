@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/design_system/components/mk_buttons.dart';
 import '../../../../core/design_system/components/mk_luminous_surfaces.dart';
 import '../../../../core/design_system/tokens/mk_colors.dart';
+import '../../../../core/design_system/tokens/mk_shadows.dart';
 import '../../../../core/design_system/tokens/mk_spacing.dart';
 import '../../../../core/design_system/tokens/mk_typography.dart';
 
@@ -51,18 +52,19 @@ class HomeMastheadHeader extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: MkTypography.eyebrow.copyWith(
-                  color: onDark ? MkColors.champagne : MkColors.goldText,
-                  fontSize: 9.5,
-                  letterSpacing: 1.9,
+                  color: onDark ? MkColors.champagne : MkColors.softViolet,
+                  fontSize: 10,
+                  letterSpacing: 2.0,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 3),
+              const SizedBox(height: 4),
               Text(
                 greeting,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: MkTypography.serifDisplayFont(
-                  fontSize: 23,
+                  fontSize: 26,
                   fontWeight: FontWeight.w600,
                   height: 1.1,
                   letterSpacing: -0.35,
@@ -96,12 +98,18 @@ class HomeMastheadHeader extends StatelessWidget {
                 ),
               )
             else
-              MkCircleIconButton(
-                icon: Icons.notifications_none_rounded,
-                tooltip: unreadNotifications > 0
-                    ? 'Notifications ($unreadNotifications unread)'
-                    : 'Notifications',
-                onTap: onNotificationsTap,
+              Container(
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  boxShadow: MkShadows.pastelSoft,
+                ),
+                child: MkCircleIconButton(
+                  icon: Icons.notifications_none_rounded,
+                  tooltip: unreadNotifications > 0
+                      ? 'Notifications ($unreadNotifications unread)'
+                      : 'Notifications',
+                  onTap: onNotificationsTap,
+                ),
               ),
             if (unreadNotifications > 0)
               Positioned(
@@ -113,7 +121,7 @@ class HomeMastheadHeader extends StatelessWidget {
                     width: 8,
                     height: 8,
                     decoration: BoxDecoration(
-                      color: MkColors.error,
+                      color: MkColors.liveCoral,
                       shape: BoxShape.circle,
                       border: Border.all(
                         color: onDark
@@ -162,40 +170,47 @@ class HomeMastheadHeader extends StatelessWidget {
                       ),
                     ),
                   )
-                : Material(
-                    color: isAuthenticated
-                        ? MkColors.deepRoyalPlum
-                        : MkColors.pureWhite,
-                    shape: CircleBorder(
-                      side: BorderSide(
-                        color: isAuthenticated
-                            ? MkColors.deepRoyalPlum
-                            : MkColors.border,
-                      ),
+                : Container(
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      boxShadow: MkShadows.pastelSoft,
                     ),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: onProfileTap,
-                      customBorder: const CircleBorder(),
-                      child: SizedBox(
-                        width: 38,
-                        height: 38,
-                        child: Center(
-                          child: isAuthenticated && initials.isNotEmpty
-                              ? Text(
-                                  initials,
-                                  style: const TextStyle(
-                                    color: MkColors.champagne,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 0.4,
+                    child: Material(
+                      color: isAuthenticated
+                          ? MkColors.deepRoyalPlum
+                          : MkColors.pureWhite,
+                      shape: CircleBorder(
+                        side: BorderSide(
+                          color: isAuthenticated
+                              ? MkColors.pureWhite
+                              : MkColors.border,
+                          width: isAuthenticated ? 2 : 1,
+                        ),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: onProfileTap,
+                        customBorder: const CircleBorder(),
+                        child: SizedBox(
+                          width: 44,
+                          height: 44,
+                          child: Center(
+                            child: isAuthenticated && initials.isNotEmpty
+                                ? Text(
+                                    initials,
+                                    style: const TextStyle(
+                                      color: MkColors.champagne,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 0.4,
+                                    ),
+                                  )
+                                : const Icon(
+                                    Icons.person_outline_rounded,
+                                    color: MkColors.royalViolet,
+                                    size: 18,
                                   ),
-                                )
-                              : const Icon(
-                                  Icons.person_outline_rounded,
-                                  color: MkColors.royalViolet,
-                                  size: 18,
-                                ),
+                          ),
                         ),
                       ),
                     ),
