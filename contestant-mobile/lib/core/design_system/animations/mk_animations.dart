@@ -9,9 +9,9 @@ class MkStaggeredEntrance extends StatefulWidget {
     super.key,
     required this.child,
     this.index = 0,
-    this.baseDelay = const Duration(milliseconds: 45),
+    this.baseDelay = const Duration(milliseconds: 70),
     this.duration = MkMotion.normal,
-    this.slideOffset = 12,
+    this.slideOffset = 14,
   });
 
   final Widget child;
@@ -107,7 +107,7 @@ class MkPressScale extends StatefulWidget {
     required this.child,
     this.onTap,
     this.enabled = true,
-    this.pressedScale = 0.975,
+    this.pressedScale = 0.96,
   });
 
   final Widget child;
@@ -139,7 +139,7 @@ class _MkPressScaleState extends State<MkPressScale> {
       child: AnimatedScale(
         scale: scale,
         duration: reduceMotion ? Duration.zero : MkMotion.micro,
-        curve: _pressed ? Curves.easeOut : MkMotion.easeSpring,
+        curve: Curves.easeOutCubic,
         child: widget.child,
       ),
     );

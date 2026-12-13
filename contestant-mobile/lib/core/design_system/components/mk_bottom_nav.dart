@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import '../animations/mk_animations.dart';
 import '../tokens/mk_colors.dart';
 import '../tokens/mk_motion.dart';
 import '../tokens/mk_shadows.dart';
@@ -192,15 +193,15 @@ class MkFloatingBottomNav extends StatelessWidget {
                             : item.label,
                         child: Tooltip(
                           message: item.label,
-                          child: InkWell(
+                          child: MkPressScale(
                             onTap: () => onTap(i),
-                            borderRadius: MkRadii.pillAll,
+                            pressedScale: 0.92,
                             child: Center(
                               child: AnimatedContainer(
                                 duration: reduceMotion
                                     ? Duration.zero
-                                    : MkMotion.fast,
-                                curve: MkMotion.easeEditorial,
+                                    : const Duration(milliseconds: 300),
+                                curve: Curves.easeOutCubic,
                                 padding: const EdgeInsets.all(11),
                                 decoration: selected
                                     ? BoxDecoration(

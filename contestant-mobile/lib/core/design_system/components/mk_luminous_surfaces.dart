@@ -21,7 +21,7 @@ class MkGlassSurface extends StatelessWidget {
     this.borderRadius,
     this.padding,
     this.enableBlur = false,
-    this.blurSigma = 10,
+    this.blurSigma = 24,
     this.onTap,
     this.shadows,
     this.borderColor,
@@ -57,17 +57,29 @@ class MkGlassSurface extends StatelessWidget {
           MkShadows.card,
         ),
       MkGlassVariant.pastelFrosted => (
-          MkColors.pureWhite.withValues(alpha: 0.82),
+          MkColors.pureWhite.withValues(alpha: 0.85),
           MkColors.pureWhite,
-          MkShadows.pastelSoft,
+          [
+            BoxShadow(
+              color: MkColors.softViolet.withValues(alpha: 0.08),
+              blurRadius: 30,
+              offset: const Offset(0, 15),
+            ),
+          ],
         ),
     };
+
+    final borderWidth =
+        variant == MkGlassVariant.pastelFrosted ? 1.5 : 1.0;
 
     Widget body = Container(
       decoration: BoxDecoration(
         color: fillColor,
         borderRadius: radius,
-        border: Border.all(color: borderColor ?? defaultBorderColor),
+        border: Border.all(
+          color: borderColor ?? defaultBorderColor,
+          width: borderWidth,
+        ),
         boxShadow: shadows ?? defaultShadows,
       ),
       child: Material(

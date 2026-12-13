@@ -7,6 +7,7 @@ import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/design_system/animations/mk_animations.dart';
+import '../../../../core/design_system/animations/mk_page_transitions.dart';
 import '../../../../core/design_system/components/mk_app_bar.dart';
 import '../../../../core/design_system/components/mk_buttons.dart';
 import '../../../../core/design_system/components/mk_dialogs.dart';
@@ -317,9 +318,9 @@ class _IdentityProfileFormScreenState
       return;
     }
 
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => KycImageViewerScreen(
+    await Navigator.of(context).push<void>(
+      MkPastelPageRoute<void>(
+        page: KycImageViewerScreen(
           title: side == 'FRONT' ? 'Front Side' : 'Back Side',
           bytes: bytes,
         ),
@@ -380,9 +381,9 @@ class _IdentityProfileFormScreenState
         context,
         'KYC Submitted — Pending Review.',
       );
-      await Navigator.of(context).pushReplacement(
-        MaterialPageRoute<bool>(
-          builder: (_) => const KycStatusScreen(),
+      await Navigator.of(context).pushReplacement<bool, void>(
+        MkPastelPageRoute<bool>(
+          page: const KycStatusScreen(),
         ),
       );
     } else {
@@ -481,9 +482,9 @@ class _IdentityProfileFormScreenState
                 MkCircleIconButton(
                   icon: Icons.verified_user_outlined,
                   tooltip: 'Verification Status',
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const KycStatusScreen(),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MkPastelPageRoute<void>(
+                      page: const KycStatusScreen(),
                     ),
                   ),
                 ),
@@ -570,9 +571,9 @@ class _IdentityProfileFormScreenState
                   borderRadius: BorderRadius.circular(24),
                   padding: const EdgeInsets.all(18),
                   borderColor: kycPresentationFor(canonicalStatus).border,
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const KycStatusScreen(),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MkPastelPageRoute<void>(
+                      page: const KycStatusScreen(),
                     ),
                   ),
                   child: Row(
@@ -723,9 +724,9 @@ class _IdentityProfileFormScreenState
                               : () => _openSourceSheet(isBack: false),
                           onPreview: _frontBytes == null
                               ? null
-                              : () => Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) => KycImageViewerScreen(
+                              : () => Navigator.of(context).push<void>(
+                                    MkPastelPageRoute<void>(
+                                      page: KycImageViewerScreen(
                                         title: 'Front Side',
                                         bytes: _frontBytes!,
                                       ),
@@ -758,9 +759,9 @@ class _IdentityProfileFormScreenState
                                 : () => _openSourceSheet(isBack: true),
                             onPreview: _backBytes == null
                                 ? null
-                                : () => Navigator.of(context).push(
-                                      MaterialPageRoute<void>(
-                                        builder: (_) => KycImageViewerScreen(
+                                : () => Navigator.of(context).push<void>(
+                                      MkPastelPageRoute<void>(
+                                        page: KycImageViewerScreen(
                                           title: 'Back Side',
                                           bytes: _backBytes!,
                                         ),

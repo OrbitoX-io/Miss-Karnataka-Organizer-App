@@ -216,9 +216,10 @@ class MkCircleIconButton extends StatelessWidget {
       ),
     );
 
+    final interactive = MkPressScale(pressedScale: 0.92, child: button);
     if (tooltip != null && tooltip!.isNotEmpty) {
-      return Tooltip(message: tooltip!, child: button);
+      return Tooltip(message: tooltip!, child: interactive);
     }
-    return button;
+    return interactive;
   }
 }

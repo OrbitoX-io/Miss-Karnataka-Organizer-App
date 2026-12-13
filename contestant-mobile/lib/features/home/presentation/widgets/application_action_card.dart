@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../../app/router/route_paths.dart';
+import '../../../../core/design_system/animations/mk_animations.dart';
 import '../../../../core/design_system/tokens/mk_colors.dart';
 import '../../../../core/design_system/tokens/mk_typography.dart';
 import '../../../application/data/models/application_models.dart';
@@ -69,29 +70,32 @@ class ContestantStatusBand extends StatelessWidget {
     final vm = resolveSpec();
     final radius = BorderRadius.circular(32);
 
-    return ClipRRect(
-      borderRadius: radius,
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: vm.onPressed,
-            borderRadius: radius,
-            child: Container(
-              padding: const EdgeInsets.all(22),
-              decoration: BoxDecoration(
-                color: MkColors.pureWhite.withValues(alpha: 0.88),
-                borderRadius: radius,
-                border: Border.all(color: MkColors.pureWhite, width: 2),
-                boxShadow: [
-                  BoxShadow(
-                    color: MkColors.softViolet.withValues(alpha: 0.08),
-                    blurRadius: 30,
-                    offset: const Offset(0, 15),
-                  ),
-                ],
-              ),
+    return MkPressScale(
+      enabled: vm.onPressed != null,
+      pressedScale: 0.96,
+      child: ClipRRect(
+        borderRadius: radius,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: vm.onPressed,
+              borderRadius: radius,
+              child: Container(
+                padding: const EdgeInsets.all(22),
+                decoration: BoxDecoration(
+                  color: MkColors.pureWhite.withValues(alpha: 0.86),
+                  borderRadius: radius,
+                  border: Border.all(color: MkColors.pureWhite, width: 1.5),
+                  boxShadow: [
+                    BoxShadow(
+                      color: MkColors.softViolet.withValues(alpha: 0.08),
+                      blurRadius: 30,
+                      offset: const Offset(0, 15),
+                    ),
+                  ],
+                ),
               child: Row(
                 children: [
                   _CircularStepRing(
@@ -192,6 +196,7 @@ class ContestantStatusBand extends StatelessWidget {
           ),
         ),
       ),
+    ),
     );
   }
 

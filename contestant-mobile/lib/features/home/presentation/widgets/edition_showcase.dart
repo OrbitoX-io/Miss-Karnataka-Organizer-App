@@ -63,16 +63,19 @@ class EditionCoverHero extends StatelessWidget {
     );
 
     return MkMaskedReveal(
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: pebbleRadius,
-          border: Border.all(
-            color: MkColors.pureWhite.withValues(alpha: 0.45),
-            width: 1.5,
+      child: _HeroScrollDepth(
+        scrollOffsetNotifier: scrollOffsetNotifier,
+        reduceMotion: reduceMotion,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: pebbleRadius,
+            border: Border.all(
+              color: MkColors.pureWhite.withValues(alpha: 0.45),
+              width: 1.5,
+            ),
+            boxShadow: MkShadows.pastelLifted,
           ),
-          boxShadow: MkShadows.pastelLifted,
-        ),
-        child: ClipRRect(
+          child: ClipRRect(
           borderRadius: pebbleRadius,
           child: Material(
             color: MkColors.midnightIndigo,
@@ -211,8 +214,9 @@ class EditionCoverHero extends StatelessWidget {
                           ],
                           if (ctaLabel != null && onCtaTap != null) ...[
                             const SizedBox(height: 18),
-                            GestureDetector(
+                            MkPressScale(
                               onTap: onCtaTap,
+                              pressedScale: 0.96,
                               child: ClipRRect(
                                 borderRadius: MkRadii.pillAll,
                                 child: BackdropFilter(
@@ -259,6 +263,7 @@ class EditionCoverHero extends StatelessWidget {
           ),
         ),
       ),
+    ),
     );
   }
 
@@ -276,6 +281,40 @@ class EditionCoverHero extends StatelessWidget {
     if (selectedId != null && selectedId != edition.id) {
       onSelectEdition(selectedId);
     }
+  }
+}
+
+class _HeroScrollDepth extends StatelessWidget {
+  const _HeroScrollDepth({
+    required this.scrollOffsetNotifier,
+    required this.reduceMotion,
+    required this.child,
+  });
+
+  final ValueListenable<double>? scrollOffsetNotifier;
+  final bool reduceMotion;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (scrollOffsetNotifier == null || reduceMotion) {
+      return child;
+    }
+    return ValueListenableBuilder<double>(
+      valueListenable: scrollOffsetNotifier!,
+      builder: (context, offset, staticChild) {
+        final dy = (offset * 0.14).clamp(-20.0, 28.0);
+        final scale = (1.0 - (offset / 1200)).clamp(0.92, 1.0);
+        return Transform.translate(
+          offset: Offset(0, dy),
+          child: Transform.scale(
+            scale: scale,
+            child: staticChild,
+          ),
+        );
+      },
+      child: child,
+    );
   }
 }
 

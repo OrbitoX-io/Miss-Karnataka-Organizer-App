@@ -10,13 +10,13 @@ class MkMotion {
   static const Duration selection = Duration(milliseconds: 200);
   static const Duration fast = Duration(milliseconds: 220);
   static const Duration normal = Duration(milliseconds: 280);
-  static const Duration page = Duration(milliseconds: 340);
+  static const Duration page = Duration(milliseconds: 400);
   static const Duration sheet = Duration(milliseconds: 380);
   static const Duration slow = Duration(milliseconds: 680);
   static const Duration heroEntrance = Duration(milliseconds: 700);
   static const Duration ring = Duration(milliseconds: 750);
   static const Duration shimmer = Duration(milliseconds: 1400);
-  static const Duration ambientCycle = Duration(seconds: 8);
+  static const Duration ambientCycle = Duration(seconds: 10);
 
   static const Curve easeEditorial = Curves.easeOutCubic;
   static const Curve easeLuminous = Cubic(0.22, 1.0, 0.36, 1.0);

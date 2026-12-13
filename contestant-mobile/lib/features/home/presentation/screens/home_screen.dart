@@ -250,21 +250,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             // 1. Pastel Couture Header
-                            HomeMastheadHeader(
-                              isAuthenticated: isAuthenticated,
-                              contestantName: resolvedName,
-                              unreadNotifications: unreadCount,
-                              onDark: false,
-                              onNotificationsTap: () =>
-                                  context.go(RoutePaths.notifications),
-                              onProfileTap: () =>
-                                  context.go(RoutePaths.profile),
+                            MkStaggeredEntrance(
+                              index: 0,
+                              child: HomeMastheadHeader(
+                                isAuthenticated: isAuthenticated,
+                                contestantName: resolvedName,
+                                unreadNotifications: unreadCount,
+                                onDark: false,
+                                onNotificationsTap: () =>
+                                    context.go(RoutePaths.notifications),
+                                onProfileTap: () =>
+                                    context.go(RoutePaths.profile),
+                              ),
                             ),
                             const SizedBox(height: 16),
 
                             // 2. Parallax Pebble Edition Hero + Glass CTA Pill
                             MkStaggeredEntrance(
-                              index: 0,
+                              index: 1,
                               child: EditionCoverHero(
                                 edition: edition,
                                 editions: data.editions,
@@ -286,7 +289,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             Transform.translate(
                               offset: const Offset(0, -30),
                               child: MkStaggeredEntrance(
-                                index: 1,
+                                index: 2,
                                 child: ContestantStatusBand(
                                   edition: edition,
                                   isAuthenticated: isAuthenticated,
@@ -302,7 +305,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
                             // 4. The Season Horizontal Events Feed
                             MkStaggeredEntrance(
-                              index: 2,
+                              index: 3,
                               child: _HomeSeasonSection(
                                 schedules: data.homeFeed.upcomingSchedules,
                                 repo: repo,

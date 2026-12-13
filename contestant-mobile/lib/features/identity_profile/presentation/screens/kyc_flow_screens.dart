@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../../app/router/route_paths.dart';
 import '../../../../core/design_system/animations/mk_animations.dart';
+import '../../../../core/design_system/animations/mk_page_transitions.dart';
 import '../../../../core/design_system/components/mk_app_bar.dart';
 import '../../../../core/design_system/components/mk_buttons.dart';
 import '../../../../core/design_system/components/mk_dialogs.dart';
@@ -191,9 +192,9 @@ class _KycStatusScreenState extends ConsumerState<KycStatusScreen> {
                   MkStaggeredEntrance(
                     index: 2,
                     child: MkPressScale(
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const KycViewScreen(),
+                      onTap: () => Navigator.of(context).push<void>(
+                        MkPastelPageRoute<void>(
+                          page: const KycViewScreen(),
                         ),
                       ),
                       child: Container(
@@ -342,9 +343,9 @@ class _KycViewScreenState extends ConsumerState<KycViewScreen> {
       return;
     }
 
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => KycImageViewerScreen(
+    await Navigator.of(context).push<void>(
+      MkPastelPageRoute<void>(
+        page: KycImageViewerScreen(
           title: title,
           bytes: bytes,
         ),
