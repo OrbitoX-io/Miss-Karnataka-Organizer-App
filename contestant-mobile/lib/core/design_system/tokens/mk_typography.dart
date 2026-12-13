@@ -119,7 +119,7 @@ class MkTypography {
         fontWeight: FontWeight.w800,
         height: 1.2,
         letterSpacing: 1.8,
-        color: MkColors.primaryPlum,
+        color: MkColors.softViolet,
       );
 
   static TextStyle get editorialEyebrow => eyebrow;

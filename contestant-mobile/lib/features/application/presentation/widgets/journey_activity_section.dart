@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import '../../../../core/design_system/components/mk_cards.dart';
+import '../../../../core/design_system/components/mk_luminous_surfaces.dart';
 import '../../../../core/design_system/tokens/mk_colors.dart';
 import '../../../../core/design_system/tokens/mk_spacing.dart';
 import '../../../../core/design_system/tokens/mk_typography.dart';
@@ -34,7 +34,9 @@ class JourneyLatestUpdateCard extends StatelessWidget {
         normalizedSub != normalizedTitle &&
         !normalizedSub.startsWith('$normalizedTitle.');
 
-    return MkCard(
+    return MkGlassSurface(
+      variant: MkGlassVariant.pastelFrosted,
+      enableBlur: true,
       padding: const EdgeInsets.fromLTRB(18, 15, 14, 15),
       borderRadius: MkRadii.xlAll,
       child: Column(

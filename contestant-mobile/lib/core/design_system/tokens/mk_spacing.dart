@@ -33,12 +33,22 @@ class MkRadii {
   static const double xxl = 23;
   static const double pill = 999;
 
+  static const Radius pebbleA = Radius.circular(40);
+  static const Radius pebbleB = Radius.circular(12);
+
   static final BorderRadius smAll = BorderRadius.circular(sm);
   static final BorderRadius mdAll = BorderRadius.circular(md);
   static final BorderRadius lgAll = BorderRadius.circular(lg);
   static final BorderRadius xlAll = BorderRadius.circular(xl);
   static final BorderRadius xxlAll = BorderRadius.circular(xxl);
   static final BorderRadius pillAll = BorderRadius.circular(pill);
+
+  static const BorderRadius organicTopLeft = BorderRadius.only(
+    topLeft: pebbleA,
+    topRight: pebbleB,
+    bottomLeft: pebbleB,
+    bottomRight: pebbleA,
+  );
 }
 
 @immutable

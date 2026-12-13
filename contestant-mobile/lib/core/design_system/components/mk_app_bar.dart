@@ -27,16 +27,17 @@ class MkAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = onDark ? MkColors.inkOnDark : MkColors.primaryInk;
-    final subFg = onDark ? MkColors.goldLight : MkColors.primaryPlum;
+    final fg = onDark ? MkColors.pureWhite : MkColors.primaryInk;
+    final subFg = onDark ? MkColors.champagne : MkColors.softViolet;
     final canPop = showBack && Navigator.of(context).canPop();
 
     return AppBar(
       automaticallyImplyLeading: false,
-      backgroundColor: onDark ? MkColors.deepPlum : MkColors.canvas,
+      backgroundColor: onDark ? MkColors.primaryInk : Colors.transparent,
       foregroundColor: fg,
       elevation: 0,
       scrolledUnderElevation: 0,
+      surfaceTintColor: Colors.transparent,
       centerTitle: false,
       titleSpacing: canPop ? 8 : 20,
       leading: canPop
@@ -44,7 +45,7 @@ class MkAppBar extends StatelessWidget implements PreferredSizeWidget {
               padding: const EdgeInsets.only(left: 16),
               child: Center(
                 child: MkCircleIconButton(
-                  icon: Icons.arrow_back_rounded,
+                  icon: Icons.arrow_back_ios_new_rounded,
                   tooltip: 'Back',
                   onDark: onDark,
                   onTap:
@@ -63,7 +64,7 @@ class MkAppBar extends StatelessWidget implements PreferredSizeWidget {
               subtitle!.toUpperCase(),
               style: MkTypography.eyebrow.copyWith(
                 fontSize: 9.5,
-                letterSpacing: 1.7,
+                letterSpacing: 1.8,
                 color: subFg,
               ),
             ),
@@ -71,9 +72,11 @@ class MkAppBar extends StatelessWidget implements PreferredSizeWidget {
           ],
           Text(
             title,
-            style: MkTypography.sectionTitle.copyWith(
+            style: MkTypography.serifDisplayFont(
               color: fg,
-              fontSize: 21,
+              fontSize: 25,
+              fontWeight: FontWeight.w600,
+              height: 1.15,
             ),
           ),
         ],

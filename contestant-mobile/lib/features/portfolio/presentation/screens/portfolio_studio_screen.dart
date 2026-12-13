@@ -10,9 +10,11 @@ import '../../../../core/authentication/auth_provider.dart';
 import '../../../../core/design_system/animations/mk_animations.dart';
 import '../../../../core/design_system/components/mk_app_bar.dart';
 import '../../../../core/design_system/components/mk_buttons.dart';
-import '../../../../core/design_system/components/mk_cards.dart';
+import '../../../../core/design_system/components/mk_cards.dart' show MkInfoBanner;
 import '../../../../core/design_system/components/mk_dialogs.dart';
 import '../../../../core/design_system/components/mk_layout.dart';
+import '../../../../core/design_system/components/mk_media_preview.dart';
+import '../../../../core/design_system/components/mk_scaffold.dart';
 import '../../../../core/design_system/components/mk_state_views.dart';
 import '../../../../core/design_system/components/mk_status_badge.dart';
 import '../../../../core/design_system/components/mk_upload_card.dart';
@@ -83,8 +85,8 @@ class _PortfolioStudioScreenState extends ConsumerState<PortfolioStudioScreen> {
           uiSettings: [
             AndroidUiSettings(
               toolbarTitle: 'Frame ${slot.label}',
-              toolbarColor: MkColors.deepPlum,
-              toolbarWidgetColor: MkColors.ivory,
+              toolbarColor: MkColors.primaryInk,
+              toolbarWidgetColor: MkColors.pureWhite,
             ),
             IOSUiSettings(title: 'Frame ${slot.label}'),
           ],
@@ -205,11 +207,12 @@ class _PortfolioStudioScreenState extends ConsumerState<PortfolioStudioScreen> {
             .where((s) => app.assetForSlot(s)?.isReadyForSubmission == true)
             .length;
 
-    return Scaffold(
+    return MkScaffold(
       appBar: const MkAppBar(
         title: 'Portfolio Studio',
         subtitle: '4 Mandatory Frames',
       ),
+      safeTop: false,
       body: app == null
           ? MkEmptyState(
               title: 'Start Application First',
@@ -241,65 +244,85 @@ class _PortfolioStudioScreenState extends ConsumerState<PortfolioStudioScreen> {
                     ),
                   ),
                   const SizedBox(height: MkSpacing.md),
-                  ...List.generate(slots.length, (index) {
-                    final slot = slots[index];
-                    final asset = app.assetForSlot(slot);
-                    final upload =
-                        uploadStates[slot] ?? const SlotUploadState();
-                    final canEditSlot =
-                        app.isEditable || asset?.needsReupload == true;
+                  for (var rowStart = 0; rowStart < slots.length; rowStart += 2)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (var col = 0; col < 2; col++) ...[
+                            if (col > 0) const SizedBox(width: 12),
+                            if (rowStart + col < slots.length)
+                              Expanded(
+                                child: Builder(
+                                  builder: (context) {
+                                    final index = rowStart + col;
+                                    final slot = slots[index];
+                                    final asset = app.assetForSlot(slot);
+                                    final upload = uploadStates[slot] ??
+                                        const SlotUploadState();
+                                    final canEditSlot = app.isEditable ||
+                                        asset?.needsReupload == true;
+                                    final (label, tone) =
+                                        _resolveBadge(asset, upload);
+                                    final preview =
+                                        _buildPreview(upload.previewBytes);
 
-                    final (label, tone) = _resolveBadge(asset, upload);
-                    final preview = _buildPreview(upload.previewBytes);
-
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: MkSpacing.sm),
-                      child: MkStaggeredEntrance(
-                        index: index + 1,
-                        child: MkUploadCard(
-                          title: slot.label,
-                          subtitle: slot.guidance,
-                          statusLabel: label,
-                          statusTone: tone,
-                          previewWidget: preview,
-                          uploadProgress:
-                              upload.isBusy ? upload.progress : null,
-                          feedbackMessage:
-                              upload.errorMessage ?? asset?.reviewFeedback,
-                          primaryActionLabel: !canEditSlot
-                              ? null
-                              : upload.isBusy
-                                  ? 'Cancel Upload'
-                                  : (asset != null &&
-                                          asset.state != 'NOT_UPLOADED')
-                                      ? (asset.needsReupload
-                                          ? 'Upload Replacement'
-                                          : 'Replace Photo')
-                                      : 'Select Photo',
-                          onPrimaryAction: !canEditSlot
-                              ? null
-                              : upload.isBusy
-                                  ? () => ref
-                                      .read(
-                                          mediaUploadViewModelProvider.notifier)
-                                      .cancelUpload(slot)
-                                  : () => _showSourceSheet(slot, asset),
-                          secondaryActionLabel:
-                              asset?.isReadyForSubmission == true
-                                  ? 'Full Preview'
-                                  : null,
-                          onSecondaryAction: asset?.isReadyForSubmission == true
-                              ? () => _showFullPreview(
-                                    context,
-                                    slot,
-                                    asset!.id,
-                                    upload.previewBytes,
-                                  )
-                              : null,
-                        ),
+                                    return MkStaggeredEntrance(
+                                      index: index + 1,
+                                      child: MkPastelUploadTile(
+                                        label: slot.label,
+                                        hint: slot.guidance,
+                                        icon: switch (slot.index) {
+                                          0 => Icons.face_retouching_natural,
+                                          1 => Icons.accessibility_new_rounded,
+                                          2 => Icons.person_outline_rounded,
+                                          _ => Icons.auto_awesome_outlined,
+                                        },
+                                        isUploaded:
+                                            asset?.isReadyForSubmission ==
+                                                    true ||
+                                                tone == MkBadgeTone.success,
+                                        isAttentionNeeded:
+                                            asset?.needsReupload == true ||
+                                                tone == MkBadgeTone.error,
+                                        statusText: label,
+                                        feedbackMessage: upload.errorMessage ??
+                                            asset?.reviewFeedback,
+                                        uploadProgress: upload.isBusy
+                                            ? upload.progress
+                                            : null,
+                                        previewWidget: preview,
+                                        onTap: !canEditSlot
+                                            ? null
+                                            : upload.isBusy
+                                                ? () => ref
+                                                    .read(
+                                                        mediaUploadViewModelProvider
+                                                            .notifier)
+                                                    .cancelUpload(slot)
+                                                : () => _showSourceSheet(
+                                                    slot, asset),
+                                        onPreviewTap:
+                                            asset?.isReadyForSubmission == true
+                                                ? () => _showFullPreview(
+                                                      context,
+                                                      slot,
+                                                      asset!.id,
+                                                      upload.previewBytes,
+                                                    )
+                                                : null,
+                                      ),
+                                    );
+                                  },
+                                ),
+                              )
+                            else
+                              const Spacer(),
+                          ],
+                        ],
                       ),
-                    );
-                  }),
+                    ),
                   const SizedBox(height: MkSpacing.md),
                   MkPrimaryButton(
                     label: 'Continue to Identity Documents',
@@ -377,32 +400,12 @@ class _PortfolioStudioScreenState extends ConsumerState<PortfolioStudioScreen> {
       );
       return;
     }
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => Dialog(
-        backgroundColor: MkColors.deepPlum,
-        shape: RoundedRectangleBorder(borderRadius: MkRadii.xlAll),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ClipRRect(
-              borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(23)),
-              child: Image.memory(bytes, fit: BoxFit.contain),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(MkSpacing.sm),
-              child: TextButton(
-                onPressed: () => Navigator.of(ctx).pop(),
-                child: Text(
-                  'Close',
-                  style: MkTypography.label.copyWith(color: MkColors.softGold),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+    await MkPastelMediaPreview.show(
+      context,
+      title: 'Portfolio Frame',
+      eyebrow: 'STUDIO PORTFOLIO PREVIEW',
+      subtitle: slot.name,
+      bytes: bytes,
     );
   }
 }

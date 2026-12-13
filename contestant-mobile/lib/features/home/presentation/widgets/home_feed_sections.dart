@@ -64,12 +64,14 @@ class LiveBroadcastFeature extends StatelessWidget {
         MkPressScale(
           child: Container(
             decoration: BoxDecoration(
-              borderRadius: MkRadii.xlAll,
-              border: Border.all(color: MkColors.glassBorderDark),
-              boxShadow: MkShadows.floatingGlass,
+              borderRadius: MkRadii.organicTopLeft,
+              border: Border.all(
+                color: MkColors.pureWhite.withValues(alpha: 0.45),
+              ),
+              boxShadow: MkShadows.pastelLifted,
             ),
             child: ClipRRect(
-              borderRadius: MkRadii.xlAll,
+              borderRadius: MkRadii.organicTopLeft,
               child: Material(
                 color: MkColors.midnightIndigo,
                 child: InkWell(
@@ -359,10 +361,12 @@ class UpcomingEventsSection extends StatelessWidget {
           )
         else
           MkGlassSurface(
-            variant: MkGlassVariant.lightFrosted,
-            borderRadius: MkRadii.xlAll,
+            variant: MkGlassVariant.pastelFrosted,
+            enableBlur: true,
+            blurSigma: 14,
+            borderRadius: BorderRadius.circular(24),
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            shadows: MkShadows.card,
+            shadows: MkShadows.pastelSoft,
             child: Column(
               children: [
                 for (var i = 0; i < items.length; i++) ...[
@@ -567,10 +571,12 @@ class AnnouncementsSection extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         MkGlassSurface(
-          variant: MkGlassVariant.lightFrosted,
-          borderRadius: MkRadii.xlAll,
+          variant: MkGlassVariant.pastelFrosted,
+          enableBlur: true,
+          blurSigma: 14,
+          borderRadius: BorderRadius.circular(24),
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          shadows: MkShadows.card,
+          shadows: MkShadows.pastelSoft,
           child: Column(
             children: [
               for (var i = 0; i < items.length; i++) ...[
@@ -786,7 +792,12 @@ class _LookbookWinnerTile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ClipRRect(
-                borderRadius: MkRadii.lgAll,
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(30),
+                  topRight: Radius.circular(30),
+                  bottomLeft: Radius.circular(30),
+                  bottomRight: Radius.circular(10),
+                ),
                 child: SizedBox(
                   width: 158,
                   height: 184,
@@ -1266,21 +1277,21 @@ class _PartnerInquiryFormSheetState extends State<PartnerInquiryFormSheet> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          MkTextField(
+          MkGlassTextField(
             label: 'Organization / Brand Name',
             controller: _orgCtrl,
             validator: (v) =>
                 (v == null || v.trim().isEmpty) ? 'Required' : null,
           ),
           const SizedBox(height: MkSpacing.sm),
-          MkTextField(
+          MkGlassTextField(
             label: 'Contact Person',
             controller: _contactCtrl,
             validator: (v) =>
                 (v == null || v.trim().isEmpty) ? 'Required' : null,
           ),
           const SizedBox(height: MkSpacing.sm),
-          MkTextField(
+          MkGlassTextField(
             label: 'Email',
             controller: _emailCtrl,
             keyboardType: TextInputType.emailAddress,
@@ -1288,7 +1299,7 @@ class _PartnerInquiryFormSheetState extends State<PartnerInquiryFormSheet> {
                 (v == null || !v.contains('@')) ? 'Valid email required' : null,
           ),
           const SizedBox(height: MkSpacing.sm),
-          MkTextField(
+          MkGlassTextField(
             label: 'Phone (+91)',
             controller: _phoneCtrl,
             keyboardType: TextInputType.phone,
@@ -1297,7 +1308,7 @@ class _PartnerInquiryFormSheetState extends State<PartnerInquiryFormSheet> {
                 : null,
           ),
           const SizedBox(height: MkSpacing.sm),
-          MkTextField(
+          MkGlassTextField(
             label: 'Message',
             controller: _messageCtrl,
             maxLines: 3,

@@ -14,7 +14,9 @@ import '../../features/authentication/presentation/screens/biometric_lock_screen
 import '../../features/documents/presentation/screens/documents_screen.dart';
 import '../../features/events/presentation/screens/event_detail_screen.dart';
 import '../../features/events/presentation/screens/events_screen.dart';
+import '../../features/events/presentation/screens/ticket_viewer_screen.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
+import '../../features/home/presentation/screens/season_hub_screen.dart';
 import '../../features/identity_profile/presentation/screens/identity_profile_form_screen.dart';
 import '../../features/live/presentation/screens/live_experience_screen.dart';
 import '../../features/notifications/presentation/screens/notifications_screen.dart';
@@ -23,6 +25,7 @@ import '../../features/onboarding/presentation/screens/onboarding_screen.dart';
 import '../../features/onboarding/presentation/screens/splash_screen.dart';
 import '../../features/payments/presentation/screens/payments_screen.dart';
 import '../../features/portfolio/presentation/screens/portfolio_studio_screen.dart';
+import '../../features/profile/presentation/screens/profile_actions_screens.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
 import 'route_paths.dart';
 
@@ -72,6 +75,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         RoutePaths.payment,
         RoutePaths.profile,
         RoutePaths.governmentIdProfile,
+        RoutePaths.personalDetails,
+        RoutePaths.securitySettings,
+        RoutePaths.paymentHistory,
+        RoutePaths.appSettings,
       };
 
       if (protectedPaths.contains(loc) && !auth.isAuthenticated) {
@@ -122,6 +129,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: RoutePaths.home,
                 builder: (context, state) => const HomeScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'season',
+                    pageBuilder: (context, state) =>
+                        MkPageTransitions.sharedAxisHorizontal(
+                      key: state.pageKey,
+                      child: const SeasonHubScreen(),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -192,6 +209,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     ),
                   ),
                   GoRoute(
+                    path: 'ticket/:scheduleId',
+                    pageBuilder: (context, state) =>
+                        MkPageTransitions.fadeThrough(
+                      key: state.pageKey,
+                      child: TicketViewerScreen(
+                        scheduleId: state.pathParameters['scheduleId'] ?? '',
+                      ),
+                    ),
+                  ),
+                  GoRoute(
                     path: 'live',
                     pageBuilder: (context, state) =>
                         MkPageTransitions.sharedAxisHorizontal(
@@ -225,6 +252,38 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                       child: const IdentityProfileFormScreen(),
                     ),
                   ),
+                  GoRoute(
+                    path: 'personal-details',
+                    pageBuilder: (context, state) =>
+                        MkPageTransitions.sharedAxisHorizontal(
+                      key: state.pageKey,
+                      child: const PersonalDetailsScreen(),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'security',
+                    pageBuilder: (context, state) =>
+                        MkPageTransitions.sharedAxisHorizontal(
+                      key: state.pageKey,
+                      child: const SecurityScreen(),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'payment-history',
+                    pageBuilder: (context, state) =>
+                        MkPageTransitions.sharedAxisHorizontal(
+                      key: state.pageKey,
+                      child: const PaymentHistoryScreen(),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'settings',
+                    pageBuilder: (context, state) =>
+                        MkPageTransitions.sharedAxisHorizontal(
+                      key: state.pageKey,
+                      child: const AppSettingsScreen(),
+                    ),
+                  ),
                 ],
               ),
             ],
@@ -248,41 +307,52 @@ class _ContestantShellScaffold extends ConsumerWidget {
     );
 
     return Scaffold(
-      body: navigationShell,
-      bottomNavigationBar: MkBottomNavBar(
-        currentIndex: navigationShell.currentIndex,
-        onTap: (index) {
-          navigationShell.goBranch(
-            index,
-            initialLocation: index == navigationShell.currentIndex,
-          );
-        },
-        destinations: [
-          MkNavDestination(
-            label: strings.navHome,
-            icon: Icons.home_outlined,
-            selectedIcon: Icons.home_rounded,
-          ),
-          MkNavDestination(
-            label: strings.navJourney,
-            icon: Icons.route_outlined,
-            selectedIcon: Icons.route_rounded,
-          ),
-          MkNavDestination(
-            label: strings.navEvents,
-            icon: Icons.calendar_month_outlined,
-            selectedIcon: Icons.calendar_month_rounded,
-          ),
-          MkNavDestination(
-            label: strings.navAlerts,
-            icon: Icons.notifications_none_rounded,
-            selectedIcon: Icons.notifications_rounded,
-            badgeCount: unreadCount,
-          ),
-          MkNavDestination(
-            label: strings.navProfile,
-            icon: Icons.person_outline_rounded,
-            selectedIcon: Icons.person_rounded,
+      extendBody: true,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          navigationShell,
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: MkFloatingBottomNav(
+              currentIndex: navigationShell.currentIndex,
+              onTap: (index) {
+                navigationShell.goBranch(
+                  index,
+                  initialLocation: index == navigationShell.currentIndex,
+                );
+              },
+              destinations: [
+                MkNavDestination(
+                  label: strings.navHome,
+                  icon: Icons.home_outlined,
+                  selectedIcon: Icons.home_rounded,
+                ),
+                MkNavDestination(
+                  label: strings.navJourney,
+                  icon: Icons.route_outlined,
+                  selectedIcon: Icons.route_rounded,
+                ),
+                MkNavDestination(
+                  label: strings.navEvents,
+                  icon: Icons.calendar_month_outlined,
+                  selectedIcon: Icons.calendar_month_rounded,
+                ),
+                MkNavDestination(
+                  label: strings.navAlerts,
+                  icon: Icons.notifications_none_rounded,
+                  selectedIcon: Icons.notifications_rounded,
+                  badgeCount: unreadCount,
+                ),
+                MkNavDestination(
+                  label: strings.navProfile,
+                  icon: Icons.person_outline_rounded,
+                  selectedIcon: Icons.person_rounded,
+                ),
+              ],
+            ),
           ),
         ],
       ),

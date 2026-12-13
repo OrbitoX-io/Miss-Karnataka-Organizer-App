@@ -6,7 +6,7 @@ import '../tokens/mk_shadows.dart';
 import '../tokens/mk_spacing.dart';
 import '../tokens/mk_typography.dart';
 
-enum MkGlassVariant { darkFrosted, lightFrosted, mistTranslucent }
+enum MkGlassVariant { darkFrosted, lightFrosted, mistTranslucent, pastelFrosted }
 
 enum MkGradientVariant { luminousNight, royalSilk, champagneAccent, mistCard }
 
@@ -24,6 +24,7 @@ class MkGlassSurface extends StatelessWidget {
     this.blurSigma = 10,
     this.onTap,
     this.shadows,
+    this.borderColor,
   });
 
   final Widget child;
@@ -34,11 +35,12 @@ class MkGlassSurface extends StatelessWidget {
   final double blurSigma;
   final VoidCallback? onTap;
   final List<BoxShadow>? shadows;
+  final Color? borderColor;
 
   @override
   Widget build(BuildContext context) {
     final radius = borderRadius ?? MkRadii.xlAll;
-    final (fillColor, borderColor, defaultShadows) = switch (variant) {
+    final (fillColor, defaultBorderColor, defaultShadows) = switch (variant) {
       MkGlassVariant.darkFrosted => (
           MkColors.glassDark,
           MkColors.glassBorderDark,
@@ -54,13 +56,18 @@ class MkGlassSurface extends StatelessWidget {
           MkColors.border,
           MkShadows.card,
         ),
+      MkGlassVariant.pastelFrosted => (
+          MkColors.pureWhite.withValues(alpha: 0.82),
+          MkColors.pureWhite,
+          MkShadows.pastelSoft,
+        ),
     };
 
     Widget body = Container(
       decoration: BoxDecoration(
         color: fillColor,
         borderRadius: radius,
-        border: Border.all(color: borderColor),
+        border: Border.all(color: borderColor ?? defaultBorderColor),
         boxShadow: shadows ?? defaultShadows,
       ),
       child: Material(

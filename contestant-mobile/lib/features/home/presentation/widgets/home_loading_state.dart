@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/design_system/components/mk_floating_background.dart';
 import '../../../../core/design_system/components/mk_luminous_surfaces.dart';
 import '../../../../core/design_system/components/mk_skeleton.dart';
 import '../../../../core/design_system/components/mk_state_views.dart';
@@ -21,16 +22,7 @@ class HomeLoadingState extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       child: Stack(
         children: [
-          ClipRRect(
-            borderRadius: const BorderRadius.vertical(
-              bottom: Radius.elliptical(520, 40),
-            ),
-            child: SizedBox(
-              height: topInset + 370,
-              width: double.infinity,
-              child: const MkAtmosphericBackdrop(),
-            ),
-          ),
+          const Positioned.fill(child: MkFloatingBackground()),
           Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(
@@ -57,7 +49,7 @@ class HomeLoadingState extends StatelessWidget {
                                 width: 100,
                                 decoration: BoxDecoration(
                                   color: MkColors.pearlLavender
-                                      .withValues(alpha: 0.25),
+                                      .withValues(alpha: 0.65),
                                   borderRadius: MkRadii.pillAll,
                                 ),
                               ),
@@ -66,8 +58,8 @@ class HomeLoadingState extends StatelessWidget {
                                 height: 22,
                                 width: 185,
                                 decoration: BoxDecoration(
-                                  color: MkColors.pureWhite
-                                      .withValues(alpha: 0.22),
+                                  color: MkColors.pearlLavender
+                                      .withValues(alpha: 0.45),
                                   borderRadius: MkRadii.smAll,
                                 ),
                               ),
@@ -75,33 +67,38 @@ class HomeLoadingState extends StatelessWidget {
                           ),
                         ),
                         Container(
-                          height: 38,
-                          width: 38,
+                          height: 40,
+                          width: 40,
                           decoration: BoxDecoration(
-                            color: MkColors.glassDark,
+                            color: MkColors.pureWhite,
                             shape: BoxShape.circle,
-                            border: Border.all(color: MkColors.glassBorderDark),
+                            border: Border.all(color: MkColors.border),
                           ),
                         ),
                         const SizedBox(width: 8),
                         Container(
-                          height: 38,
-                          width: 38,
+                          height: 40,
+                          width: 40,
                           decoration: BoxDecoration(
-                            color: MkColors.glassDark,
+                            color: MkColors.pureWhite,
                             shape: BoxShape.circle,
-                            border: Border.all(color: MkColors.glassBorderDark),
+                            border: Border.all(color: MkColors.border),
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 16),
                     Container(
-                      height: 268,
+                      height: 296,
                       decoration: BoxDecoration(
-                        gradient: MkGradients.royalHorizon,
-                        borderRadius: MkRadii.xxlAll,
-                        border: Border.all(color: MkColors.glassBorderDark),
+                        color: MkColors.pearlLavender.withValues(alpha: 0.45),
+                        borderRadius: const BorderRadius.only(
+                          topLeft: Radius.circular(44),
+                          topRight: Radius.circular(18),
+                          bottomLeft: Radius.circular(18),
+                          bottomRight: Radius.circular(44),
+                        ),
+                        border: Border.all(color: MkColors.pureWhite),
                       ),
                     ),
                     const SizedBox(height: 14),

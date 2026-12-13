@@ -145,13 +145,23 @@ class MkInfoBanner extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: tintColor.withValues(alpha: 0.72),
-        borderRadius: MkRadii.lgAll,
+        color: MkColors.pureWhite.withValues(alpha: 0.86),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: tintColor.withValues(alpha: 0.7)),
+        boxShadow: MkShadows.pastelSoft,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: iconColor, size: 21),
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: tintColor.withValues(alpha: 0.55),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, color: iconColor, size: 18),
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

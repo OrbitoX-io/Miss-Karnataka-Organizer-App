@@ -1,0 +1,571 @@
+import 'dart:ui';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import '../../../../app/router/route_paths.dart';
+import '../../../../core/authentication/auth_provider.dart';
+import '../../../../core/design_system/components/mk_app_bar.dart';
+import '../../../../core/design_system/components/mk_buttons.dart';
+import '../../../../core/design_system/components/mk_layout.dart';
+import '../../../../core/design_system/components/mk_luminous_surfaces.dart';
+import '../../../../core/design_system/components/mk_pastel_dialogs.dart';
+import '../../../../core/design_system/components/mk_scaffold.dart';
+import '../../../../core/design_system/components/mk_state_views.dart';
+import '../../../../core/design_system/components/mk_status_badge.dart';
+import '../../../../core/design_system/components/mk_text_field.dart';
+import '../../../../core/design_system/tokens/mk_colors.dart';
+import '../../../../core/design_system/tokens/mk_shadows.dart';
+import '../../../../core/design_system/tokens/mk_spacing.dart';
+import '../../../../core/design_system/tokens/mk_typography.dart';
+import '../../../../core/localization/app_strings.dart';
+import '../../../application/presentation/view_models/application_view_model.dart';
+import '../../../home/presentation/view_models/home_view_model.dart';
+import '../../../payments/presentation/view_models/payments_view_model.dart';
+import '../view_models/profile_view_model.dart';
+
+/// Production Personal Details screen bound to [profileViewModelProvider] and
+/// [applicationViewModelProvider], with sticky frosted Save Changes bar.
+class PersonalDetailsScreen extends ConsumerStatefulWidget {
+  const PersonalDetailsScreen({super.key});
+
+  @override
+  ConsumerState<PersonalDetailsScreen> createState() =>
+      _PersonalDetailsScreenState();
+}
+
+class _PersonalDetailsScreenState extends ConsumerState<PersonalDetailsScreen> {
+  final _nameCtrl = TextEditingController();
+  bool _initialized = false;
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = ref.watch(profileViewModelProvider).dataOrNull;
+    final app = ref.watch(applicationViewModelProvider).dataOrNull?.application;
+    final account = profile?.account;
+
+    if (!_initialized && account != null) {
+      _nameCtrl.text =
+          account.displayName ?? app?.preferredDisplayName ?? app?.fullName ?? '';
+      _initialized = true;
+    }
+
+    final initialChar =
+        (_nameCtrl.text.trim().isNotEmpty ? _nameCtrl.text.trim() : 'MK')
+            .characters
+            .first
+            .toUpperCase();
+
+    return MkScaffold(
+      appBar: const MkAppBar(
+        title: 'Personal Details',
+        subtitle: 'Contestant Profile',
+      ),
+      safeTop: false,
+      body: account == null
+          ? const MkEmptyState(
+              title: 'Profile Unavailable',
+              message: 'Sign in to view and edit your personal details.',
+            )
+          : Stack(
+              fit: StackFit.expand,
+              children: [
+                MkPageScroll(
+                  bottomPadding: 112,
+                  child: Column(
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 96,
+                          height: 96,
+                          decoration: BoxDecoration(
+                            color: MkColors.deepRoyalPlum,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: MkColors.champagne,
+                              width: 2.5,
+                            ),
+                            boxShadow: MkShadows.pastelSoft,
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            initialChar,
+                            style: MkTypography.serifDisplayFont(
+                              fontSize: 36,
+                              color: MkColors.champagne,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      MkGlassTextField(
+                        label: 'Display Name',
+                        controller: _nameCtrl,
+                        hintText: 'Your contestant display name',
+                        prefixIcon: Icons.person_outline_rounded,
+                      ),
+                      const SizedBox(height: 18),
+                      MkGlassTextField(
+                        label: 'Email Address',
+                        initialValue: account.email ?? 'Not linked',
+                        enabled: false,
+                        readOnly: true,
+                        prefixIcon: Icons.email_outlined,
+                      ),
+                      const SizedBox(height: 18),
+                      MkGlassTextField(
+                        label: 'Phone Number',
+                        initialValue: account.phoneNumber ?? 'Not linked',
+                        enabled: false,
+                        readOnly: true,
+                        prefixIcon: Icons.phone_outlined,
+                      ),
+                      if (app != null) ...[
+                        const SizedBox(height: 18),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: MkGlassTextField(
+                                label: 'Date of Birth',
+                                initialValue: app.dateOfBirth ?? 'Pending',
+                                enabled: false,
+                                readOnly: true,
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: MkGlassTextField(
+                                label: 'Contestant ID',
+                                initialValue: app.contestantCode ?? 'Draft',
+                                enabled: false,
+                                readOnly: true,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: ClipRRect(
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                      child: Container(
+                        padding: EdgeInsets.fromLTRB(
+                          24,
+                          16,
+                          24,
+                          MediaQuery.paddingOf(context).bottom > 0
+                              ? MediaQuery.paddingOf(context).bottom + 12
+                              : 24,
+                        ),
+                        decoration: BoxDecoration(
+                          color: MkColors.pureWhite.withValues(alpha: 0.86),
+                          border: Border(
+                            top: BorderSide(
+                              color: MkColors.pureWhite.withValues(alpha: 0.6),
+                            ),
+                          ),
+                        ),
+                        child: MkPrimaryButton(
+                          label: 'Save Changes',
+                          isLoading: _saving,
+                          onPressed: () async {
+                            final trimmed = _nameCtrl.text.trim();
+                            if (trimmed.length < 2) {
+                              MkPastelToast.show(
+                                context,
+                                message: 'Enter at least 2 characters.',
+                                accent: MkColors.liveCoral,
+                              );
+                              return;
+                            }
+                            setState(() => _saving = true);
+                            final ok = await ref
+                                .read(profileViewModelProvider.notifier)
+                                .updateDisplayName(trimmed);
+                            if (ok) {
+                              ref
+                                  .read(authProvider.notifier)
+                                  .updateProfileSnapshot(displayName: trimmed);
+                            }
+                            if (!context.mounted) return;
+                            setState(() => _saving = false);
+                            if (ok) {
+                              MkPastelToast.show(
+                                context,
+                                message: 'Display name saved.',
+                                icon: Icons.check_circle_rounded,
+                                accent: MkColors.success,
+                              );
+                              context.pop();
+                            }
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+/// Production Security & App Lock screen backed by [profileViewModelProvider].
+class SecurityScreen extends ConsumerWidget {
+  const SecurityScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final data = ref.watch(profileViewModelProvider).dataOrNull;
+    final notifier = ref.read(profileViewModelProvider.notifier);
+
+    return MkScaffold(
+      appBar: const MkAppBar(
+        title: 'Security',
+        subtitle: 'Authentication & Lock',
+      ),
+      safeTop: false,
+      body: data == null
+          ? const MkEmptyState(
+              title: 'Security Unavailable',
+              message: 'Sign in to configure device security.',
+            )
+          : MkPageScroll(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  MkGlassSurface(
+                    variant: MkGlassVariant.pastelFrosted,
+                    enableBlur: true,
+                    blurSigma: 14,
+                    borderRadius: BorderRadius.circular(24),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color:
+                                MkColors.pearlLavender.withValues(alpha: 0.45),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.security_rounded,
+                            color: MkColors.softViolet,
+                            size: 24,
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Biometric App Lock',
+                                style: MkTypography.cardTitle,
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                data.biometricSupported
+                                    ? 'Require Face ID or fingerprint when reopening the app.'
+                                    : 'Biometric authentication is not enrolled on this device.',
+                                style: MkTypography.caption,
+                              ),
+                            ],
+                          ),
+                        ),
+                        Switch.adaptive(
+                          value: data.biometricEnabled,
+                          activeThumbColor: MkColors.primaryPlum,
+                          onChanged: data.biometricSupported
+                              ? notifier.toggleBiometrics
+                              : null,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: MkSpacing.md),
+                  MkGlassSurface(
+                    variant: MkGlassVariant.pastelFrosted,
+                    borderRadius: BorderRadius.circular(24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('SESSION TRUST', style: MkTypography.eyebrow),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Passwordless & Firebase-verified session',
+                          style: MkTypography.cardTitle,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Your session uses verified Firebase App Check tokens and encrypted local storage. Identity documents remain strictly in volatile memory.',
+                          style: MkTypography.body.copyWith(
+                            color: MkColors.secondaryInk,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+    );
+  }
+}
+
+/// Production Payment History screen reading [paymentsViewModelProvider],
+/// [applicationViewModelProvider], and [homeViewModelProvider].
+class PaymentHistoryScreen extends ConsumerWidget {
+  const PaymentHistoryScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final payData = ref.watch(paymentsViewModelProvider).dataOrNull;
+    final edition = ref.watch(homeViewModelProvider).dataOrNull?.selectedEdition;
+    final app = ref.watch(applicationViewModelProvider).dataOrNull?.application;
+
+    final status = payData?.status;
+    final isFree = (payData?.authoritativeAmountPaise ??
+            edition?.activeFeeTotalPaise) ==
+        0;
+    final hasSubmittedFree = app?.isSubmitted == true && isFree;
+
+    return MkScaffold(
+      appBar: const MkAppBar(
+        title: 'Payment History',
+        subtitle: 'Transactions & Receipts',
+      ),
+      safeTop: false,
+      body: MkPageScroll(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (status == null && !hasSubmittedFree)
+              MkEmptyState(
+                title: 'No Completed Transactions',
+                message: isFree
+                    ? 'This edition has ₹0 waived registration entry.'
+                    : 'Your registration payment receipt will appear here once processed.',
+                icon: Icons.receipt_long_outlined,
+                actionLabel:
+                    app?.isPaymentRequired == true ? 'Complete Payment' : null,
+                onAction: app?.isPaymentRequired == true
+                    ? () => context.push(RoutePaths.payment)
+                    : null,
+              )
+            else ...[
+              if (status != null)
+                _ReceiptTile(
+                  title: edition?.title ?? 'Registration Fee',
+                  subtitle:
+                      '${status.id} · ${status.providerOrderId}',
+                  amount: NumberFormat.currency(
+                    locale: 'en_IN',
+                    symbol: '₹',
+                    decimalDigits: status.amountPaise % 100 == 0 ? 0 : 2,
+                  ).format(status.amountPaise / 100.0),
+                  status: status.state,
+                  isSuccess: status.isCaptured,
+                )
+              else if (hasSubmittedFree)
+                _ReceiptTile(
+                  title: '${edition?.title ?? 'Registration'} (Waived)',
+                  subtitle: app!.contestantCode ?? app.id,
+                  amount: '₹0',
+                  status: 'CONFIRMED',
+                  isSuccess: true,
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ReceiptTile extends StatelessWidget {
+  const _ReceiptTile({
+    required this.title,
+    required this.subtitle,
+    required this.amount,
+    required this.status,
+    required this.isSuccess,
+  });
+
+  final String title;
+  final String subtitle;
+  final String amount;
+  final String status;
+  final bool isSuccess;
+
+  @override
+  Widget build(BuildContext context) {
+    return MkGlassSurface(
+      variant: MkGlassVariant.pastelFrosted,
+      enableBlur: true,
+      blurSigma: 14,
+      borderRadius: BorderRadius.circular(22),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: isSuccess ? MkColors.successPale : MkColors.warningPale,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.receipt_long_rounded,
+              color: isSuccess ? MkColors.success : MkColors.warning,
+              size: 22,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: MkTypography.cardTitle),
+                const SizedBox(height: 3),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: MkTypography.caption,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                amount,
+                style: MkTypography.cardTitle.copyWith(fontSize: 16),
+              ),
+              const SizedBox(height: 4),
+              MkStatusBadge(
+                label: status,
+                tone: isSuccess ? MkBadgeTone.success : MkBadgeTone.warning,
+                compact: true,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Production App Settings screen with language switcher and DPDP account erasure request.
+class AppSettingsScreen extends ConsumerWidget {
+  const AppSettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final language = ref.watch(appLanguageProvider);
+    final profile = ref.watch(profileViewModelProvider).dataOrNull;
+
+    return MkScaffold(
+      appBar: const MkAppBar(
+        title: 'Settings',
+        subtitle: 'Preferences & Privacy',
+      ),
+      safeTop: false,
+      body: MkPageScroll(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            MkGlassSurface(
+              variant: MkGlassVariant.pastelFrosted,
+              enableBlur: true,
+              blurSigma: 14,
+              borderRadius: BorderRadius.circular(24),
+              child: Row(
+                children: [
+                  const Icon(Icons.translate_rounded, color: MkColors.softViolet),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('App Language', style: MkTypography.cardTitle),
+                        Text(
+                          language == AppLanguage.kn
+                              ? 'ಕನ್ನಡ (Kannada)'
+                              : 'English',
+                          style: MkTypography.caption,
+                        ),
+                      ],
+                    ),
+                  ),
+                  SegmentedButton<AppLanguage>(
+                    segments: const [
+                      ButtonSegment(value: AppLanguage.en, label: Text('EN')),
+                      ButtonSegment(
+                        value: AppLanguage.kn,
+                        label: Text('ಕನ್ನಡ'),
+                      ),
+                    ],
+                    selected: {language},
+                    onSelectionChanged: (set) {
+                      ref.read(appLanguageProvider.notifier).state = set.first;
+                    },
+                  ),
+                ],
+              ),
+            ),
+            if (profile != null) ...[
+              const SizedBox(height: MkSpacing.lg),
+              MkSecondaryButton(
+                label: 'Request Account Deletion (DPDP)',
+                icon: Icons.delete_outline_rounded,
+                onPressed: () async {
+                  final confirmed = await MkPastelDialog.confirm(
+                    context,
+                    title: 'Delete Account?',
+                    message:
+                        'Submit a DPDP Act account erasure request? Organizers will process permanent deletion of your profile and portfolio.',
+                    confirmLabel: 'Submit Request',
+                    destructive: true,
+                  );
+                  if (!confirmed || !context.mounted) return;
+                  final ok = await ref
+                      .read(profileViewModelProvider.notifier)
+                      .submitPrivacyRequest(
+                        requestType: 'DELETION',
+                        reason: 'Requested from app settings',
+                      );
+                  if (context.mounted) {
+                    MkPastelToast.show(
+                      context,
+                      message: ok
+                          ? 'Account deletion request submitted.'
+                          : 'Could not submit request.',
+                      accent: ok ? MkColors.success : MkColors.liveCoral,
+                    );
+                  }
+                },
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -1,22 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import '../../../../app/router/route_paths.dart';
 import '../../../../core/authentication/auth_provider.dart';
 import '../../../../core/design_system/animations/mk_animations.dart';
 import '../../../../core/design_system/components/mk_buttons.dart';
-import '../../../../core/design_system/components/mk_cards.dart';
 import '../../../../core/design_system/components/mk_dialogs.dart';
 import '../../../../core/design_system/components/mk_layout.dart';
+import '../../../../core/design_system/components/mk_luminous_surfaces.dart';
+import '../../../../core/design_system/components/mk_media_preview.dart';
+import '../../../../core/design_system/components/mk_pastel_dialogs.dart';
+import '../../../../core/design_system/components/mk_scaffold.dart';
 import '../../../../core/design_system/components/mk_skeleton.dart';
 import '../../../../core/design_system/components/mk_state_views.dart';
 import '../../../../core/design_system/components/mk_status_badge.dart';
 import '../../../../core/design_system/components/mk_text_field.dart';
 import '../../../../core/design_system/tokens/mk_colors.dart';
+import '../../../../core/design_system/tokens/mk_shadows.dart';
 import '../../../../core/design_system/tokens/mk_spacing.dart';
 import '../../../../core/design_system/tokens/mk_typography.dart';
-import '../../../../core/localization/app_strings.dart';
 import '../../../../core/state/async_state.dart';
 import '../../../application/presentation/view_models/application_view_model.dart';
 import '../../../home/presentation/view_models/home_view_model.dart';
@@ -49,16 +51,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Widget build(BuildContext context) {
     final auth = ref.watch(authProvider);
     final profileState = ref.watch(profileViewModelProvider);
-    final language = ref.watch(appLanguageProvider);
     final edition =
         ref.watch(homeViewModelProvider).dataOrNull?.selectedEdition;
 
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: !auth.isAuthenticated
-            ? MkPageScroll(
-                child: Column(
+    return MkScaffold(
+      body: !auth.isAuthenticated
+          ? MkPageScroll(
+              bottomPadding: 112,
+              child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const MkPageHeader(
@@ -67,13 +67,29 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       subtitle: 'Account & DPDP Privacy',
                     ),
                     const SizedBox(height: MkSpacing.lg),
-                    MkRoyalCard(
+                    Container(
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            MkColors.deepRoyalPlum,
+                            MkColors.primaryInk,
+                          ],
+                        ),
+                        borderRadius: MkRadii.organicTopLeft,
+                        boxShadow: MkShadows.pastelLifted,
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             'ACCOUNT ACCESS',
-                            style: MkTypography.eyebrowGold,
+                            style: MkTypography.eyebrow.copyWith(
+                              color: MkColors.champagne,
+                              letterSpacing: 1.3,
+                            ),
                           ),
                           const SizedBox(height: MkSpacing.xs),
                           Text(
@@ -116,19 +132,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 _ => _buildContent(
                     context,
                     profileState.dataOrNull!,
-                    language,
                     edition?.supportConfig,
                     profileState.isSubmitting,
                   ),
               },
-      ),
     );
   }
 
   Widget _buildContent(
     BuildContext context,
     ProfileDashboardData data,
-    AppLanguage language,
     Map<String, dynamic>? supportConfig,
     bool isSubmitting,
   ) {
@@ -149,147 +162,343 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             .load(silent: true);
       },
       child: MkPageScroll(
+        bottomPadding: 112,
         physics: const BouncingScrollPhysics(
           parent: AlwaysScrollableScrollPhysics(),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const MkPageHeader(
+            MkPageHeader(
               eyebrow: 'CONTESTANT ACCOUNT',
               title: 'Profile & Settings',
               subtitle: 'Account & DPDP Privacy',
+              trailing: MkCircleIconButton(
+                icon: Icons.settings_outlined,
+                tooltip: 'App Settings',
+                onTap: () => context.push(RoutePaths.appSettings),
+              ),
             ),
             const SizedBox(height: MkSpacing.md),
             MkStaggeredEntrance(
               index: 0,
-              child: MkRoyalCard(
-                showDecorativeRings: false,
-                child: Row(
-                  children: [
-                    Container(
-                      width: 56,
-                      height: 56,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: MkColors.deepPlumElevated,
-                        border: Border.all(
-                          color: MkColors.mutedGold.withValues(alpha: 0.4),
-                        ),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        (account.displayName ?? account.email ?? 'MK')
-                            .characters
-                            .first
-                            .toUpperCase(),
-                        style: MkTypography.sectionTitle.copyWith(
-                          color: MkColors.softGold,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: MkSpacing.md),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            account.displayName ?? 'Miss Karnataka Contestant',
-                            style: MkTypography.sectionTitle.copyWith(
-                              color: MkColors.ivory,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            account.phoneNumber ?? account.email ?? account.id,
-                            style: MkTypography.caption.copyWith(
-                              color: MkColors.inkOnDarkMuted,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          MkStatusBadge(
-                            label: account.accountState,
-                            tone: MkBadgeTone.gold,
-                            compact: true,
-                          ),
-                        ],
-                      ),
-                    ),
-                    MkCircleIconButton(
-                      icon: Icons.edit_outlined,
-                      tooltip: 'Edit display name',
-                      onDark: true,
-                      onTap: () =>
-                          _editDisplayName(context, account.displayName),
-                    ),
-                  ],
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(22),
+                decoration: BoxDecoration(
+                  color: MkColors.primaryInk,
+                  borderRadius: MkRadii.organicTopLeft,
+                  boxShadow: MkShadows.pastelLifted,
                 ),
-              ),
-            ),
-            if (app != null && checklist != null) ...[
-              const SizedBox(height: MkSpacing.md),
-              MkStaggeredEntrance(
-                index: 1,
-                child: MkCard(
-                  onTap: () => context.go(RoutePaths.journey),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: MkColors.softPlum,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Icon(
-                          Icons.route_rounded,
-                          color: MkColors.primaryPlum,
-                          size: 20,
-                        ),
-                      ),
-                      const SizedBox(width: MkSpacing.sm),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        Stack(
                           children: [
-                            Text(
-                              'APPLICATION TRACKER',
-                              style: MkTypography.eyebrow,
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              checklist.currentStep != null
-                                  ? 'Step ${checklist.activeStepNumber} of ${checklist.totalCount} • ${checklist.currentStep!.title}'
-                                  : 'All ${checklist.totalCount} steps complete • ${app.contestantCode ?? app.applicationState}',
-                              style: MkTypography.bodyMedium.copyWith(
-                                fontWeight: FontWeight.w600,
+                            Container(
+                              width: 72,
+                              height: 72,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: MkColors.deepRoyalPlum,
+                                border: Border.all(
+                                  color: MkColors.champagne,
+                                  width: 2,
+                                ),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                (account.displayName ?? account.email ?? 'MK')
+                                    .characters
+                                    .first
+                                    .toUpperCase(),
+                                style: MkTypography.serifDisplayFont(
+                                  fontSize: 28,
+                                  color: MkColors.champagne,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Status: ${app.applicationState.replaceAll('_', ' ')} • KYC: ${app.identityVerificationState.replaceAll('_', ' ')}',
-                              style: MkTypography.caption,
+                            if (app?.isSubmitted == true)
+                              Positioned(
+                                bottom: 0,
+                                right: 0,
+                                child: Container(
+                                  padding: const EdgeInsets.all(4),
+                                  decoration: const BoxDecoration(
+                                    color: MkColors.primaryInk,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.verified_rounded,
+                                    color: MkColors.champagne,
+                                    size: 16,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(width: MkSpacing.md),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                account.displayName ??
+                                    'Miss Karnataka Contestant',
+                                style: MkTypography.serifDisplayFont(
+                                  fontSize: 23,
+                                  color: MkColors.pureWhite,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                account.phoneNumber ??
+                                    account.email ??
+                                    account.id,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: MkTypography.caption.copyWith(
+                                  color: MkColors.inkOnDarkMuted,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 4,
+                                children: [
+                                  MkStatusBadge(
+                                    label: account.accountState,
+                                    tone: MkBadgeTone.gold,
+                                    compact: true,
+                                  ),
+                                  if (app?.contestantCode != null &&
+                                      app!.contestantCode!.trim().isNotEmpty)
+                                    MkStatusBadge(
+                                      label: app.contestantCode!.trim(),
+                                      tone: MkBadgeTone.plum,
+                                      compact: true,
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        MkCircleIconButton(
+                          icon: Icons.edit_outlined,
+                          tooltip: 'Edit display name',
+                          onDark: true,
+                          onTap: () =>
+                              _editDisplayName(context, account.displayName),
+                        ),
+                      ],
+                    ),
+                    if (app?.instagramHandle != null &&
+                        app!.instagramHandle!.trim().isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 9,
+                        ),
+                        decoration: BoxDecoration(
+                          color: MkColors.pureWhite.withValues(alpha: 0.08),
+                          borderRadius: MkRadii.pillAll,
+                          border: Border.all(
+                            color: MkColors.pureWhite.withValues(alpha: 0.14),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.alternate_email_rounded,
+                              color: MkColors.champagne,
+                              size: 14,
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                app.instagramHandle!.trim(),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: MkTypography.caption.copyWith(
+                                  color: MkColors.pureWhite,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                             ),
                           ],
                         ),
                       ),
-                      const Icon(
-                        Icons.chevron_right_rounded,
-                        color: MkColors.secondaryInk,
-                      ),
                     ],
-                  ),
+                  ],
                 ),
               ),
-            ],
-            const SizedBox(height: MkSpacing.lg),
-            const MkSectionHeader(
-              eyebrow: 'IDENTITY VAULT',
-              title: 'My KYC · Identity Verification',
             ),
-            const SizedBox(height: MkSpacing.xs),
+            if (checklist != null) ...[
+              const SizedBox(height: MkSpacing.md),
+              Row(
+                children: [
+                  Expanded(
+                    child: MkGlassSurface(
+                      variant: MkGlassVariant.pastelFrosted,
+                      borderRadius: BorderRadius.circular(20),
+                      padding: const EdgeInsets.all(15),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'PROFILE STRENGTH',
+                            style: MkTypography.eyebrow.copyWith(
+                              fontSize: 8.5,
+                              color: MkColors.softViolet,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Text(
+                                '${(checklist.progress * 100).round()}%',
+                                style: MkTypography.serifDisplayFont(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w700,
+                                  color: MkColors.primaryInk,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: ClipRRect(
+                                  borderRadius: MkRadii.pillAll,
+                                  child: LinearProgressIndicator(
+                                    value: checklist.progress.clamp(0.0, 1.0),
+                                    minHeight: 6,
+                                    backgroundColor: MkColors.canvas,
+                                    valueColor:
+                                        const AlwaysStoppedAnimation<Color>(
+                                      MkColors.softViolet,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: MkGlassSurface(
+                      variant: MkGlassVariant.pastelFrosted,
+                      borderRadius: BorderRadius.circular(20),
+                      padding: const EdgeInsets.all(15),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'KYC VERIFICATION',
+                            style: MkTypography.eyebrow.copyWith(
+                              fontSize: 8.5,
+                              color: MkColors.softViolet,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            (app?.identityVerificationState ?? 'NOT_STARTED')
+                                .replaceAll('_', ' '),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: MkTypography.cardTitle.copyWith(
+                              fontSize: 13.5,
+                              color: MkColors.primaryInk,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 22),
+            Text(
+              'ACCOUNT & PREFERENCES',
+              style: MkTypography.eyebrow.copyWith(
+                color: MkColors.primaryInk.withValues(alpha: 0.5),
+                fontSize: 10.5,
+                letterSpacing: 1.2,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              decoration: BoxDecoration(
+                color: MkColors.pureWhite,
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: [
+                  BoxShadow(
+                    color: MkColors.softViolet.withValues(alpha: 0.05),
+                    blurRadius: 20,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
+              ),
+              child: Column(
+                children: [
+                  _AccountMenuTile(
+                    icon: Icons.person_outline_rounded,
+                    title: 'Personal Details',
+                    subtitle: 'Name, Contact & Contestant Info',
+                    onTap: () => context.push(RoutePaths.personalDetails),
+                  ),
+                  const Divider(height: 1, indent: 52),
+                  _AccountMenuTile(
+                    icon: Icons.lock_outline_rounded,
+                    title: 'Security',
+                    subtitle: 'Biometric Lock & Session Trust',
+                    onTap: () => context.push(RoutePaths.securitySettings),
+                  ),
+                  const Divider(height: 1, indent: 52),
+                  _AccountToggleTile(
+                    icon: Icons.notifications_none_rounded,
+                    title: 'Marketing & Event Updates',
+                    value: account.latestConsentGranted('MARKETING_OPT_IN'),
+                    onChanged: isSubmitting
+                        ? null
+                        : (v) => notifier.updateConsent(
+                              consentType: 'MARKETING_OPT_IN',
+                              granted: v,
+                            ),
+                  ),
+                  const Divider(height: 1, indent: 52),
+                  _AccountToggleTile(
+                    icon: Icons.campaign_outlined,
+                    title: 'Publicity Release',
+                    value: account.latestConsentGranted('PUBLICITY_RELEASE'),
+                    onChanged: isSubmitting
+                        ? null
+                        : (v) => notifier.updateConsent(
+                              consentType: 'PUBLICITY_RELEASE',
+                              granted: v,
+                            ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 22),
+            Text(
+              'IDENTITY VAULT',
+              style: MkTypography.eyebrow.copyWith(
+                color: MkColors.primaryInk.withValues(alpha: 0.5),
+                fontSize: 10.5,
+                letterSpacing: 1.2,
+              ),
+            ),
+            const SizedBox(height: 12),
             MkStaggeredEntrance(
-              index: 2,
+              index: 1,
               child: GovernmentIdCard(
                 profile: idProfile,
                 onAddOrEdit: () => context.push(RoutePaths.governmentIdProfile),
@@ -303,207 +512,70 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         : null,
               ),
             ),
-            const SizedBox(height: MkSpacing.lg),
-            const MkSectionHeader(
-              eyebrow: 'PRIVACY & SECURITY',
-              title: 'Preferences & Privacy',
-            ),
-            const SizedBox(height: MkSpacing.xs),
-            MkStaggeredEntrance(
-              index: 3,
-              child: MkCard(
-                child: Column(
-                  children: [
-                    SwitchListTile.adaptive(
-                      contentPadding: EdgeInsets.zero,
-                      activeThumbColor: MkColors.primaryPlum,
-                      title: const Text('Marketing & Event Updates'),
-                      subtitle:
-                          const Text('Receive curated pageant highlights'),
-                      value: account.latestConsentGranted('MARKETING_OPT_IN'),
-                      onChanged: isSubmitting
-                          ? null
-                          : (v) => notifier.updateConsent(
-                                consentType: 'MARKETING_OPT_IN',
-                                granted: v,
-                              ),
-                    ),
-                    const Divider(),
-                    SwitchListTile.adaptive(
-                      contentPadding: EdgeInsets.zero,
-                      activeThumbColor: MkColors.primaryPlum,
-                      title: const Text('Publicity Release'),
-                      subtitle: const Text(
-                        'Allow official winner/finalist editorial showcase',
-                      ),
-                      value: account.latestConsentGranted('PUBLICITY_RELEASE'),
-                      onChanged: isSubmitting
-                          ? null
-                          : (v) => notifier.updateConsent(
-                                consentType: 'PUBLICITY_RELEASE',
-                                granted: v,
-                              ),
-                    ),
-                    if (data.biometricSupported) ...[
-                      const Divider(),
-                      SwitchListTile.adaptive(
-                        contentPadding: EdgeInsets.zero,
-                        activeThumbColor: MkColors.primaryPlum,
-                        title: const Text('Biometric App Lock'),
-                        subtitle: const Text(
-                          'Require Face ID / Fingerprint when reopening',
-                        ),
-                        value: data.biometricEnabled,
-                        onChanged: notifier.toggleBiometrics,
-                      ),
-                    ],
-                    const Divider(),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 36,
-                            height: 36,
-                            decoration: BoxDecoration(
-                              color: MkColors.softPlum,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: const Icon(
-                              Icons.translate_rounded,
-                              color: MkColors.primaryPlum,
-                              size: 18,
-                            ),
-                          ),
-                          const SizedBox(width: MkSpacing.sm),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'App Language',
-                                  style: MkTypography.bodyMedium,
-                                ),
-                                Text(
-                                  language == AppLanguage.kn
-                                      ? 'ಕನ್ನಡ (Kannada)'
-                                      : 'English',
-                                  style: MkTypography.caption,
-                                ),
-                              ],
-                            ),
-                          ),
-                          SegmentedButton<AppLanguage>(
-                            segments: const [
-                              ButtonSegment(
-                                value: AppLanguage.en,
-                                label: Text('EN'),
-                              ),
-                              ButtonSegment(
-                                value: AppLanguage.kn,
-                                label: Text('ಕನ್ನಡ'),
-                              ),
-                            ],
-                            selected: {language},
-                            onSelectionChanged: (set) {
-                              ref.read(appLanguageProvider.notifier).state =
-                                  set.first;
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+            const SizedBox(height: 22),
+            Text(
+              'SUPPORT & PRIVACY',
+              style: MkTypography.eyebrow.copyWith(
+                color: MkColors.primaryInk.withValues(alpha: 0.5),
+                fontSize: 10.5,
+                letterSpacing: 1.2,
               ),
             ),
-            const SizedBox(height: MkSpacing.lg),
-            const MkSectionHeader(
-              eyebrow: 'DATA RIGHTS',
-              title: 'DPDP Data Rights',
-            ),
-            const SizedBox(height: MkSpacing.xs),
-            MkStaggeredEntrance(
-              index: 4,
-              child: MkCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Submit a DPDP Act access, correction, or account deletion request.',
-                      style: MkTypography.caption,
+            const SizedBox(height: 12),
+            Container(
+              decoration: BoxDecoration(
+                color: MkColors.pureWhite,
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: [
+                  BoxShadow(
+                    color: MkColors.softViolet.withValues(alpha: 0.05),
+                    blurRadius: 20,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
+              ),
+              child: Column(
+                children: [
+                  _AccountMenuTile(
+                    icon: Icons.receipt_long_outlined,
+                    title: 'Payment History',
+                    subtitle: 'Transactions & Official Receipts',
+                    onTap: () => context.push(RoutePaths.paymentHistory),
+                  ),
+                  const Divider(height: 1, indent: 52),
+                  _AccountMenuTile(
+                    icon: Icons.shield_outlined,
+                    title: 'DPDP Data Rights',
+                    subtitle: data.privacyRequests.isNotEmpty
+                        ? '${data.privacyRequests.length} request(s) submitted'
+                        : 'Data Access, Correction & Erasure',
+                    onTap: () => _showPrivacyRequestSheet(context),
+                  ),
+                  const Divider(height: 1, indent: 52),
+                  _AccountMenuTile(
+                    icon: Icons.help_outline_rounded,
+                    title: 'Contestant Support',
+                    subtitle: supportConfig?['email']?.toString() ??
+                        'support@misskarnataka.in',
+                    onTap: () => MkPastelToast.show(
+                      context,
+                      message: supportConfig?['hours']?.toString() ??
+                          'Support hours: Mon–Sat, 10:00 AM – 6:30 PM IST',
+                      accent: MkColors.softViolet,
                     ),
-                    const SizedBox(height: MkSpacing.sm),
-                    MkSecondaryButton(
-                      label: 'New Privacy Request',
-                      icon: Icons.privacy_tip_outlined,
-                      onPressed: () => _showPrivacyRequestSheet(context),
-                    ),
-                    if (data.privacyRequests.isNotEmpty) ...[
-                      const Divider(height: MkSpacing.lg),
-                      ...data.privacyRequests.take(3).map(
-                            (r) => Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      '${r.requestType} • ${DateFormat('d MMM y').format(r.createdAt.toLocal())}',
-                                      style: MkTypography.body.copyWith(
-                                        fontSize: 13,
-                                      ),
-                                    ),
-                                  ),
-                                  MkStatusBadge(
-                                    label: r.state,
-                                    tone: MkBadgeTone.plum,
-                                    compact: true,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                    ],
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: MkSpacing.md),
-            MkStaggeredEntrance(
-              index: 5,
-              child: MkCard(
-                backgroundColor: MkColors.softSurface,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('CONTESTANT SUPPORT', style: MkTypography.eyebrow),
-                    const SizedBox(height: 6),
-                    Text(
-                      supportConfig?['email']?.toString() ??
-                          'support@misskarnataka.in',
-                      style: MkTypography.bodyMedium,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      supportConfig?['hours']?.toString() ??
-                          'Monday – Saturday • 10:00 AM – 6:30 PM IST',
-                      style: MkTypography.caption,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: MkSpacing.lg),
-            MkSecondaryButton(
-              label: 'Sign Out',
-              icon: Icons.logout_rounded,
-              onPressed: () async {
-                final confirmed = await MkDialogs.confirm(
+            const SizedBox(height: 28),
+            GestureDetector(
+              onTap: () async {
+                final confirmed = await MkPastelDialog.confirm(
                   context,
-                  title: 'Sign Out?',
+                  title: 'Log Out?',
                   message:
-                      'Your saved draft remains safely on Miss Karnataka servers.',
-                  confirmLabel: 'Sign Out',
+                      'Are you sure you want to log out? Your application draft stays safe on our servers.',
+                  confirmLabel: 'Log Out',
                   destructive: true,
                 );
                 if (!confirmed || !context.mounted) return;
@@ -517,6 +589,29 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 await ref.read(authProvider.notifier).logout();
                 if (context.mounted) context.go(RoutePaths.home);
               },
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 18),
+                decoration: BoxDecoration(
+                  color: MkColors.liveCoral.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(100),
+                  border: Border.all(
+                    color: MkColors.liveCoral.withValues(alpha: 0.3),
+                    width: 1.5,
+                  ),
+                ),
+                child: Center(
+                  child: Text(
+                    'Log Out',
+                    style: MkTypography.button.copyWith(
+                      color: MkColors.liveCoral,
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                ),
+              ),
             ),
           ],
         ),
@@ -541,45 +636,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       );
       return;
     }
-    final isPdf = bytes.length >= 4 &&
-        bytes[0] == 0x25 &&
-        bytes[1] == 0x50 &&
-        bytes[2] == 0x44 &&
-        bytes[3] == 0x46;
 
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Government ID Proof'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (isPdf)
-              Text(
-                'PDF document verified (${(bytes.length / 1024).round()} KB). Held strictly in volatile memory.',
-                style: MkTypography.body,
-              )
-            else
-              ClipRRect(
-                borderRadius: MkRadii.mdAll,
-                child: Image.memory(bytes, fit: BoxFit.contain),
-              ),
-            if (hasBackSide) ...[
-              const SizedBox(height: 8),
-              Text(
-                'Back side also stored encrypted.',
-                style: MkTypography.caption,
-              ),
-            ],
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
+    await MkPastelMediaPreview.show(
+      context,
+      title: 'Government ID Proof',
+      eyebrow: 'ENCRYPTED KYC RECORD',
+      subtitle: hasBackSide ? 'Front & back sides stored encrypted' : null,
+      bytes: bytes,
+      onLoadSecondary: hasBackSide
+          ? () => notifier.loadPreviewBytes(versionId: versionId, side: 'BACK')
+          : null,
     );
   }
 
@@ -667,7 +733,7 @@ class _EditDisplayNameFormState extends State<_EditDisplayNameForm> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        MkTextField(
+        MkGlassTextField(
           label: 'Display Name',
           controller: _ctrl,
           errorText: _error,
@@ -739,7 +805,7 @@ class _PrivacyRequestFormState extends State<_PrivacyRequestForm> {
           },
         ),
         const SizedBox(height: MkSpacing.md),
-        MkTextField(
+        MkGlassTextField(
           label: 'Details / Reason',
           controller: _reasonCtrl,
           maxLines: 3,
@@ -751,6 +817,97 @@ class _PrivacyRequestFormState extends State<_PrivacyRequestForm> {
           onPressed: _submit,
         ),
       ],
+    );
+  }
+}
+
+class _AccountMenuTile extends StatelessWidget {
+  const _AccountMenuTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+        child: Row(
+          children: [
+            Icon(icon, color: MkColors.softViolet, size: 20),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: MkTypography.bodyMedium.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(subtitle, style: MkTypography.caption),
+                ],
+              ),
+            ),
+            Icon(
+              Icons.arrow_forward_ios_rounded,
+              size: 13,
+              color: MkColors.secondaryInk.withValues(alpha: 0.6),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AccountToggleTile extends StatelessWidget {
+  const _AccountToggleTile({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final IconData icon;
+  final String title;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+      child: Row(
+        children: [
+          Icon(icon, color: MkColors.softViolet, size: 20),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(
+              title,
+              style: MkTypography.bodyMedium.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          Switch.adaptive(
+            value: value,
+            activeTrackColor: MkColors.softViolet,
+            onChanged: onChanged,
+          ),
+        ],
+      ),
     );
   }
 }

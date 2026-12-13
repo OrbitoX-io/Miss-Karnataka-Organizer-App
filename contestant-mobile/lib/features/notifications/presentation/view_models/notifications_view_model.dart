@@ -218,6 +218,15 @@ class NotificationsViewModel extends StateNotifier<NotificationsState> {
     );
   }
 
+  Future<void> dismissNotification(String id) async {
+    final readIds = await _storage.readNotificationIds();
+    readIds.add(id);
+    await _storage.saveReadNotificationIds(readIds);
+    state = state.copyWith(
+      items: state.items.where((n) => n.id != id).toList(),
+    );
+  }
+
   String _inferDeepLink(String title, String body) {
     final lower = '$title $body'.toLowerCase();
     if (lower.contains('payment') || lower.contains('receipt')) {

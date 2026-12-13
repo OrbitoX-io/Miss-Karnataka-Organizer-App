@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../core/design_system/components/mk_cards.dart';
+import '../../../../core/design_system/components/mk_luminous_surfaces.dart';
 import '../../../../core/design_system/components/mk_timeline_item.dart';
 import '../../../../core/design_system/tokens/mk_colors.dart';
 import '../../../../core/design_system/tokens/mk_spacing.dart';
@@ -96,7 +96,7 @@ KycStatusPresentation kycPresentationFor(CanonicalKycStatus status) {
         displayMessage: 'KYC Submitted — Pending Review',
         icon: Icons.schedule_rounded,
         foreground: MkColors.warning,
-        background: MkColors.softGold,
+        background: MkColors.champagneGlow,
         border: Color(0xFFE2CEB2),
       ),
     CanonicalKycStatus.underReview => const KycStatusPresentation(
@@ -208,8 +208,11 @@ class KycChecklist extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isVerified = verificationStatus == CanonicalKycStatus.verified;
-    return MkCard(
-      backgroundColor: MkColors.softSurface,
+    return MkGlassSurface(
+      variant: MkGlassVariant.pastelFrosted,
+      enableBlur: true,
+      borderRadius: BorderRadius.circular(24),
+      padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -248,7 +251,7 @@ class KycChecklist extends StatelessWidget {
                         : Icons.radio_button_unchecked_rounded,
                     size: 18,
                     color: step.completed
-                        ? MkColors.primaryPlum
+                        ? MkColors.softViolet
                         : MkColors.secondaryInk,
                   ),
                   const SizedBox(width: 8),
@@ -266,11 +269,21 @@ class KycChecklist extends StatelessWidget {
                     ),
                   ),
                   if (!step.completed && step.required && onStepTap != null)
-                    Text(
-                      'Complete',
-                      style: MkTypography.caption.copyWith(
-                        color: MkColors.primaryPlum,
-                        fontWeight: FontWeight.w700,
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: MkColors.mist,
+                        borderRadius: MkRadii.pillAll,
+                      ),
+                      child: Text(
+                        'Complete',
+                        style: MkTypography.caption.copyWith(
+                          color: MkColors.softViolet,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                 ],

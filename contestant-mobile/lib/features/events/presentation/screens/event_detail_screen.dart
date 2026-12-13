@@ -1,17 +1,20 @@
+import 'dart:ui';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../../../../core/design_system/animations/mk_animations.dart';
-import '../../../../core/design_system/components/mk_app_bar.dart';
+import '../../../../app/router/route_paths.dart';
 import '../../../../core/design_system/components/mk_buttons.dart';
-import '../../../../core/design_system/components/mk_cards.dart';
+import '../../../../core/design_system/components/mk_cards.dart' show MkInfoBanner;
 import '../../../../core/design_system/components/mk_dialogs.dart';
-import '../../../../core/design_system/components/mk_layout.dart';
+import '../../../../core/design_system/components/mk_pastel_dialogs.dart';
+import '../../../../core/design_system/components/mk_scaffold.dart';
 import '../../../../core/design_system/components/mk_skeleton.dart';
 import '../../../../core/design_system/components/mk_state_views.dart';
-import '../../../../core/design_system/components/mk_status_badge.dart';
 import '../../../../core/design_system/tokens/mk_colors.dart';
+import '../../../../core/design_system/tokens/mk_shadows.dart';
 import '../../../../core/design_system/tokens/mk_spacing.dart';
 import '../../../../core/design_system/tokens/mk_typography.dart';
 import '../../../../core/errors/error_mapper.dart';
@@ -36,12 +39,10 @@ class EventDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final eventId = ref.watch(selectedEditionIdProvider);
     final app = ref.watch(applicationViewModelProvider).dataOrNull?.application;
+    final repo = ref.read(publicDiscoveryRepositoryProvider);
 
-    return Scaffold(
-      appBar: const MkAppBar(
-        title: 'Event Details',
-        subtitle: 'Official Schedule',
-      ),
+    return MkScaffold(
+      safeTop: false,
       body: eventId == null
           ? const MkEmptyState(
               title: 'Edition Missing',
@@ -58,132 +59,298 @@ class EventDetailScreen extends ConsumerWidget {
                 ),
                 data: (item) {
                   final start = item.startsAt.toLocal();
-                  final end = item.endsAt.toLocal();
-                  return MkPageScroll(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        MkStaggeredEntrance(
-                          index: 0,
-                          child: MkRoyalCard(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                MkStatusBadge(
-                                  label: item.scheduleType,
-                                  tone: MkBadgeTone.gold,
-                                  compact: true,
-                                ),
-                                const SizedBox(height: MkSpacing.sm),
-                                Text(
-                                  item.title,
-                                  style: MkTypography.pageTitle.copyWith(
-                                    color: MkColors.ivory,
-                                  ),
-                                ),
-                                const SizedBox(height: MkSpacing.sm),
-                                Text(
-                                  '${DateFormat('EEEE, d MMMM y').format(start)}\n${DateFormat('h:mm a').format(start)} – ${DateFormat('h:mm a').format(end)} IST',
-                                  style: MkTypography.body.copyWith(
-                                    color: MkColors.inkOnDarkMuted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: MkSpacing.md),
-                        if (item.venueDetails != null)
-                          Padding(
-                            padding:
-                                const EdgeInsets.only(bottom: MkSpacing.md),
-                            child: MkStaggeredEntrance(
-                              index: 1,
-                              child: MkCard(
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width: 40,
-                                      height: 40,
-                                      decoration: BoxDecoration(
-                                        color: MkColors.softPlum,
-                                        borderRadius: MkRadii.mdAll,
-                                      ),
-                                      child: const Icon(
-                                        Icons.location_on_outlined,
-                                        color: MkColors.primaryPlum,
-                                      ),
-                                    ),
-                                    const SizedBox(width: MkSpacing.sm),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            'VENUE',
-                                            style: MkTypography.eyebrow,
-                                          ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            item.venueDetails!,
-                                            style: MkTypography.bodyMedium,
-                                          ),
+                  final hasBanner = item.bannerAssetId != null &&
+                      item.bannerAssetId!.isNotEmpty;
+
+                  return Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      SingleChildScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        padding: const EdgeInsets.only(bottom: 112),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // 1. Demo Full-Bleed Hero with Floating Back Button
+                            SizedBox(
+                              height: 330,
+                              width: double.infinity,
+                              child: Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  if (hasBanner)
+                                    CachedNetworkImage(
+                                      imageUrl: repo.publicMediaUrl(
+                                          item.bannerAssetId!),
+                                      fit: BoxFit.cover,
+                                      errorWidget: (_, __, ___) =>
+                                          _heroFallbackBackdrop(),
+                                    )
+                                  else
+                                    _heroFallbackBackdrop(),
+                                  DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topCenter,
+                                        end: Alignment.bottomCenter,
+                                        colors: [
+                                          Colors.black.withValues(alpha: 0.35),
+                                          Colors.transparent,
+                                          MkColors.primaryInk
+                                              .withValues(alpha: 0.9),
                                         ],
+                                        stops: const [0.0, 0.45, 1.0],
                                       ),
                                     ),
-                                  ],
-                                ),
+                                  ),
+                                  SafeArea(
+                                    bottom: false,
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 20,
+                                        vertical: 12,
+                                      ),
+                                      child: Align(
+                                        alignment: Alignment.topLeft,
+                                        child: _blurredHeroIconButton(
+                                          icon: Icons.arrow_back_rounded,
+                                          onTap: () => context.pop(),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          ),
-                        if (item.description != null &&
-                            item.description!.isNotEmpty)
-                          Padding(
-                            padding:
-                                const EdgeInsets.only(bottom: MkSpacing.md),
-                            child: MkStaggeredEntrance(
-                              index: 2,
-                              child: MkCard(
+
+                            // 2. Demo Overlapping Rounded Sheet
+                            Transform.translate(
+                              offset: const Offset(0, -38),
+                              child: Container(
+                                width: double.infinity,
+                                margin:
+                                    const EdgeInsets.symmetric(horizontal: 16),
+                                padding: const EdgeInsets.all(24),
+                                decoration: BoxDecoration(
+                                  color: MkColors.pureWhite,
+                                  borderRadius: BorderRadius.circular(32),
+                                  boxShadow: MkShadows.pastelLifted,
+                                ),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
-                                      'BRIEFING',
-                                      style: MkTypography.eyebrow,
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 5,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: MkColors.pearlLavender
+                                            .withValues(alpha: 0.35),
+                                        borderRadius: MkRadii.pillAll,
+                                      ),
+                                      child: Text(
+                                        item.scheduleType
+                                            .replaceAll('_', ' ')
+                                            .toUpperCase(),
+                                        style: MkTypography.eyebrow.copyWith(
+                                          color: MkColors.softViolet,
+                                          fontSize: 9.5,
+                                        ),
+                                      ),
                                     ),
-                                    const SizedBox(height: 6),
+                                    const SizedBox(height: 14),
                                     Text(
-                                      item.description!,
-                                      style: MkTypography.body,
+                                      item.title,
+                                      style: MkTypography.serifDisplayFont(
+                                        color: MkColors.primaryInk,
+                                        fontSize: 30,
+                                        fontWeight: FontWeight.w600,
+                                        height: 1.08,
+                                      ),
                                     ),
+                                    const SizedBox(height: 20),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: _bentoTile(
+                                            Icons.calendar_month_rounded,
+                                            'DATE',
+                                            DateFormat('d MMM y').format(start),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: _bentoTile(
+                                            Icons.access_time_rounded,
+                                            'TIME',
+                                            '${DateFormat('h:mm a').format(start)} IST',
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    if (item.venueDetails != null &&
+                                        item.venueDetails!.isNotEmpty) ...[
+                                      const SizedBox(height: 12),
+                                      _bentoTile(
+                                        Icons.location_on_rounded,
+                                        'VENUE',
+                                        item.venueDetails!,
+                                      ),
+                                    ],
+                                    const SizedBox(height: 24),
+                                    Text(
+                                      'About this session',
+                                      style: MkTypography.serifDisplayFont(
+                                        color: MkColors.primaryInk,
+                                        fontSize: 22,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      (item.description != null &&
+                                              item.description!
+                                                  .trim()
+                                                  .isNotEmpty)
+                                          ? item.description!
+                                          : 'Arrive 15 minutes early and carry a valid government photo ID matching your registration.',
+                                      style: MkTypography.body.copyWith(
+                                        color: MkColors.primaryInk
+                                            .withValues(alpha: 0.65),
+                                        fontSize: 14,
+                                        height: 1.55,
+                                      ),
+                                    ),
+                                    if (app != null) ...[
+                                      const SizedBox(height: 28),
+                                      Text(
+                                        'Your Entry Pass',
+                                        style: MkTypography.serifDisplayFont(
+                                          color: MkColors.primaryInk,
+                                          fontSize: 22,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 12),
+                                      GestureDetector(
+                                        onTap: () => context.push(
+                                          RoutePaths.eventTicketPath(
+                                              scheduleId),
+                                        ),
+                                        child: MkPastelTicket(
+                                          eventTitle: item.title,
+                                          date: DateFormat('d MMM')
+                                              .format(start),
+                                          venue: item.venueDetails ?? 'TBA',
+                                          ticketId: app.contestantCode
+                                                      ?.trim()
+                                                      .isNotEmpty ==
+                                                  true
+                                              ? app.contestantCode!.trim()
+                                              : 'DRAFT',
+                                          isActive: app.isSubmitted,
+                                        ),
+                                      ),
+                                    ] else ...[
+                                      const SizedBox(height: 20),
+                                      const MkInfoBanner(
+                                        title: 'Attendance & Check-in',
+                                        message:
+                                            'Submitted contestants should bring their government photo ID for venue check-in.',
+                                        icon: Icons.badge_outlined,
+                                        tintColor: MkColors.softPlum,
+                                        iconColor: MkColors.softViolet,
+                                      ),
+                                    ],
                                   ],
                                 ),
                               ),
                             ),
-                          ),
-                        MkStaggeredEntrance(
-                          index: 3,
-                          child: MkInfoBanner(
-                            title: 'Attendance & Check-in',
-                            message:
-                                '${app?.contestantCode != null ? 'Bring your government photo ID and reference your Contestant Code (${app!.contestantCode}).' : 'Submitted contestants should bring their government photo ID for check-in.'}\nNote: Digital QR event passes are not issued by the current platform API.',
-                            icon: Icons.badge_outlined,
-                            tintColor: MkColors.softPlum,
-                            iconColor: MkColors.primaryPlum,
+                          ],
+                        ),
+                      ),
+
+                      // 3. Demo Sticky Frosted Bottom CTA Bar
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: ClipRRect(
+                          child: BackdropFilter(
+                            filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                            child: Container(
+                              padding: EdgeInsets.fromLTRB(
+                                24,
+                                14,
+                                24,
+                                14 + MediaQuery.paddingOf(context).bottom,
+                              ),
+                              decoration: BoxDecoration(
+                                color: MkColors.pureWhite.withValues(alpha: 0.86),
+                                border: Border(
+                                  top: BorderSide(
+                                    color: MkColors.pureWhite
+                                        .withValues(alpha: 0.6),
+                                  ),
+                                ),
+                              ),
+                              child: MkPrimaryButton(
+                                label: 'Add Calendar Reminder',
+                                icon: Icons.notification_add_outlined,
+                                onPressed: () =>
+                                    _openCalendarReminder(context, item),
+                              ),
+                            ),
                           ),
                         ),
-                        const SizedBox(height: MkSpacing.lg),
-                        MkPrimaryButton(
-                          label: 'Add Calendar Reminder',
-                          icon: Icons.notification_add_outlined,
-                          onPressed: () => _openCalendarReminder(context, item),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   );
                 },
               ),
+    );
+  }
+
+  Widget _heroFallbackBackdrop() {
+    return const DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            MkColors.deepRoyalPlum,
+            MkColors.royalViolet,
+            MkColors.midnightIndigo,
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _blurredHeroIconButton({
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: ClipRRect(
+        borderRadius: MkRadii.pillAll,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+          child: Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: MkColors.pureWhite.withValues(alpha: 0.22),
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: MkColors.pureWhite.withValues(alpha: 0.35),
+              ),
+            ),
+            child: Icon(icon, color: MkColors.pureWhite, size: 20),
+          ),
+        ),
+      ),
     );
   }
 
@@ -209,5 +376,52 @@ class EventDetailScreen extends ConsumerWidget {
         isError: true,
       );
     }
+  }
+
+  Widget _bentoTile(IconData icon, String label, String value) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: MkColors.canvas,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: const BoxDecoration(
+              color: MkColors.pureWhite,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, color: MkColors.softViolet, size: 16),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: MkTypography.eyebrow.copyWith(
+                    fontSize: 8.5,
+                    color: MkColors.secondaryInk,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: MkTypography.bodyMedium.copyWith(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

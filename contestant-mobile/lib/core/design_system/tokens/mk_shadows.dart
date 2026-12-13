@@ -53,6 +53,22 @@ class MkShadows {
   ];
 
   static const List<BoxShadow> goldGlow = elevated;
+
+  static const List<BoxShadow> pastelSoft = [
+    BoxShadow(
+      color: Color(0x1A8874CB),
+      blurRadius: 24,
+      offset: Offset(0, 10),
+    ),
+  ];
+
+  static const List<BoxShadow> pastelLifted = [
+    BoxShadow(
+      color: Color(0x338874CB),
+      blurRadius: 40,
+      offset: Offset(0, 20),
+    ),
+  ];
 }
 
 @immutable

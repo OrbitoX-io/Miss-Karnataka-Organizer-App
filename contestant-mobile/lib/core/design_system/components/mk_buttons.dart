@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../animations/mk_animations.dart';
 import '../tokens/mk_colors.dart';
+import '../tokens/mk_shadows.dart';
 import '../tokens/mk_spacing.dart';
 import '../tokens/mk_typography.dart';
 
@@ -26,12 +27,16 @@ class MkPrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null && !isLoading;
-    final bgColor = onDark ? MkColors.softGold : MkColors.primaryPlum;
-    final fgColor = onDark ? MkColors.deepPlum : MkColors.surface;
+    final bgColor = onDark ? MkColors.champagne : MkColors.primaryInk;
+    final fgColor = onDark ? MkColors.primaryInk : MkColors.pureWhite;
 
-    final button = SizedBox(
+    final button = Container(
       width: expanded ? double.infinity : null,
-      height: 52,
+      height: 54,
+      decoration: BoxDecoration(
+        borderRadius: MkRadii.pillAll,
+        boxShadow: enabled && !onDark ? MkShadows.pastelLifted : null,
+      ),
       child: FilledButton(
         onPressed: enabled ? onPressed : null,
         style: FilledButton.styleFrom(
@@ -41,7 +46,7 @@ class MkPrimaryButton extends StatelessWidget {
           disabledForegroundColor: fgColor.withValues(alpha: 0.7),
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: MkSpacing.lg),
-          shape: RoundedRectangleBorder(borderRadius: MkRadii.lgAll),
+          shape: RoundedRectangleBorder(borderRadius: MkRadii.pillAll),
         ),
         child: Row(
           mainAxisSize: expanded ? MainAxisSize.max : MainAxisSize.min,
@@ -106,9 +111,10 @@ class MkSecondaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null && !isLoading;
-    final fgColor = onDark ? MkColors.inkOnDark : MkColors.primaryPlum;
-    final borderColor =
-        onDark ? MkColors.surface.withValues(alpha: 0.4) : MkColors.lavender;
+    final fgColor = onDark ? MkColors.pureWhite : MkColors.primaryInk;
+    final borderColor = onDark
+        ? MkColors.pearlLavender.withValues(alpha: 0.42)
+        : MkColors.pearlLavender.withValues(alpha: 0.85);
 
     final button = SizedBox(
       width: expanded ? double.infinity : null,
@@ -117,10 +123,11 @@ class MkSecondaryButton extends StatelessWidget {
         onPressed: enabled ? onPressed : null,
         style: OutlinedButton.styleFrom(
           foregroundColor: fgColor,
-          backgroundColor: onDark ? Colors.transparent : MkColors.surface,
-          side: BorderSide(color: borderColor, width: 1.15),
+          backgroundColor:
+              onDark ? Colors.transparent : MkColors.pureWhite.withValues(alpha: 0.9),
+          side: BorderSide(color: borderColor, width: 1.2),
           padding: const EdgeInsets.symmetric(horizontal: MkSpacing.lg),
-          shape: RoundedRectangleBorder(borderRadius: MkRadii.lgAll),
+          shape: RoundedRectangleBorder(borderRadius: MkRadii.pillAll),
         ),
         child: Row(
           mainAxisSize: expanded ? MainAxisSize.max : MainAxisSize.min,
@@ -183,21 +190,28 @@ class MkCircleIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bg =
-        onDark ? MkColors.surface.withValues(alpha: 0.12) : MkColors.surface;
-    final border =
-        onDark ? MkColors.surface.withValues(alpha: 0.24) : MkColors.border;
-    final fg = onDark ? MkColors.inkOnDark : MkColors.primaryInk;
+        onDark ? MkColors.pureWhite.withValues(alpha: 0.14) : MkColors.pureWhite;
+    final border = onDark
+        ? MkColors.pearlLavender.withValues(alpha: 0.3)
+        : MkColors.pearlLavender.withValues(alpha: 0.65);
+    final fg = onDark ? MkColors.pureWhite : MkColors.primaryInk;
 
-    final button = Material(
-      color: bg,
-      shape: CircleBorder(side: BorderSide(color: border)),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: SizedBox(
-          width: 42,
-          height: 42,
-          child: Icon(icon, color: fg, size: 20),
+    final button = Container(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        boxShadow: onDark ? null : MkShadows.pastelSoft,
+      ),
+      child: Material(
+        color: bg,
+        shape: CircleBorder(side: BorderSide(color: border)),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox(
+            width: 42,
+            height: 42,
+            child: Icon(icon, color: fg, size: 20),
+          ),
         ),
       ),
     );
