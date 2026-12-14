@@ -24,6 +24,28 @@ class ApiClient {
   String buildPublicMediaUrl(String publicAssetId) =>
       '$baseUrl/public/media/$publicAssetId/content';
 
+  /// Probes the unprefixed liveness endpoint (`GET /health/live`).
+  Future<bool> checkHealthLive({CancelToken? cancelToken}) async {
+    try {
+      final origin = AppEnvironment.originFromBaseUrl(baseUrl);
+      final response = await _dio.getUri<dynamic>(
+        Uri.parse('$origin/health/live'),
+        cancelToken: cancelToken,
+        options: Options(extra: {'requiresAuth': false, 'skipAppCheck': true}),
+      );
+      final raw = response.data;
+      if (raw is Map<String, dynamic>) {
+        final payload = raw['data'] is Map<String, dynamic>
+            ? raw['data'] as Map<String, dynamic>
+            : raw;
+        return payload['status']?.toString().toLowerCase() == 'ok';
+      }
+      return false;
+    } on DioException catch (e) {
+      throw ErrorMapper.fromDioException(e);
+    }
+  }
+
   Future<T> get<T>(
     String path, {
     required T Function(dynamic json) parser,
@@ -166,6 +188,8 @@ final tokenProviderCallbackProvider = Provider<TokenProvider>((ref) {
   return ({bool forceRefresh = false}) async => null;
 });
 
+final cachedAppCheckTokenProvider = StateProvider<String?>((ref) => null);
+
 final appCheckProviderCallbackProvider = Provider<AppCheckTokenProvider>((ref) {
   return () async => null;
 });
@@ -189,7 +213,12 @@ final apiClientProvider = Provider<ApiClient>((ref) {
 
   dio.interceptors.addAll([
     CorrelationIdInterceptor(),
-    AppCheckInterceptor(ref.watch(appCheckProviderCallbackProvider)),
+    AppCheckInterceptor(
+      ref.watch(appCheckProviderCallbackProvider),
+      onTokenResolved: (token) {
+        ref.read(cachedAppCheckTokenProvider.notifier).state = token;
+      },
+    ),
     AuthInterceptor(
       dio: dio,
       tokenProvider: ref.watch(tokenProviderCallbackProvider),

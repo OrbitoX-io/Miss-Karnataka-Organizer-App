@@ -26,8 +26,54 @@ class AppEnvironment {
   final Duration receiveTimeout;
   final Duration sendTimeout;
 
+  static const String liveApiOrigin = 'https://api.femina.maxoratech.in';
+  static const String liveApiBaseUrl = '$liveApiOrigin/api/v1';
+
   bool get isProduction => name == AppEnvName.production;
   bool get isDevelopment => name == AppEnvName.development;
+
+  /// Root HTTP origin without the `/api/v1` prefix (e.g. `https://api.femina.maxoratech.in`).
+  String get apiOrigin => originFromBaseUrl(apiBaseUrl);
+
+  /// Live probe endpoint excluded from the `/api/v1` global prefix (`GET /health/live`).
+  String get healthLiveUrl => '$apiOrigin/health/live';
+
+  /// Readiness probe endpoint excluded from the `/api/v1` global prefix (`GET /health/ready`).
+  String get healthReadyUrl => '$apiOrigin/health/ready';
+
+  static String originFromBaseUrl(String baseUrl) {
+    var normalized = baseUrl.trim();
+    while (normalized.endsWith('/')) {
+      normalized = normalized.substring(0, normalized.length - 1);
+    }
+    if (normalized.endsWith('/api/v1')) {
+      return normalized.substring(0, normalized.length - '/api/v1'.length);
+    }
+    return normalized;
+  }
+
+  /// Normalizes a domain, health URL, or base URL override into the canonical `/api/v1` base URL.
+  static String normalizeApiBaseUrl(String rawUrl) {
+    var normalized = rawUrl.trim();
+    while (normalized.endsWith('/')) {
+      normalized = normalized.substring(0, normalized.length - 1);
+    }
+    for (final probeSuffix in const ['/health/live', '/health/ready']) {
+      if (normalized.endsWith(probeSuffix)) {
+        normalized = normalized.substring(
+          0,
+          normalized.length - probeSuffix.length,
+        );
+      }
+    }
+    while (normalized.endsWith('/')) {
+      normalized = normalized.substring(0, normalized.length - 1);
+    }
+    if (normalized.endsWith('/api/v1')) {
+      return normalized;
+    }
+    return '$normalized/api/v1';
+  }
 
   static String _defaultDevBaseUrl() {
     if (!kIsWeb && Platform.isAndroid) {
@@ -38,7 +84,7 @@ class AppEnvironment {
 
   factory AppEnvironment.fromDartDefines([AppEnvName? overrideEnv]) {
     const rawEnv =
-        String.fromEnvironment('MK_ENV', defaultValue: 'development');
+        String.fromEnvironment('MK_ENV', defaultValue: 'production');
     const customBaseUrl =
         String.fromEnvironment('MK_API_BASE_URL', defaultValue: '');
     const appVersion =
@@ -50,16 +96,16 @@ class AppEnvironment {
 
     final resolvedEnv = overrideEnv ??
         switch (rawEnv.toLowerCase()) {
-          'prod' || 'production' => AppEnvName.production,
+          'dev' || 'development' => AppEnvName.development,
           'stage' || 'staging' => AppEnvName.staging,
-          _ => AppEnvName.development,
+          _ => AppEnvName.production,
         };
 
     final baseUrl = customBaseUrl.isNotEmpty
-        ? customBaseUrl
+        ? normalizeApiBaseUrl(customBaseUrl)
         : switch (resolvedEnv) {
-            AppEnvName.production => 'https://api.misskarnataka.in/api/v1',
-            AppEnvName.staging => 'https://staging-api.misskarnataka.in/api/v1',
+            AppEnvName.production => liveApiBaseUrl,
+            AppEnvName.staging => liveApiBaseUrl,
             AppEnvName.development => _defaultDevBaseUrl(),
           };
 

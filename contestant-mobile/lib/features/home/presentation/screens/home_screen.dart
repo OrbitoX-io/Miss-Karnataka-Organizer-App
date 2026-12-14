@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +8,7 @@ import '../../../../core/authentication/auth_provider.dart';
 import '../../../../core/design_system/animations/mk_animations.dart';
 import '../../../../core/design_system/components/mk_floating_background.dart';
 import '../../../../core/design_system/components/mk_layout.dart';
+import '../../../../core/design_system/components/mk_public_image.dart';
 import '../../../../core/design_system/components/mk_state_views.dart';
 import '../../../../core/design_system/tokens/mk_colors.dart';
 import '../../../../core/design_system/tokens/mk_motion.dart';
@@ -516,7 +516,7 @@ class _HomeSeasonEventCard extends StatelessWidget {
                 width: 96,
                 height: double.infinity,
                 child: hasImage
-                    ? CachedNetworkImage(
+                    ? MkPublicImage(
                         imageUrl: repo.publicMediaUrl(schedule.bannerAssetId!),
                         fit: BoxFit.cover,
                         placeholder: (_, __) => _eventArtFallback(),

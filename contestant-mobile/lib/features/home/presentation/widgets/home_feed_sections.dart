@@ -5,6 +5,7 @@ import '../../../../core/design_system/animations/mk_animations.dart';
 import '../../../../core/design_system/components/mk_buttons.dart';
 import '../../../../core/design_system/components/mk_dialogs.dart';
 import '../../../../core/design_system/components/mk_luminous_surfaces.dart';
+import '../../../../core/design_system/components/mk_public_image.dart';
 import '../../../../core/design_system/components/mk_status_badge.dart';
 import '../../../../core/design_system/components/mk_text_field.dart';
 import '../../../../core/design_system/tokens/mk_colors.dart';
@@ -520,7 +521,7 @@ class _EditorialEventRow extends StatelessWidget {
                 const SizedBox(width: 12),
                 ClipRRect(
                   borderRadius: MkRadii.mdAll,
-                  child: CachedNetworkImage(
+                  child: MkPublicImage(
                     imageUrl: repo.publicMediaUrl(item.bannerAssetId!),
                     width: 52,
                     height: 52,
@@ -802,7 +803,7 @@ class _LookbookWinnerTile extends StatelessWidget {
                   width: 158,
                   height: 184,
                   child: hasPhoto
-                      ? CachedNetworkImage(
+                      ? MkPublicImage(
                           imageUrl: repo.publicMediaUrl(winner.photoAssetId!),
                           fit: BoxFit.cover,
                           placeholder: (_, __) => _EditorialPortraitFrame(
@@ -1011,7 +1012,7 @@ class SponsorsSection extends StatelessWidget {
                               borderRadius: MkRadii.smAll,
                               border: Border.all(color: MkColors.border),
                             ),
-                            child: CachedNetworkImage(
+                            child: MkPublicImage(
                               imageUrl:
                                   repo.publicMediaUrl(sponsor.logoAssetId!),
                               fit: BoxFit.contain,
@@ -1084,7 +1085,7 @@ class SponsorsSection extends StatelessWidget {
                 borderRadius: MkRadii.mdAll,
                 border: Border.all(color: MkColors.border),
               ),
-              child: CachedNetworkImage(
+              child: MkPublicImage(
                 imageUrl: repo.publicMediaUrl(sponsor.logoAssetId!),
                 fit: BoxFit.contain,
                 errorWidget: (_, __, ___) => Center(

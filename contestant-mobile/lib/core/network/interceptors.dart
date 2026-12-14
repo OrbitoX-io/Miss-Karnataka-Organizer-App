@@ -21,9 +21,10 @@ class CorrelationIdInterceptor extends Interceptor {
 
 /// Attaches Firebase App Check attestation token when enabled and available.
 class AppCheckInterceptor extends Interceptor {
-  AppCheckInterceptor(this._provider);
+  AppCheckInterceptor(this._provider, {this.onTokenResolved});
 
   final AppCheckTokenProvider _provider;
+  final void Function(String token)? onTokenResolved;
 
   @override
   Future<void> onRequest(
@@ -38,6 +39,7 @@ class AppCheckInterceptor extends Interceptor {
       final token = await _provider();
       if (token != null && token.isNotEmpty) {
         options.headers['X-Firebase-AppCheck'] = token;
+        onTokenResolved?.call(token);
       }
     } catch (_) {
       // Never crash public endpoints in dev/monitor mode if App Check fails locally;

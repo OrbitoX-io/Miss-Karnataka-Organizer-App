@@ -48,9 +48,17 @@ Future<void> bootstrap({AppEnvName? environmentOverride}) async {
     }
   }
 
+  String? initialAppCheckToken;
+  if (env.enableAppCheck && Firebase.apps.isNotEmpty) {
+    try {
+      initialAppCheckToken = await FirebaseAppCheck.instance.getToken(false);
+    } catch (_) {}
+  }
+
   final container = ProviderContainer(
     overrides: [
       appEnvironmentProvider.overrideWithValue(env),
+      cachedAppCheckTokenProvider.overrideWith((ref) => initialAppCheckToken),
       tokenProviderCallbackProvider.overrideWith((ref) {
         final gateway = ref.watch(authGatewayProvider);
         return ({bool forceRefresh = false}) =>
@@ -59,7 +67,11 @@ Future<void> bootstrap({AppEnvName? environmentOverride}) async {
       appCheckProviderCallbackProvider.overrideWith((ref) {
         return () async {
           if (!env.enableAppCheck || Firebase.apps.isEmpty) return null;
-          return FirebaseAppCheck.instance.getToken(false);
+          try {
+            return await FirebaseAppCheck.instance.getToken(false);
+          } catch (_) {
+            return null;
+          }
         };
       }),
       sessionExpiredCallbackProvider.overrideWith((ref) {
@@ -67,6 +79,14 @@ Future<void> bootstrap({AppEnvName? environmentOverride}) async {
       }),
     ],
   );
+
+  if (env.enableAppCheck && Firebase.apps.isNotEmpty) {
+    FirebaseAppCheck.instance.onTokenChange.listen((token) {
+      if (token != null && token.isNotEmpty) {
+        container.read(cachedAppCheckTokenProvider.notifier).state = token;
+      }
+    });
+  }
 
   runApp(
     UncontrolledProviderScope(

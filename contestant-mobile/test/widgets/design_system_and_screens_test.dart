@@ -392,6 +392,9 @@ void main() {
 
       await tester.pumpAndSettle();
       expect(find.text('Welcome Back'), findsOneWidget);
+      expect(find.text('Phone OTP'), findsOneWidget);
+      await tester.tap(find.text('Email'));
+      await tester.pumpAndSettle();
       expect(find.text('Email Address'), findsOneWidget);
 
       await tester.tap(find.text('Sign In'));

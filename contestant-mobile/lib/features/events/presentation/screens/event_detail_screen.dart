@@ -1,5 +1,4 @@
 import 'dart:ui';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +9,7 @@ import '../../../../core/design_system/components/mk_buttons.dart';
 import '../../../../core/design_system/components/mk_cards.dart' show MkInfoBanner;
 import '../../../../core/design_system/components/mk_dialogs.dart';
 import '../../../../core/design_system/components/mk_pastel_dialogs.dart';
+import '../../../../core/design_system/components/mk_public_image.dart';
 import '../../../../core/design_system/components/mk_scaffold.dart';
 import '../../../../core/design_system/components/mk_skeleton.dart';
 import '../../../../core/design_system/components/mk_state_views.dart';
@@ -79,7 +79,7 @@ class EventDetailScreen extends ConsumerWidget {
                                 fit: StackFit.expand,
                                 children: [
                                   if (hasBanner)
-                                    CachedNetworkImage(
+                                    MkPublicImage(
                                       imageUrl: repo.publicMediaUrl(
                                           item.bannerAssetId!),
                                       fit: BoxFit.cover,

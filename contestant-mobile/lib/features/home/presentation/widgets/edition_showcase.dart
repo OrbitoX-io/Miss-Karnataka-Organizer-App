@@ -1,12 +1,12 @@
 import 'dart:math' as math;
 import 'dart:ui';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/design_system/animations/mk_animations.dart';
 import '../../../../core/design_system/components/mk_dialogs.dart';
 import '../../../../core/design_system/components/mk_luminous_surfaces.dart';
+import '../../../../core/design_system/components/mk_public_image.dart';
 import '../../../../core/design_system/tokens/mk_colors.dart';
 import '../../../../core/design_system/tokens/mk_shadows.dart';
 import '../../../../core/design_system/tokens/mk_spacing.dart';
@@ -92,7 +92,7 @@ class EditionCoverHero extends StatelessWidget {
                       scrollOffsetNotifier: scrollOffsetNotifier,
                       reduceMotion: reduceMotion,
                       child: hasRemoteCover
-                          ? CachedNetworkImage(
+                          ? MkPublicImage(
                               imageUrl: repo.publicMediaUrl(heroBannerAssetId!),
                               fit: BoxFit.cover,
                               alignment: const Alignment(0, -0.2),

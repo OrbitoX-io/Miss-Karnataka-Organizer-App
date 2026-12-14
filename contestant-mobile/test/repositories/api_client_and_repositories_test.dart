@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:miss_karnataka_contestant/core/config/app_environment.dart';
 import 'package:miss_karnataka_contestant/core/network/api_client.dart';
 import 'package:miss_karnataka_contestant/core/network/interceptors.dart';
 import 'package:miss_karnataka_contestant/features/application/data/models/application_models.dart';
@@ -239,5 +240,52 @@ void main() {
 
     final pdf = await payRepo.downloadReceiptPdf(order.paymentId);
     expect(pdf, [0x25, 0x50, 0x44, 0x46]);
+  });
+
+  test('AppEnvironment defaults to live domain and normalizes health/origin overrides', () {
+    final env = AppEnvironment.fromDartDefines();
+    expect(env.name, AppEnvName.production);
+    expect(env.apiBaseUrl, 'https://api.femina.maxoratech.in/api/v1');
+    expect(env.apiOrigin, 'https://api.femina.maxoratech.in');
+    expect(env.healthLiveUrl, 'https://api.femina.maxoratech.in/health/live');
+    expect(env.enableFirebase, isTrue);
+    expect(env.enableAppCheck, isTrue);
+
+    expect(
+      AppEnvironment.normalizeApiBaseUrl(
+        'https://api.femina.maxoratech.in/health/live',
+      ),
+      'https://api.femina.maxoratech.in/api/v1',
+    );
+    expect(
+      AppEnvironment.normalizeApiBaseUrl('https://api.femina.maxoratech.in/'),
+      'https://api.femina.maxoratech.in/api/v1',
+    );
+  });
+
+  test('ApiClient.checkHealthLive calls unprefixed /health/live cleanly', () async {
+    Uri? capturedUri;
+    Map<String, dynamic>? capturedExtra;
+    final dio = Dio(BaseOptions(baseUrl: AppEnvironment.liveApiBaseUrl));
+    dio.httpClientAdapter = _StubAdapter((opts, _) async {
+      capturedUri = opts.uri;
+      capturedExtra = opts.extra;
+      return _jsonResponse(200, {
+        'status': 'ok',
+        'service': 'miss-karnataka-api',
+        'timestamp': '2026-12-14T08:13:45.133Z',
+      });
+    });
+
+    final client = ApiClient(
+      dio: dio,
+      baseUrl: AppEnvironment.liveApiBaseUrl,
+    );
+    final healthy = await client.checkHealthLive();
+
+    expect(healthy, isTrue);
+    expect(capturedUri?.toString(), 'https://api.femina.maxoratech.in/health/live');
+    expect(capturedExtra?['requiresAuth'], isFalse);
+    expect(capturedExtra?['skipAppCheck'], isTrue);
   });
 }
