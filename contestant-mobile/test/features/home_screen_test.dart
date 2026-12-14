@@ -708,6 +708,15 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await tester.runAsync(() async {
+        for (final imageWidget in tester.widgetList<Image>(find.byType(Image))) {
+          await precacheImage(
+            imageWidget.image,
+            tester.element(find.byType(HomeScreen)),
+          );
+        }
+      });
+      await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull, reason: 'No overflow on $label');
       await expectLater(

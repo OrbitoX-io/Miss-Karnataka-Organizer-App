@@ -361,24 +361,28 @@ class _LuminousCampaignArt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return RepaintBoundary(
-      child: CustomPaint(
-        painter: _LuminousCampaignPainter(),
-        child: Align(
-          alignment: Alignment.centerRight,
-          child: Padding(
-            padding: const EdgeInsets.only(right: 18, bottom: 56),
-            child: RotatedBox(
-              quarterTurns: 3,
-              child: Text(
-                editionLabel.trim().isNotEmpty
-                    ? editionLabel.trim().toUpperCase()
-                    : 'KARNATAKA',
-                style: TextStyle(
-                  color: MkColors.pearlLavender.withValues(alpha: 0.24),
-                  fontSize: 9,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 3.0,
+    return MkEditorialAssetImage(
+      assetPath: MkEditorialAssets.heroEdition,
+      alignment: const Alignment(0, -0.2),
+      fallback: RepaintBoundary(
+        child: CustomPaint(
+          painter: _LuminousCampaignPainter(),
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: Padding(
+              padding: const EdgeInsets.only(right: 18, bottom: 56),
+              child: RotatedBox(
+                quarterTurns: 3,
+                child: Text(
+                  editionLabel.trim().isNotEmpty
+                      ? editionLabel.trim().toUpperCase()
+                      : 'KARNATAKA',
+                  style: TextStyle(
+                    color: MkColors.pearlLavender.withValues(alpha: 0.24),
+                    fontSize: 9,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 3.0,
+                  ),
                 ),
               ),
             ),

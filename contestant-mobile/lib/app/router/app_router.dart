@@ -5,7 +5,6 @@ import '../../core/authentication/auth_provider.dart';
 import '../../core/authentication/auth_session.dart';
 import '../../core/design_system/animations/mk_page_transitions.dart';
 import '../../core/design_system/components/mk_bottom_nav.dart';
-import '../../core/design_system/components/mk_buttons.dart';
 import '../../core/design_system/components/mk_scaffold.dart';
 import '../../core/design_system/components/mk_state_views.dart';
 import '../../core/errors/issues_screen.dart';
@@ -21,6 +20,7 @@ import '../../features/events/presentation/screens/events_screen.dart';
 import '../../features/events/presentation/screens/ticket_viewer_screen.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/home/presentation/screens/season_hub_screen.dart';
+import '../../features/home/presentation/view_models/home_view_model.dart';
 import '../../features/identity_profile/presentation/screens/identity_profile_form_screen.dart';
 import '../../features/identity_profile/presentation/screens/kyc_flow_screens.dart';
 import '../../features/live/presentation/screens/live_experience_screen.dart';
@@ -370,8 +370,11 @@ class _ContestantShellScaffold extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final auth = ref.watch(authProvider);
-    final showBottomNav = auth.isAuthenticated;
+    final homeHasLoadedContent = ref.watch(
+      homeViewModelProvider.select((s) => s.dataOrNull != null),
+    );
+    final showBottomNav =
+        navigationShell.currentIndex != 0 || homeHasLoadedContent;
     final strings = ref.watch(appStringsProvider);
     final unreadCount = ref.watch(
       notificationsViewModelProvider.select((s) => s.unreadCount),
@@ -390,16 +393,6 @@ class _ContestantShellScaffold extends ConsumerWidget {
           fit: StackFit.expand,
           children: [
             navigationShell,
-            if (!showBottomNav && navigationShell.currentIndex != 0)
-              Positioned(
-                top: MediaQuery.paddingOf(context).top + 10,
-                left: 16,
-                child: MkCircleIconButton(
-                  icon: Icons.adaptive.arrow_back,
-                  tooltip: 'Back to Home',
-                  onTap: () => navigationShell.goBranch(0),
-                ),
-              ),
             if (showBottomNav)
               Positioned(
                 left: 0,

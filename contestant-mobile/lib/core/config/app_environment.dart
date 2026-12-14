@@ -27,6 +27,18 @@ class AppEnvironment {
   static const String liveApiOrigin = 'https://api.femina.maxoratech.in';
   static const String liveApiBaseUrl = '$liveApiOrigin/api/v1';
 
+  // ── Quick Environment Option ─────────────────────────────────────────────
+  // Change `defaultEnvironment` anytime to switch modes without --dart-define:
+  //   • AppEnvName.production  -> liveApiBaseUrl
+  //   • AppEnvName.staging     -> liveApiBaseUrl
+  //   • AppEnvName.development -> localhost:3000 / 10.0.2.2:3000 (or `defaultCustomApiUrl`)
+  // static const AppEnvName defaultEnvironment = AppEnvName.production;
+  static const AppEnvName defaultEnvironment = AppEnvName.production;
+  // Leave '' for the mode's default URL, or set e.g. `liveApiOrigin` to run dev mode against the live API.
+  static const String defaultCustomApiUrl = '';
+  static const bool defaultEnableFirebaseInDev = true;
+  // ─────────────────────────────────────────────────────────────────────────
+
   bool get isProduction => name == AppEnvName.production;
   bool get isDevelopment => name == AppEnvName.development;
 
@@ -81,36 +93,45 @@ class AppEnvironment {
   }
 
   factory AppEnvironment.fromDartDefines([AppEnvName? overrideEnv]) {
-    const rawEnv =
-        String.fromEnvironment('MK_ENV', defaultValue: 'production');
+    const rawEnv = String.fromEnvironment('MK_ENV', defaultValue: '');
     const customBaseUrl =
         String.fromEnvironment('MK_API_BASE_URL', defaultValue: '');
     const appVersion =
         String.fromEnvironment('MK_APP_VERSION', defaultValue: '1.0.0');
-    const enableFirebaseFlag =
-        bool.fromEnvironment('MK_ENABLE_FIREBASE', defaultValue: true);
+    const rawEnableFirebase =
+        String.fromEnvironment('MK_ENABLE_FIREBASE', defaultValue: '');
 
     final resolvedEnv = overrideEnv ??
-        switch (rawEnv.toLowerCase()) {
-          'dev' || 'development' => AppEnvName.development,
-          'stage' || 'staging' => AppEnvName.staging,
-          _ => AppEnvName.production,
-        };
+        (rawEnv.trim().isEmpty
+            ? defaultEnvironment
+            : switch (rawEnv.trim().toLowerCase()) {
+                'dev' || 'development' => AppEnvName.development,
+                'stage' || 'staging' => AppEnvName.staging,
+                _ => AppEnvName.production,
+              });
 
-    final baseUrl = customBaseUrl.isNotEmpty
-        ? normalizeApiBaseUrl(customBaseUrl)
+    final effectiveCustomUrl = customBaseUrl.trim().isNotEmpty
+        ? customBaseUrl.trim()
+        : defaultCustomApiUrl.trim();
+
+    final baseUrl = effectiveCustomUrl.isNotEmpty
+        ? normalizeApiBaseUrl(effectiveCustomUrl)
         : switch (resolvedEnv) {
             AppEnvName.production => liveApiBaseUrl,
             AppEnvName.staging => liveApiBaseUrl,
             AppEnvName.development => _defaultDevBaseUrl(),
           };
 
+    final devFirebaseEnabled = rawEnableFirebase.trim().isEmpty
+        ? defaultEnableFirebaseInDev
+        : rawEnableFirebase.trim().toLowerCase() != 'false';
+
     return AppEnvironment(
       name: resolvedEnv,
       apiBaseUrl: baseUrl,
       appVersion: appVersion,
       enableFirebase:
-          resolvedEnv != AppEnvName.development || enableFirebaseFlag,
+          resolvedEnv != AppEnvName.development || devFirebaseEnabled,
       connectTimeout: const Duration(seconds: 15),
       receiveTimeout: const Duration(seconds: 25),
       sendTimeout: const Duration(seconds: 45),

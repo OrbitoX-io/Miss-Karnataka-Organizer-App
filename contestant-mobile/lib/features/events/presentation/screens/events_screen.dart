@@ -358,6 +358,7 @@ class _FeaturedEventHeroCard extends StatelessWidget {
                 MkPublicImage(
                   imageUrl: repo.publicMediaUrl(item.bannerAssetId!),
                   fit: BoxFit.cover,
+                  placeholder: (_, __) => _heroFallbackGradient(),
                   errorWidget: (_, __, ___) => _heroFallbackGradient(),
                 )
               else
@@ -471,15 +472,21 @@ class _FeaturedEventHeroCard extends StatelessWidget {
   }
 
   Widget _heroFallbackGradient() {
-    return const DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            MkColors.deepRoyalPlum,
-            MkColors.midnightIndigo,
-          ],
+    return MkEditorialAssetImage(
+      assetPath: MkEditorialAssets.forScheduleType(
+        item.scheduleType,
+        seed: item.id.hashCode,
+      ),
+      fallback: const DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              MkColors.deepRoyalPlum,
+              MkColors.midnightIndigo,
+            ],
+          ),
         ),
       ),
     );

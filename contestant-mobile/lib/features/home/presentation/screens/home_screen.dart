@@ -255,9 +255,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           MkSpacing.screenPadding.left,
                           (offlineMessage != null ? 12 : topInset + 12),
                           MkSpacing.screenPadding.right,
-                          isAuthenticated
-                              ? MkPageScroll.floatingNavClearance(context)
-                              : MediaQuery.paddingOf(context).bottom + 28,
+                          MkPageScroll.floatingNavClearance(context),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -609,22 +607,28 @@ class _HomeSeasonEventCard extends StatelessWidget {
   }
 
   Widget _eventArtFallback() {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            MkColors.pearlLavender.withValues(alpha: 0.65),
-            MkColors.champagne.withValues(alpha: 0.4),
-          ],
-        ),
+    return MkEditorialAssetImage(
+      assetPath: MkEditorialAssets.forScheduleType(
+        schedule.scheduleType,
+        seed: schedule.id.hashCode,
       ),
-      child: const Center(
-        child: Icon(
-          Icons.auto_awesome_rounded,
-          color: MkColors.softViolet,
-          size: 26,
+      fallback: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              MkColors.pearlLavender.withValues(alpha: 0.65),
+              MkColors.champagne.withValues(alpha: 0.4),
+            ],
+          ),
+        ),
+        child: const Center(
+          child: Icon(
+            Icons.auto_awesome_rounded,
+            color: MkColors.softViolet,
+            size: 26,
+          ),
         ),
       ),
     );

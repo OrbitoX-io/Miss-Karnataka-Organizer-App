@@ -109,11 +109,13 @@ class EventDetailScreen extends ConsumerWidget {
                                       imageUrl: repo.publicMediaUrl(
                                           item.bannerAssetId!),
                                       fit: BoxFit.cover,
+                                      placeholder: (_, __) =>
+                                          _heroFallbackBackdrop(item),
                                       errorWidget: (_, __, ___) =>
-                                          _heroFallbackBackdrop(),
+                                          _heroFallbackBackdrop(item),
                                     )
                                   else
-                                    _heroFallbackBackdrop(),
+                                    _heroFallbackBackdrop(item),
                                   DecoratedBox(
                                     decoration: BoxDecoration(
                                       gradient: LinearGradient(
@@ -341,17 +343,23 @@ class EventDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _heroFallbackBackdrop() {
-    return const DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            MkColors.deepRoyalPlum,
-            MkColors.royalViolet,
-            MkColors.midnightIndigo,
-          ],
+  Widget _heroFallbackBackdrop(ScheduleItem item) {
+    return MkEditorialAssetImage(
+      assetPath: MkEditorialAssets.forScheduleType(
+        item.scheduleType,
+        seed: item.id.hashCode,
+      ),
+      fallback: const DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              MkColors.deepRoyalPlum,
+              MkColors.royalViolet,
+              MkColors.midnightIndigo,
+            ],
+          ),
         ),
       ),
     );

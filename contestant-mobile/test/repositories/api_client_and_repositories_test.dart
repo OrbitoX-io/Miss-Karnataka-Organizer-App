@@ -240,13 +240,13 @@ void main() {
     expect(pdf, [0x25, 0x50, 0x44, 0x46]);
   });
 
-  test('AppEnvironment defaults to live domain and normalizes health/origin overrides', () {
-    final env = AppEnvironment.fromDartDefines();
-    expect(env.name, AppEnvName.production);
-    expect(env.apiBaseUrl, 'https://api.femina.maxoratech.in/api/v1');
-    expect(env.apiOrigin, 'https://api.femina.maxoratech.in');
-    expect(env.healthLiveUrl, 'https://api.femina.maxoratech.in/health/live');
-    expect(env.enableFirebase, isTrue);
+  test('AppEnvironment production/dev presets and URL normalization', () {
+    final prodEnv = AppEnvironment.fromDartDefines(AppEnvName.production);
+    expect(prodEnv.name, AppEnvName.production);
+    expect(prodEnv.apiBaseUrl, 'https://api.femina.maxoratech.in/api/v1');
+    expect(prodEnv.apiOrigin, 'https://api.femina.maxoratech.in');
+    expect(prodEnv.healthLiveUrl, 'https://api.femina.maxoratech.in/health/live');
+    expect(prodEnv.enableFirebase, isTrue);
 
     expect(
       AppEnvironment.normalizeApiBaseUrl(
@@ -258,6 +258,11 @@ void main() {
       AppEnvironment.normalizeApiBaseUrl('https://api.femina.maxoratech.in/'),
       'https://api.femina.maxoratech.in/api/v1',
     );
+
+    final devEnv = AppEnvironment.fromDartDefines(AppEnvName.development);
+    expect(devEnv.isDevelopment, isTrue);
+    expect(devEnv.enableFirebase, isTrue);
+    expect(devEnv.apiBaseUrl, endsWith(':3000/api/v1'));
   });
 
   test('ApiClient.checkHealthLive calls unprefixed /health/live cleanly', () async {

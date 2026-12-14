@@ -216,8 +216,11 @@ class _BroadcastStageArt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(
-      painter: _BroadcastStagePainter(),
+    return MkEditorialAssetImage(
+      assetPath: MkEditorialAssets.eventGala,
+      fallback: CustomPaint(
+        painter: _BroadcastStagePainter(),
+      ),
     );
   }
 }
@@ -517,30 +520,41 @@ class _EditorialEventRow extends StatelessWidget {
                   ],
                 ),
               ),
-              if (hasBanner) ...[
-                const SizedBox(width: 12),
-                ClipRRect(
-                  borderRadius: MkRadii.mdAll,
-                  child: MkPublicImage(
-                    imageUrl: repo.publicMediaUrl(item.bannerAssetId!),
-                    width: 52,
-                    height: 52,
-                    fit: BoxFit.cover,
-                    errorWidget: (_, __, ___) => const Icon(
-                      Icons.arrow_forward_ios_rounded,
-                      size: 13,
-                      color: MkColors.inkSubtle,
-                    ),
-                  ),
-                ),
-              ] else ...[
-                const SizedBox(width: 10),
-                const Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  size: 13,
-                  color: MkColors.inkSubtle,
-                ),
-              ],
+              const SizedBox(width: 12),
+              ClipRRect(
+                borderRadius: MkRadii.mdAll,
+                child: hasBanner
+                    ? MkPublicImage(
+                        imageUrl: repo.publicMediaUrl(item.bannerAssetId!),
+                        width: 52,
+                        height: 52,
+                        fit: BoxFit.cover,
+                        placeholder: (_, __) => MkEditorialAssetImage(
+                          assetPath: MkEditorialAssets.forScheduleType(
+                            item.scheduleType,
+                            seed: item.id.hashCode,
+                          ),
+                          width: 52,
+                          height: 52,
+                        ),
+                        errorWidget: (_, __, ___) => MkEditorialAssetImage(
+                          assetPath: MkEditorialAssets.forScheduleType(
+                            item.scheduleType,
+                            seed: item.id.hashCode,
+                          ),
+                          width: 52,
+                          height: 52,
+                        ),
+                      )
+                    : MkEditorialAssetImage(
+                        assetPath: MkEditorialAssets.forScheduleType(
+                          item.scheduleType,
+                          seed: item.id.hashCode,
+                        ),
+                        width: 52,
+                        height: 52,
+                      ),
+              ),
             ],
           ),
         ),
@@ -877,48 +891,64 @@ class _EditorialPortraitFrame extends StatelessWidget {
   Widget build(BuildContext context) {
     final initial =
         fullName.trim().isNotEmpty ? fullName.trim().characters.first : 'M';
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: MkGradients.luminousNight,
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -18,
-            top: -18,
-            child: Container(
-              width: 88,
-              height: 88,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: MkGradients.violetAmbientGlow,
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        MkEditorialAssetImage(
+          assetPath: MkEditorialAssets.forWinner(
+            index: placement,
+            seed: fullName,
+          ),
+          alignment: const Alignment(0, -0.35),
+          fallback: Container(
+            decoration: const BoxDecoration(
+              gradient: MkGradients.luminousNight,
+            ),
+            child: Center(
+              child: Text(
+                initial.toUpperCase(),
+                style: MkTypography.serifDisplayFont(
+                  color: MkColors.champagne,
+                  fontSize: 44,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ),
           ),
-          Positioned(
-            right: 12,
-            top: 10,
+        ),
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              stops: [0.55, 1.0],
+              colors: [
+                Colors.transparent,
+                Color(0x551A1730),
+              ],
+            ),
+          ),
+        ),
+        Positioned(
+          right: 12,
+          top: 10,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: MkColors.primaryInk.withValues(alpha: 0.65),
+              borderRadius: MkRadii.pillAll,
+            ),
             child: Text(
               '0$placement',
               style: MkTypography.serifDisplayFont(
-                color: MkColors.pearlLavender.withValues(alpha: 0.5),
-                fontSize: 15,
+                color: MkColors.champagne,
+                fontSize: 13,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ),
-          Center(
-            child: Text(
-              initial.toUpperCase(),
-              style: MkTypography.serifDisplayFont(
-                color: MkColors.champagne,
-                fontSize: 44,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

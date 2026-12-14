@@ -283,7 +283,7 @@ void main() {
   }
 
   testWidgets(
-      'AppRouter hides bottom navbar for logged-out guests, opens Errors & Issues diagnostics screen, and handles protected redirects',
+      'AppRouter shows bottom navbar for loaded guest tabs and handles protected redirects',
       (tester) async {
     final storage = SecureStorageService(_MemStorage());
     await storage.setOnboardingSeen();
@@ -305,8 +305,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Welcome to Miss Karnataka'), findsOneWidget);
-    // 1. Bottom navigation bar must stay hidden when user is not logged in.
-    expect(find.byType(MkFloatingBottomNav), findsNothing);
+    // 1. Bottom navigation bar is shown once Home loads content, even for guests.
+    expect(find.byType(MkFloatingBottomNav), findsOneWidget);
 
     // 2. Tapping Header Sign-in/Profile button opens Auth cleanly.
     await tester.tap(find.byTooltip('Sign in'));
@@ -316,12 +316,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Welcome to Miss Karnataka'), findsOneWidget);
 
-    // 3. Direct /profile guest access works without bottom navbar & has Back to Home.
+    // 3. Direct /profile guest access shows bottom navbar & lets guest switch back to Home.
     router.go(RoutePaths.profile);
     await tester.pumpAndSettle();
     expect(find.text('Sign in to manage your contestant profile'), findsOneWidget);
-    expect(find.byType(MkFloatingBottomNav), findsNothing);
-    await tester.tap(find.byTooltip('Back to Home'));
+    expect(find.byType(MkFloatingBottomNav), findsOneWidget);
+    await tester.tap(find.byTooltip('Home'));
     await tester.pumpAndSettle();
     expect(find.text('Welcome to Miss Karnataka'), findsOneWidget);
 
