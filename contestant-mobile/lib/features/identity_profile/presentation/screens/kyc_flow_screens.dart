@@ -192,8 +192,9 @@ class _KycStatusScreenState extends ConsumerState<KycStatusScreen> {
                   MkStaggeredEntrance(
                     index: 2,
                     child: MkPressScale(
-                      onTap: () => Navigator.of(context).push<void>(
-                        MkPastelPageRoute<void>(
+                      onTap: () =>
+                          Navigator.of(context, rootNavigator: true).push<void>(
+                        MkPastelSheetRoute<void>(
                           page: const KycViewScreen(),
                         ),
                       ),

@@ -141,7 +141,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     path: 'season',
                     parentNavigatorKey: _rootNavigatorKey,
                     pageBuilder: (context, state) =>
-                        MkPageTransitions.sharedAxisHorizontal(
+                        MkPageTransitions.modalSheet(
                       key: state.pageKey,
                       child: const SeasonHubScreen(),
                     ),
@@ -215,8 +215,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     path: 'detail/:scheduleId',
                     parentNavigatorKey: _rootNavigatorKey,
                     pageBuilder: (context, state) =>
-                        MkPageTransitions.sharedAxisHorizontal(
+                        MkPageTransitions.modalSheet(
                       key: state.pageKey,
+                      isFullBleed: true,
                       child: EventDetailScreen(
                         scheduleId: state.pathParameters['scheduleId'] ?? '',
                       ),
@@ -226,8 +227,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     path: 'ticket/:scheduleId',
                     parentNavigatorKey: _rootNavigatorKey,
                     pageBuilder: (context, state) =>
-                        MkPageTransitions.fadeThrough(
+                        MkPageTransitions.modalSheet(
                       key: state.pageKey,
+                      isDark: true,
+                      isFullBleed: true,
                       child: TicketViewerScreen(
                         scheduleId: state.pathParameters['scheduleId'] ?? '',
                       ),
@@ -237,8 +240,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     path: 'live',
                     parentNavigatorKey: _rootNavigatorKey,
                     pageBuilder: (context, state) =>
-                        MkPageTransitions.sharedAxisHorizontal(
+                        MkPageTransitions.modalSheet(
                       key: state.pageKey,
+                      isDark: true,
+                      isFullBleed: true,
                       child: const LiveExperienceScreen(),
                     ),
                   ),
@@ -273,7 +278,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     path: 'kyc-status',
                     parentNavigatorKey: _rootNavigatorKey,
                     pageBuilder: (context, state) =>
-                        MkPageTransitions.sharedAxisHorizontal(
+                        MkPageTransitions.modalSheet(
                       key: state.pageKey,
                       child: const KycStatusScreen(),
                     ),
@@ -282,7 +287,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     path: 'kyc-view',
                     parentNavigatorKey: _rootNavigatorKey,
                     pageBuilder: (context, state) =>
-                        MkPageTransitions.sharedAxisHorizontal(
+                        MkPageTransitions.modalSheet(
                       key: state.pageKey,
                       child: const KycViewScreen(),
                     ),
@@ -345,55 +350,63 @@ class _ContestantShellScaffold extends ConsumerWidget {
       notificationsViewModelProvider.select((s) => s.unreadCount),
     );
 
-    return Scaffold(
-      extendBody: true,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          navigationShell,
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: MkFloatingBottomNav(
-              currentIndex: navigationShell.currentIndex,
-              onTap: (index) {
-                navigationShell.goBranch(
-                  index,
-                  initialLocation: index == navigationShell.currentIndex,
-                );
-              },
-              destinations: [
-                MkNavDestination(
-                  label: strings.navHome,
-                  icon: Icons.home_outlined,
-                  selectedIcon: Icons.home_rounded,
-                ),
-                MkNavDestination(
-                  label: strings.navJourney,
-                  icon: Icons.route_outlined,
-                  selectedIcon: Icons.route_rounded,
-                ),
-                MkNavDestination(
-                  label: strings.navEvents,
-                  icon: Icons.calendar_month_outlined,
-                  selectedIcon: Icons.calendar_month_rounded,
-                ),
-                MkNavDestination(
-                  label: strings.navAlerts,
-                  icon: Icons.notifications_none_rounded,
-                  selectedIcon: Icons.notifications_rounded,
-                  badgeCount: unreadCount,
-                ),
-                MkNavDestination(
-                  label: strings.navProfile,
-                  icon: Icons.person_outline_rounded,
-                  selectedIcon: Icons.person_rounded,
-                ),
-              ],
+    return PopScope(
+      canPop: navigationShell.currentIndex == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && navigationShell.currentIndex != 0) {
+          navigationShell.goBranch(0);
+        }
+      },
+      child: Scaffold(
+        extendBody: true,
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            navigationShell,
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: MkFloatingBottomNav(
+                currentIndex: navigationShell.currentIndex,
+                onTap: (index) {
+                  navigationShell.goBranch(
+                    index,
+                    initialLocation: index == navigationShell.currentIndex,
+                  );
+                },
+                destinations: [
+                  MkNavDestination(
+                    label: strings.navHome,
+                    icon: Icons.home_outlined,
+                    selectedIcon: Icons.home_rounded,
+                  ),
+                  MkNavDestination(
+                    label: strings.navJourney,
+                    icon: Icons.route_outlined,
+                    selectedIcon: Icons.route_rounded,
+                  ),
+                  MkNavDestination(
+                    label: strings.navEvents,
+                    icon: Icons.calendar_month_outlined,
+                    selectedIcon: Icons.calendar_month_rounded,
+                  ),
+                  MkNavDestination(
+                    label: strings.navAlerts,
+                    icon: Icons.notifications_none_rounded,
+                    selectedIcon: Icons.notifications_rounded,
+                    badgeCount: unreadCount,
+                  ),
+                  MkNavDestination(
+                    label: strings.navProfile,
+                    icon: Icons.person_outline_rounded,
+                    selectedIcon: Icons.person_rounded,
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

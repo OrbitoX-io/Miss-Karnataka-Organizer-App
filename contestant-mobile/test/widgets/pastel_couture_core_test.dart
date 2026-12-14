@@ -1,6 +1,10 @@
 import 'dart:typed_data';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:miss_karnataka_contestant/app/theme/app_theme.dart';
+import 'package:miss_karnataka_contestant/core/design_system/animations/mk_page_transitions.dart';
 import 'package:miss_karnataka_contestant/core/design_system/components/mk_bottom_nav.dart';
 import 'package:miss_karnataka_contestant/core/design_system/components/mk_dialogs.dart';
 import 'package:miss_karnataka_contestant/core/design_system/components/mk_floating_background.dart';
@@ -290,5 +294,217 @@ void main() {
     expect(find.text('Encrypted PDF Document'), findsOneWidget);
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets(
+      'MkPageTransitions.modalSheet opens nested GoRouter screen as bottom sheet without navbar overlap',
+      (tester) async {
+    final rootKey = GlobalKey<NavigatorState>(debugLabel: 'testRoot');
+    var sheetCtaTapped = false;
+
+    final router = GoRouter(
+      navigatorKey: rootKey,
+      initialLocation: '/tab',
+      routes: [
+        StatefulShellRoute.indexedStack(
+          builder: (_, __, shell) => Scaffold(
+            extendBody: true,
+            body: Stack(
+              fit: StackFit.expand,
+              children: [
+                shell,
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: MkFloatingBottomNav(
+                    currentIndex: shell.currentIndex,
+                    onTap: (_) {},
+                    destinations: const [
+                      MkNavDestination(
+                        label: 'Home',
+                        icon: Icons.home_outlined,
+                        selectedIcon: Icons.home_rounded,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          branches: [
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: '/tab',
+                  builder: (ctx, _) => Center(
+                    child: ElevatedButton(
+                      onPressed: () => ctx.push('/tab/detail'),
+                      child: const Text('Open Nested Sheet'),
+                    ),
+                  ),
+                  routes: [
+                    GoRoute(
+                      path: 'detail',
+                      parentNavigatorKey: rootKey,
+                      pageBuilder: (_, state) => MkPageTransitions.modalSheet(
+                        key: state.pageKey,
+                        child: MkScaffold(
+                          bottomBar: MkFrostedBottomBar(
+                            child: ElevatedButton(
+                              onPressed: () => sheetCtaTapped = true,
+                              child: const Text('Sheet Bottom CTA'),
+                            ),
+                          ),
+                          body: const Center(child: Text('Detail Inside Sheet')),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(disableAnimations: true),
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Open Nested Sheet'));
+    await tester.pumpAndSettle();
+    expect(find.text('Detail Inside Sheet'), findsOneWidget);
+    await tester.tap(find.text('Sheet Bottom CTA'));
+    await tester.pump();
+    expect(sheetCtaTapped, isTrue);
+
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.text('Detail Inside Sheet'), findsNothing);
+  });
+
+  testWidgets(
+      'Native navigation supports predictive back/Cupertino transitions and system back across shell tabs',
+      (tester) async {
+    final theme = AppTheme.light();
+    expect(
+      theme.pageTransitionsTheme.builders[TargetPlatform.android],
+      isA<PredictiveBackPageTransitionsBuilder>(),
+    );
+    expect(
+      theme.pageTransitionsTheme.builders[TargetPlatform.iOS],
+      isA<CupertinoPageTransitionsBuilder>(),
+    );
+    expect(
+      theme.pageTransitionsTheme.builders[TargetPlatform.macOS],
+      isA<CupertinoPageTransitionsBuilder>(),
+    );
+
+    final nativePage = MkPageTransitions.native<void>(
+      key: const ValueKey('native'),
+      child: const SizedBox.shrink(),
+    );
+    expect(nativePage, isA<MaterialPage<void>>());
+
+    final rootKey = GlobalKey<NavigatorState>(debugLabel: 'nativeNavRoot');
+    final router = GoRouter(
+      navigatorKey: rootKey,
+      initialLocation: '/home',
+      routes: [
+        StatefulShellRoute.indexedStack(
+          builder: (_, __, shell) => PopScope(
+            canPop: shell.currentIndex == 0,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop && shell.currentIndex != 0) {
+                shell.goBranch(0);
+              }
+            },
+            child: Scaffold(
+              body: Column(
+                children: [
+                  Expanded(child: shell),
+                  ElevatedButton(
+                    onPressed: () => shell.goBranch(1),
+                    child: const Text('Go Tab 2'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          branches: [
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: '/home',
+                  builder: (_, __) => const Center(child: Text('Home Tab')),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: '/second',
+                  builder: (ctx, _) => Center(
+                    child: ElevatedButton(
+                      onPressed: () => ctx.push('/second/form'),
+                      child: const Text('Open Form'),
+                    ),
+                  ),
+                  routes: [
+                    GoRoute(
+                      path: 'form',
+                      parentNavigatorKey: rootKey,
+                      pageBuilder: (_, state) => MkPageTransitions.native(
+                        key: state.pageKey,
+                        child: const Scaffold(
+                          body: Center(child: Text('Native Form Page')),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(disableAnimations: true),
+        child: MaterialApp.router(
+          theme: theme,
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Home Tab'), findsOneWidget);
+
+    await tester.tap(find.text('Go Tab 2'));
+    await tester.pumpAndSettle();
+    expect(find.text('Open Form'), findsOneWidget);
+
+    await tester.tap(find.text('Open Form'));
+    await tester.pumpAndSettle();
+    expect(find.text('Native Form Page'), findsOneWidget);
+
+    // 1st system back pops pushed native page.
+    await router.routerDelegate.popRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Native Form Page'), findsNothing);
+    expect(find.text('Open Form'), findsOneWidget);
+
+    // 2nd system back on non-home tab returns cleanly to Home Tab.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Home Tab'), findsOneWidget);
   });
 }

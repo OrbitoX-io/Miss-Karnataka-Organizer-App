@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/design_system/tokens/mk_colors.dart';
@@ -29,6 +30,13 @@ class AppTheme {
       scaffoldBackgroundColor: MkColors.canvas,
       dividerColor: MkColors.pearlLavender.withValues(alpha: 0.55),
       splashFactory: InkSparkle.splashFactory,
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: <TargetPlatform, PageTransitionsBuilder>{
+          TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+        },
+      ),
       textTheme: MkTypography.buildTextTheme(),
       appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,

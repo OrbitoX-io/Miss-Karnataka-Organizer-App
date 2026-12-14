@@ -45,7 +45,7 @@ class MkAppBar extends StatelessWidget implements PreferredSizeWidget {
               padding: const EdgeInsets.only(left: 16),
               child: Center(
                 child: MkCircleIconButton(
-                  icon: Icons.arrow_back_ios_new_rounded,
+                  icon: Icons.adaptive.arrow_back,
                   tooltip: 'Back',
                   onDark: onDark,
                   onTap:

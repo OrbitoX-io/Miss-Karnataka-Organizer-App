@@ -165,6 +165,7 @@ class MkDialogs {
   }) {
     return showModalBottomSheet<T>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       barrierColor: MkColors.primaryInk.withValues(alpha: 0.42),

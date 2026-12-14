@@ -271,6 +271,7 @@ class EditionCoverHero extends StatelessWidget {
     if (editions.length < 2) return;
     final selectedId = await showModalBottomSheet<String>(
       context: context,
+      useRootNavigator: true,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (context) => EditionPickerSheet(

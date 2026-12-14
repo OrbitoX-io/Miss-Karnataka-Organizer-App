@@ -381,8 +381,9 @@ class _IdentityProfileFormScreenState
         context,
         'KYC Submitted — Pending Review.',
       );
-      await Navigator.of(context).pushReplacement<bool, void>(
-        MkPastelPageRoute<bool>(
+      await Navigator.of(context, rootNavigator: true)
+          .pushReplacement<bool, void>(
+        MkPastelSheetRoute<bool>(
           page: const KycStatusScreen(),
         ),
       );
@@ -482,8 +483,8 @@ class _IdentityProfileFormScreenState
                 MkCircleIconButton(
                   icon: Icons.verified_user_outlined,
                   tooltip: 'Verification Status',
-                  onTap: () => Navigator.of(context).push<void>(
-                    MkPastelPageRoute<void>(
+                  onTap: () => Navigator.of(context, rootNavigator: true).push<void>(
+                    MkPastelSheetRoute<void>(
                       page: const KycStatusScreen(),
                     ),
                   ),
@@ -571,8 +572,8 @@ class _IdentityProfileFormScreenState
                   borderRadius: BorderRadius.circular(24),
                   padding: const EdgeInsets.all(18),
                   borderColor: kycPresentationFor(canonicalStatus).border,
-                  onTap: () => Navigator.of(context).push<void>(
-                    MkPastelPageRoute<void>(
+                  onTap: () => Navigator.of(context, rootNavigator: true).push<void>(
+                    MkPastelSheetRoute<void>(
                       page: const KycStatusScreen(),
                     ),
                   ),
