@@ -3,6 +3,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../config/app_environment.dart';
+import '../errors/api_error.dart';
+import '../errors/app_issues_provider.dart';
 import '../errors/error_mapper.dart';
 import 'api_envelope.dart';
 import 'interceptors.dart';
@@ -13,11 +15,21 @@ class ApiClient {
   ApiClient({
     required Dio dio,
     required this.baseUrl,
+    this.onErrorRecorded,
   }) : _dio = dio;
 
   final Dio _dio;
   final String baseUrl;
+  final void Function(ApiError error, String path)? onErrorRecorded;
   static const _uuid = Uuid();
+
+  ApiError _mapAndRecord(DioException e, {String? path}) {
+    final mapped = ErrorMapper.fromDioException(e);
+    if (mapped.code != ApiErrorCode.cancelled) {
+      onErrorRecorded?.call(mapped, path ?? e.requestOptions.path);
+    }
+    return mapped;
+  }
 
   String generateIdempotencyKey() => _uuid.v4();
 
@@ -42,7 +54,7 @@ class ApiClient {
       }
       return false;
     } on DioException catch (e) {
-      throw ErrorMapper.fromDioException(e);
+      throw _mapAndRecord(e, path: '/health/live');
     }
   }
 
@@ -62,7 +74,7 @@ class ApiClient {
       );
       return ApiEnvelope.parse<T>(response.data, parser).data;
     } on DioException catch (e) {
-      throw ErrorMapper.fromDioException(e);
+      throw _mapAndRecord(e, path: path);
     }
   }
 
@@ -91,7 +103,7 @@ class ApiClient {
       );
       return ApiEnvelope.parse<T>(response.data, parser).data;
     } on DioException catch (e) {
-      throw ErrorMapper.fromDioException(e);
+      throw _mapAndRecord(e, path: path);
     }
   }
 
@@ -111,7 +123,7 @@ class ApiClient {
       );
       return ApiEnvelope.parse<T>(response.data, parser).data;
     } on DioException catch (e) {
-      throw ErrorMapper.fromDioException(e);
+      throw _mapAndRecord(e, path: path);
     }
   }
 
@@ -127,7 +139,7 @@ class ApiClient {
         options: Options(extra: {'requiresAuth': requiresAuth}),
       );
     } on DioException catch (e) {
-      throw ErrorMapper.fromDioException(e);
+      throw _mapAndRecord(e, path: path);
     }
   }
 
@@ -155,7 +167,7 @@ class ApiClient {
       );
       return ApiEnvelope.parse<T>(response.data, parser).data;
     } on DioException catch (e) {
-      throw ErrorMapper.fromDioException(e);
+      throw _mapAndRecord(e, path: path);
     }
   }
 
@@ -179,7 +191,7 @@ class ApiClient {
       );
       return Uint8List.fromList(response.data ?? const <int>[]);
     } on DioException catch (e) {
-      throw ErrorMapper.fromDioException(e);
+      throw _mapAndRecord(e, path: path);
     }
   }
 }
@@ -227,5 +239,17 @@ final apiClientProvider = Provider<ApiClient>((ref) {
     SafeRetryInterceptor(dio),
   ]);
 
-  return ApiClient(dio: dio, baseUrl: env.apiBaseUrl);
+  return ApiClient(
+    dio: dio,
+    baseUrl: env.apiBaseUrl,
+    onErrorRecorded: (error, path) {
+      ref.read(appIssuesProvider.notifier).recordApiError(
+            error,
+            title: error.code == ApiErrorCode.appCheckFailed
+                ? 'App Check Blocked Request'
+                : 'API Request Failed',
+            source: path,
+          );
+    },
+  );
 });

@@ -142,7 +142,11 @@ class _RegistrationWizardScreenState
         );
         if (discard && context.mounted) {
           setState(() => _dirty = false);
-          context.pop();
+          if (context.canPop()) {
+            context.pop();
+          } else {
+            context.go(RoutePaths.journey);
+          }
         }
       },
       child: MkScaffold(
@@ -181,7 +185,7 @@ class _RegistrationWizardScreenState
                           if (_step < 3) {
                             setState(() => _step += 1);
                           } else {
-                            context.go(RoutePaths.portfolio);
+                            context.pushReplacement(RoutePaths.portfolio);
                           }
                         },
                       ),
@@ -196,7 +200,8 @@ class _RegistrationWizardScreenState
                 message:
                     'Complete the edition eligibility check to open your application draft.',
                 actionLabel: 'Check Eligibility',
-                onAction: () => context.go(RoutePaths.eligibility),
+                onAction: () =>
+                    context.pushReplacement(RoutePaths.eligibility),
               )
             : !app.isEditable
                 ? MkEmptyState(

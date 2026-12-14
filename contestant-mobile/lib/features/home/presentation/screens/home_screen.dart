@@ -126,6 +126,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 title: 'Service Unavailable',
                 message: error.message,
                 requestId: error.requestId,
+                errorCode: error.code,
+                onViewIssues: () => context.push(RoutePaths.issues),
+                onSignIn: !auth.isAuthenticated
+                    ? () => context.push(RoutePaths.auth)
+                    : null,
                 isFatal: true,
               ),
             ),
@@ -137,6 +142,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 title: 'Could Not Load Editions',
                 message: error.message,
                 requestId: error.requestId,
+                errorCode: error.code,
+                onViewIssues: () => context.push(RoutePaths.issues),
+                onSignIn: !auth.isAuthenticated
+                    ? () => context.push(RoutePaths.auth)
+                    : null,
                 onRetry: _initializeHome,
               ),
             ),
@@ -245,7 +255,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           MkSpacing.screenPadding.left,
                           (offlineMessage != null ? 12 : topInset + 12),
                           MkSpacing.screenPadding.right,
-                          MkPageScroll.floatingNavClearance(context),
+                          isAuthenticated
+                              ? MkPageScroll.floatingNavClearance(context)
+                              : MediaQuery.paddingOf(context).bottom + 28,
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -260,8 +272,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 onDark: false,
                                 onNotificationsTap: () =>
                                     context.go(RoutePaths.notifications),
-                                onProfileTap: () =>
-                                    context.go(RoutePaths.profile),
+                                onProfileTap: () => isAuthenticated
+                                    ? context.go(RoutePaths.profile)
+                                    : context.push(RoutePaths.auth),
                               ),
                             ),
                             const SizedBox(height: 16),

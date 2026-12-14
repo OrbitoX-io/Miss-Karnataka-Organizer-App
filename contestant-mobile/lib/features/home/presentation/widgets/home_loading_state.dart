@@ -7,6 +7,7 @@ import '../../../../core/design_system/tokens/mk_colors.dart';
 import '../../../../core/design_system/tokens/mk_motion.dart';
 import '../../../../core/design_system/tokens/mk_shadows.dart';
 import '../../../../core/design_system/tokens/mk_spacing.dart';
+import '../../../../core/errors/api_error.dart';
 
 /// Bespoke Luminous Royal Home skeleton matching the atmospheric upper canopy,
 /// Masthead, Edition Hero, translucent overlapping Status band, Quick Access
@@ -158,6 +159,9 @@ class HomeErrorView extends StatelessWidget {
     this.requestId,
     this.onRetry,
     this.isFatal = false,
+    this.errorCode,
+    this.onViewIssues,
+    this.onSignIn,
   });
 
   final String title;
@@ -165,6 +169,9 @@ class HomeErrorView extends StatelessWidget {
   final String? requestId;
   final VoidCallback? onRetry;
   final bool isFatal;
+  final ApiErrorCode? errorCode;
+  final VoidCallback? onViewIssues;
+  final VoidCallback? onSignIn;
 
   @override
   Widget build(BuildContext context) {
@@ -172,7 +179,12 @@ class HomeErrorView extends StatelessWidget {
       title: title,
       message: message,
       requestId: requestId,
+      isFatal: isFatal,
+      errorCode: errorCode,
       onRetry: isFatal ? null : onRetry,
+      onViewIssues: onViewIssues,
+      secondaryLabel: onSignIn != null ? 'Sign In' : null,
+      onSecondaryAction: onSignIn,
     );
   }
 }

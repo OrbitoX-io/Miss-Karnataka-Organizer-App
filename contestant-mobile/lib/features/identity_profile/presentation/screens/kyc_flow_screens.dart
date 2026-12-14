@@ -28,6 +28,29 @@ const BorderRadius _kycOrganicRadius = BorderRadius.only(
   bottomRight: Radius.circular(6),
 );
 
+/// Helper opening [KycStatusScreen] via GoRouter sheet route when available,
+/// falling back to imperative [MkPastelSheetRoute] in standalone test harnesses.
+Future<void> openKycStatusRoute(
+  BuildContext context, {
+  bool replace = false,
+}) async {
+  final router = GoRouter.maybeOf(context);
+  if (router != null) {
+    if (replace) {
+      router.pushReplacement(RoutePaths.kycStatus);
+    } else {
+      await router.push<void>(RoutePaths.kycStatus);
+    }
+    return;
+  }
+  final route = MkPastelSheetRoute<bool>(page: const KycStatusScreen());
+  if (replace) {
+    await Navigator.of(context, rootNavigator: true).pushReplacement(route);
+  } else {
+    await Navigator.of(context, rootNavigator: true).push(route);
+  }
+}
+
 /// Step 2 of KYC Flow: Contextual KYC Status screen with glowing semantic emblem
 /// and one-tap navigation to [KycViewScreen].
 class KycStatusScreen extends ConsumerStatefulWidget {
@@ -192,12 +215,18 @@ class _KycStatusScreenState extends ConsumerState<KycStatusScreen> {
                   MkStaggeredEntrance(
                     index: 2,
                     child: MkPressScale(
-                      onTap: () =>
+                      onTap: () {
+                        final router = GoRouter.maybeOf(context);
+                        if (router != null) {
+                          router.push<void>(RoutePaths.kycView);
+                        } else {
                           Navigator.of(context, rootNavigator: true).push<void>(
-                        MkPastelSheetRoute<void>(
-                          page: const KycViewScreen(),
-                        ),
-                      ),
+                            MkPastelSheetRoute<void>(
+                              page: const KycViewScreen(),
+                            ),
+                          );
+                        }
+                      },
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 24,
@@ -244,7 +273,14 @@ class _KycStatusScreenState extends ConsumerState<KycStatusScreen> {
                   icon: Icons.upload_file_outlined,
                   expanded: false,
                   onPressed: () {
-                    if (Navigator.of(context).canPop()) {
+                    final router = GoRouter.maybeOf(context);
+                    if (router != null) {
+                      if (router.canPop()) {
+                        router.pop();
+                      } else {
+                        router.push<void>(RoutePaths.governmentIdProfile);
+                      }
+                    } else if (Navigator.of(context).canPop()) {
                       Navigator.of(context).pop();
                     } else {
                       context.push(RoutePaths.governmentIdProfile);
@@ -378,7 +414,14 @@ class _KycViewScreenState extends ConsumerState<KycViewScreen> {
         child: MkPrimaryButton(
           label: profile.exists ? 'Update KYC Document' : 'Complete KYC',
           icon: Icons.edit_outlined,
-          onPressed: () => context.push(RoutePaths.governmentIdProfile),
+          onPressed: () {
+            final router = GoRouter.maybeOf(context);
+            if (router != null) {
+              router.push<void>(RoutePaths.governmentIdProfile);
+            } else {
+              Navigator.of(context).pop();
+            }
+          },
         ),
       ),
       body: current == null

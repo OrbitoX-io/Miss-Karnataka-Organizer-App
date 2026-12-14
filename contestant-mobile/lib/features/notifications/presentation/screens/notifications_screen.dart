@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/authentication/auth_provider.dart';
 import '../../../../core/design_system/animations/mk_animations.dart';
+import '../../../../core/design_system/animations/mk_page_transitions.dart';
 import '../../../../core/design_system/components/mk_layout.dart';
 import '../../../../core/design_system/components/mk_scaffold.dart';
 import '../../../../core/design_system/components/mk_state_views.dart';
@@ -186,7 +186,10 @@ class NotificationsScreen extends ConsumerWidget {
                             if (context.mounted &&
                                 item.deepLinkPath != null &&
                                 item.deepLinkPath!.isNotEmpty) {
-                              context.go(item.deepLinkPath!);
+                              MkNavigation.openRoute(
+                                context,
+                                item.deepLinkPath!,
+                              );
                             }
                           },
                           child: Container(

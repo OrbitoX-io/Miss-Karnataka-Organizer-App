@@ -5,6 +5,7 @@ class RoutePaths {
   static const String onboarding = '/onboarding';
   static const String auth = '/auth';
   static const String biometricLock = '/biometric-lock';
+  static const String issues = '/issues';
 
   // Primary 5 tabs
   static const String home = '/home';

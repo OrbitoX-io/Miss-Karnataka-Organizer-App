@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../../app/router/route_paths.dart';
 import '../../../../core/authentication/auth_provider.dart';
+import '../../../../core/design_system/animations/mk_page_transitions.dart';
 import '../../../../core/design_system/components/mk_app_bar.dart';
 import '../../../../core/design_system/components/mk_buttons.dart';
 import '../../../../core/design_system/components/mk_layout.dart';
@@ -210,7 +211,10 @@ class _PersonalDetailsScreenState extends ConsumerState<PersonalDetailsScreen> {
                                 icon: Icons.check_circle_rounded,
                                 accent: MkColors.success,
                               );
-                              context.pop();
+                              MkNavigation.popOrGo(
+                                context,
+                                fallbackPath: RoutePaths.profile,
+                              );
                             }
                           },
                         ),
@@ -529,6 +533,12 @@ class AppSettingsScreen extends ConsumerWidget {
                   ),
                 ],
               ),
+            ),
+            const SizedBox(height: MkSpacing.md),
+            MkSecondaryButton(
+              label: 'Errors & System Diagnostics',
+              icon: Icons.bug_report_outlined,
+              onPressed: () => GoRouter.of(context).push(RoutePaths.issues),
             ),
             if (profile != null) ...[
               const SizedBox(height: MkSpacing.lg),

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../app/router/route_paths.dart';
+import '../../../../core/design_system/animations/mk_page_transitions.dart';
 import '../../../../core/design_system/components/mk_buttons.dart';
 import '../../../../core/design_system/components/mk_cards.dart' show MkInfoBanner;
 import '../../../../core/design_system/components/mk_dialogs.dart';
@@ -41,20 +42,45 @@ class EventDetailScreen extends ConsumerWidget {
     final app = ref.watch(applicationViewModelProvider).dataOrNull?.application;
     final repo = ref.read(publicDiscoveryRepositoryProvider);
 
+    Widget fallbackFrame(Widget content) => SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                child: MkCircleIconButton(
+                  icon: Icons.adaptive.arrow_back,
+                  tooltip: 'Back',
+                  onTap: () => MkNavigation.popOrGo(
+                    context,
+                    fallbackPath: RoutePaths.events,
+                  ),
+                ),
+              ),
+              Expanded(child: content),
+            ],
+          ),
+        );
+
     return MkScaffold(
       safeTop: false,
       body: eventId == null
-          ? const MkEmptyState(
-              title: 'Edition Missing',
-              message: 'Select an edition from Home first.',
+          ? fallbackFrame(
+              const MkEmptyState(
+                title: 'Edition Missing',
+                message: 'Select an edition from Home first.',
+              ),
             )
           : ref.watch(scheduleDetailProvider((eventId, scheduleId))).when(
-                loading: () => const MkDashboardSkeleton(),
-                error: (err, _) => MkErrorState(
-                  title: 'Schedule Unavailable',
-                  message: ErrorMapper.fromObject(err).message,
-                  onRetry: () => ref.invalidate(
-                    scheduleDetailProvider((eventId, scheduleId)),
+                loading: () => fallbackFrame(const MkDashboardSkeleton()),
+                error: (err, _) => fallbackFrame(
+                  MkErrorState(
+                    title: 'Schedule Unavailable',
+                    message: ErrorMapper.fromObject(err).message,
+                    onRetry: () => ref.invalidate(
+                      scheduleDetailProvider((eventId, scheduleId)),
+                    ),
                   ),
                 ),
                 data: (item) {
@@ -113,8 +139,11 @@ class EventDetailScreen extends ConsumerWidget {
                                       child: Align(
                                         alignment: Alignment.topLeft,
                                         child: _blurredHeroIconButton(
-                                          icon: Icons.arrow_back_rounded,
-                                          onTap: () => context.pop(),
+                                          icon: Icons.adaptive.arrow_back,
+                                          onTap: () => MkNavigation.popOrGo(
+                                            context,
+                                            fallbackPath: RoutePaths.events,
+                                          ),
                                         ),
                                       ),
                                     ),

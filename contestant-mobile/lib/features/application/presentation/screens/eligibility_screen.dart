@@ -120,7 +120,7 @@ class _EligibilityScreenState extends ConsumerState<EligibilityScreen> {
                       );
                   if (!context.mounted) return;
                   if (result != null && result.canStartApplication) {
-                    context.go(RoutePaths.registration);
+                    context.pushReplacement(RoutePaths.registration);
                   } else if (result == null) {
                     final st = ref.read(applicationViewModelProvider);
                     if (st is RecoverableErrorState<ApplicationDashboardData>) {

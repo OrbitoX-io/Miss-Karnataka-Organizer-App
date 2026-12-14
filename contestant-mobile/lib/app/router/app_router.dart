@@ -5,6 +5,10 @@ import '../../core/authentication/auth_provider.dart';
 import '../../core/authentication/auth_session.dart';
 import '../../core/design_system/animations/mk_page_transitions.dart';
 import '../../core/design_system/components/mk_bottom_nav.dart';
+import '../../core/design_system/components/mk_buttons.dart';
+import '../../core/design_system/components/mk_scaffold.dart';
+import '../../core/design_system/components/mk_state_views.dart';
+import '../../core/errors/issues_screen.dart';
 import '../../core/localization/app_strings.dart';
 import '../../features/application/presentation/screens/eligibility_screen.dart';
 import '../../features/application/presentation/screens/my_journey_screen.dart';
@@ -37,16 +41,23 @@ class _RouterRefreshNotifier extends ChangeNotifier {
   final Ref ref;
 }
 
-final GlobalKey<NavigatorState> _rootNavigatorKey =
-    GlobalKey<NavigatorState>(debugLabel: 'root');
-
 final appRouterProvider = Provider<GoRouter>((ref) {
+  final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
   final refreshNotifier = _RouterRefreshNotifier(ref);
 
-  return GoRouter(
-    navigatorKey: _rootNavigatorKey,
+  final router = GoRouter(
+    navigatorKey: rootNavigatorKey,
     initialLocation: RoutePaths.splash,
     refreshListenable: refreshNotifier,
+    errorBuilder: (context, state) => MkScaffold(
+      body: MkEmptyState(
+        title: 'Page Not Found',
+        message: 'We could not open this Miss Karnataka route.',
+        icon: Icons.explore_off_rounded,
+        actionLabel: 'Return Home',
+        onAction: () => context.go(RoutePaths.home),
+      ),
+    ),
     redirect: (context, state) {
       final auth = ref.read(authProvider);
       final loc = state.matchedLocation;
@@ -78,7 +89,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         RoutePaths.portfolio,
         RoutePaths.documents,
         RoutePaths.payment,
-        RoutePaths.profile,
         RoutePaths.governmentIdProfile,
         RoutePaths.kycStatus,
         RoutePaths.kycView,
@@ -126,6 +136,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           child: const BiometricLockScreen(),
         ),
       ),
+      GoRoute(
+        path: RoutePaths.issues,
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => MkPageTransitions.modalSheet(
+          key: state.pageKey,
+          child: const IssuesDiagnosticsScreen(),
+        ),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return _ContestantShellScaffold(navigationShell: navigationShell);
@@ -139,7 +157,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: 'season',
-                    parentNavigatorKey: _rootNavigatorKey,
+                    parentNavigatorKey: rootNavigatorKey,
                     pageBuilder: (context, state) =>
                         MkPageTransitions.modalSheet(
                       key: state.pageKey,
@@ -158,7 +176,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: 'eligibility',
-                    parentNavigatorKey: _rootNavigatorKey,
+                    parentNavigatorKey: rootNavigatorKey,
                     pageBuilder: (context, state) =>
                         MkPageTransitions.editorialStep(
                       key: state.pageKey,
@@ -167,7 +185,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'registration',
-                    parentNavigatorKey: _rootNavigatorKey,
+                    parentNavigatorKey: rootNavigatorKey,
                     pageBuilder: (context, state) =>
                         MkPageTransitions.editorialStep(
                       key: state.pageKey,
@@ -176,7 +194,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'portfolio',
-                    parentNavigatorKey: _rootNavigatorKey,
+                    parentNavigatorKey: rootNavigatorKey,
                     pageBuilder: (context, state) =>
                         MkPageTransitions.editorialStep(
                       key: state.pageKey,
@@ -185,7 +203,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'documents',
-                    parentNavigatorKey: _rootNavigatorKey,
+                    parentNavigatorKey: rootNavigatorKey,
                     pageBuilder: (context, state) =>
                         MkPageTransitions.editorialStep(
                       key: state.pageKey,
@@ -194,7 +212,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'payment',
-                    parentNavigatorKey: _rootNavigatorKey,
+                    parentNavigatorKey: rootNavigatorKey,
                     pageBuilder: (context, state) =>
                         MkPageTransitions.editorialStep(
                       key: state.pageKey,
@@ -213,7 +231,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: 'detail/:scheduleId',
-                    parentNavigatorKey: _rootNavigatorKey,
+                    parentNavigatorKey: rootNavigatorKey,
                     pageBuilder: (context, state) =>
                         MkPageTransitions.modalSheet(
                       key: state.pageKey,
@@ -225,7 +243,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'ticket/:scheduleId',
-                    parentNavigatorKey: _rootNavigatorKey,
+                    parentNavigatorKey: rootNavigatorKey,
                     pageBuilder: (context, state) =>
                         MkPageTransitions.modalSheet(
                       key: state.pageKey,
@@ -238,7 +256,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'live',
-                    parentNavigatorKey: _rootNavigatorKey,
+                    parentNavigatorKey: rootNavigatorKey,
                     pageBuilder: (context, state) =>
                         MkPageTransitions.modalSheet(
                       key: state.pageKey,
@@ -267,7 +285,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: 'government-id',
-                    parentNavigatorKey: _rootNavigatorKey,
+                    parentNavigatorKey: rootNavigatorKey,
                     pageBuilder: (context, state) =>
                         MkPageTransitions.sharedAxisHorizontal(
                       key: state.pageKey,
@@ -276,7 +294,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'kyc-status',
-                    parentNavigatorKey: _rootNavigatorKey,
+                    parentNavigatorKey: rootNavigatorKey,
                     pageBuilder: (context, state) =>
                         MkPageTransitions.modalSheet(
                       key: state.pageKey,
@@ -285,7 +303,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'kyc-view',
-                    parentNavigatorKey: _rootNavigatorKey,
+                    parentNavigatorKey: rootNavigatorKey,
                     pageBuilder: (context, state) =>
                         MkPageTransitions.modalSheet(
                       key: state.pageKey,
@@ -294,7 +312,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'personal-details',
-                    parentNavigatorKey: _rootNavigatorKey,
+                    parentNavigatorKey: rootNavigatorKey,
                     pageBuilder: (context, state) =>
                         MkPageTransitions.sharedAxisHorizontal(
                       key: state.pageKey,
@@ -303,7 +321,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'security',
-                    parentNavigatorKey: _rootNavigatorKey,
+                    parentNavigatorKey: rootNavigatorKey,
                     pageBuilder: (context, state) =>
                         MkPageTransitions.sharedAxisHorizontal(
                       key: state.pageKey,
@@ -312,7 +330,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'payment-history',
-                    parentNavigatorKey: _rootNavigatorKey,
+                    parentNavigatorKey: rootNavigatorKey,
                     pageBuilder: (context, state) =>
                         MkPageTransitions.sharedAxisHorizontal(
                       key: state.pageKey,
@@ -321,7 +339,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'settings',
-                    parentNavigatorKey: _rootNavigatorKey,
+                    parentNavigatorKey: rootNavigatorKey,
                     pageBuilder: (context, state) =>
                         MkPageTransitions.sharedAxisHorizontal(
                       key: state.pageKey,
@@ -336,6 +354,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
+
+  ref.onDispose(() {
+    refreshNotifier.dispose();
+    router.dispose();
+  });
+
+  return router;
 });
 
 class _ContestantShellScaffold extends ConsumerWidget {
@@ -345,6 +370,8 @@ class _ContestantShellScaffold extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final auth = ref.watch(authProvider);
+    final showBottomNav = auth.isAuthenticated;
     final strings = ref.watch(appStringsProvider);
     final unreadCount = ref.watch(
       notificationsViewModelProvider.select((s) => s.unreadCount),
@@ -358,53 +385,64 @@ class _ContestantShellScaffold extends ConsumerWidget {
         }
       },
       child: Scaffold(
-        extendBody: true,
+        extendBody: showBottomNav,
         body: Stack(
           fit: StackFit.expand,
           children: [
             navigationShell,
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: MkFloatingBottomNav(
-                currentIndex: navigationShell.currentIndex,
-                onTap: (index) {
-                  navigationShell.goBranch(
-                    index,
-                    initialLocation: index == navigationShell.currentIndex,
-                  );
-                },
-                destinations: [
-                  MkNavDestination(
-                    label: strings.navHome,
-                    icon: Icons.home_outlined,
-                    selectedIcon: Icons.home_rounded,
-                  ),
-                  MkNavDestination(
-                    label: strings.navJourney,
-                    icon: Icons.route_outlined,
-                    selectedIcon: Icons.route_rounded,
-                  ),
-                  MkNavDestination(
-                    label: strings.navEvents,
-                    icon: Icons.calendar_month_outlined,
-                    selectedIcon: Icons.calendar_month_rounded,
-                  ),
-                  MkNavDestination(
-                    label: strings.navAlerts,
-                    icon: Icons.notifications_none_rounded,
-                    selectedIcon: Icons.notifications_rounded,
-                    badgeCount: unreadCount,
-                  ),
-                  MkNavDestination(
-                    label: strings.navProfile,
-                    icon: Icons.person_outline_rounded,
-                    selectedIcon: Icons.person_rounded,
-                  ),
-                ],
+            if (!showBottomNav && navigationShell.currentIndex != 0)
+              Positioned(
+                top: MediaQuery.paddingOf(context).top + 10,
+                left: 16,
+                child: MkCircleIconButton(
+                  icon: Icons.adaptive.arrow_back,
+                  tooltip: 'Back to Home',
+                  onTap: () => navigationShell.goBranch(0),
+                ),
               ),
-            ),
+            if (showBottomNav)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: MkFloatingBottomNav(
+                  currentIndex: navigationShell.currentIndex,
+                  onTap: (index) {
+                    navigationShell.goBranch(
+                      index,
+                      initialLocation: index == navigationShell.currentIndex,
+                    );
+                  },
+                  destinations: [
+                    MkNavDestination(
+                      label: strings.navHome,
+                      icon: Icons.home_outlined,
+                      selectedIcon: Icons.home_rounded,
+                    ),
+                    MkNavDestination(
+                      label: strings.navJourney,
+                      icon: Icons.route_outlined,
+                      selectedIcon: Icons.route_rounded,
+                    ),
+                    MkNavDestination(
+                      label: strings.navEvents,
+                      icon: Icons.calendar_month_outlined,
+                      selectedIcon: Icons.calendar_month_rounded,
+                    ),
+                    MkNavDestination(
+                      label: strings.navAlerts,
+                      icon: Icons.notifications_none_rounded,
+                      selectedIcon: Icons.notifications_rounded,
+                      badgeCount: unreadCount,
+                    ),
+                    MkNavDestination(
+                      label: strings.navProfile,
+                      icon: Icons.person_outline_rounded,
+                      selectedIcon: Icons.person_rounded,
+                    ),
+                  ],
+                ),
+              ),
           ],
         ),
       ),

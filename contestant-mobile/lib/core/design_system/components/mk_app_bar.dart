@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import '../animations/mk_page_transitions.dart';
 import '../tokens/mk_colors.dart';
 import '../tokens/mk_typography.dart';
 import 'mk_buttons.dart';
@@ -29,7 +31,9 @@ class MkAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     final fg = onDark ? MkColors.pureWhite : MkColors.primaryInk;
     final subFg = onDark ? MkColors.champagne : MkColors.softViolet;
-    final canPop = showBack && Navigator.of(context).canPop();
+    final navigator = Navigator.of(context);
+    final router = GoRouter.maybeOf(context);
+    final canPop = showBack && (navigator.canPop() || (router?.canPop() ?? false));
 
     return AppBar(
       automaticallyImplyLeading: false,
@@ -48,8 +52,18 @@ class MkAppBar extends StatelessWidget implements PreferredSizeWidget {
                   icon: Icons.adaptive.arrow_back,
                   tooltip: 'Back',
                   onDark: onDark,
-                  onTap:
-                      onBackPressed ?? () => Navigator.of(context).maybePop(),
+                  onTap: onBackPressed ??
+                      () async {
+                        if (navigator.canPop()) {
+                          final popped = await navigator.maybePop();
+                          if (popped || !context.mounted) return;
+                        }
+                        if (router != null && router.canPop()) {
+                          router.pop();
+                        } else if (router != null) {
+                          MkNavigation.popOrGo(context);
+                        }
+                      },
                 ),
               ),
             )

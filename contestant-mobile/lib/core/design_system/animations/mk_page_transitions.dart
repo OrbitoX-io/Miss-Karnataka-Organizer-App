@@ -3,6 +3,49 @@ import 'package:go_router/go_router.dart';
 import '../tokens/mk_colors.dart';
 import '../tokens/mk_motion.dart';
 
+/// Shared GoRouter/Navigator helpers preventing dead-end pops or missing stacks.
+class MkNavigation {
+  const MkNavigation._();
+
+  static const Set<String> _primaryShellPaths = {
+    '/home',
+    '/journey',
+    '/events',
+    '/notifications',
+    '/profile',
+  };
+
+  /// Safely pops the current route, falling back to [fallbackPath] when there
+  /// is no back entry (e.g. cold deep-link or post-redirect arrival).
+  static void popOrGo(BuildContext context, {String fallbackPath = '/home'}) {
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      if (router.canPop()) {
+        router.pop();
+      } else {
+        router.go(fallbackPath);
+      }
+      return;
+    }
+    final navigator = Navigator.maybeOf(context);
+    if (navigator != null && navigator.canPop()) {
+      navigator.maybePop();
+    }
+  }
+
+  /// Navigates to [routePath], switching tabs for shell roots and pushing
+  /// nested screens or sheets so back navigation returns cleanly.
+  static void openRoute(BuildContext context, String routePath) {
+    final router = GoRouter.maybeOf(context);
+    if (router == null) return;
+    if (_primaryShellPaths.contains(routePath)) {
+      router.go(routePath);
+    } else {
+      router.push(routePath);
+    }
+  }
+}
+
 /// Luminous Royal fluid GoRouter page transitions (280–420ms, reduced-motion aware).
 class MkPageTransitions {
   const MkPageTransitions._();

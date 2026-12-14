@@ -219,7 +219,7 @@ class _PortfolioStudioScreenState extends ConsumerState<PortfolioStudioScreen> {
               message:
                   'Complete your eligibility verification to open your 4-frame contestant portfolio studio.',
               actionLabel: 'Check Eligibility',
-              onAction: () => context.go(RoutePaths.eligibility),
+              onAction: () => context.pushReplacement(RoutePaths.eligibility),
             )
           : MkPageScroll(
               child: Column(

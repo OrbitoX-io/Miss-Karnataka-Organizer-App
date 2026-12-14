@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router/route_paths.dart';
 import '../../../../core/design_system/animations/mk_animations.dart';
+import '../../../../core/design_system/animations/mk_page_transitions.dart';
 import '../../../../core/design_system/components/mk_buttons.dart';
 import '../../../../core/design_system/components/mk_dialogs.dart';
 import '../../../../core/design_system/components/mk_layout.dart';
@@ -37,10 +38,34 @@ class _SeasonHubScreenState extends ConsumerState<SeasonHubScreen> {
 
     return MkScaffold(
       body: data == null
-          ? const MkEmptyState(
-              title: 'Season Unavailable',
-              message: 'Select an edition from Home to explore the season hub.',
-              icon: Icons.auto_awesome_outlined,
+          ? SafeArea(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 16,
+                    ),
+                    child: MkCircleIconButton(
+                      icon: Icons.adaptive.arrow_back,
+                      tooltip: 'Back',
+                      onTap: () => MkNavigation.popOrGo(
+                        context,
+                        fallbackPath: RoutePaths.home,
+                      ),
+                    ),
+                  ),
+                  const Expanded(
+                    child: MkEmptyState(
+                      title: 'Season Unavailable',
+                      message:
+                          'Select an edition from Home to explore the season hub.',
+                      icon: Icons.auto_awesome_outlined,
+                    ),
+                  ),
+                ],
+              ),
             )
           : MkPageScroll(
               bottomPadding: 40,
@@ -50,9 +75,12 @@ class _SeasonHubScreenState extends ConsumerState<SeasonHubScreen> {
                   Row(
                     children: [
                       MkCircleIconButton(
-                        icon: Icons.arrow_back_rounded,
+                        icon: Icons.adaptive.arrow_back,
                         tooltip: 'Back',
-                        onTap: () => context.pop(),
+                        onTap: () => MkNavigation.popOrGo(
+                          context,
+                          fallbackPath: RoutePaths.home,
+                        ),
                       ),
                       const SizedBox(width: 14),
                       Expanded(

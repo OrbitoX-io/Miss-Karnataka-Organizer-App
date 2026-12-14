@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import '../../../../app/router/route_paths.dart';
+import '../../../../core/design_system/animations/mk_page_transitions.dart';
 import '../../../../core/design_system/components/mk_buttons.dart';
 import '../../../../core/design_system/components/mk_luminous_surfaces.dart';
 import '../../../../core/design_system/components/mk_skeleton.dart';
@@ -106,56 +107,63 @@ class _TicketViewerScreenState extends ConsumerState<TicketViewerScreen>
             ),
           ),
           SafeArea(
-            child: eventId == null
-                ? const MkEmptyState(
-                    title: 'Edition Missing',
-                    message: 'Select an edition from Home first.',
-                  )
-                : ref.watch(scheduleDetailProvider((eventId, widget.scheduleId))).when(
-                      loading: () => const MkDashboardSkeleton(),
-                      error: (err, _) => MkErrorState(
-                        title: 'Pass Unavailable',
-                        message: ErrorMapper.fromObject(err).message,
-                        onRetry: () => ref.invalidate(
-                          scheduleDetailProvider((eventId, widget.scheduleId)),
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 12,
+                  ),
+                  child: Row(
+                    children: [
+                      MkCircleIconButton(
+                        icon: Icons.close_rounded,
+                        tooltip: 'Close pass',
+                        onDark: true,
+                        onTap: () => MkNavigation.popOrGo(
+                          context,
+                          fallbackPath: RoutePaths.events,
                         ),
                       ),
-                      data: (item) {
-                        final start = item.startsAt.toLocal();
-                        final confirmed = app?.isSubmitted == true;
-                        return Column(
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 20,
-                                vertical: 12,
-                              ),
-                              child: Row(
-                                children: [
-                                  MkCircleIconButton(
-                                    icon: Icons.close_rounded,
-                                    tooltip: 'Close pass',
-                                    onDark: true,
-                                    onTap: () => context.pop(),
-                                  ),
-                                  const SizedBox(width: 14),
-                                  Expanded(
-                                    child: Text(
-                                      'Official Entry Pass',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: MkTypography.serifDisplayFont(
-                                        fontSize: 22,
-                                        color: MkColors.pureWhite,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                ],
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Text(
+                          'Official Entry Pass',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: MkTypography.serifDisplayFont(
+                            fontSize: 22,
+                            color: MkColors.pureWhite,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: eventId == null
+                      ? const MkEmptyState(
+                          title: 'Edition Missing',
+                          message: 'Select an edition from Home first.',
+                        )
+                      : ref
+                          .watch(
+                              scheduleDetailProvider((eventId, widget.scheduleId)))
+                          .when(
+                            loading: () => const MkDashboardSkeleton(),
+                            error: (err, _) => MkErrorState(
+                              title: 'Pass Unavailable',
+                              message: ErrorMapper.fromObject(err).message,
+                              onRetry: () => ref.invalidate(
+                                scheduleDetailProvider(
+                                    (eventId, widget.scheduleId)),
                               ),
                             ),
-                            Expanded(
-                              child: Center(
+                            data: (item) {
+                              final start = item.startsAt.toLocal();
+                              final confirmed = app?.isSubmitted == true;
+                              return Center(
                                 child: SingleChildScrollView(
                                   physics: const BouncingScrollPhysics(),
                                   padding: const EdgeInsets.all(24),
@@ -316,12 +324,12 @@ class _TicketViewerScreenState extends ConsumerState<TicketViewerScreen>
                                     ),
                                   ),
                                 ),
-                              ),
-                            ),
-                          ],
-                        );
+                              );
                       },
                     ),
+                ),
+              ],
+            ),
           ),
         ],
       ),

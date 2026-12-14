@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
+import '../../errors/api_error.dart';
+import '../../errors/app_issues_provider.dart';
 import '../tokens/mk_colors.dart';
 import '../tokens/mk_spacing.dart';
 import '../tokens/mk_typography.dart';
 import 'mk_buttons.dart';
+import 'mk_luminous_surfaces.dart';
+import 'mk_pastel_dialogs.dart';
 
 /// Standardized empty state view matching the calm editorial canvas.
 class MkEmptyState extends StatelessWidget {
@@ -68,7 +74,7 @@ class MkEmptyState extends StatelessWidget {
   }
 }
 
-/// Standardized recoverable or fatal error state view.
+/// Standardized recoverable or fatal error state view with issue diagnostics.
 class MkErrorState extends StatelessWidget {
   const MkErrorState({
     super.key,
@@ -78,6 +84,11 @@ class MkErrorState extends StatelessWidget {
     this.onRetry,
     this.retryLabel = 'Try Again',
     this.isFatal = false,
+    this.errorCode,
+    this.hint,
+    this.onViewIssues,
+    this.secondaryLabel,
+    this.onSecondaryAction,
   });
 
   final String title;
@@ -86,14 +97,30 @@ class MkErrorState extends StatelessWidget {
   final VoidCallback? onRetry;
   final String retryLabel;
   final bool isFatal;
+  final ApiErrorCode? errorCode;
+  final String? hint;
+  final VoidCallback? onViewIssues;
+  final String? secondaryLabel;
+  final VoidCallback? onSecondaryAction;
 
   @override
   Widget build(BuildContext context) {
+    final router = GoRouter.maybeOf(context);
+    final resolvedHint = hint ??
+        ((errorCode != null || message.toLowerCase().contains('app check'))
+            ? issueResolutionHint(
+                errorCode ?? ApiErrorCode.unknown,
+                message: message,
+              )
+            : null);
+    final issuesAction = onViewIssues ??
+        (router != null ? () => router.push<void>('/issues') : null);
+
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(MkSpacing.xl),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 400),
+          constraints: const BoxConstraints(maxWidth: 420),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -122,11 +149,73 @@ class MkErrorState extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: MkTypography.body.copyWith(color: MkColors.secondaryInk),
               ),
+              if (resolvedHint != null && resolvedHint.isNotEmpty) ...[
+                const SizedBox(height: MkSpacing.md),
+                MkGlassSurface(
+                  variant: MkGlassVariant.pastelFrosted,
+                  borderRadius: BorderRadius.circular(18),
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.info_outline_rounded,
+                        size: 16,
+                        color: MkColors.softViolet,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          resolvedHint,
+                          style: MkTypography.caption.copyWith(
+                            color: MkColors.secondaryInk,
+                            fontSize: 12,
+                            height: 1.4,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               if (requestId != null && requestId!.isNotEmpty) ...[
                 const SizedBox(height: MkSpacing.xs),
-                Text(
-                  'Reference: $requestId',
-                  style: MkTypography.caption,
+                InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () async {
+                    await Clipboard.setData(ClipboardData(text: requestId!));
+                    if (context.mounted) {
+                      MkPastelToast.show(
+                        context,
+                        message: 'Reference ID copied.',
+                        accent: MkColors.softViolet,
+                      );
+                    }
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            'Reference: $requestId',
+                            style: MkTypography.caption,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        const Icon(
+                          Icons.copy_rounded,
+                          size: 13,
+                          color: MkColors.softViolet,
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ],
               if (!isFatal && onRetry != null) ...[
@@ -136,6 +225,30 @@ class MkErrorState extends StatelessWidget {
                   onPressed: onRetry,
                   icon: Icons.refresh_rounded,
                   expanded: false,
+                ),
+              ],
+              if (issuesAction != null ||
+                  (secondaryLabel != null && onSecondaryAction != null)) ...[
+                const SizedBox(height: MkSpacing.sm),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 10,
+                  runSpacing: 8,
+                  children: [
+                    if (issuesAction != null)
+                      MkSecondaryButton(
+                        label: 'View Errors & Issues',
+                        icon: Icons.bug_report_outlined,
+                        expanded: false,
+                        onPressed: issuesAction,
+                      ),
+                    if (secondaryLabel != null && onSecondaryAction != null)
+                      MkSecondaryButton(
+                        label: secondaryLabel!,
+                        expanded: false,
+                        onPressed: onSecondaryAction,
+                      ),
+                  ],
                 ),
               ],
             ],

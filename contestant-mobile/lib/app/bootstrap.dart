@@ -8,6 +8,8 @@ import '../core/authentication/auth_provider.dart';
 import '../core/authentication/auth_service.dart';
 import '../core/config/app_environment.dart';
 import '../core/config/firebase_config.dart';
+import '../core/errors/api_error.dart';
+import '../core/errors/app_issues_provider.dart';
 import '../core/network/api_client.dart';
 import '../firebase_options.dart';
 import 'app.dart';
@@ -38,22 +40,85 @@ Future<void> bootstrap({AppEnvName? environmentOverride}) async {
           androidProvider: kReleaseMode
               ? AndroidProvider.playIntegrity
               : AndroidProvider.debug,
-          appleProvider:
-              kReleaseMode ? AppleProvider.appAttest : AppleProvider.debug,
+          appleProvider: kReleaseMode
+              ? AppleProvider.appAttestWithDeviceCheckFallback
+              : AppleProvider.debug,
         );
       }
-    } catch (_) {
+    } catch (err) {
+      if (kDebugMode) {
+        debugPrint('[Bootstrap] Firebase init/AppCheck setup error: $err');
+      }
       // Allow local dev builds without bundled GoogleService-Info.plist / google-services.json
       // to operate cleanly against public endpoints and Bearer token testing.
     }
   }
 
-  String? initialAppCheckToken;
-  if (env.enableAppCheck && Firebase.apps.isNotEmpty) {
-    try {
-      initialAppCheckToken = await FirebaseAppCheck.instance.getToken(false);
-    } catch (_) {}
+  Future<String?>? inFlightAppCheckFetch;
+  DateTime? lastAppCheckFailureAt;
+  ProviderContainer? boundContainer;
+  AppIssueEntry? pendingInitialIssue;
+
+  void recordAppCheckFailure(Object err) {
+    final entry = AppIssueEntry(
+      id: 'appcheck_${DateTime.now().microsecondsSinceEpoch}',
+      timestamp: DateTime.now(),
+      title: 'Firebase App Check Token Exchange Failed',
+      message: err.toString(),
+      code: ApiErrorCode.appCheckFailed,
+      severity: AppIssueSeverity.error,
+      source: 'FirebaseAppCheck.getToken',
+      hint: issueResolutionHint(ApiErrorCode.appCheckFailed),
+    );
+    if (boundContainer != null) {
+      boundContainer.read(appIssuesProvider.notifier).record(entry);
+    } else {
+      pendingInitialIssue = entry;
+    }
   }
+
+  Future<String?> fetchAppCheckToken() {
+    if (!env.enableAppCheck || Firebase.apps.isEmpty) {
+      return Future<String?>.value(null);
+    }
+    if (lastAppCheckFailureAt != null &&
+        DateTime.now().difference(lastAppCheckFailureAt!) <
+            const Duration(seconds: 10)) {
+      return Future<String?>.value(null);
+    }
+    if (inFlightAppCheckFetch != null) {
+      return inFlightAppCheckFetch!;
+    }
+
+    final future = () async {
+      try {
+        final token = await FirebaseAppCheck.instance.getToken(false);
+        if (token != null && token.isNotEmpty) {
+          lastAppCheckFailureAt = null;
+          return token;
+        }
+        lastAppCheckFailureAt = DateTime.now();
+        return null;
+      } catch (err) {
+        lastAppCheckFailureAt = DateTime.now();
+        recordAppCheckFailure(err);
+        if (kDebugMode) {
+          debugPrint(
+            '[AppCheck] getToken failed ($err). '
+            'Verify Firebase App Check API is enabled/allowed on this API key '
+            'and register the Simulator/Device debug token in Firebase Console.',
+          );
+        }
+        return null;
+      } finally {
+        inFlightAppCheckFetch = null;
+      }
+    }();
+    inFlightAppCheckFetch = future;
+    return future;
+  }
+
+  final initialAppCheckToken = await fetchAppCheckToken();
 
   final container = ProviderContainer(
     overrides: [
@@ -65,24 +130,22 @@ Future<void> bootstrap({AppEnvName? environmentOverride}) async {
             gateway.getCurrentToken(forceRefresh: forceRefresh);
       }),
       appCheckProviderCallbackProvider.overrideWith((ref) {
-        return () async {
-          if (!env.enableAppCheck || Firebase.apps.isEmpty) return null;
-          try {
-            return await FirebaseAppCheck.instance.getToken(false);
-          } catch (_) {
-            return null;
-          }
-        };
+        return fetchAppCheckToken;
       }),
       sessionExpiredCallbackProvider.overrideWith((ref) {
         return () => ref.read(authProvider.notifier).handleSessionExpired();
       }),
     ],
   );
+  boundContainer = container;
+  if (pendingInitialIssue != null) {
+    container.read(appIssuesProvider.notifier).record(pendingInitialIssue!);
+  }
 
   if (env.enableAppCheck && Firebase.apps.isNotEmpty) {
     FirebaseAppCheck.instance.onTokenChange.listen((token) {
       if (token != null && token.isNotEmpty) {
+        lastAppCheckFailureAt = null;
         container.read(cachedAppCheckTokenProvider.notifier).state = token;
       }
     });

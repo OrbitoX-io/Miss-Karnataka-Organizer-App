@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../../app/router/route_paths.dart';
 import '../../../../core/design_system/animations/mk_animations.dart';
+import '../../../../core/design_system/animations/mk_page_transitions.dart';
 import '../../../../core/design_system/components/mk_buttons.dart';
 import '../../../../core/design_system/components/mk_dialogs.dart';
 import '../../../../core/design_system/components/mk_layout.dart';
@@ -66,12 +67,24 @@ class LiveExperienceScreen extends ConsumerWidget {
                     ],
                   )
                 : ref.watch(liveBroadcastProvider(eventId)).when(
-                      loading: () => const MkDashboardSkeleton(),
-                      error: (err, _) => MkErrorState(
-                        title: 'Could Not Load Broadcast',
-                        message: ErrorMapper.fromObject(err).message,
-                        onRetry: () =>
-                            ref.invalidate(liveBroadcastProvider(eventId)),
+                      loading: () => Column(
+                        children: [
+                          _stageHeader(context, isLive: false, label: 'STAGE'),
+                          const Expanded(child: MkDashboardSkeleton()),
+                        ],
+                      ),
+                      error: (err, _) => Column(
+                        children: [
+                          _stageHeader(context, isLive: false, label: 'STAGE'),
+                          Expanded(
+                            child: MkErrorState(
+                              title: 'Could Not Load Broadcast',
+                              message: ErrorMapper.fromObject(err).message,
+                              onRetry: () =>
+                                  ref.invalidate(liveBroadcastProvider(eventId)),
+                            ),
+                          ),
+                        ],
                       ),
                       data: (broadcast) {
                         final schedules =
@@ -503,7 +516,10 @@ class LiveExperienceScreen extends ConsumerWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           GestureDetector(
-            onTap: () => context.pop(),
+            onTap: () => MkNavigation.popOrGo(
+              context,
+              fallbackPath: RoutePaths.events,
+            ),
             child: Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(

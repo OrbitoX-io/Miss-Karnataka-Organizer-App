@@ -381,12 +381,7 @@ class _IdentityProfileFormScreenState
         context,
         'KYC Submitted — Pending Review.',
       );
-      await Navigator.of(context, rootNavigator: true)
-          .pushReplacement<bool, void>(
-        MkPastelSheetRoute<bool>(
-          page: const KycStatusScreen(),
-        ),
-      );
+      await openKycStatusRoute(context, replace: true);
     } else {
       final state = ref.read(identityProfileViewModelProvider);
       if (state is RecoverableErrorState<GovernmentIdProfile>) {
@@ -483,11 +478,7 @@ class _IdentityProfileFormScreenState
                 MkCircleIconButton(
                   icon: Icons.verified_user_outlined,
                   tooltip: 'Verification Status',
-                  onTap: () => Navigator.of(context, rootNavigator: true).push<void>(
-                    MkPastelSheetRoute<void>(
-                      page: const KycStatusScreen(),
-                    ),
-                  ),
+                  onTap: () => openKycStatusRoute(context),
                 ),
               ]
             : null,
@@ -572,11 +563,7 @@ class _IdentityProfileFormScreenState
                   borderRadius: BorderRadius.circular(24),
                   padding: const EdgeInsets.all(18),
                   borderColor: kycPresentationFor(canonicalStatus).border,
-                  onTap: () => Navigator.of(context, rootNavigator: true).push<void>(
-                    MkPastelSheetRoute<void>(
-                      page: const KycStatusScreen(),
-                    ),
-                  ),
+                  onTap: () => openKycStatusRoute(context),
                   child: Row(
                     children: [
                       Expanded(
