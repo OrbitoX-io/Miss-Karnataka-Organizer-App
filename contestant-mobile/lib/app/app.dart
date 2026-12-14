@@ -15,7 +15,7 @@ class MissKarnatakaContestantApp extends ConsumerWidget {
 
     return MaterialApp.router(
       title: 'Miss Karnataka',
-      debugShowCheckedModeBanner: false,
+      debugShowCheckedModeBanner: true,
       theme: AppTheme.light(),
       routerConfig: router,
       locale: Locale(language == AppLanguage.kn ? 'kn' : 'en'),

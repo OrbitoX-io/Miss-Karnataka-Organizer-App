@@ -66,6 +66,27 @@ void main() {
       );
       expect(socketErr.code, ApiErrorCode.networkUnavailable);
       expect(socketErr.isOffline, isTrue);
+
+      final tlsErr = ErrorMapper.fromDioException(
+        DioException(
+          requestOptions: RequestOptions(path: '/health/live'),
+          type: DioExceptionType.unknown,
+          error: const HandshakeException('Connection terminated during handshake'),
+        ),
+      );
+      expect(tlsErr.code, ApiErrorCode.networkUnavailable);
+      expect(tlsErr.message, contains('TLS'));
+      expect(tlsErr.message, contains('HandshakeException'));
+
+      final unknownErr = ErrorMapper.fromDioException(
+        DioException(
+          requestOptions: RequestOptions(path: '/health/live'),
+          type: DioExceptionType.unknown,
+          error: const HttpException('Unexpected EOF'),
+        ),
+      );
+      expect(unknownErr.code, ApiErrorCode.networkUnavailable);
+      expect(unknownErr.message, contains('Unexpected EOF'));
     });
 
     test('maps AppCheck, UploadSessionExpired, and PaymentAmountMismatch codes',

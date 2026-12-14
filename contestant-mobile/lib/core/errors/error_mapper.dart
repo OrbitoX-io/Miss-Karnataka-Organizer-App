@@ -33,6 +33,17 @@ class ErrorMapper {
       );
     }
 
+    if (error.type == DioExceptionType.badCertificate ||
+        error.error is HandshakeException ||
+        error.error is TlsException) {
+      return ApiError(
+        code: ApiErrorCode.networkUnavailable,
+        message:
+            'Secure TLS connection failed while reaching the server (${error.error ?? error.type.name}).',
+        isOffline: true,
+      );
+    }
+
     if (error.type == DioExceptionType.connectionError ||
         error.error is SocketException) {
       return const ApiError(
@@ -48,9 +59,13 @@ class ErrorMapper {
       return fromResponse(response.statusCode, response.data);
     }
 
-    return const ApiError(
+    final detail = error.error ??
+        (error.message?.trim().isNotEmpty == true ? error.message : null);
+    return ApiError(
       code: ApiErrorCode.networkUnavailable,
-      message: 'Network error occurred while communicating with the server.',
+      message: detail != null
+          ? 'Network error occurred while communicating with the server ($detail).'
+          : 'Network error occurred while communicating with the server.',
       isOffline: true,
     );
   }

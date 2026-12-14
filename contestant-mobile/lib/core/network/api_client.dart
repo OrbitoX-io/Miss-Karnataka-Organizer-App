@@ -26,7 +26,9 @@ class ApiClient {
   ApiError _mapAndRecord(DioException e, {String? path}) {
     final mapped = ErrorMapper.fromDioException(e);
     if (mapped.code != ApiErrorCode.cancelled) {
-      onErrorRecorded?.call(mapped, path ?? e.requestOptions.path);
+      final uri = e.requestOptions.uri;
+      final source = uri.hasScheme ? uri.toString() : (path ?? e.requestOptions.path);
+      onErrorRecorded?.call(mapped, source);
     }
     return mapped;
   }
