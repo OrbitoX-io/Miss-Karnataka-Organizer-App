@@ -68,7 +68,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                     onRefresh: () async =>
                         ref.invalidate(eventSchedulesProvider(eventId)),
                     child: MkPageScroll(
-                      bottomPadding: 112,
+                      bottomPadding: MkPageScroll.floatingNavClearance(context),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [

@@ -35,7 +35,7 @@ class JourneyGateView extends StatelessWidget {
   Widget build(BuildContext context) {
     return MkPageScroll(
       topPadding: 14,
-      bottomPadding: 36,
+      bottomPadding: MkPageScroll.floatingNavClearance(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -137,7 +137,7 @@ class JourneyNoApplicationView extends StatelessWidget {
 
     return MkPageScroll(
       topPadding: 14,
-      bottomPadding: 36,
+      bottomPadding: MkPageScroll.floatingNavClearance(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -234,7 +234,7 @@ class JourneyLoadingSkeleton extends StatelessWidget {
     return MkPageScroll(
       physics: const NeverScrollableScrollPhysics(),
       topPadding: 14,
-      bottomPadding: 36,
+      bottomPadding: MkPageScroll.floatingNavClearance(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

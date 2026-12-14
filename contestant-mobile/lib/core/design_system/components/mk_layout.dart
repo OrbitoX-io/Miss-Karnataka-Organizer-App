@@ -25,6 +25,14 @@ class MkPageScroll extends StatelessWidget {
   final double topPadding;
   final double bottomPadding;
 
+  /// Safe scrollable bottom padding for screens displaying [MkFloatingBottomNav].
+  static double floatingNavClearance(
+    BuildContext context, {
+    double extra = 0,
+  }) {
+    return MediaQuery.paddingOf(context).bottom + 110 + extra;
+  }
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(

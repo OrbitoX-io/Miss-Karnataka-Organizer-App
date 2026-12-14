@@ -56,7 +56,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     return MkScaffold(
       body: !auth.isAuthenticated
           ? MkPageScroll(
-              bottomPadding: 112,
+              bottomPadding: MkPageScroll.floatingNavClearance(context),
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -161,7 +161,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             .load(silent: true);
       },
       child: MkPageScroll(
-        bottomPadding: 112,
+        bottomPadding: MkPageScroll.floatingNavClearance(context),
         physics: const BouncingScrollPhysics(
           parent: AlwaysScrollableScrollPhysics(),
         ),

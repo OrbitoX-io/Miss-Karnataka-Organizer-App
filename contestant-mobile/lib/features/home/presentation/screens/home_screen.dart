@@ -8,6 +8,7 @@ import '../../../../app/router/route_paths.dart';
 import '../../../../core/authentication/auth_provider.dart';
 import '../../../../core/design_system/animations/mk_animations.dart';
 import '../../../../core/design_system/components/mk_floating_background.dart';
+import '../../../../core/design_system/components/mk_layout.dart';
 import '../../../../core/design_system/components/mk_state_views.dart';
 import '../../../../core/design_system/tokens/mk_colors.dart';
 import '../../../../core/design_system/tokens/mk_motion.dart';
@@ -244,7 +245,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           MkSpacing.screenPadding.left,
                           (offlineMessage != null ? 12 : topInset + 12),
                           MkSpacing.screenPadding.right,
-                          110,
+                          MkPageScroll.floatingNavClearance(context),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,

@@ -49,7 +49,7 @@ class NotificationsScreen extends ConsumerWidget {
         color: MkColors.softViolet,
         onRefresh: () => _refreshAlerts(ref),
         child: MkPageScroll(
-          bottomPadding: 112,
+          bottomPadding: MkPageScroll.floatingNavClearance(context),
           physics: const BouncingScrollPhysics(
             parent: AlwaysScrollableScrollPhysics(),
           ),

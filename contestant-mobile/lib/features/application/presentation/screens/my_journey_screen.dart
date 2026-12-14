@@ -205,7 +205,7 @@ class _MyJourneyScreenState extends ConsumerState<MyJourneyScreen> {
             onRefresh: _refresh,
             child: MkPageScroll(
               topPadding: 14,
-              bottomPadding: 112,
+              bottomPadding: MkPageScroll.floatingNavClearance(context),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

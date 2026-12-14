@@ -37,10 +37,14 @@ class _RouterRefreshNotifier extends ChangeNotifier {
   final Ref ref;
 }
 
+final GlobalKey<NavigatorState> _rootNavigatorKey =
+    GlobalKey<NavigatorState>(debugLabel: 'root');
+
 final appRouterProvider = Provider<GoRouter>((ref) {
   final refreshNotifier = _RouterRefreshNotifier(ref);
 
   return GoRouter(
+    navigatorKey: _rootNavigatorKey,
     initialLocation: RoutePaths.splash,
     refreshListenable: refreshNotifier,
     redirect: (context, state) {
@@ -76,6 +80,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         RoutePaths.payment,
         RoutePaths.profile,
         RoutePaths.governmentIdProfile,
+        RoutePaths.kycStatus,
+        RoutePaths.kycView,
         RoutePaths.personalDetails,
         RoutePaths.securitySettings,
         RoutePaths.paymentHistory,
@@ -133,6 +139,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: 'season',
+                    parentNavigatorKey: _rootNavigatorKey,
                     pageBuilder: (context, state) =>
                         MkPageTransitions.sharedAxisHorizontal(
                       key: state.pageKey,
@@ -151,6 +158,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: 'eligibility',
+                    parentNavigatorKey: _rootNavigatorKey,
                     pageBuilder: (context, state) =>
                         MkPageTransitions.editorialStep(
                       key: state.pageKey,
@@ -159,6 +167,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'registration',
+                    parentNavigatorKey: _rootNavigatorKey,
                     pageBuilder: (context, state) =>
                         MkPageTransitions.editorialStep(
                       key: state.pageKey,
@@ -167,6 +176,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'portfolio',
+                    parentNavigatorKey: _rootNavigatorKey,
                     pageBuilder: (context, state) =>
                         MkPageTransitions.editorialStep(
                       key: state.pageKey,
@@ -175,6 +185,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'documents',
+                    parentNavigatorKey: _rootNavigatorKey,
                     pageBuilder: (context, state) =>
                         MkPageTransitions.editorialStep(
                       key: state.pageKey,
@@ -183,6 +194,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'payment',
+                    parentNavigatorKey: _rootNavigatorKey,
                     pageBuilder: (context, state) =>
                         MkPageTransitions.editorialStep(
                       key: state.pageKey,
@@ -201,6 +213,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: 'detail/:scheduleId',
+                    parentNavigatorKey: _rootNavigatorKey,
                     pageBuilder: (context, state) =>
                         MkPageTransitions.sharedAxisHorizontal(
                       key: state.pageKey,
@@ -211,6 +224,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'ticket/:scheduleId',
+                    parentNavigatorKey: _rootNavigatorKey,
                     pageBuilder: (context, state) =>
                         MkPageTransitions.fadeThrough(
                       key: state.pageKey,
@@ -221,6 +235,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'live',
+                    parentNavigatorKey: _rootNavigatorKey,
                     pageBuilder: (context, state) =>
                         MkPageTransitions.sharedAxisHorizontal(
                       key: state.pageKey,
@@ -247,6 +262,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: 'government-id',
+                    parentNavigatorKey: _rootNavigatorKey,
                     pageBuilder: (context, state) =>
                         MkPageTransitions.sharedAxisHorizontal(
                       key: state.pageKey,
@@ -255,6 +271,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'kyc-status',
+                    parentNavigatorKey: _rootNavigatorKey,
                     pageBuilder: (context, state) =>
                         MkPageTransitions.sharedAxisHorizontal(
                       key: state.pageKey,
@@ -263,6 +280,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'kyc-view',
+                    parentNavigatorKey: _rootNavigatorKey,
                     pageBuilder: (context, state) =>
                         MkPageTransitions.sharedAxisHorizontal(
                       key: state.pageKey,
@@ -271,6 +289,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'personal-details',
+                    parentNavigatorKey: _rootNavigatorKey,
                     pageBuilder: (context, state) =>
                         MkPageTransitions.sharedAxisHorizontal(
                       key: state.pageKey,
@@ -279,6 +298,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'security',
+                    parentNavigatorKey: _rootNavigatorKey,
                     pageBuilder: (context, state) =>
                         MkPageTransitions.sharedAxisHorizontal(
                       key: state.pageKey,
@@ -287,6 +307,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'payment-history',
+                    parentNavigatorKey: _rootNavigatorKey,
                     pageBuilder: (context, state) =>
                         MkPageTransitions.sharedAxisHorizontal(
                       key: state.pageKey,
@@ -295,6 +316,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'settings',
+                    parentNavigatorKey: _rootNavigatorKey,
                     pageBuilder: (context, state) =>
                         MkPageTransitions.sharedAxisHorizontal(
                       key: state.pageKey,
