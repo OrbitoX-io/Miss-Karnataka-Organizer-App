@@ -3,6 +3,7 @@ import {
   ApiClientError,
   apiFetch,
   apiFetchBlob,
+  registerAppCheckTokenProvider,
   registerTokenProvider,
   registerUnauthenticatedHandler,
 } from '../../src/services/api/api-client';
@@ -11,11 +12,13 @@ describe('apiFetch client', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     registerTokenProvider(() => null);
+    registerAppCheckTokenProvider(() => null);
     registerUnauthenticatedHandler(null);
   });
 
-  it('attaches Bearer, X-Request-Id, and Idempotency-Key headers and unwraps data', async () => {
+  it('attaches Bearer, X-Firebase-AppCheck, X-Request-Id, and Idempotency-Key headers and unwraps data', async () => {
     registerTokenProvider(() => 'firebase-id-token-123');
+    registerAppCheckTokenProvider(() => 'app-check-token-456');
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(
         JSON.stringify({
@@ -37,6 +40,7 @@ describe('apiFetch client', () => {
     const [, init] = fetchSpy.mock.calls[0];
     const headers = init?.headers as Record<string, string>;
     expect(headers.Authorization).toBe('Bearer firebase-id-token-123');
+    expect(headers['X-Firebase-AppCheck']).toBe('app-check-token-456');
     expect(headers['X-Step-Up-Token']).toBeUndefined();
     expect(headers['Idempotency-Key']).toBe('idem-xyz');
     expect(headers['X-Request-Id']).toMatch(/^web_/);

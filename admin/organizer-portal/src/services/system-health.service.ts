@@ -1,4 +1,4 @@
-import { API_BASE_URL } from './api/api-client';
+import { getApiBaseUrl } from './api/api-client';
 
 export interface SystemHealthReadiness {
   status: string;
@@ -18,7 +18,7 @@ export interface SystemHealthReadiness {
 }
 
 export function getHealthRootUrl(): string {
-  return API_BASE_URL.replace(/\/api\/v1\/?$/, '');
+  return getApiBaseUrl().replace(/\/api\/v1\/?$/, '');
 }
 
 export const systemHealthService = {

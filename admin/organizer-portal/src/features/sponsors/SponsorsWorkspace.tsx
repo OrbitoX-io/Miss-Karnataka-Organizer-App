@@ -22,7 +22,7 @@ import { useAuth } from '../../providers/auth-provider';
 import { useEdition } from '../../providers/edition-provider';
 import { useToast } from '../../providers/toast-provider';
 import { PermissionGate } from '../../permissions/PermissionGate';
-import { API_BASE_URL } from '../../services/api/api-client';
+import { getApiBaseUrl } from '../../services/api/api-client';
 import { sponsorsService } from '../../services/sponsors.service';
 import { getErrorMessage } from '../../services/api/error-handler';
 import type { PartnerInquiryRecord, SponsorRecord } from '../../services/api/types';
@@ -806,7 +806,7 @@ export function SponsorsWorkspace() {
                           <div className="mt-2 flex h-12 items-center justify-start">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
-                              src={`${API_BASE_URL}/public/media/${sp.logoAssetId}/content`}
+                              src={`${getApiBaseUrl()}/public/media/${sp.logoAssetId}/content`}
                               alt={`${sp.brandName} official logo`}
                               className="max-h-full max-w-[140px] rounded bg-white/95 object-contain p-1"
                             />

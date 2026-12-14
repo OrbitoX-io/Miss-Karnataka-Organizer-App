@@ -21,15 +21,21 @@ export class ApiClientError extends Error {
 }
 
 type TokenProvider = () => Promise<string | null> | string | null;
+type AppCheckTokenProvider = () => Promise<string | null> | string | null;
 type SessionIdProvider = () => string | null;
 type UnauthenticatedHandler = (error: ApiClientError) => void;
 
 let tokenProvider: TokenProvider = () => null;
+let appCheckTokenProvider: AppCheckTokenProvider = () => null;
 let sessionIdProvider: SessionIdProvider = () => null;
 let unauthenticatedHandler: UnauthenticatedHandler | null = null;
 
 export function registerTokenProvider(provider: TokenProvider): void {
   tokenProvider = provider;
+}
+
+export function registerAppCheckTokenProvider(provider: AppCheckTokenProvider): void {
+  appCheckTokenProvider = provider;
 }
 
 export function registerSessionIdProvider(provider: SessionIdProvider): void {
@@ -77,6 +83,11 @@ async function buildHeaders(
     if (adminSessionId) {
       headers['X-Admin-Session-Id'] = adminSessionId;
     }
+  }
+
+  const appCheckToken = await appCheckTokenProvider();
+  if (appCheckToken) {
+    headers['X-Firebase-AppCheck'] = appCheckToken;
   }
 
   if (options.idempotencyKey) {

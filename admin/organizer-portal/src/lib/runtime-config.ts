@@ -5,6 +5,7 @@ export interface PublicRuntimeConfig {
     authDomain?: string;
     projectId?: string;
     appId?: string;
+    appCheckSiteKey?: string;
   };
 }
 
@@ -35,6 +36,7 @@ export function getServerRuntimeConfig(env: NodeJS.ProcessEnv = process.env): Pu
       authDomain: cleanOptional(env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN),
       projectId: cleanOptional(env.NEXT_PUBLIC_FIREBASE_PROJECT_ID),
       appId: cleanOptional(env.NEXT_PUBLIC_FIREBASE_APP_ID),
+      appCheckSiteKey: cleanOptional(env.NEXT_PUBLIC_FIREBASE_APP_CHECK_SITE_KEY),
     },
   };
 }
@@ -57,6 +59,7 @@ export function getClientRuntimeConfig(): PublicRuntimeConfig {
             authDomain: cleanOptional(parsed.firebase?.authDomain),
             projectId: cleanOptional(parsed.firebase?.projectId),
             appId: cleanOptional(parsed.firebase?.appId),
+            appCheckSiteKey: cleanOptional(parsed.firebase?.appCheckSiteKey),
           },
         };
       } catch {
@@ -66,12 +69,16 @@ export function getClientRuntimeConfig(): PublicRuntimeConfig {
   }
 
   return {
-    apiBaseUrl: normalizeApiBaseUrl(process.env.NEXT_PUBLIC_API_BASE_URL),
+    apiBaseUrl: normalizeApiBaseUrl(
+      process.env.NEXT_PUBLIC_API_BASE_URL ||
+        (typeof document === 'undefined' ? process.env.API_BASE_URL : undefined),
+    ),
     firebase: {
       apiKey: cleanOptional(process.env.NEXT_PUBLIC_FIREBASE_API_KEY),
       authDomain: cleanOptional(process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN),
       projectId: cleanOptional(process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID),
       appId: cleanOptional(process.env.NEXT_PUBLIC_FIREBASE_APP_ID),
+      appCheckSiteKey: cleanOptional(process.env.NEXT_PUBLIC_FIREBASE_APP_CHECK_SITE_KEY),
     },
   };
 }
