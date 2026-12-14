@@ -18,8 +18,8 @@ import '../network/api_client.dart';
 import 'api_error.dart';
 import 'app_issues_provider.dart';
 
-/// Pastel Couture diagnostics screen displaying recent app errors, App Check /
-/// network issues, resolution hints, and live `/health/live` reachability checks.
+/// Pastel Couture diagnostics screen displaying recent app errors, network
+/// issues, resolution hints, and live `/health/live` reachability checks.
 class IssuesDiagnosticsScreen extends ConsumerStatefulWidget {
   const IssuesDiagnosticsScreen({super.key});
 
@@ -79,7 +79,6 @@ class _IssuesDiagnosticsScreenState
   Widget build(BuildContext context) {
     final env = ref.watch(appEnvironmentProvider);
     final issues = ref.watch(appIssuesProvider);
-    final appCheckToken = ref.watch(cachedAppCheckTokenProvider);
     final firebaseReady = Firebase.apps.isNotEmpty;
     final timeFmt = DateFormat('HH:mm:ss');
 
@@ -132,14 +131,6 @@ class _IssuesDiagnosticsScreenState
                   _diagRow(
                     'Firebase Core',
                     firebaseReady ? 'Initialized' : 'Not initialized',
-                  ),
-                  _diagRow(
-                    'App Check Token',
-                    !env.enableAppCheck
-                        ? 'Disabled (Development)'
-                        : (appCheckToken != null && appCheckToken.isNotEmpty)
-                            ? 'Ready'
-                            : 'Missing / Blocked',
                   ),
                   if (_healthDetail != null) ...[
                     const SizedBox(height: 6),
@@ -195,7 +186,7 @@ class _IssuesDiagnosticsScreenState
                 icon: Icons.verified_outlined,
                 title: 'No Errors Recorded',
                 message:
-                    'Recent API, network, or App Check errors will appear here with troubleshooting guidance.',
+                    'Recent API, authentication, or network errors will appear here with troubleshooting guidance.',
               )
             else
               for (final issue in issues) ...[

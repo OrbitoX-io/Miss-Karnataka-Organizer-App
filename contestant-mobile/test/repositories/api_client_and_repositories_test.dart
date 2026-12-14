@@ -49,7 +49,7 @@ ResponseBody _jsonResponse(int status, Map<String, dynamic> body) {
 
 void main() {
   test(
-      'ApiClient attaches Bearer, AppCheck, Correlation ID, and refreshes on 401 once',
+      'ApiClient attaches Bearer, Correlation ID, and refreshes on 401 once',
       () async {
     var tokenVersion = 1;
     var expiredCalls = 0;
@@ -84,7 +84,6 @@ void main() {
 
     dio.interceptors.addAll([
       CorrelationIdInterceptor(),
-      AppCheckInterceptor(() async => 'appcheck-tok'),
       AuthInterceptor(
         dio: dio,
         tokenProvider: ({bool forceRefresh = false}) async {
@@ -104,7 +103,6 @@ void main() {
     expect(app.id, 'app-1');
     expect(expiredCalls, 0);
     expect(observedHeaders.length, 2);
-    expect(observedHeaders[0]['X-Firebase-AppCheck'], 'appcheck-tok');
     expect(observedHeaders[0]['X-Request-Id'], startsWith('mob_'));
     expect(observedHeaders[1]['Authorization'], 'Bearer tok-2');
   });
@@ -249,7 +247,6 @@ void main() {
     expect(env.apiOrigin, 'https://api.femina.maxoratech.in');
     expect(env.healthLiveUrl, 'https://api.femina.maxoratech.in/health/live');
     expect(env.enableFirebase, isTrue);
-    expect(env.enableAppCheck, isTrue);
 
     expect(
       AppEnvironment.normalizeApiBaseUrl(
@@ -286,6 +283,5 @@ void main() {
     expect(healthy, isTrue);
     expect(capturedUri?.toString(), 'https://api.femina.maxoratech.in/health/live');
     expect(capturedExtra?['requiresAuth'], isFalse);
-    expect(capturedExtra?['skipAppCheck'], isTrue);
   });
 }

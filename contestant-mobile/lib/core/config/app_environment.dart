@@ -11,7 +11,6 @@ class AppEnvironment {
     required this.apiBaseUrl,
     required this.appVersion,
     required this.enableFirebase,
-    required this.enableAppCheck,
     required this.connectTimeout,
     required this.receiveTimeout,
     required this.sendTimeout,
@@ -21,7 +20,6 @@ class AppEnvironment {
   final String apiBaseUrl;
   final String appVersion;
   final bool enableFirebase;
-  final bool enableAppCheck;
   final Duration connectTimeout;
   final Duration receiveTimeout;
   final Duration sendTimeout;
@@ -91,8 +89,6 @@ class AppEnvironment {
         String.fromEnvironment('MK_APP_VERSION', defaultValue: '1.0.0');
     const enableFirebaseFlag =
         bool.fromEnvironment('MK_ENABLE_FIREBASE', defaultValue: true);
-    const enableAppCheckFlag =
-        bool.fromEnvironment('MK_ENABLE_APP_CHECK', defaultValue: false);
 
     final resolvedEnv = overrideEnv ??
         switch (rawEnv.toLowerCase()) {
@@ -115,8 +111,6 @@ class AppEnvironment {
       appVersion: appVersion,
       enableFirebase:
           resolvedEnv != AppEnvName.development || enableFirebaseFlag,
-      enableAppCheck:
-          resolvedEnv != AppEnvName.development || enableAppCheckFlag,
       connectTimeout: const Duration(seconds: 15),
       receiveTimeout: const Duration(seconds: 25),
       sendTimeout: const Duration(seconds: 45),

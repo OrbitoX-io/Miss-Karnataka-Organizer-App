@@ -43,7 +43,7 @@ class ApiClient {
       final response = await _dio.getUri<dynamic>(
         Uri.parse('$origin/health/live'),
         cancelToken: cancelToken,
-        options: Options(extra: {'requiresAuth': false, 'skipAppCheck': true}),
+        options: Options(extra: {'requiresAuth': false}),
       );
       final raw = response.data;
       if (raw is Map<String, dynamic>) {
@@ -200,12 +200,6 @@ final tokenProviderCallbackProvider = Provider<TokenProvider>((ref) {
   return ({bool forceRefresh = false}) async => null;
 });
 
-final cachedAppCheckTokenProvider = StateProvider<String?>((ref) => null);
-
-final appCheckProviderCallbackProvider = Provider<AppCheckTokenProvider>((ref) {
-  return () async => null;
-});
-
 final sessionExpiredCallbackProvider = Provider<SessionExpiredHandler>((ref) {
   return () async {};
 });
@@ -225,12 +219,6 @@ final apiClientProvider = Provider<ApiClient>((ref) {
 
   dio.interceptors.addAll([
     CorrelationIdInterceptor(),
-    AppCheckInterceptor(
-      ref.watch(appCheckProviderCallbackProvider),
-      onTokenResolved: (token) {
-        ref.read(cachedAppCheckTokenProvider.notifier).state = token;
-      },
-    ),
     AuthInterceptor(
       dio: dio,
       tokenProvider: ref.watch(tokenProviderCallbackProvider),

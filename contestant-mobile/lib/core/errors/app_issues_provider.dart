@@ -53,7 +53,7 @@ class AppIssueEntry {
 String? issueResolutionHint(ApiErrorCode code, {String? message}) {
   final lower = (message ?? '').toLowerCase();
   if (code == ApiErrorCode.appCheckFailed || lower.contains('app check')) {
-    return 'Enable Firebase App Check API (firebaseappcheck.googleapis.com) in Google Cloud Console, allow it under API key restrictions, and register your debug token in Firebase Console.';
+    return 'The backend server is enforcing App Check (APP_CHECK_FAILED). Set APP_CHECK_MODE=off on the server to allow requests without App Check.';
   }
   return switch (code) {
     ApiErrorCode.networkUnavailable =>

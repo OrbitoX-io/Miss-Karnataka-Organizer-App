@@ -379,7 +379,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Errors & Issues'), findsOneWidget);
     expect(find.text('Check Live Server'), findsOneWidget);
-    expect(find.text('App Check Token'), findsOneWidget);
+    expect(find.text('Firebase Core'), findsOneWidget);
   });
 
   testWidgets(
