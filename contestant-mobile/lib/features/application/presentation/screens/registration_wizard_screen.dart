@@ -2,14 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router/route_paths.dart';
+import '../../../../core/design_system/animations/mk_animations.dart';
 import '../../../../core/design_system/components/mk_app_bar.dart';
 import '../../../../core/design_system/components/mk_buttons.dart';
 import '../../../../core/design_system/components/mk_cards.dart';
 import '../../../../core/design_system/components/mk_dialogs.dart';
+import '../../../../core/design_system/components/mk_layout.dart';
+import '../../../../core/design_system/components/mk_luminous_surfaces.dart';
 import '../../../../core/design_system/components/mk_progress_bar.dart';
+import '../../../../core/design_system/components/mk_scaffold.dart';
 import '../../../../core/design_system/components/mk_state_views.dart';
 import '../../../../core/design_system/components/mk_text_field.dart';
-import '../../../../core/design_system/tokens/mk_colors.dart';
 import '../../../../core/design_system/tokens/mk_spacing.dart';
 import '../../../../core/design_system/tokens/mk_typography.dart';
 import '../../../../core/state/async_state.dart';
@@ -139,21 +142,66 @@ class _RegistrationWizardScreenState
         );
         if (discard && context.mounted) {
           setState(() => _dirty = false);
-          context.pop();
+          if (context.canPop()) {
+            context.pop();
+          } else {
+            context.go(RoutePaths.journey);
+          }
         }
       },
-      child: Scaffold(
+      child: MkScaffold(
         appBar: const MkAppBar(
           title: 'Application Draft',
-          subtitle: 'Registration Wizard',
+          subtitle: 'Registration Details',
         ),
+        safeTop: false,
+        bottomBar: app != null && app.isEditable
+            ? MkFrostedBottomBar(
+                child: Row(
+                  children: [
+                    if (_step > 1) ...[
+                      Expanded(
+                        child: MkSecondaryButton(
+                          label: 'Back',
+                          onPressed: () => setState(() => _step -= 1),
+                        ),
+                      ),
+                      const SizedBox(width: MkSpacing.sm),
+                    ],
+                    Expanded(
+                      flex: 2,
+                      child: MkPrimaryButton(
+                        label: _step < 3
+                            ? 'Save & Continue'
+                            : 'Save Draft & Open Portfolio',
+                        icon: Icons.arrow_forward_rounded,
+                        isLoading: appState.isSubmitting,
+                        onPressed: () async {
+                          if (!(_formKey.currentState?.validate() ?? false)) {
+                            return;
+                          }
+                          final saved = await _saveDraft();
+                          if (!saved || !context.mounted) return;
+                          if (_step < 3) {
+                            setState(() => _step += 1);
+                          } else {
+                            context.pushReplacement(RoutePaths.portfolio);
+                          }
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            : null,
         body: app == null
             ? MkEmptyState(
                 title: 'Start Eligibility First',
                 message:
                     'Complete the edition eligibility check to open your application draft.',
                 actionLabel: 'Check Eligibility',
-                onAction: () => context.go(RoutePaths.eligibility),
+                onAction: () =>
+                    context.pushReplacement(RoutePaths.eligibility),
               )
             : !app.isEditable
                 ? MkEmptyState(
@@ -165,197 +213,209 @@ class _RegistrationWizardScreenState
                   )
                 : Form(
                     key: _formKey,
-                    child: ListView(
-                      padding: MkSpacing.screenPadding,
-                      children: [
-                        MkStepProgressBar(
-                          currentStep: _step,
-                          totalSteps: 3,
-                          stepTitle: switch (_step) {
-                            1 => 'Personal Details',
-                            2 => 'Karnataka Districts',
-                            _ => 'Declarations & Review',
-                          },
-                        ),
-                        const SizedBox(height: MkSpacing.lg),
-                        if (_step == 1)
-                          MkCard(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                MkTextField(
-                                  label: 'Full Legal Name',
-                                  controller: _fullNameCtrl,
-                                  hintText: 'As on your government photo ID',
-                                  onChanged: (_) =>
-                                      setState(() => _dirty = true),
-                                  validator: (v) =>
-                                      (v ?? '').trim().length < 2
-                                          ? 'Enter full legal name.'
-                                          : null,
+                    child: MkPageScroll(
+                      bottomPadding: 112,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          MkStepProgressBar(
+                            currentStep: _step,
+                            totalSteps: 3,
+                            stepTitle: switch (_step) {
+                              1 => 'Personal Details',
+                              2 => 'Karnataka Districts',
+                              _ => 'Declarations & Review',
+                            },
+                          ),
+                          const SizedBox(height: MkSpacing.lg),
+                          if (_step == 1)
+                            MkStaggeredEntrance(
+                              key: const ValueKey('wizard_step_1'),
+                              index: 0,
+                              child: MkGlassSurface(
+                                variant: MkGlassVariant.pastelFrosted,
+                                enableBlur: true,
+                                blurSigma: 14,
+                                borderRadius: BorderRadius.circular(28),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'PERSONAL INFORMATION',
+                                      style: MkTypography.eyebrow,
+                                    ),
+                                    const SizedBox(height: MkSpacing.md),
+                                    MkGlassTextField(
+                                      label: 'Full Legal Name',
+                                      controller: _fullNameCtrl,
+                                      hintText:
+                                          'As on your government photo ID',
+                                      prefixIcon: Icons.person_outline_rounded,
+                                      onChanged: (_) =>
+                                          setState(() => _dirty = true),
+                                      validator: (v) =>
+                                          (v ?? '').trim().length < 2
+                                              ? 'Enter full legal name.'
+                                              : null,
+                                    ),
+                                    const SizedBox(height: MkSpacing.md),
+                                    MkGlassTextField(
+                                      label: 'Stage / Preferred Display Name',
+                                      controller: _displayNameCtrl,
+                                      hintText: 'Optional stage name',
+                                      prefixIcon: Icons.badge_outlined,
+                                      onChanged: (_) =>
+                                          setState(() => _dirty = true),
+                                    ),
+                                    if (_dob != null) ...[
+                                      const SizedBox(height: MkSpacing.md),
+                                      MkGlassTextField(
+                                        label: 'Date of Birth (Verified)',
+                                        initialValue: _dob,
+                                        readOnly: true,
+                                        enabled: false,
+                                        prefixIcon: Icons.cake_outlined,
+                                      ),
+                                    ],
+                                    const SizedBox(height: MkSpacing.md),
+                                    MkGlassTextField(
+                                      label: 'Height (cm)',
+                                      controller: _heightCtrl,
+                                      keyboardType: TextInputType.number,
+                                      prefixIcon: Icons.height_rounded,
+                                      onChanged: (_) =>
+                                          setState(() => _dirty = true),
+                                      validator: (v) {
+                                        final n =
+                                            int.tryParse((v ?? '').trim());
+                                        if (n == null || n < 120 || n > 230) {
+                                          return 'Height must be 120–230 cm.';
+                                        }
+                                        return null;
+                                      },
+                                    ),
+                                    const SizedBox(height: MkSpacing.md),
+                                    MkGlassTextField(
+                                      label: 'Instagram Handle (optional)',
+                                      controller: _instaCtrl,
+                                      hintText: '@ananyarao',
+                                      prefixIcon: Icons.alternate_email_rounded,
+                                      onChanged: (_) =>
+                                          setState(() => _dirty = true),
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(height: MkSpacing.md),
-                                MkTextField(
-                                  label: 'Stage / Preferred Display Name',
-                                  controller: _displayNameCtrl,
-                                  hintText: 'Optional stage name',
-                                  onChanged: (_) =>
-                                      setState(() => _dirty = true),
+                              ),
+                            )
+                          else if (_step == 2)
+                            MkStaggeredEntrance(
+                              key: const ValueKey('wizard_step_2'),
+                              index: 0,
+                              child: MkGlassSurface(
+                                variant: MkGlassVariant.pastelFrosted,
+                                enableBlur: true,
+                                blurSigma: 14,
+                                borderRadius: BorderRadius.circular(28),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'KARNATAKA ORIGIN & RESIDENCE',
+                                      style: MkTypography.eyebrow,
+                                    ),
+                                    const SizedBox(height: MkSpacing.md),
+                                    _DistrictPicker(
+                                      label: 'Birth District',
+                                      value: _birthDistrictId,
+                                      districts: districts,
+                                      onChanged: (v) => setState(() {
+                                        _birthDistrictId = v;
+                                        _dirty = true;
+                                      }),
+                                    ),
+                                    const SizedBox(height: MkSpacing.md),
+                                    _DistrictPicker(
+                                      label: 'Native District',
+                                      value: _nativeDistrictId,
+                                      districts: districts,
+                                      onChanged: (v) => setState(() {
+                                        _nativeDistrictId = v;
+                                        _dirty = true;
+                                      }),
+                                    ),
+                                    const SizedBox(height: MkSpacing.md),
+                                    _DistrictPicker(
+                                      label: 'Current Residence District',
+                                      value: _currentDistrictId,
+                                      districts: districts,
+                                      onChanged: (v) => setState(() {
+                                        _currentDistrictId = v;
+                                        _dirty = true;
+                                      }),
+                                    ),
+                                    const SizedBox(height: MkSpacing.md),
+                                    MkGlassTextField(
+                                      label:
+                                          'Outside Karnataka Note (if applicable)',
+                                      controller: _outsideNoteCtrl,
+                                      maxLines: 2,
+                                      onChanged: (_) =>
+                                          setState(() => _dirty = true),
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(height: MkSpacing.md),
-                                MkTextField(
-                                  label: 'Height (cm)',
-                                  controller: _heightCtrl,
-                                  keyboardType: TextInputType.number,
-                                  onChanged: (_) =>
-                                      setState(() => _dirty = true),
-                                  validator: (v) {
-                                    final n = int.tryParse((v ?? '').trim());
-                                    if (n == null || n < 120 || n > 230) {
-                                      return 'Height must be 120–230 cm.';
-                                    }
-                                    return null;
-                                  },
-                                ),
-                                const SizedBox(height: MkSpacing.md),
-                                MkTextField(
-                                  label: 'Instagram Handle (optional)',
-                                  controller: _instaCtrl,
-                                  hintText: '@ananyarao',
-                                  onChanged: (_) =>
-                                      setState(() => _dirty = true),
-                                ),
-                              ],
-                            ),
-                          )
-                        else if (_step == 2)
-                          MkCard(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                _DistrictPicker(
-                                  label: 'Birth District',
-                                  value: _birthDistrictId,
-                                  districts: districts,
-                                  onChanged: (v) => setState(() {
-                                    _birthDistrictId = v;
-                                    _dirty = true;
-                                  }),
-                                ),
-                                const SizedBox(height: MkSpacing.md),
-                                _DistrictPicker(
-                                  label: 'Native District',
-                                  value: _nativeDistrictId,
-                                  districts: districts,
-                                  onChanged: (v) => setState(() {
-                                    _nativeDistrictId = v;
-                                    _dirty = true;
-                                  }),
-                                ),
-                                const SizedBox(height: MkSpacing.md),
-                                _DistrictPicker(
-                                  label: 'Current Residence District',
-                                  value: _currentDistrictId,
-                                  districts: districts,
-                                  onChanged: (v) => setState(() {
-                                    _currentDistrictId = v;
-                                    _dirty = true;
-                                  }),
-                                ),
-                                const SizedBox(height: MkSpacing.md),
-                                MkTextField(
-                                  label:
-                                      'Outside Karnataka Note (if applicable)',
-                                  controller: _outsideNoteCtrl,
-                                  maxLines: 2,
-                                  onChanged: (_) =>
-                                      setState(() => _dirty = true),
-                                ),
-                              ],
-                            ),
-                          )
-                        else
-                          MkCard(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'EDITION DECLARATIONS',
-                                  style: MkTypography.eyebrow,
-                                ),
-                                const SizedBox(height: MkSpacing.xs),
-                                ...(rules?.requiredDeclarations ?? const [])
-                                    .map(
-                                  (code) => CheckboxListTile(
-                                    contentPadding: EdgeInsets.zero,
-                                    activeColor: MkColors.deepPlum,
-                                    value: _declarations.contains(code),
-                                    title: Text(
-                                      EligibilityRulesDomain
-                                          .humanDeclarationLabel(code),
-                                      style: MkTypography.body.copyWith(
-                                        fontSize: 13,
+                              ),
+                            )
+                          else
+                            MkStaggeredEntrance(
+                              key: const ValueKey('wizard_step_3'),
+                              index: 0,
+                              child: MkGlassSurface(
+                                variant: MkGlassVariant.pastelFrosted,
+                                enableBlur: true,
+                                blurSigma: 14,
+                                borderRadius: BorderRadius.circular(28),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'EDITION DECLARATIONS',
+                                      style: MkTypography.eyebrow,
+                                    ),
+                                    const SizedBox(height: MkSpacing.xs),
+                                    ...(rules?.requiredDeclarations ?? const [])
+                                        .map(
+                                      (code) => Padding(
+                                        padding: const EdgeInsets.only(top: 10),
+                                        child: MkPastelCheckTile(
+                                          value: _declarations.contains(code),
+                                          label: EligibilityRulesDomain
+                                              .humanDeclarationLabel(code),
+                                          onChanged: (v) => setState(() {
+                                            if (v) {
+                                              _declarations.add(code);
+                                            } else {
+                                              _declarations.remove(code);
+                                            }
+                                            _dirty = true;
+                                          }),
+                                        ),
                                       ),
                                     ),
-                                    onChanged: (v) => setState(() {
-                                      if (v == true) {
-                                        _declarations.add(code);
-                                      } else {
-                                        _declarations.remove(code);
-                                      }
-                                      _dirty = true;
-                                    }),
-                                  ),
-                                ),
-                                const Divider(height: MkSpacing.lg),
-                                Text(
-                                  (homeData?.selectedEdition.isFreeEntry ??
-                                          false)
-                                      ? 'Next: Upload your 4 studio portfolio frames and government photo ID before submitting your application.'
-                                      : 'Next: Upload your 4 studio portfolio frames and government photo ID before locking for payment.',
-                                  style: MkTypography.caption,
-                                ),
-                              ],
-                            ),
-                          ),
-                        const SizedBox(height: MkSpacing.lg),
-                        Row(
-                          children: [
-                            if (_step > 1) ...[
-                              Expanded(
-                                child: MkSecondaryButton(
-                                  label: 'Back',
-                                  onPressed: () =>
-                                      setState(() => _step -= 1),
+                                    const Divider(height: MkSpacing.lg),
+                                    MkInfoBanner(
+                                      message: (homeData?.selectedEdition
+                                                  .isFreeEntry ??
+                                              false)
+                                          ? 'Next: Upload your 4 studio portfolio frames and government photo ID before submitting your application.'
+                                          : 'Next: Upload your 4 studio portfolio frames and government photo ID before locking for payment.',
+                                    ),
+                                  ],
                                 ),
                               ),
-                              const SizedBox(width: MkSpacing.sm),
-                            ],
-                            Expanded(
-                              flex: 2,
-                              child: MkPrimaryButton(
-                                label: _step < 3
-                                    ? 'Save & Continue'
-                                    : 'Save Draft & Open Portfolio',
-                                isLoading: appState.isSubmitting,
-                                onPressed: () async {
-                                  if (!(_formKey.currentState?.validate() ??
-                                      false)) {
-                                    return;
-                                  }
-                                  final saved = await _saveDraft();
-                                  if (!saved || !context.mounted) return;
-                                  if (_step < 3) {
-                                    setState(() => _step += 1);
-                                  } else {
-                                    context.go(RoutePaths.portfolio);
-                                  }
-                                },
-                              ),
                             ),
-                          ],
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
       ),
@@ -381,37 +441,21 @@ class _DistrictPicker extends StatelessWidget {
     final validIds = districts.map((d) => d.id).toSet();
     final safeValue = value != null && validIds.contains(value) ? value : null;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: MkTypography.label),
-        const SizedBox(height: MkSpacing.xs),
-        DropdownButtonFormField<String>(
-          initialValue: safeValue,
-          isExpanded: true,
-          decoration: InputDecoration(
-            filled: true,
-            fillColor: MkColors.pearlWhite,
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            border: OutlineInputBorder(
-              borderRadius: MkRadii.mdAll,
-              borderSide: const BorderSide(color: MkColors.borderStrong),
+    return MkDropdownField<String>(
+      label: label,
+      value: safeValue,
+      hintText: 'Select district',
+      prefixIcon: Icons.location_city_outlined,
+      items: districts
+          .map(
+            (d) => DropdownMenuItem<String>(
+              value: d.id,
+              child: Text(d.name),
             ),
-          ),
-          hint: const Text('Select district'),
-          items: districts
-              .map(
-                (d) => DropdownMenuItem<String>(
-                  value: d.id,
-                  child: Text(d.name),
-                ),
-              )
-              .toList(),
-          onChanged: onChanged,
-          validator: (v) => v == null ? 'Please select $label.' : null,
-        ),
-      ],
+          )
+          .toList(),
+      onChanged: onChanged,
+      validator: (v) => v == null ? 'Please select $label.' : null,
     );
   }
 }

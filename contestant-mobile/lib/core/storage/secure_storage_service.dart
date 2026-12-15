@@ -92,8 +92,7 @@ class SecureStorageService {
   Future<bool> isOnboardingSeen() async =>
       (await _port.read(_keyOnboardingSeen)) == 'true';
 
-  Future<void> setOnboardingSeen() =>
-      _port.write(_keyOnboardingSeen, 'true');
+  Future<void> setOnboardingSeen() => _port.write(_keyOnboardingSeen, 'true');
 
   Future<String?> readSelectedEventId() => _port.read(_keySelectedEventId);
 

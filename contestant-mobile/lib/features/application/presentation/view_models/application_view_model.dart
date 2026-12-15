@@ -25,7 +25,8 @@ class ApplicationDashboardData {
   final EligibilityEvaluationResult? lastEligibilityResult;
   final int? activeFeeTotalPaise;
 
-  ApplicationChecklistSummary get checklist => ApplicationChecklistSummary.build(
+  ApplicationChecklistSummary get checklist =>
+      ApplicationChecklistSummary.build(
         application,
         rules,
         activeFeeTotalPaise: activeFeeTotalPaise,
@@ -128,7 +129,8 @@ class ApplicationViewModel
     required String eventId,
     required EligibilityEvaluationInput input,
   }) async {
-    final current = state.dataOrNull ?? ApplicationDashboardData(eventId: eventId);
+    final current =
+        state.dataOrNull ?? ApplicationDashboardData(eventId: eventId);
     state = SubmittingState(data: current, message: 'Checking eligibility...');
 
     try {
@@ -168,7 +170,8 @@ class ApplicationViewModel
     required String applicationId,
     required Map<String, dynamic> patchPayload,
   }) async {
-    final current = state.dataOrNull ?? ApplicationDashboardData(eventId: eventId);
+    final current =
+        state.dataOrNull ?? ApplicationDashboardData(eventId: eventId);
     state = SubmittingState(data: current, message: 'Saving draft...');
 
     try {
@@ -199,7 +202,8 @@ class ApplicationViewModel
     required bool confirmationAccepted,
     String policyVersion = 'v2027.1',
   }) async {
-    final current = state.dataOrNull ?? ApplicationDashboardData(eventId: eventId);
+    final current =
+        state.dataOrNull ?? ApplicationDashboardData(eventId: eventId);
     state = SubmittingState(
       data: current,
       message: 'Linking KYC to application...',
@@ -234,7 +238,8 @@ class ApplicationViewModel
     required String eventId,
     required String applicationId,
   }) async {
-    final current = state.dataOrNull ?? ApplicationDashboardData(eventId: eventId);
+    final current =
+        state.dataOrNull ?? ApplicationDashboardData(eventId: eventId);
     state = SubmittingState(
       data: current,
       message: 'Validating application completeness...',
@@ -264,7 +269,8 @@ class ApplicationViewModel
     required String applicationId,
     String? reason,
   }) async {
-    final current = state.dataOrNull ?? ApplicationDashboardData(eventId: eventId);
+    final current =
+        state.dataOrNull ?? ApplicationDashboardData(eventId: eventId);
     state = SubmittingState(data: current, message: 'Submitting request...');
 
     try {

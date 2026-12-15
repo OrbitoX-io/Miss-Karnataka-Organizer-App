@@ -3,6 +3,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../config/app_environment.dart';
+import '../errors/api_error.dart';
+import '../errors/app_issues_provider.dart';
 import '../errors/error_mapper.dart';
 import 'api_envelope.dart';
 import 'interceptors.dart';
@@ -13,16 +15,50 @@ class ApiClient {
   ApiClient({
     required Dio dio,
     required this.baseUrl,
+    this.onErrorRecorded,
   }) : _dio = dio;
 
   final Dio _dio;
   final String baseUrl;
+  final void Function(ApiError error, String path)? onErrorRecorded;
   static const _uuid = Uuid();
+
+  ApiError _mapAndRecord(DioException e, {String? path}) {
+    final mapped = ErrorMapper.fromDioException(e);
+    if (mapped.code != ApiErrorCode.cancelled) {
+      final uri = e.requestOptions.uri;
+      final source = uri.hasScheme ? uri.toString() : (path ?? e.requestOptions.path);
+      onErrorRecorded?.call(mapped, source);
+    }
+    return mapped;
+  }
 
   String generateIdempotencyKey() => _uuid.v4();
 
   String buildPublicMediaUrl(String publicAssetId) =>
       '$baseUrl/public/media/$publicAssetId/content';
+
+  /// Probes the unprefixed liveness endpoint (`GET /health/live`).
+  Future<bool> checkHealthLive({CancelToken? cancelToken}) async {
+    try {
+      final origin = AppEnvironment.originFromBaseUrl(baseUrl);
+      final response = await _dio.getUri<dynamic>(
+        Uri.parse('$origin/health/live'),
+        cancelToken: cancelToken,
+        options: Options(extra: {'requiresAuth': false}),
+      );
+      final raw = response.data;
+      if (raw is Map<String, dynamic>) {
+        final payload = raw['data'] is Map<String, dynamic>
+            ? raw['data'] as Map<String, dynamic>
+            : raw;
+        return payload['status']?.toString().toLowerCase() == 'ok';
+      }
+      return false;
+    } on DioException catch (e) {
+      throw _mapAndRecord(e, path: '/health/live');
+    }
+  }
 
   Future<T> get<T>(
     String path, {
@@ -40,7 +76,7 @@ class ApiClient {
       );
       return ApiEnvelope.parse<T>(response.data, parser).data;
     } on DioException catch (e) {
-      throw ErrorMapper.fromDioException(e);
+      throw _mapAndRecord(e, path: path);
     }
   }
 
@@ -69,7 +105,7 @@ class ApiClient {
       );
       return ApiEnvelope.parse<T>(response.data, parser).data;
     } on DioException catch (e) {
-      throw ErrorMapper.fromDioException(e);
+      throw _mapAndRecord(e, path: path);
     }
   }
 
@@ -89,7 +125,7 @@ class ApiClient {
       );
       return ApiEnvelope.parse<T>(response.data, parser).data;
     } on DioException catch (e) {
-      throw ErrorMapper.fromDioException(e);
+      throw _mapAndRecord(e, path: path);
     }
   }
 
@@ -105,7 +141,7 @@ class ApiClient {
         options: Options(extra: {'requiresAuth': requiresAuth}),
       );
     } on DioException catch (e) {
-      throw ErrorMapper.fromDioException(e);
+      throw _mapAndRecord(e, path: path);
     }
   }
 
@@ -133,7 +169,7 @@ class ApiClient {
       );
       return ApiEnvelope.parse<T>(response.data, parser).data;
     } on DioException catch (e) {
-      throw ErrorMapper.fromDioException(e);
+      throw _mapAndRecord(e, path: path);
     }
   }
 
@@ -157,17 +193,13 @@ class ApiClient {
       );
       return Uint8List.fromList(response.data ?? const <int>[]);
     } on DioException catch (e) {
-      throw ErrorMapper.fromDioException(e);
+      throw _mapAndRecord(e, path: path);
     }
   }
 }
 
 final tokenProviderCallbackProvider = Provider<TokenProvider>((ref) {
   return ({bool forceRefresh = false}) async => null;
-});
-
-final appCheckProviderCallbackProvider = Provider<AppCheckTokenProvider>((ref) {
-  return () async => null;
 });
 
 final sessionExpiredCallbackProvider = Provider<SessionExpiredHandler>((ref) {
@@ -182,13 +214,13 @@ final apiClientProvider = Provider<ApiClient>((ref) {
       connectTimeout: env.connectTimeout,
       receiveTimeout: env.receiveTimeout,
       sendTimeout: env.sendTimeout,
-      validateStatus: (status) => status != null && status >= 200 && status < 300,
+      validateStatus: (status) =>
+          status != null && status >= 200 && status < 300,
     ),
   );
 
   dio.interceptors.addAll([
     CorrelationIdInterceptor(),
-    AppCheckInterceptor(ref.watch(appCheckProviderCallbackProvider)),
     AuthInterceptor(
       dio: dio,
       tokenProvider: ref.watch(tokenProviderCallbackProvider),
@@ -197,5 +229,17 @@ final apiClientProvider = Provider<ApiClient>((ref) {
     SafeRetryInterceptor(dio),
   ]);
 
-  return ApiClient(dio: dio, baseUrl: env.apiBaseUrl);
+  return ApiClient(
+    dio: dio,
+    baseUrl: env.apiBaseUrl,
+    onErrorRecorded: (error, path) {
+      ref.read(appIssuesProvider.notifier).recordApiError(
+            error,
+            title: error.code == ApiErrorCode.appCheckFailed
+                ? 'App Check Blocked Request'
+                : 'API Request Failed',
+            source: path,
+          );
+    },
+  );
 });

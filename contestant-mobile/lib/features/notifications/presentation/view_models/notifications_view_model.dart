@@ -59,9 +59,10 @@ class NotificationsState {
 
   int get unreadCount => items.where((n) => !n.isRead).length;
 
-  List<ContestantNotification> get visibleItems => filter == NotificationFilter.unread
-      ? items.where((n) => !n.isRead).toList()
-      : items;
+  List<ContestantNotification> get visibleItems =>
+      filter == NotificationFilter.unread
+          ? items.where((n) => !n.isRead).toList()
+          : items;
 
   NotificationsState copyWith({
     List<ContestantNotification>? items,
@@ -214,6 +215,15 @@ class NotificationsViewModel extends StateNotifier<NotificationsState> {
     await _storage.saveReadNotificationIds(readIds);
     state = state.copyWith(
       items: state.items.map((n) => n.copyWith(isRead: true)).toList(),
+    );
+  }
+
+  Future<void> dismissNotification(String id) async {
+    final readIds = await _storage.readNotificationIds();
+    readIds.add(id);
+    await _storage.saveReadNotificationIds(readIds);
+    state = state.copyWith(
+      items: state.items.where((n) => n.id != id).toList(),
     );
   }
 

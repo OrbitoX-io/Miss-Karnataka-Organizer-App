@@ -20,7 +20,8 @@ class BiometricService {
   }
 
   Future<bool> authenticate({
-    String reason = 'Verify your identity to unlock your Miss Karnataka account',
+    String reason =
+        'Verify your identity to unlock your Miss Karnataka account',
   }) async {
     try {
       return await _auth.authenticate(

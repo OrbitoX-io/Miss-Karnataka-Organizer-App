@@ -42,7 +42,8 @@ class FirebaseRuntimeConfig {
       appId: appId,
       messagingSenderId: messagingSenderId,
       projectId: projectId,
-      authDomain: authDomain.isNotEmpty ? authDomain : '$projectId.firebaseapp.com',
+      authDomain:
+          authDomain.isNotEmpty ? authDomain : '$projectId.firebaseapp.com',
       storageBucket: storageBucket.isNotEmpty ? storageBucket : null,
       iosBundleId: !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
           ? iosBundleId
@@ -54,11 +55,13 @@ class FirebaseRuntimeConfig {
     return const FirebaseRuntimeConfig(
       apiKey: String.fromEnvironment('MK_FIREBASE_API_KEY'),
       appId: String.fromEnvironment('MK_FIREBASE_APP_ID'),
-      messagingSenderId: String.fromEnvironment('MK_FIREBASE_MESSAGING_SENDER_ID'),
+      messagingSenderId:
+          String.fromEnvironment('MK_FIREBASE_MESSAGING_SENDER_ID'),
       projectId: String.fromEnvironment('MK_FIREBASE_PROJECT_ID'),
       authDomain: String.fromEnvironment('MK_FIREBASE_AUTH_DOMAIN'),
       storageBucket: String.fromEnvironment('MK_FIREBASE_STORAGE_BUCKET'),
-      authEmulatorHost: String.fromEnvironment('MK_FIREBASE_AUTH_EMULATOR_HOST'),
+      authEmulatorHost:
+          String.fromEnvironment('MK_FIREBASE_AUTH_EMULATOR_HOST'),
       authEmulatorPort: int.fromEnvironment(
         'MK_FIREBASE_AUTH_EMULATOR_PORT',
         defaultValue: 9099,

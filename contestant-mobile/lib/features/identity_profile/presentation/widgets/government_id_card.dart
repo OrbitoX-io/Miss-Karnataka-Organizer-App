@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/design_system/components/mk_buttons.dart';
-import '../../../../core/design_system/components/mk_cards.dart';
+import '../../../../core/design_system/components/mk_luminous_surfaces.dart';
 import '../../../../core/design_system/tokens/mk_colors.dart';
 import '../../../../core/design_system/tokens/mk_spacing.dart';
 import '../../../../core/design_system/tokens/mk_typography.dart';
@@ -31,7 +31,11 @@ class GovernmentIdCard extends StatelessWidget {
     final presentation = kycPresentationFor(canonical);
 
     if (!profile.exists || profile.currentVersion == null) {
-      return MkCard(
+      return MkGlassSurface(
+        variant: MkGlassVariant.pastelFrosted,
+        enableBlur: true,
+        borderRadius: BorderRadius.circular(24),
+        padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -92,7 +96,11 @@ class GovernmentIdCard extends StatelessWidget {
     final current = profile.currentVersion!;
     final dateFmt = DateFormat('d MMM y');
 
-    return MkCard(
+    return MkGlassSurface(
+      variant: MkGlassVariant.pastelFrosted,
+      enableBlur: true,
+      borderRadius: BorderRadius.circular(24),
+      padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -125,7 +133,7 @@ class GovernmentIdCard extends StatelessWidget {
                       style: MkTypography.caption.copyWith(
                         fontFamily: 'monospace',
                         fontSize: 12,
-                        color: MkColors.inkSecondary,
+                        color: MkColors.secondaryInk,
                       ),
                     ),
                   ],
@@ -153,11 +161,11 @@ class GovernmentIdCard extends StatelessWidget {
             },
             style: MkTypography.caption.copyWith(
               color: canonical == CanonicalKycStatus.verified
-                  ? const Color(0xFF15803D)
+                  ? MkColors.success
                   : (canonical == CanonicalKycStatus.actionRequired ||
                           canonical == CanonicalKycStatus.rejected)
                       ? MkColors.error
-                      : MkColors.inkSecondary,
+                      : MkColors.secondaryInk,
             ),
           ),
           if (profile.reviewNotes != null &&
@@ -170,7 +178,7 @@ class GovernmentIdCard extends StatelessWidget {
                 color: MkColors.warningPale,
                 borderRadius: MkRadii.smAll,
                 border: Border.all(
-                  color: MkColors.royalGold.withValues(alpha: 0.4),
+                  color: MkColors.champagne.withValues(alpha: 0.55),
                 ),
               ),
               child: Text(
@@ -198,11 +206,7 @@ class GovernmentIdCard extends StatelessWidget {
               if (onAddOrEdit != null)
                 Expanded(
                   child: MkPrimaryButton(
-                    label: profile.needsAction || profile.isRejected
-                        ? 'Update KYC'
-                        : profile.isVerified
-                            ? 'Update KYC'
-                            : 'Update KYC',
+                    label: 'Update KYC',
                     icon: Icons.edit_outlined,
                     onPressed: onAddOrEdit,
                   ),

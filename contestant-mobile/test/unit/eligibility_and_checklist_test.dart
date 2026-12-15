@@ -106,7 +106,8 @@ void main() {
       );
     });
 
-    test('detects PDF, PNG, and JPEG from magic bytes even without extension', () {
+    test('detects PDF, PNG, and JPEG from magic bytes even without extension',
+        () {
       expect(
         MediaValidationRules.detectSupportedMimeType(
           Uint8List.fromList([0x25, 0x50, 0x44, 0x46, 0x2D]),
@@ -139,7 +140,9 @@ void main() {
   });
 
   group('ApplicationChecklistSummary', () {
-    test('detects readyToSubmit only when profile, declarations, and all 5 slots pass', () {
+    test(
+        'detects readyToSubmit only when profile, declarations, and all 5 slots pass',
+        () {
       final assets = AssetSlotType.values
           .map(
             (slot) => ApplicationAssetModel(
@@ -183,7 +186,8 @@ void main() {
       expect(freeSummary.steps.last.subtitle, contains('₹0'));
     });
 
-    test('EditionSummary parses activeFeeVersion for free and paid editions', () {
+    test('EditionSummary parses activeFeeVersion for free and paid editions',
+        () {
       final freeEdition = EditionSummary.fromJson({
         'id': 'evt-free',
         'title': 'Free Edition',
@@ -228,7 +232,9 @@ void main() {
   });
 
   group('ReviewPipelineSummary & HumanizedTimelineEvent', () {
-    test('computes review pipeline progress across ID, portfolio, overall & selection stages', () {
+    test(
+        'computes review pipeline progress across ID, portfolio, overall & selection stages',
+        () {
       final app = ApplicationModel(
         id: 'app-rev',
         eventId: 'evt-1',
@@ -279,12 +285,15 @@ void main() {
       expect(pipeline.steps[0].status, ReviewStageStatus.completed);
       expect(pipeline.steps[1].status, ReviewStageStatus.completed);
       expect(pipeline.steps[2].status, ReviewStageStatus.inProgress);
-      expect(pipeline.steps[2].subtitle, contains('2/4 portfolio frames approved'));
+      expect(pipeline.steps[2].subtitle,
+          contains('2/4 portfolio frames approved'));
       expect(pipeline.steps[3].status, ReviewStageStatus.inProgress);
       expect(pipeline.steps[4].status, ReviewStageStatus.inProgress);
     });
 
-    test('deduplicates repeated same-slot media validations and formats enum titles cleanly', () {
+    test(
+        'deduplicates repeated same-slot media validations and formats enum titles cleanly',
+        () {
       final base = DateTime.utc(2027, 1, 10, 10, 0);
       final normalized = HumanizedTimelineEvent.normalize([
         TimelineMilestone(
@@ -292,7 +301,8 @@ void main() {
           dimension: 'MEDIA',
           fromState: 'PENDING_VALIDATION',
           toState: 'AVAILABLE_FOR_REVIEW',
-          publicMessage: 'IDENTITY_DOCUMENT validated and encrypted for review.',
+          publicMessage:
+              'IDENTITY_DOCUMENT validated and encrypted for review.',
           createdAt: base,
         ),
         TimelineMilestone(
@@ -300,7 +310,8 @@ void main() {
           dimension: 'MEDIA',
           fromState: 'PENDING_VALIDATION',
           toState: 'AVAILABLE_FOR_REVIEW',
-          publicMessage: 'IDENTITY_DOCUMENT validated and encrypted for review.',
+          publicMessage:
+              'IDENTITY_DOCUMENT validated and encrypted for review.',
           createdAt: base.add(const Duration(seconds: 2)),
         ),
         TimelineMilestone(

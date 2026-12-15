@@ -10,13 +10,16 @@ import 'package:miss_karnataka_contestant/features/application/presentation/view
 import 'package:miss_karnataka_contestant/features/documents/presentation/screens/documents_screen.dart';
 import 'package:miss_karnataka_contestant/features/identity_profile/data/models/identity_profile_models.dart';
 import 'package:miss_karnataka_contestant/features/identity_profile/data/repositories/identity_profile_repository.dart';
+import 'package:miss_karnataka_contestant/features/identity_profile/presentation/screens/identity_profile_form_screen.dart';
+import 'package:miss_karnataka_contestant/features/identity_profile/presentation/screens/kyc_flow_screens.dart';
 import 'package:miss_karnataka_contestant/features/identity_profile/presentation/view_models/identity_profile_view_model.dart';
 import 'package:miss_karnataka_contestant/features/identity_profile/presentation/widgets/government_id_card.dart';
 import 'package:miss_karnataka_contestant/features/identity_profile/presentation/widgets/kyc_components.dart';
 import 'package:miss_karnataka_contestant/features/portfolio/data/repositories/media_repository.dart';
 import 'package:mocktail/mocktail.dart';
 
-class MockIdentityProfileRepo extends Mock implements IdentityProfileRepository {}
+class MockIdentityProfileRepo extends Mock
+    implements IdentityProfileRepository {}
 
 class MockAppRepo extends Mock implements ApplicationRepository {}
 
@@ -58,7 +61,8 @@ GovernmentIdProfile _buildProfile({
     frontValidationState: 'PASSED',
     hasBackSide: true,
     verificationState: verificationState,
-    verifiedAt: verificationState == 'VERIFIED' ? DateTime.utc(2027, 2, 1) : null,
+    verifiedAt:
+        verificationState == 'VERIFIED' ? DateTime.utc(2027, 2, 1) : null,
     reviewNotes: reviewNotes,
     createdAt: DateTime.utc(2027, 1, 20),
     isCurrent: true,
@@ -91,7 +95,8 @@ ApplicationDashboardData _buildAppData({String? linkedVersionId}) {
       assets: const [],
       acceptedDeclarationCodes: const {},
       privateDetails: linkedVersionId != null
-          ? ApplicationPrivateDetailsModel(identityProfileVersionId: linkedVersionId)
+          ? ApplicationPrivateDetailsModel(
+              identityProfileVersionId: linkedVersionId)
           : null,
     ),
   );
@@ -104,17 +109,25 @@ void main() {
   });
 
   group('IdentityNumberValidator & models', () {
-    test('validates Aadhaar, Passport, Voter ID, and Driving License rules accurately', () {
-      expect(IdentityNumberValidator.validate('AADHAAR', '012345678901'), isNotNull);
-      expect(IdentityNumberValidator.validate('AADHAAR', '2345 6789 4321'), isNull);
+    test(
+        'validates Aadhaar, Passport, Voter ID, and Driving License rules accurately',
+        () {
+      expect(IdentityNumberValidator.validate('AADHAAR', '012345678901'),
+          isNotNull);
+      expect(IdentityNumberValidator.validate('AADHAAR', '2345 6789 4321'),
+          isNull);
 
-      expect(IdentityNumberValidator.validate('PASSPORT', '12345678'), isNotNull);
+      expect(
+          IdentityNumberValidator.validate('PASSPORT', '12345678'), isNotNull);
       expect(IdentityNumberValidator.validate('PASSPORT', 'Z9876543'), isNull);
 
-      expect(IdentityNumberValidator.validate('VOTER_ID', 'AB1234567'), isNotNull);
-      expect(IdentityNumberValidator.validate('VOTER_ID', 'ABC1234567'), isNull);
+      expect(
+          IdentityNumberValidator.validate('VOTER_ID', 'AB1234567'), isNotNull);
+      expect(
+          IdentityNumberValidator.validate('VOTER_ID', 'ABC1234567'), isNull);
 
-      expect(IdentityNumberValidator.validate('DRIVING_LICENSE', 'BAD'), isNotNull);
+      expect(IdentityNumberValidator.validate('DRIVING_LICENSE', 'BAD'),
+          isNotNull);
       expect(
         IdentityNumberValidator.validate('DRIVING_LICENSE', 'KA0120190012345'),
         isNull,
@@ -148,10 +161,12 @@ void main() {
   });
 
   group('IdentityProfileViewModel', () {
-    test('uploads front/back, saves new version, and clears memory on logout', () async {
+    test('uploads front/back, saves new version, and clears memory on logout',
+        () async {
       final repo = MockIdentityProfileRepo();
       final bytes = Uint8List.fromList([0x89, 0x50, 0x4E, 0x47, 1, 2, 3]);
-      final expectedProfile = _buildProfile(verificationState: 'PENDING_REVIEW');
+      final expectedProfile =
+          _buildProfile(verificationState: 'PENDING_REVIEW');
 
       when(
         () => repo.createUploadSession(
@@ -220,7 +235,8 @@ void main() {
   });
 
   group('GovernmentIdCard & DocumentsScreen integration', () {
-    testWidgets('GovernmentIdCard & KycChecklist distinguish Not Started, Incomplete, Pending, Under Review, Action Required, Verified, Rejected',
+    testWidgets(
+        'GovernmentIdCard & KycChecklist distinguish Not Started, Incomplete, Pending, Under Review, Action Required, Verified, Rejected',
         (tester) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -233,15 +249,18 @@ void main() {
                     onAddOrEdit: () {},
                   ),
                   GovernmentIdCard(
-                    profile: _buildProfile(verificationState: 'PENDING_REVIEW', versionNumber: 1),
+                    profile: _buildProfile(
+                        verificationState: 'PENDING_REVIEW', versionNumber: 1),
                     onAddOrEdit: () {},
                   ),
                   GovernmentIdCard(
-                    profile: _buildProfile(verificationState: 'UNDER_REVIEW', versionNumber: 1),
+                    profile: _buildProfile(
+                        verificationState: 'UNDER_REVIEW', versionNumber: 1),
                     onAddOrEdit: () {},
                   ),
                   GovernmentIdCard(
-                    profile: _buildProfile(verificationState: 'VERIFIED', versionNumber: 2),
+                    profile: _buildProfile(
+                        verificationState: 'VERIFIED', versionNumber: 2),
                     onAddOrEdit: () {},
                     onViewDocument: () {},
                   ),
@@ -254,8 +273,16 @@ void main() {
                   ),
                   const KycChecklist(
                     steps: [
-                      KycChecklistStepData(key: 'document_type', label: 'Select KYC document type', completed: true, required: true),
-                      KycChecklistStepData(key: 'id_number', label: 'Enter KYC number', completed: false, required: true),
+                      KycChecklistStepData(
+                          key: 'document_type',
+                          label: 'Select KYC document type',
+                          completed: true,
+                          required: true),
+                      KycChecklistStepData(
+                          key: 'id_number',
+                          label: 'Enter KYC number',
+                          completed: false,
+                          required: true),
                     ],
                     completedSteps: 1,
                     totalSteps: 2,
@@ -281,7 +308,8 @@ void main() {
       );
     });
 
-    testWidgets('DocumentsScreen handles missing, pending confirm, under review, rejected, and verified KYC reuse',
+    testWidgets(
+        'DocumentsScreen handles missing, pending confirm, under review, rejected, and verified KYC reuse',
         (tester) async {
       final idRepo = MockIdentityProfileRepo();
       final appRepo = MockAppRepo();
@@ -318,18 +346,21 @@ void main() {
       expect(find.text('Add KYC'), findsOneWidget);
 
       // Case B: Profile KYC Pending Review
-      await pumpDocs('case-b', _buildProfile(verificationState: 'PENDING_REVIEW'), _buildAppData());
+      await pumpDocs('case-b',
+          _buildProfile(verificationState: 'PENDING_REVIEW'), _buildAppData());
       expect(find.text('KYC FOUND IN YOUR PROFILE'), findsOneWidget);
       expect(find.text('Use This KYC for My Application'), findsOneWidget);
 
       // Case B2: Profile KYC Under Review
-      await pumpDocs('case-b2', _buildProfile(verificationState: 'UNDER_REVIEW'), _buildAppData());
+      await pumpDocs('case-b2',
+          _buildProfile(verificationState: 'UNDER_REVIEW'), _buildAppData());
       expect(find.text('YOUR KYC IS CURRENTLY UNDER REVIEW'), findsOneWidget);
 
       // Case C: Profile KYC Rejected
       await pumpDocs(
         'case-c',
-        _buildProfile(verificationState: 'REJECTED', reviewNotes: 'Expired card'),
+        _buildProfile(
+            verificationState: 'REJECTED', reviewNotes: 'Expired card'),
         _buildAppData(),
       );
       expect(find.text('KYC NOT APPROVED'), findsOneWidget);
@@ -343,6 +374,87 @@ void main() {
       );
       expect(find.text('KYC VERIFIED IN YOUR PROFILE'), findsOneWidget);
       expect(find.text('Use Verified KYC'), findsOneWidget);
+    });
+
+    testWidgets(
+        '4-screen KYC flow navigates IdentityProfileFormScreen, KycStatusScreen, KycViewScreen, and KycImageViewerScreen',
+        (tester) async {
+      final idRepo = MockIdentityProfileRepo();
+      final pngBytes = Uint8List.fromList(const [
+        0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D,
+        0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+        0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4, 0x89, 0x00, 0x00, 0x00,
+        0x0A, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00,
+        0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00, 0x00, 0x00, 0x00, 0x49,
+        0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
+      ]);
+
+      when(
+        () => idRepo.fetchPrivatePreviewBytes(
+          versionId: any(named: 'versionId'),
+          side: any(named: 'side'),
+        ),
+      ).thenAnswer((_) async => pngBytes);
+
+      final verifiedProfile = _buildProfile(
+        verificationState: 'VERIFIED',
+        versionNumber: 2,
+      );
+
+      // 1. Upload Screen renders chips & organic upload slots
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: ProviderScope(
+            overrides: [
+              identityProfileRepositoryProvider.overrideWithValue(idRepo),
+              identityProfileViewModelProvider.overrideWith(
+                (ref) => _FixedIdentityViewModel(idRepo, verifiedProfile),
+              ),
+            ],
+            child: const MaterialApp(home: IdentityProfileFormScreen()),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('Verify Your Identity'), findsOneWidget);
+      expect(find.text('Select Document'), findsOneWidget);
+      expect(find.text('Front Side *'), findsOneWidget);
+
+      await tester.tap(find.text('Indian Passport'));
+      await tester.pump();
+
+      // 2. Status Screen -> 3. View Screen -> 4. Full-Screen Image Viewer
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: ProviderScope(
+            overrides: [
+              identityProfileRepositoryProvider.overrideWithValue(idRepo),
+              identityProfileViewModelProvider.overrideWith(
+                (ref) => _FixedIdentityViewModel(idRepo, verifiedProfile),
+              ),
+            ],
+            child: const MaterialApp(home: KycStatusScreen()),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('Verification Complete'), findsOneWidget);
+
+      await tester.tap(find.text('View Submitted Documents'));
+      await tester.pumpAndSettle();
+      expect(find.text('KYC Details'), findsOneWidget);
+      expect(find.text('Uploaded Images'), findsOneWidget);
+      expect(find.text('Front Side'), findsOneWidget);
+      expect(find.text('Back Side'), findsOneWidget);
+
+      await tester.tap(find.text('Front Side'));
+      await tester.pumpAndSettle();
+      expect(find.byType(InteractiveViewer), findsOneWidget);
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      expect(find.text('Uploaded Images'), findsOneWidget);
     });
   });
 }

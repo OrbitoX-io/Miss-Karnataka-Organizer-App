@@ -1,4 +1,3 @@
-import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
@@ -18,7 +17,9 @@ Future<void> bootstrap({AppEnvName? environmentOverride}) async {
   final env = AppEnvironment.fromDartDefines(environmentOverride);
   final fbConfig = FirebaseRuntimeConfig.fromDartDefines();
 
-  if (env.enableFirebase || fbConfig.hasDartDefineOptions || fbConfig.useAuthEmulator) {
+  if (env.enableFirebase ||
+      fbConfig.hasDartDefineOptions ||
+      fbConfig.useAuthEmulator) {
     try {
       final options = fbConfig.toFirebaseOptions() ??
           DefaultFirebaseOptions.currentPlatform;
@@ -31,17 +32,10 @@ Future<void> bootstrap({AppEnvName? environmentOverride}) async {
           fbConfig.authEmulatorPort,
         );
       }
-      if (env.enableAppCheck && Firebase.apps.isNotEmpty) {
-        await FirebaseAppCheck.instance.activate(
-          androidProvider: kReleaseMode
-              ? AndroidProvider.playIntegrity
-              : AndroidProvider.debug,
-          appleProvider: kReleaseMode
-              ? AppleProvider.appAttest
-              : AppleProvider.debug,
-        );
+    } catch (err) {
+      if (kDebugMode) {
+        debugPrint('[Bootstrap] Firebase init error: $err');
       }
-    } catch (_) {
       // Allow local dev builds without bundled GoogleService-Info.plist / google-services.json
       // to operate cleanly against public endpoints and Bearer token testing.
     }
@@ -54,12 +48,6 @@ Future<void> bootstrap({AppEnvName? environmentOverride}) async {
         final gateway = ref.watch(authGatewayProvider);
         return ({bool forceRefresh = false}) =>
             gateway.getCurrentToken(forceRefresh: forceRefresh);
-      }),
-      appCheckProviderCallbackProvider.overrideWith((ref) {
-        return () async {
-          if (!env.enableAppCheck || Firebase.apps.isEmpty) return null;
-          return FirebaseAppCheck.instance.getToken(false);
-        };
       }),
       sessionExpiredCallbackProvider.overrideWith((ref) {
         return () => ref.read(authProvider.notifier).handleSessionExpired();

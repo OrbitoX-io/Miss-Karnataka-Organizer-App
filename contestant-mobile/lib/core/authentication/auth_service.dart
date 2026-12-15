@@ -298,7 +298,8 @@ class FirebaseAuthGateway implements AuthGateway {
       final user = userCred.user;
       final token = await user?.getIdToken(true);
       if (token == null || token.isEmpty) {
-        throw const AuthFailure('Failed to retrieve Firebase ID token after OTP.');
+        throw const AuthFailure(
+            'Failed to retrieve Firebase ID token after OTP.');
       }
 
       await _storage.saveSession(
@@ -356,7 +357,9 @@ class FirebaseAuthGateway implements AuthGateway {
 
   AuthFailure _mapFirebaseError(fb.FirebaseAuthException e) {
     final msg = switch (e.code) {
-      'user-not-found' || 'wrong-password' || 'invalid-credential' =>
+      'user-not-found' ||
+      'wrong-password' ||
+      'invalid-credential' =>
         'Invalid email or password. Please check your credentials.',
       'email-already-in-use' =>
         'An account with this email already exists. Try signing in instead.',

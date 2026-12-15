@@ -63,7 +63,8 @@ class DefaultFirebaseOptions {
     messagingSenderId: '607046494324',
     projectId: 'miss-karnataka-demo-01',
     storageBucket: 'miss-karnataka-demo-01.firebasestorage.app',
-    iosClientId: '607046494324-nnhe9qq8s5qf1784224pm5734050krqi.apps.googleusercontent.com',
+    iosClientId:
+        '607046494324-nnhe9qq8s5qf1784224pm5734050krqi.apps.googleusercontent.com',
     iosBundleId: 'in.misskarnataka.missKarnatakaContestant',
   );
 }

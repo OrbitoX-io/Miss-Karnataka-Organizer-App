@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import '../tokens/mk_colors.dart';
 import '../tokens/mk_motion.dart';
+import '../tokens/mk_shadows.dart';
 import '../tokens/mk_spacing.dart';
 import '../tokens/mk_typography.dart';
 import 'mk_cards.dart';
+import 'mk_progress_bar.dart';
 import 'mk_status_badge.dart';
 
 /// Reusable upload slot card for portfolio photographs and identity documents.
@@ -54,12 +56,12 @@ class MkUploadCard extends StatelessWidget {
                 child: Container(
                   width: 72,
                   height: 88,
-                  color: MkColors.softLavender,
+                  color: MkColors.softSurface,
                   child: previewWidget ??
                       Icon(
                         leadingIcon,
-                        color: MkColors.deepPlum,
-                        size: 28,
+                        color: MkColors.softViolet,
+                        size: 26,
                       ),
                 ),
               ),
@@ -68,15 +70,9 @@ class MkUploadCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            title,
-                            style: MkTypography.cardTitle,
-                          ),
-                        ),
-                      ],
+                    Text(
+                      title,
+                      style: MkTypography.cardTitle,
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -96,19 +92,14 @@ class MkUploadCard extends StatelessWidget {
           ),
           if (uploadProgress != null) ...[
             const SizedBox(height: MkSpacing.sm),
-            ClipRRect(
-              borderRadius: MkRadii.pillAll,
-              child: LinearProgressIndicator(
-                value: uploadProgress!.clamp(0.0, 1.0),
-                minHeight: 5,
-                backgroundColor: MkColors.border,
-                valueColor: const AlwaysStoppedAnimation(MkColors.champagneGold),
-              ),
-            ),
-            const SizedBox(height: 4),
+            MkProgressBar(value: uploadProgress!, height: 5.5),
+            const SizedBox(height: 5),
             Text(
               'Uploading encrypted stream ${(uploadProgress! * 100).round()}%',
-              style: MkTypography.caption.copyWith(color: MkColors.goldText),
+              style: MkTypography.caption.copyWith(
+                color: MkColors.goldText,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ],
           if (feedbackMessage != null && feedbackMessage!.isNotEmpty) ...[
@@ -121,13 +112,14 @@ class MkUploadCard extends StatelessWidget {
                 color: statusTone == MkBadgeTone.error ||
                         statusTone == MkBadgeTone.warning
                     ? MkColors.warningPale
-                    : MkColors.surfaceSubtle,
+                    : MkColors.softSurface,
                 borderRadius: MkRadii.smAll,
-                border: Border.all(color: MkColors.borderStrong),
+                border: Border.all(color: MkColors.border),
               ),
               child: Text(
                 feedbackMessage!,
-                style: MkTypography.caption.copyWith(color: MkColors.ink),
+                style:
+                    MkTypography.caption.copyWith(color: MkColors.primaryInk),
               ),
             ),
           ],
@@ -140,8 +132,8 @@ class MkUploadCard extends StatelessWidget {
                     child: OutlinedButton(
                       onPressed: onPrimaryAction,
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: MkColors.deepPlum,
-                        side: const BorderSide(color: MkColors.borderStrong),
+                        foregroundColor: MkColors.softViolet,
+                        side: const BorderSide(color: MkColors.pearlLavender),
                         shape: RoundedRectangleBorder(
                           borderRadius: MkRadii.mdAll,
                         ),
@@ -150,7 +142,7 @@ class MkUploadCard extends StatelessWidget {
                       child: Text(
                         primaryActionLabel!,
                         style: MkTypography.label.copyWith(
-                          color: MkColors.deepPlum,
+                          color: MkColors.softViolet,
                         ),
                       ),
                     ),
@@ -162,7 +154,7 @@ class MkUploadCard extends StatelessWidget {
                     child: TextButton(
                       onPressed: onSecondaryAction,
                       style: TextButton.styleFrom(
-                        foregroundColor: MkColors.inkSecondary,
+                        foregroundColor: MkColors.secondaryInk,
                         shape: RoundedRectangleBorder(
                           borderRadius: MkRadii.mdAll,
                         ),
@@ -171,7 +163,7 @@ class MkUploadCard extends StatelessWidget {
                       child: Text(
                         secondaryActionLabel!,
                         style: MkTypography.label.copyWith(
-                          color: MkColors.inkSecondary,
+                          color: MkColors.secondaryInk,
                         ),
                       ),
                     ),
@@ -180,6 +172,177 @@ class MkUploadCard extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// Pastel Couture upload tile with frosted glass surface, preview thumbnail,
+/// progress indicator, and uploaded success state.
+class MkPastelUploadTile extends StatelessWidget {
+  const MkPastelUploadTile({
+    super.key,
+    required this.label,
+    required this.hint,
+    required this.icon,
+    this.isUploaded = false,
+    this.isAttentionNeeded = false,
+    this.statusText,
+    this.feedbackMessage,
+    this.uploadProgress,
+    this.previewWidget,
+    this.height = 152,
+    this.onTap,
+    this.onPreviewTap,
+  });
+
+  final String label;
+  final String hint;
+  final IconData icon;
+  final bool isUploaded;
+  final bool isAttentionNeeded;
+  final String? statusText;
+  final String? feedbackMessage;
+  final double? uploadProgress;
+  final Widget? previewWidget;
+  final double height;
+  final VoidCallback? onTap;
+  final VoidCallback? onPreviewTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final bgColor = isAttentionNeeded
+        ? MkColors.warningPale
+        : isUploaded
+            ? MkColors.successPale
+            : MkColors.pureWhite.withValues(alpha: 0.72);
+    final borderColor = isAttentionNeeded
+        ? MkColors.warning.withValues(alpha: 0.45)
+        : isUploaded
+            ? MkColors.success.withValues(alpha: 0.45)
+            : MkColors.softViolet.withValues(alpha: 0.25);
+
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: MkMotion.normal,
+        constraints: BoxConstraints(minHeight: height),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: borderColor, width: 1.5),
+          boxShadow: MkShadows.pastelSoft,
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (previewWidget != null) ...[
+              Stack(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: SizedBox(
+                      height: 92,
+                      width: double.infinity,
+                      child: previewWidget,
+                    ),
+                  ),
+                  if (onPreviewTap != null)
+                    Positioned(
+                      right: 6,
+                      bottom: 6,
+                      child: GestureDetector(
+                        onTap: onPreviewTap,
+                        child: Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: MkColors.primaryInk.withValues(alpha: 0.75),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.zoom_in_rounded,
+                            color: MkColors.pureWhite,
+                            size: 16,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
+            ] else ...[
+              Container(
+                padding: const EdgeInsets.all(13),
+                decoration: BoxDecoration(
+                  color: isAttentionNeeded
+                      ? MkColors.warning.withValues(alpha: 0.15)
+                      : isUploaded
+                          ? MkColors.success.withValues(alpha: 0.14)
+                          : MkColors.pearlLavender.withValues(alpha: 0.45),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  isUploaded && !isAttentionNeeded
+                      ? Icons.check_circle_rounded
+                      : icon,
+                  color: isAttentionNeeded
+                      ? MkColors.warning
+                      : isUploaded
+                          ? MkColors.success
+                          : MkColors.softViolet,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(height: 10),
+            ],
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: MkTypography.bodyMedium.copyWith(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              statusText ?? hint,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: MkTypography.caption.copyWith(
+                fontSize: 10.5,
+                color: isAttentionNeeded
+                    ? MkColors.warning
+                    : isUploaded
+                        ? MkColors.success
+                        : MkColors.secondaryInk,
+                fontWeight: isUploaded || isAttentionNeeded
+                    ? FontWeight.w600
+                    : FontWeight.w400,
+              ),
+            ),
+            if (uploadProgress != null) ...[
+              const SizedBox(height: 10),
+              MkProgressBar(value: uploadProgress!, height: 5),
+            ],
+            if (feedbackMessage != null && feedbackMessage!.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                feedbackMessage!,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: MkTypography.caption.copyWith(
+                  fontSize: 10,
+                  color: MkColors.warning,
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

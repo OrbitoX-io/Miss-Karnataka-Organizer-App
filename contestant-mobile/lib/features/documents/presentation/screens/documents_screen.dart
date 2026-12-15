@@ -7,14 +7,20 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../../app/router/route_paths.dart';
 import '../../../../core/authentication/auth_provider.dart';
+import '../../../../core/design_system/animations/mk_animations.dart';
 import '../../../../core/design_system/components/mk_app_bar.dart';
 import '../../../../core/design_system/components/mk_buttons.dart';
-import '../../../../core/design_system/components/mk_cards.dart';
 import '../../../../core/design_system/components/mk_dialogs.dart';
+import '../../../../core/design_system/components/mk_layout.dart';
+import '../../../../core/design_system/components/mk_luminous_surfaces.dart';
+import '../../../../core/design_system/components/mk_media_preview.dart';
+import '../../../../core/design_system/components/mk_progress_bar.dart';
+import '../../../../core/design_system/components/mk_scaffold.dart';
 import '../../../../core/design_system/components/mk_state_views.dart';
 import '../../../../core/design_system/components/mk_status_badge.dart';
-import '../../../../core/design_system/components/mk_upload_card.dart';
+import '../../../../core/design_system/components/mk_text_field.dart';
 import '../../../../core/design_system/tokens/mk_colors.dart';
+import '../../../../core/design_system/tokens/mk_shadows.dart';
 import '../../../../core/design_system/tokens/mk_spacing.dart';
 import '../../../../core/design_system/tokens/mk_typography.dart';
 import '../../../../core/state/async_state.dart';
@@ -158,26 +164,25 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
     final app = appData?.application;
     if (app == null || !mounted) return;
 
-    final ok = await ref
-        .read(mediaUploadViewModelProvider.notifier)
-        .uploadSlotBytes(
-          eventId: appData!.eventId,
-          applicationId: app.id,
-          slot: AssetSlotType.identityDocument,
-          bytes: bytes,
-          mimeType: mimeType,
-          existingAssetIdForReplacement: existingAsset?.id,
-          isReplacement: existingAsset?.needsReupload == true,
-          onValidationSettled: () {
-            final eventId = ref.read(selectedEditionIdProvider);
-            if (eventId != null) {
-              ref.read(applicationViewModelProvider.notifier).loadForEvent(
-                    eventId,
-                    isAuthenticated: ref.read(authProvider).isAuthenticated,
-                  );
-            }
-          },
-        );
+    final ok =
+        await ref.read(mediaUploadViewModelProvider.notifier).uploadSlotBytes(
+              eventId: appData!.eventId,
+              applicationId: app.id,
+              slot: AssetSlotType.identityDocument,
+              bytes: bytes,
+              mimeType: mimeType,
+              existingAssetIdForReplacement: existingAsset?.id,
+              isReplacement: existingAsset?.needsReupload == true,
+              onValidationSettled: () {
+                final eventId = ref.read(selectedEditionIdProvider);
+                if (eventId != null) {
+                  ref.read(applicationViewModelProvider.notifier).loadForEvent(
+                        eventId,
+                        isAuthenticated: ref.read(authProvider).isAuthenticated,
+                      );
+                }
+              },
+            );
 
     if (mounted) {
       if (ok) {
@@ -203,6 +208,7 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
       title: 'Upload KYC Document',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
         children: [
           Text(
             'KYC (identity document verification): Select a PDF, JPEG, or PNG copy of your Aadhaar, Passport, Voter ID, or Driving License (max 10 MB).',
@@ -246,6 +252,19 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
     );
   }
 
+  Future<void> _showMemoryPreviewDialog(
+    BuildContext context, {
+    required String title,
+    required Uint8List bytes,
+  }) {
+    return MkPastelMediaPreview.show(
+      context,
+      title: title,
+      eyebrow: 'ENCRYPTED KYC VAULT',
+      bytes: bytes,
+    );
+  }
+
   Future<void> _viewInMemoryPreview(String assetId) async {
     final bytes = await ref
         .read(mediaUploadViewModelProvider.notifier)
@@ -263,30 +282,10 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
       );
       return;
     }
-    final isPdf = bytes.length >= 4 &&
-        bytes[0] == 0x25 &&
-        bytes[1] == 0x50 &&
-        bytes[2] == 0x44 &&
-        bytes[3] == 0x46;
-
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: MkColors.pearlWhite,
-        title: const Text('Encrypted KYC Document'),
-        content: isPdf
-            ? Text(
-                'PDF document verified (${(bytes.length / 1024).round()} KB). Held strictly in memory and never cached to disk.',
-                style: MkTypography.body,
-              )
-            : Image.memory(bytes, fit: BoxFit.contain),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
+    await _showMemoryPreviewDialog(
+      context,
+      title: 'Encrypted KYC Document',
+      bytes: bytes,
     );
   }
 
@@ -297,8 +296,7 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
     final app = appData?.application;
     final rules = appData?.rules;
     final idProfileState = ref.watch(identityProfileViewModelProvider);
-    final idProfile =
-        idProfileState.dataOrNull ?? GovernmentIdProfile.empty();
+    final idProfile = idProfileState.dataOrNull ?? GovernmentIdProfile.empty();
     final uploadStates = ref.watch(mediaUploadViewModelProvider);
     final upload =
         uploadStates[AssetSlotType.identityDocument] ?? const SlotUploadState();
@@ -319,7 +317,8 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
           )
         : CanonicalKycStatus.notStarted;
 
-    return Scaffold(
+    return MkScaffold(
+      safeTop: false,
       appBar: const MkAppBar(
         title: 'My KYC Vault',
         subtitle: 'KYC (identity document verification)',
@@ -332,114 +331,147 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
               actionLabel: 'Check Eligibility',
               onAction: () => context.go(RoutePaths.eligibility),
             )
-          : ListView(
-              padding: MkSpacing.screenPadding,
-              children: [
-                MkRoyalCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+          : MkPageScroll(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  MkStaggeredEntrance(
+                    index: 0,
+                    child: Container(
+                      padding: const EdgeInsets.all(22),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            MkColors.deepRoyalPlum,
+                            MkColors.primaryInk,
+                          ],
+                        ),
+                        borderRadius: MkRadii.organicTopLeft,
+                        boxShadow: MkShadows.pastelLifted,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(
-                            Icons.enhanced_encryption_outlined,
-                            color: MkColors.champagneGold,
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.enhanced_encryption_outlined,
+                                color: MkColors.champagne,
+                              ),
+                              const SizedBox(width: MkSpacing.xs),
+                              Text(
+                                'MY KYC · ZERO-CACHE SECURITY',
+                                style: MkTypography.eyebrow.copyWith(
+                                  color: MkColors.champagne,
+                                  letterSpacing: 1.3,
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: MkSpacing.xs),
+                          const SizedBox(height: 8),
                           Text(
-                            'MY KYC · ZERO-CACHE SECURITY',
-                            style: MkTypography.eyebrow.copyWith(
-                              color: MkColors.champagneGold,
+                            'KYC (identity document verification): Your document number and copy are envelope-encrypted with RSA-OAEP + AES-256-GCM privately, never stored publicly, and reviewed by authorized Miss Karnataka officers.',
+                            style: MkTypography.body.copyWith(
+                              color: MkColors.inkOnDarkMuted,
                             ),
+                          ),
+                          const SizedBox(height: MkSpacing.sm),
+                          KycStatusBadge(
+                            status: appCanonicalKyc,
+                            showFullMessage: true,
                           ),
                         ],
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'KYC (identity document verification): Your document number and copy are envelope-encrypted with RSA-OAEP + AES-256-GCM privately, never stored publicly, and reviewed by authorized Miss Karnataka officers.',
-                        style: MkTypography.body.copyWith(
-                          color: MkColors.inkOnDarkMuted,
-                        ),
-                      ),
-                      const SizedBox(height: MkSpacing.sm),
-                      KycStatusBadge(
-                        status: appCanonicalKyc,
-                        showFullMessage: true,
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: MkSpacing.md),
-                _buildProfileIdentityIntegrationCard(
-                  context,
-                  appData: appData!,
-                  app: app,
-                  idProfile: idProfile,
-                  asset: asset,
-                  isSubmitting: appState.isSubmitting,
-                  canModify: canUpload,
-                ),
-                const SizedBox(height: MkSpacing.md),
-                if (asset != null && asset.state != 'NOT_UPLOADED')
-                  MkUploadCard(
-                    title: 'Application KYC Evidence',
-                    subtitle: app.privateDetails?.maskedIdNumber != null
-                        ? '${app.privateDetails?.idDocumentType ?? 'KYC'} • ${app.privateDetails!.maskedIdNumber!}'
-                        : 'Direct edition KYC document',
-                    leadingIcon: Icons.shield_outlined,
-                    statusLabel: _statusLabel(asset, upload),
-                    statusTone: _statusTone(asset, upload),
-                    uploadProgress: upload.isBusy ? upload.progress : null,
-                    feedbackMessage: upload.errorMessage ?? asset.reviewFeedback,
-                    primaryActionLabel: !canUpload
-                        ? null
-                        : upload.isBusy
-                            ? 'Cancel'
-                            : (asset.needsReupload
-                                ? 'Upload Replacement'
-                                : 'Upload Alternate File'),
-                    onPrimaryAction: !canUpload
-                        ? null
-                        : upload.isBusy
+                  const SizedBox(height: MkSpacing.md),
+                  MkStaggeredEntrance(
+                    index: 1,
+                    child: _buildProfileIdentityIntegrationCard(
+                      context,
+                      appData: appData!,
+                      app: app,
+                      idProfile: idProfile,
+                      asset: asset,
+                      isSubmitting: appState.isSubmitting,
+                      canModify: canUpload,
+                    ),
+                  ),
+                  const SizedBox(height: MkSpacing.md),
+                  if (asset != null && asset.state != 'NOT_UPLOADED')
+                    MkStaggeredEntrance(
+                      index: 2,
+                      child: _PastelDocumentActionCard(
+                        icon: Icons.shield_outlined,
+                        title: 'Application KYC Evidence',
+                        subtitle: app.privateDetails?.maskedIdNumber != null
+                            ? '${app.privateDetails?.idDocumentType ?? 'KYC'} • ${app.privateDetails!.maskedIdNumber!}'
+                            : 'Direct edition KYC document',
+                        statusLabel: _statusLabel(asset, upload),
+                        statusTone: _statusTone(asset, upload),
+                        uploadProgress: upload.isBusy ? upload.progress : null,
+                        feedbackMessage:
+                            upload.errorMessage ?? asset.reviewFeedback,
+                        primaryLabel: !canUpload
+                            ? null
+                            : upload.isBusy
+                                ? 'Cancel'
+                                : (asset.needsReupload
+                                    ? 'Upload Replacement'
+                                    : 'Upload Alternate File'),
+                        onPrimary: !canUpload
+                            ? null
+                            : upload.isBusy
+                                ? () => ref
+                                    .read(mediaUploadViewModelProvider.notifier)
+                                    .cancelUpload(
+                                      AssetSlotType.identityDocument,
+                                    )
+                                : () => _showUploadSourceSheet(asset),
+                        secondaryLabel:
+                            asset.isReadyForSubmission ? 'Secure View' : null,
+                        onSecondary: asset.isReadyForSubmission
+                            ? () => _viewInMemoryPreview(asset.id)
+                            : null,
+                      ),
+                    ),
+                  if ((asset == null || asset.state == 'NOT_UPLOADED') &&
+                      canUpload &&
+                      !idProfile.exists) ...[
+                    const SizedBox(height: MkSpacing.sm),
+                    MkStaggeredEntrance(
+                      index: 2,
+                      child: _PastelDocumentActionCard(
+                        icon: Icons.upload_file_outlined,
+                        title: 'Or Upload Directly for This Edition Only',
+                        subtitle: rules != null &&
+                                rules.requiredDocumentTypes.isNotEmpty
+                            ? 'Accepted: ${rules.requiredDocumentTypes.join(', ')} (PDF, JPEG, or PNG)'
+                            : 'Accepted: Aadhaar, Passport, Voter ID, Driving License',
+                        statusLabel: _statusLabel(asset, upload),
+                        statusTone: _statusTone(asset, upload),
+                        uploadProgress: upload.isBusy ? upload.progress : null,
+                        feedbackMessage: upload.errorMessage,
+                        primaryLabel:
+                            upload.isBusy ? 'Cancel' : 'Select PDF or Image',
+                        onPrimary: upload.isBusy
                             ? () => ref
                                 .read(mediaUploadViewModelProvider.notifier)
                                 .cancelUpload(AssetSlotType.identityDocument)
                             : () => _showUploadSourceSheet(asset),
-                    secondaryActionLabel:
-                        asset.isReadyForSubmission ? 'Secure View' : null,
-                    onSecondaryAction: asset.isReadyForSubmission
-                        ? () => _viewInMemoryPreview(asset.id)
-                        : null,
-                  ),
-                if ((asset == null || asset.state == 'NOT_UPLOADED') &&
-                    canUpload &&
-                    !idProfile.exists) ...[
-                  const SizedBox(height: MkSpacing.sm),
-                  MkUploadCard(
-                    title: 'Or Upload Directly for This Edition Only',
-                    subtitle: rules != null && rules.requiredDocumentTypes.isNotEmpty
-                        ? 'Accepted: ${rules.requiredDocumentTypes.join(', ')} (PDF, JPEG, or PNG)'
-                        : 'Accepted: Aadhaar, Passport, Voter ID, Driving License',
-                    leadingIcon: Icons.upload_file_outlined,
-                    statusLabel: _statusLabel(asset, upload),
-                    statusTone: _statusTone(asset, upload),
-                    uploadProgress: upload.isBusy ? upload.progress : null,
-                    feedbackMessage: upload.errorMessage,
-                    primaryActionLabel:
-                        upload.isBusy ? 'Cancel' : 'Select PDF or Image',
-                    onPrimaryAction: upload.isBusy
-                        ? () => ref
-                            .read(mediaUploadViewModelProvider.notifier)
-                            .cancelUpload(AssetSlotType.identityDocument)
-                        : () => _showUploadSourceSheet(asset),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: MkSpacing.lg),
+                  MkPrimaryButton(
+                    label: 'Review & Submit Application',
+                    icon: Icons.arrow_forward_rounded,
+                    onPressed: () => context.go(RoutePaths.journey),
                   ),
                 ],
-                const SizedBox(height: MkSpacing.lg),
-                MkPrimaryButton(
-                  label: 'Review & Submit Application',
-                  onPressed: () => context.go(RoutePaths.journey),
-                ),
-              ],
+              ),
             ),
     );
   }
@@ -455,12 +487,17 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
   }) {
     final alreadyLinkedCurrentVersion = idProfile.exists &&
         idProfile.currentVersionId != null &&
-        app.privateDetails?.identityProfileVersionId == idProfile.currentVersionId &&
+        app.privateDetails?.identityProfileVersionId ==
+            idProfile.currentVersionId &&
         asset?.state == 'AVAILABLE_FOR_REVIEW';
 
     // Case A: No KYC saved in Contestant Profile yet
     if (!idProfile.exists || idProfile.currentVersion == null) {
-      return MkCard(
+      return MkGlassSurface(
+        variant: MkGlassVariant.pastelFrosted,
+        enableBlur: true,
+        borderRadius: BorderRadius.circular(24),
+        padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -475,7 +512,7 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 6),
             Text(
               idProfile.isIncomplete
                   ? 'Your KYC details are incomplete'
@@ -517,8 +554,11 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
 
     // Already linked to this exact Profile KYC version
     if (alreadyLinkedCurrentVersion) {
-      return MkCard(
-        backgroundColor: MkColors.ivory,
+      return MkGlassSurface(
+        variant: MkGlassVariant.pastelFrosted,
+        enableBlur: true,
+        borderRadius: BorderRadius.circular(24),
+        padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -571,8 +611,12 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
     // Case C: Profile KYC requires action or was not approved -> must update first
     if (!idProfile.isUsableForApplication) {
       final meta = kycPresentationFor(profileCanonical);
-      return MkCard(
-        backgroundColor: meta.background,
+      return MkGlassSurface(
+        variant: MkGlassVariant.pastelFrosted,
+        enableBlur: true,
+        borderRadius: BorderRadius.circular(24),
+        padding: const EdgeInsets.all(20),
+        borderColor: meta.foreground.withValues(alpha: 0.35),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -581,7 +625,8 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
                 Expanded(
                   child: Text(
                     meta.displayMessage.toUpperCase(),
-                    style: MkTypography.eyebrow.copyWith(color: meta.foreground),
+                    style:
+                        MkTypography.eyebrow.copyWith(color: meta.foreground),
                   ),
                 ),
                 KycStatusBadge(status: profileCanonical, compact: true),
@@ -617,9 +662,14 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
       );
     }
 
-    // Case B & D: Profile KYC exists (Pending Review / Under Review / KYC Verified) -> Preview & Explicit Confirm Reuse
-    return MkCard(
-      backgroundColor: idProfile.isVerified ? MkColors.successPale : MkColors.ivory,
+    // Case B & D: Profile KYC exists (Pending Review / Under Review / KYC Verified)
+    return MkGlassSurface(
+      variant: MkGlassVariant.pastelFrosted,
+      enableBlur: true,
+      borderRadius: BorderRadius.circular(24),
+      padding: const EdgeInsets.all(20),
+      borderColor: (idProfile.isVerified ? MkColors.success : MkColors.pearlLavender)
+          .withValues(alpha: 0.45),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -667,40 +717,25 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
                 );
                 return;
               }
-              await showDialog<void>(
-                context: context,
-                builder: (ctx) => AlertDialog(
-                  backgroundColor: MkColors.pearlWhite,
-                  title: Text('My KYC (${idProfile.documentLabel} • v${current.versionNumber})'),
-                  content: Image.memory(bytes, fit: BoxFit.contain),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.of(ctx).pop(),
-                      child: const Text('Close'),
-                    ),
-                  ],
-                ),
+              await _showMemoryPreviewDialog(
+                context,
+                title:
+                    'My KYC (${idProfile.documentLabel} • v${current.versionNumber})',
+                bytes: bytes,
               );
             },
           ),
           if (canModify) ...[
             const SizedBox(height: MkSpacing.xs),
-            Material(
-              type: MaterialType.transparency,
-              child: CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                activeColor: MkColors.deepPlum,
-                value: _reuseConfirmed,
-                title: Text(
+            MkPastelCheckTile(
+              value: _reuseConfirmed,
+              label:
                   'Confirm use of ${idProfile.documentLabel} (${current.maskedIdNumber}, v${current.versionNumber}) as KYC for this application.',
-                  style: MkTypography.body.copyWith(fontSize: 13),
-                ),
-                onChanged: isSubmitting
-                    ? null
-                    : (v) => setState(() => _reuseConfirmed = v == true),
-              ),
+              onChanged: isSubmitting
+                  ? null
+                  : (v) => setState(() => _reuseConfirmed = v),
             ),
-            const SizedBox(height: MkSpacing.xs),
+            const SizedBox(height: MkSpacing.sm),
             MkPrimaryButton(
               label: idProfile.isVerified
                   ? 'Use Verified KYC'
@@ -726,7 +761,8 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
                         );
                       } else {
                         final st = ref.read(applicationViewModelProvider);
-                        if (st is RecoverableErrorState<ApplicationDashboardData>) {
+                        if (st is RecoverableErrorState<
+                            ApplicationDashboardData>) {
                           MkDialogs.showSnackBar(
                             context,
                             st.error.message,
@@ -773,9 +809,119 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
   ) {
     if (upload.isBusy) return MkBadgeTone.gold;
     if (upload.phase == SlotUploadPhase.failed) return MkBadgeTone.error;
-    if (asset == null || asset.state == 'NOT_UPLOADED') return MkBadgeTone.neutral;
+    if (asset == null || asset.state == 'NOT_UPLOADED') {
+      return MkBadgeTone.neutral;
+    }
     if (asset.needsReupload) return MkBadgeTone.warning;
     if (asset.state == 'AVAILABLE_FOR_REVIEW') return MkBadgeTone.success;
     return MkBadgeTone.plum;
+  }
+}
+
+class _PastelDocumentActionCard extends StatelessWidget {
+  const _PastelDocumentActionCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.statusLabel,
+    required this.statusTone,
+    this.uploadProgress,
+    this.feedbackMessage,
+    this.primaryLabel,
+    this.onPrimary,
+    this.secondaryLabel,
+    this.onSecondary,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String statusLabel;
+  final MkBadgeTone statusTone;
+  final double? uploadProgress;
+  final String? feedbackMessage;
+  final String? primaryLabel;
+  final VoidCallback? onPrimary;
+  final String? secondaryLabel;
+  final VoidCallback? onSecondary;
+
+  @override
+  Widget build(BuildContext context) {
+    return MkGlassSurface(
+      variant: MkGlassVariant.pastelFrosted,
+      enableBlur: true,
+      borderRadius: BorderRadius.circular(24),
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: MkColors.pearlLavender.withValues(alpha: 0.45),
+                  borderRadius: MkRadii.lgAll,
+                ),
+                child: Icon(icon, color: MkColors.softViolet, size: 21),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: MkTypography.cardTitle),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: MkTypography.caption.copyWith(
+                        color: MkColors.secondaryInk,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              MkStatusBadge(label: statusLabel, tone: statusTone, compact: true),
+            ],
+          ),
+          if (uploadProgress != null) ...[
+            const SizedBox(height: 12),
+            MkProgressBar(value: uploadProgress!, height: 6),
+          ],
+          if (feedbackMessage != null && feedbackMessage!.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(
+              feedbackMessage!,
+              style: MkTypography.caption.copyWith(color: MkColors.warning),
+            ),
+          ],
+          if (primaryLabel != null || secondaryLabel != null) ...[
+            const SizedBox(height: MkSpacing.md),
+            Row(
+              children: [
+                if (primaryLabel != null)
+                  Expanded(
+                    child: MkPrimaryButton(
+                      label: primaryLabel!,
+                      onPressed: onPrimary,
+                    ),
+                  ),
+                if (primaryLabel != null && secondaryLabel != null)
+                  const SizedBox(width: 10),
+                if (secondaryLabel != null)
+                  Expanded(
+                    child: MkSecondaryButton(
+                      label: secondaryLabel!,
+                      onPressed: onSecondary,
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
   }
 }

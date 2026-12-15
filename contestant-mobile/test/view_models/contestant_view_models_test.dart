@@ -68,7 +68,8 @@ void main() {
   });
 
   group('AuthNotifier', () {
-    test('restores session, handles biometric lock, logout, and expiry', () async {
+    test('restores session, handles biometric lock, logout, and expiry',
+        () async {
       final storage = SecureStorageService(_InMemoryStoragePort());
       await storage.saveSession(
         token: 'jwt-123',
@@ -111,7 +112,9 @@ void main() {
   });
 
   group('ApplicationViewModel', () {
-    test('loads missing application cleanly, evaluates eligibility, creates draft, and submits', () async {
+    test(
+        'loads missing application cleanly, evaluates eligibility, creates draft, and submits',
+        () async {
       final repo = MockAppRepo();
       final rules = EligibilityRules(
         id: 'r1',
@@ -171,7 +174,8 @@ void main() {
 
       when(() => repo.evaluateEligibility('evt-1', any()))
           .thenAnswer((_) async => eval);
-      when(() => repo.createOrResumeApplication('evt-1', eligibility: any(named: 'eligibility')))
+      when(() => repo.createOrResumeApplication('evt-1',
+              eligibility: any(named: 'eligibility')))
           .thenAnswer((_) async => draft);
       when(() => repo.getJourney('evt-1', 'app-1'))
           .thenAnswer((_) async => journey);
@@ -229,7 +233,8 @@ void main() {
   });
 
   group('MediaUploadViewModel', () {
-    test('executes 3-step upload and polling to AVAILABLE_FOR_REVIEW', () async {
+    test('executes 3-step upload and polling to AVAILABLE_FOR_REVIEW',
+        () async {
       final repo = MockMediaRepo();
       when(
         () => repo.createUploadSession(
@@ -301,7 +306,9 @@ void main() {
   });
 
   group('PaymentsViewModel', () {
-    test('prepares order, runs Razorpay checkout, and confirms capture on server', () async {
+    test(
+        'prepares order, runs Razorpay checkout, and confirms capture on server',
+        () async {
       final repo = MockPaymentsRepo();
       final checkout = MockCheckoutPort();
 
@@ -337,7 +344,8 @@ void main() {
         receipt: ReceiptInfo(id: 'rcpt-1', receiptNumber: 'MK-2027-0001'),
       );
 
-      when(() => repo.createOrReuseOrder(eventId: 'evt-1', applicationId: 'app-1'))
+      when(() =>
+              repo.createOrReuseOrder(eventId: 'evt-1', applicationId: 'app-1'))
           .thenAnswer((_) async => created);
       when(() => repo.getPaymentStatus('pay-1'))
           .thenAnswer((_) async => pending);
@@ -377,7 +385,8 @@ void main() {
 
       expect(ok, isTrue);
       expect(vm.state.dataOrNull?.isCaptured, isTrue);
-      expect(vm.state.dataOrNull?.status?.receipt?.receiptNumber, 'MK-2027-0001');
+      expect(
+          vm.state.dataOrNull?.status?.receipt?.receiptNumber, 'MK-2027-0001');
     });
   });
 

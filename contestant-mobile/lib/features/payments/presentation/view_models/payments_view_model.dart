@@ -152,7 +152,8 @@ class PaymentsViewModel extends StateNotifier<ViewState<PaymentFlowData>> {
 
   Future<void> refreshStatus(String paymentId) async {
     final prev = state.dataOrNull ?? const PaymentFlowData();
-    state = SubmittingState(data: prev, message: 'Refreshing payment status...');
+    state =
+        SubmittingState(data: prev, message: 'Refreshing payment status...');
     try {
       final status = await _repo.getPaymentStatus(paymentId);
       state = LoadedState(prev.copyWith(status: status));

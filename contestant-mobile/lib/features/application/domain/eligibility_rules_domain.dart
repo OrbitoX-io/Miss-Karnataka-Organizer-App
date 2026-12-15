@@ -69,9 +69,11 @@ class EligibilityRulesDomain {
 
   static String humanDeclarationLabel(String code) {
     return switch (code) {
-      'ELIGIBILITY_TRUE' || 'TRUE_INFO' =>
+      'ELIGIBILITY_TRUE' ||
+      'TRUE_INFO' =>
         'I confirm all personal, age, and Karnataka origin details provided are true and verifiable.',
-      'TERMS_AND_PRIVACY' || 'TERMS_ACCEPTED' =>
+      'TERMS_AND_PRIVACY' ||
+      'TERMS_ACCEPTED' =>
         'I agree to the Miss Karnataka Official Rules, Privacy Notice, and DPDP data terms.',
       'ORIGINAL_PHOTOS' =>
         'I confirm all portfolio photographs are recent, authentic, and unmanipulated.',
@@ -167,7 +169,8 @@ class ApplicationChecklistSummary {
           const ChecklistStep(
             id: 'documents',
             title: 'KYC Details',
-            subtitle: 'KYC (identity document verification) — AES-256 encrypted',
+            subtitle:
+                'KYC (identity document verification) — AES-256 encrypted',
             completed: false,
             isActionable: false,
           ),
@@ -251,7 +254,8 @@ class ApplicationChecklistSummary {
       ),
       ChecklistStep(
         id: 'payment',
-        title: isFreeEdition ? 'Final Submission (Free)' : 'Submission & Payment',
+        title:
+            isFreeEdition ? 'Final Submission (Free)' : 'Submission & Payment',
         subtitle: paymentDone
             ? '${isFreeEdition ? 'Submitted (Free Entry)' : 'Submitted'}${app.contestantCode != null ? ' • ${app.contestantCode}' : ''}'
             : app.isPaymentRequired
@@ -317,8 +321,7 @@ class ReviewPipelineSummary {
         .toList();
     final approvedCount =
         portfolioAssets.where((a) => a.reviewState == 'APPROVED').length;
-    final reuploadCount =
-        portfolioAssets.where((a) => a.needsReupload).length;
+    final reuploadCount = portfolioAssets.where((a) => a.needsReupload).length;
     final rejectedCount =
         portfolioAssets.where((a) => a.reviewState == 'REJECTED').length;
 
@@ -387,8 +390,7 @@ class ReviewPipelineSummary {
       _ => 'Awaits completion of ID & 4-frame portfolio review',
     };
 
-    final hasFinal =
-        app.finalOutcome != null && app.finalOutcome != 'NONE';
+    final hasFinal = app.finalOutcome != null && app.finalOutcome != 'NONE';
     final selectionStatus = hasFinal
         ? ((app.finalOutcome == 'ELIMINATED' ||
                 app.finalOutcome == 'NOT_SELECTED')
@@ -468,8 +470,7 @@ class HumanizedTimelineEvent {
   static List<HumanizedTimelineEvent> normalize(
     List<TimelineMilestone> raw,
   ) {
-    final sorted = [...raw]
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final sorted = [...raw]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
     final seenMediaSlots = <String>{};
     final result = <HumanizedTimelineEvent>[];
@@ -528,10 +529,9 @@ class HumanizedTimelineEvent {
       ('IDENTITY', 'REJECTED') => 'KYC Not Approved',
       ('REVIEW', 'APPROVED') =>
         slotLabel != null ? '$slotLabel Approved' : 'Photo Approved',
-      ('REVIEW', 'REUPLOAD_REQUESTED') =>
-        slotLabel != null
-            ? '$slotLabel Re-Upload Requested'
-            : 'Media Re-Upload Requested',
+      ('REVIEW', 'REUPLOAD_REQUESTED') => slotLabel != null
+          ? '$slotLabel Re-Upload Requested'
+          : 'Media Re-Upload Requested',
       ('REVIEW', 'REJECTED') =>
         slotLabel != null ? '$slotLabel Rejected' : 'Media Not Approved',
       ('REVIEW', 'IN_REVIEW') => 'Organizer Review Started',

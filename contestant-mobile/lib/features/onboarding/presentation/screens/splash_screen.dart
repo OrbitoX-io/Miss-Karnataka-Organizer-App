@@ -4,8 +4,10 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router/route_paths.dart';
 import '../../../../core/authentication/auth_provider.dart';
 import '../../../../core/authentication/auth_session.dart';
-import '../../../../core/design_system/animations/mk_parallax.dart';
+import '../../../../core/design_system/animations/mk_animations.dart';
 import '../../../../core/design_system/components/mk_crown_emblem.dart';
+import '../../../../core/design_system/components/mk_layout.dart';
+import '../../../../core/design_system/components/mk_luminous_surfaces.dart';
 import '../../../../core/design_system/tokens/mk_colors.dart';
 import '../../../../core/design_system/tokens/mk_motion.dart';
 import '../../../../core/design_system/tokens/mk_shadows.dart';
@@ -14,6 +16,8 @@ import '../../../../core/design_system/tokens/mk_typography.dart';
 import '../../../../core/storage/secure_storage_service.dart';
 import '../../../home/presentation/view_models/home_view_model.dart';
 
+/// Luminous Royal brand launch experience preserving all session bootstrap
+/// and non-blocking navigation logic.
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
@@ -23,21 +27,21 @@ class SplashScreen extends ConsumerStatefulWidget {
 
 class _SplashScreenState extends ConsumerState<SplashScreen>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
+  late final AnimationController _progressController;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
+    _progressController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 900),
+      duration: MkMotion.heroEntrance,
     )..forward();
 
     WidgetsBinding.instance.addPostFrameCallback((_) => _initialize());
   }
 
   Future<void> _initialize() async {
-    final minDelay = Future<void>.delayed(const Duration(milliseconds: 950));
+    final minDelay = Future<void>.delayed(const Duration(milliseconds: 900));
     final restoreFuture = ref.read(authProvider.notifier).restoreSession();
     final homeLoadFuture = ref.read(homeViewModelProvider.notifier).load();
     final seenFuture = ref.read(secureStorageProvider).isOnboardingSeen();
@@ -60,91 +64,149 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
   @override
   void dispose() {
-    _controller.dispose();
+    _progressController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final scale = reduceMotion
-        ? const AlwaysStoppedAnimation<double>(1.0)
-        : Tween<double>(begin: 0.88, end: 1.0).animate(
-            CurvedAnimation(parent: _controller, curve: MkMotion.easeEditorial),
-          );
-    final opacity = reduceMotion
-        ? const AlwaysStoppedAnimation<double>(1.0)
-        : CurvedAnimation(parent: _controller, curve: MkMotion.easeEditorial);
 
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(gradient: MkGradients.midnightVelvet),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            const DecoratedBox(
-              decoration: BoxDecoration(gradient: MkGradients.crownSpotlight),
-            ),
-            const MkFloatingParticles(particleCount: 16),
-            Center(
-              child: FadeTransition(
-                opacity: opacity,
-                child: ScaleTransition(
-                  scale: scale,
-                  child: Padding(
-                    padding: const EdgeInsets.all(MkSpacing.xl),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 96,
-                          height: 96,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: MkColors.deepPlumElevated
-                                .withValues(alpha: 0.65),
-                            border: Border.all(
-                              color: MkColors.champagneGold
-                                  .withValues(alpha: 0.55),
-                              width: 1.5,
+      backgroundColor: MkColors.midnightIndigo,
+      body: MkAtmosphericBackdrop(
+        animateAmbient: true,
+        child: SafeArea(
+          child: Center(
+            child: MkContentWidth(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: MkSpacing.xl,
+                  vertical: MkSpacing.lg,
+                ),
+                child: Column(
+                  children: [
+                    const Spacer(),
+                    MkMaskedReveal(
+                      duration: MkMotion.normal,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 112,
+                            height: 112,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              boxShadow: MkShadows.luminousViolet,
                             ),
-                            boxShadow: MkShadows.goldGlow,
+                            child: MkGlassSurface(
+                              variant: MkGlassVariant.darkFrosted,
+                              enableBlur: true,
+                              blurSigma: 12,
+                              borderRadius: BorderRadius.circular(56),
+                              padding: EdgeInsets.zero,
+                              child: Center(
+                                child: Container(
+                                  width: 82,
+                                  height: 82,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: MkColors.champagne
+                                          .withValues(alpha: 0.55),
+                                      width: 1.2,
+                                    ),
+                                  ),
+                                  child: const Center(
+                                    child: MkCrownEmblem(
+                                      size: 42,
+                                      color: MkColors.champagne,
+                                      accentColor: MkColors.pearlLavender,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
-                          child: const Center(
-                            child: MkCrownEmblem(size: 52),
+                          const SizedBox(height: 26),
+                          Text(
+                            'OFFICIAL CONTESTANT COMPANION',
+                            textAlign: TextAlign.center,
+                            style: MkTypography.eyebrow.copyWith(
+                              color: MkColors.champagne,
+                              fontSize: 10,
+                              letterSpacing: 2.3,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: MkSpacing.lg),
-                        Text(
-                          'OFFICIAL CONTESTANT COMPANION',
-                          style: MkTypography.eyebrow.copyWith(
-                            color: MkColors.champagneGold,
-                            letterSpacing: 2.4,
+                          const SizedBox(height: 10),
+                          Text(
+                            'Miss Karnataka',
+                            textAlign: TextAlign.center,
+                            style: MkTypography.serifDisplayFont(
+                              color: MkColors.pureWhite,
+                              fontSize: 40,
+                              height: 1.05,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: -0.6,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: MkSpacing.xs),
-                        Text(
-                          'Miss Karnataka',
-                          textAlign: TextAlign.center,
-                          style: MkTypography.heroDisplay.copyWith(
-                            color: MkColors.ivory,
-                            fontSize: 40,
+                          const SizedBox(height: 16),
+                          const MkFloatingPill(
+                            label: 'HERITAGE · GRACE · CONFIDENCE',
+                            onDark: true,
+                            isChampagne: false,
                           ),
-                        ),
-                        const SizedBox(height: MkSpacing.xs),
-                        Text(
-                          'Heritage • Grace • Confidence',
-                          style: MkTypography.body.copyWith(
-                            color: MkColors.inkOnDarkMuted,
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
+                    const Spacer(),
+                    SizedBox(
+                      width: 132,
+                      height: 3,
+                      child: ClipRRect(
+                        borderRadius: MkRadii.pillAll,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            Container(
+                              color: MkColors.pearlLavender
+                                  .withValues(alpha: 0.16),
+                            ),
+                            AnimatedBuilder(
+                              animation: _progressController,
+                              builder: (context, _) {
+                                final factor = reduceMotion
+                                    ? 1.0
+                                    : CurvedAnimation(
+                                        parent: _progressController,
+                                        curve: MkMotion.easeLuminous,
+                                      ).value;
+                                return FractionallySizedBox(
+                                  alignment: Alignment.centerLeft,
+                                  widthFactor: factor.clamp(0.15, 1.0),
+                                  child: const DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        colors: [
+                                          MkColors.softViolet,
+                                          MkColors.champagne,
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: MkSpacing.md),
+                  ],
                 ),
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
