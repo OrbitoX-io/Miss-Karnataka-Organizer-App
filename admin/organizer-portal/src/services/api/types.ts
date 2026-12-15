@@ -211,6 +211,10 @@ export interface ApplicationAssetSummary {
   currentVersionNumber?: number | null;
   hasBackSide?: boolean;
   sourceIdentityVersionId?: string | null;
+  validationState?: string | null;
+  validationFailureCode?: string | null;
+  validationFailureMessage?: string | null;
+  failureSource?: 'AUTOMATED_VALIDATION' | 'ORGANIZER_REVIEW' | null;
   updatedAt: string;
 }
 
@@ -352,6 +356,9 @@ export interface AssetVersionRecord {
   sizeBytes: number;
   sha256: string;
   validationState: string;
+  validationFailureCode?: string | null;
+  validationFailureMessage?: string | null;
+  failureSource?: 'AUTOMATED_VALIDATION' | null;
   sourceIdentityVersionId?: string | null;
   hasBackSide?: boolean;
   uploadedAt: string;

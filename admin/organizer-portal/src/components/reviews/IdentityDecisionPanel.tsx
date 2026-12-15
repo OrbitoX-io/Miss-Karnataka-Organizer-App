@@ -327,14 +327,19 @@ export function IdentityDecisionPanel({
                   <p className="m-0 font-semibold text-[var(--ink)]">
                     {idAssetAvailable
                       ? 'Encrypted KYC document ready to inspect'
-                      : identityAsset && identityAsset.state !== 'NOT_UPLOADED'
-                        ? `KYC document validation in progress (${identityAsset.state})`
-                        : 'No KYC document uploaded by contestant yet'}
+                      : identityAsset?.state === 'REJECTED'
+                        ? `KYC upload rejected by automated validation${identityAsset.validationFailureCode ? ` (${identityAsset.validationFailureCode})` : ''}`
+                        : identityAsset && identityAsset.state !== 'NOT_UPLOADED'
+                          ? `KYC document validation in progress (${identityAsset.state})`
+                          : 'No KYC document uploaded by contestant yet'}
                   </p>
                   <p className="m-0 text-[11px] text-[var(--muted)]">
                     {idAssetAvailable
                       ? 'Enter an audit purpose below to decrypt and inspect the KYC proof.'
-                      : 'Once validated by the background worker, the KYC document can be decrypted here.'}
+                      : identityAsset?.state === 'REJECTED'
+                        ? identityAsset.validationFailureMessage ||
+                          'This upload failed automated security or format validation. The contestant must upload a valid file.'
+                        : 'Once validated by the background worker, the KYC document can be decrypted here.'}
                   </p>
                 </div>
               </div>

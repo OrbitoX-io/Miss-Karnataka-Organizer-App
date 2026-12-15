@@ -488,6 +488,12 @@ function PortfolioReviewInner() {
                   <p className="mt-0.5 mb-0 font-mono text-[10px] text-[var(--muted)]">
                     {formatBytes(v.sizeBytes)} · SHA256 {v.sha256.slice(0, 12)}…
                   </p>
+                  {v.validationState === 'FAILED' && v.validationFailureMessage && (
+                    <p className="mt-1 mb-0 text-[11px] text-[#A24B47]">
+                      {v.validationFailureCode ? `[${v.validationFailureCode}] ` : ''}
+                      {v.validationFailureMessage}
+                    </p>
+                  )}
                 </div>
                 <div className="text-right">
                   <StatusBadge status={v.validationState} />
