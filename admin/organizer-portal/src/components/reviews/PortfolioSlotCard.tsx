@@ -33,6 +33,7 @@ export function PortfolioSlotCard({
 }) {
   const slotTitle = PORTFOLIO_SLOT_LABELS[slot];
   const isAvailable = asset && asset.state === 'AVAILABLE_FOR_REVIEW';
+  const isAutoRejected = asset?.state === 'REJECTED';
   const hasUploadedState = asset && asset.state !== 'NOT_UPLOADED';
 
   return (
@@ -55,9 +56,11 @@ export function PortfolioSlotCard({
           <div className="flex aspect-[3/4] flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[#DFD2E6] bg-[#FAF7FB] p-4 text-center text-[11px] text-[var(--muted)]">
             <ImageOff className="h-5 w-5 text-[#9D8DA5]" aria-hidden="true" />
             <span>
-              {hasUploadedState
-                ? `Processing upload (${asset.state.replaceAll('_', ' ').toLowerCase()})`
-                : 'No photograph uploaded yet'}
+              {isAutoRejected
+                ? 'Upload rejected by automated validation'
+                : hasUploadedState
+                  ? `Processing upload (${asset.state.replaceAll('_', ' ').toLowerCase()})`
+                  : 'No photograph uploaded yet'}
             </span>
           </div>
         )}
@@ -72,10 +75,30 @@ export function PortfolioSlotCard({
                 </span>
               )}
             </div>
+            {(isAutoRejected || asset.failureSource === 'AUTOMATED_VALIDATION') &&
+              asset.validationFailureMessage && (
+                <div className="rounded-lg border border-[#EBC7C5] bg-[#F8ECEB] px-2.5 py-1.5 text-[#A24B47]">
+                  <p className="m-0 font-semibold">
+                    Automated security validation failed
+                    {asset.validationFailureCode ? ` (${asset.validationFailureCode})` : ''}
+                  </p>
+                  <p className="mt-0.5 mb-0">{asset.validationFailureMessage}</p>
+                </div>
+              )}
             {asset.reviewFeedback && (
               <p className="m-0 rounded-lg bg-[#F8EFDF] px-2.5 py-1.5 text-[#7A5923]">
                 Feedback: {asset.reviewFeedback}
               </p>
+            )}
+            {!isAvailable && (
+              <button
+                type="button"
+                onClick={() => onViewVersions(asset)}
+                className="inline-flex items-center gap-1 pt-0.5 text-[11px] font-semibold text-[#7955A5] hover:underline"
+              >
+                <History className="h-3 w-3" />
+                Versions
+              </button>
             )}
           </div>
         )}

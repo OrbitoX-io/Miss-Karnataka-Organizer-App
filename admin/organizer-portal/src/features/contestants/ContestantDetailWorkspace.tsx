@@ -1669,6 +1669,12 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
                   <p className="m-0 text-[11px] text-[var(--muted)]">
                     {formatBytes(v.sizeBytes)} · Uploaded {formatIstDateTime(v.uploadedAt)}
                   </p>
+                  {v.validationState === 'FAILED' && v.validationFailureMessage && (
+                    <p className="mt-1 mb-0 text-[11px] text-[#A24B47]">
+                      {v.validationFailureCode ? `[${v.validationFailureCode}] ` : ''}
+                      {v.validationFailureMessage}
+                    </p>
+                  )}
                 </div>
                 <StatusBadge status={v.validationState} />
               </div>
