@@ -412,8 +412,10 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
                         statusLabel: _statusLabel(asset, upload),
                         statusTone: _statusTone(asset, upload),
                         uploadProgress: upload.isBusy ? upload.progress : null,
-                        feedbackMessage:
-                            upload.errorMessage ?? asset.displayFeedback,
+                        feedbackMessage: upload.isBusy ||
+                                upload.phase == SlotUploadPhase.completed
+                            ? null
+                            : (upload.errorMessage ?? asset.displayFeedback),
                         primaryLabel: !canUpload
                             ? null
                             : upload.isBusy

@@ -279,6 +279,9 @@ class _PortfolioStudioScreenState extends ConsumerState<PortfolioStudioScreen> {
     ApplicationAssetModel? asset,
     SlotUploadState upload,
   ) {
+    if (upload.isBusy || upload.phase == SlotUploadPhase.completed) {
+      return null;
+    }
     final local = upload.errorMessage?.trim();
     if (local != null && local.isNotEmpty) return local;
     return asset?.displayFeedback;
@@ -314,7 +317,7 @@ class _PortfolioStudioScreenState extends ConsumerState<PortfolioStudioScreen> {
     for (final slot in AssetSlotType.portfolioSlots) {
       final asset = app.assetForSlot(slot);
       final upload = uploadStates[slot] ?? const SlotUploadState();
-      if (upload.isBusy) continue;
+      if (upload.isBusy || upload.phase == SlotUploadPhase.completed) continue;
       final (_, tone) = _resolveBadge(asset, upload);
       final isErr = tone == MkBadgeTone.error;
       final isWarn = asset?.needsReupload == true;
@@ -434,90 +437,95 @@ class _PortfolioStudioScreenState extends ConsumerState<PortfolioStudioScreen> {
                   for (var rowStart = 0; rowStart < slots.length; rowStart += 2)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          for (var col = 0; col < 2; col++) ...[
-                            if (col > 0) const SizedBox(width: 12),
-                            if (rowStart + col < slots.length)
-                              Expanded(
-                                child: Builder(
-                                  builder: (context) {
-                                    final index = rowStart + col;
-                                    final slot = slots[index];
-                                    final asset = app.assetForSlot(slot);
-                                    final upload = uploadStates[slot] ??
-                                        const SlotUploadState();
-                                    final canEditSlot = app.isEditable ||
-                                        asset?.needsReupload == true;
-                                    final (label, tone) =
-                                        _resolveBadge(asset, upload);
-                                    final feedback =
-                                        _resolveFeedback(asset, upload);
-                                    final failureCode = upload.failureCode ??
-                                        asset?.validationFailureCode;
-                                    final preview =
-                                        _buildPreview(upload.previewBytes);
+                      child: IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (var col = 0; col < 2; col++) ...[
+                              if (col > 0) const SizedBox(width: 12),
+                              if (rowStart + col < slots.length)
+                                Expanded(
+                                  child: Builder(
+                                    builder: (context) {
+                                      final index = rowStart + col;
+                                      final slot = slots[index];
+                                      final asset = app.assetForSlot(slot);
+                                      final upload = uploadStates[slot] ??
+                                          const SlotUploadState();
+                                      final canEditSlot = app.isEditable ||
+                                          asset?.needsReupload == true;
+                                      final (label, tone) =
+                                          _resolveBadge(asset, upload);
+                                      final feedback =
+                                          _resolveFeedback(asset, upload);
+                                      final failureCode = upload.failureCode ??
+                                          asset?.validationFailureCode;
+                                      final preview =
+                                          _buildPreview(upload.previewBytes);
 
-                                    return MkStaggeredEntrance(
-                                      index: index + 1,
-                                      child: MkPastelUploadTile(
-                                        label: slot.label,
-                                        hint: slot.guidance,
-                                        icon: switch (slot.index) {
-                                          0 => Icons.face_retouching_natural,
-                                          1 => Icons.accessibility_new_rounded,
-                                          2 => Icons.person_outline_rounded,
-                                          _ => Icons.auto_awesome_outlined,
-                                        },
-                                        isUploaded:
-                                            asset?.isReadyForSubmission ==
-                                                    true ||
-                                                tone == MkBadgeTone.success,
-                                        isAttentionNeeded:
-                                            asset?.needsReupload == true ||
-                                                tone == MkBadgeTone.error,
-                                        isError: tone == MkBadgeTone.error,
-                                        statusText: label,
-                                        feedbackMessage: feedback,
-                                        uploadProgress: upload.isBusy
-                                            ? upload.progress
-                                            : null,
-                                        previewWidget: preview,
-                                        onTap: !canEditSlot
-                                            ? null
-                                            : upload.isBusy
-                                                ? () => ref
-                                                    .read(
-                                                        mediaUploadViewModelProvider
-                                                            .notifier)
-                                                    .cancelUpload(slot)
-                                                : () => _showSourceSheet(
-                                                      slot,
-                                                      asset,
-                                                      feedbackMessage: feedback,
-                                                      failureCode: failureCode,
-                                                      isError: tone ==
-                                                          MkBadgeTone.error,
-                                                    ),
-                                        onPreviewTap:
-                                            asset?.isReadyForSubmission == true
-                                                ? () => _showFullPreview(
-                                                      context,
-                                                      slot,
-                                                      asset!.id,
-                                                      upload.previewBytes,
-                                                    )
-                                                : null,
-                                      ),
-                                    );
-                                  },
-                                ),
-                              )
-                            else
-                              const Spacer(),
+                                      return MkStaggeredEntrance(
+                                        index: index + 1,
+                                        child: MkPastelUploadTile(
+                                          label: slot.label,
+                                          hint: slot.guidance,
+                                          icon: switch (slot.index) {
+                                            0 => Icons.face_retouching_natural,
+                                            1 => Icons.accessibility_new_rounded,
+                                            2 => Icons.person_outline_rounded,
+                                            _ => Icons.auto_awesome_outlined,
+                                          },
+                                          isUploaded: !upload.isBusy &&
+                                              (asset?.isReadyForSubmission ==
+                                                      true ||
+                                                  tone == MkBadgeTone.success),
+                                          isAttentionNeeded:
+                                              asset?.needsReupload == true ||
+                                                  tone == MkBadgeTone.error,
+                                          isError: tone == MkBadgeTone.error,
+                                          statusText: label,
+                                          feedbackMessage: feedback,
+                                          uploadProgress: upload.isBusy
+                                              ? upload.progress
+                                              : null,
+                                          previewWidget: preview,
+                                          onTap: !canEditSlot
+                                              ? null
+                                              : upload.isBusy
+                                                  ? () => ref
+                                                      .read(
+                                                          mediaUploadViewModelProvider
+                                                              .notifier)
+                                                      .cancelUpload(slot)
+                                                  : () => _showSourceSheet(
+                                                        slot,
+                                                        asset,
+                                                        feedbackMessage:
+                                                            feedback,
+                                                        failureCode:
+                                                            failureCode,
+                                                        isError: tone ==
+                                                            MkBadgeTone.error,
+                                                      ),
+                                          onPreviewTap:
+                                              asset?.isReadyForSubmission ==
+                                                      true
+                                                  ? () => _showFullPreview(
+                                                        context,
+                                                        slot,
+                                                        asset!.id,
+                                                        upload.previewBytes,
+                                                      )
+                                                  : null,
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                )
+                              else
+                                const Spacer(),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
                   const SizedBox(height: MkSpacing.md),
