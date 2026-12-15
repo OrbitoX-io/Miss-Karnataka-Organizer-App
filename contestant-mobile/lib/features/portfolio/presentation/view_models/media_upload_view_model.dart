@@ -21,12 +21,14 @@ class SlotUploadState {
     this.phase = SlotUploadPhase.idle,
     this.progress = 0,
     this.errorMessage,
+    this.failureCode,
     this.previewBytes,
   });
 
   final SlotUploadPhase phase;
   final double progress;
   final String? errorMessage;
+  final String? failureCode;
   final Uint8List? previewBytes;
 
   bool get isBusy =>
@@ -38,6 +40,7 @@ class SlotUploadState {
     SlotUploadPhase? phase,
     double? progress,
     String? errorMessage,
+    String? failureCode,
     Uint8List? previewBytes,
     bool clearError = false,
   }) {
@@ -45,6 +48,7 @@ class SlotUploadState {
       phase: phase ?? this.phase,
       progress: progress ?? this.progress,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      failureCode: clearError ? null : (failureCode ?? this.failureCode),
       previewBytes: previewBytes ?? this.previewBytes,
     );
   }
@@ -77,6 +81,7 @@ class MediaUploadViewModel
     String? existingAssetIdForReplacement,
     bool isReplacement = false,
     VoidCallback? onValidationSettled,
+    List<Duration>? pollDelays,
   }) async {
     final validationError = MediaValidationRules.validateBeforeUpload(
       slot: slot,
@@ -158,13 +163,17 @@ class MediaUploadViewModel
       final complete = await _repo.completeUploadSession(session.sessionId);
 
       // Bounded backoff polling for ClamAV + Sharp + AES-256-GCM worker completion
-      const delays = [
-        Duration(milliseconds: 700),
-        Duration(milliseconds: 1200),
-        Duration(milliseconds: 2000),
-        Duration(milliseconds: 3000),
-      ];
+      final delays = pollDelays ??
+          const [
+            Duration(milliseconds: 700),
+            Duration(milliseconds: 1200),
+            Duration(milliseconds: 2000),
+            Duration(milliseconds: 3000),
+            Duration(milliseconds: 4000),
+            Duration(milliseconds: 5000),
+          ];
       var settled = false;
+      var rejected = false;
       for (final d in delays) {
         if (_disposed || cancelToken.isCancelled) break;
         await Future<void>.delayed(d);
@@ -193,29 +202,31 @@ class MediaUploadViewModel
               slot,
               SlotUploadState(
                 phase: SlotUploadPhase.failed,
-                errorMessage: meta.reviewFeedback ??
+                failureCode: meta.validationFailureCode,
+                previewBytes: slot.isPortfolioSlot ? bytes : null,
+                errorMessage: meta.displayFeedback ??
                     'File failed server security/quality validation.',
               ),
             );
             settled = true;
+            rejected = true;
             break;
           }
         } catch (_) {}
       }
 
-      if (!settled) {
+      if (!settled && !_disposed && !cancelToken.isCancelled) {
         _updateSlot(
           slot,
           SlotUploadState(
-            phase: SlotUploadPhase.completed,
-            progress: 1.0,
+            phase: SlotUploadPhase.idle,
             previewBytes: slot.isPortfolioSlot ? bytes : null,
           ),
         );
       }
 
       onValidationSettled?.call();
-      return true;
+      return !rejected;
     } catch (err) {
       final apiErr = ErrorMapper.fromObject(err);
       _updateSlot(

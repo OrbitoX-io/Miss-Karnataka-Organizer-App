@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
@@ -24,6 +25,7 @@ import '../../../../core/design_system/tokens/mk_typography.dart';
 import '../../../application/data/models/application_models.dart';
 import '../../../application/presentation/view_models/application_view_model.dart';
 import '../../../home/presentation/view_models/home_view_model.dart';
+import '../../data/repositories/media_repository.dart';
 import '../view_models/media_upload_view_model.dart';
 
 class PortfolioStudioScreen extends ConsumerStatefulWidget {
@@ -36,11 +38,50 @@ class PortfolioStudioScreen extends ConsumerStatefulWidget {
 
 class _PortfolioStudioScreenState extends ConsumerState<PortfolioStudioScreen> {
   final ImagePicker _picker = ImagePicker();
+  Timer? _pendingPollTimer;
+  int _pendingPollCount = 0;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _preloadPreviews());
+  }
+
+  @override
+  void dispose() {
+    _pendingPollTimer?.cancel();
+    super.dispose();
+  }
+
+  void _syncPendingValidationTimer(bool hasPendingValidation) {
+    if (!mounted) return;
+    if (!hasPendingValidation) {
+      _pendingPollTimer?.cancel();
+      _pendingPollTimer = null;
+      _pendingPollCount = 0;
+      return;
+    }
+    if (_pendingPollTimer != null || _pendingPollCount >= 10) return;
+
+    _pendingPollTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (!mounted) {
+        _pendingPollTimer?.cancel();
+        _pendingPollTimer = null;
+        return;
+      }
+      _pendingPollCount += 1;
+      final eventId = ref.read(selectedEditionIdProvider);
+      if (eventId != null) {
+        ref.read(applicationViewModelProvider.notifier).loadForEvent(
+              eventId,
+              isAuthenticated: ref.read(authProvider).isAuthenticated,
+            );
+      }
+      if (_pendingPollCount >= 10) {
+        _pendingPollTimer?.cancel();
+        _pendingPollTimer = null;
+      }
+    });
   }
 
   Future<void> _preloadPreviews() async {
@@ -102,8 +143,20 @@ class _PortfolioStudioScreenState extends ConsumerState<PortfolioStudioScreen> {
       }
 
       final bytes = await File(pathToUpload).readAsBytes();
-      final lower = pathToUpload.toLowerCase();
-      final mime = lower.endsWith('.png') ? 'image/png' : 'image/jpeg';
+      final mime = MediaValidationRules.detectSupportedMimeType(
+        bytes,
+        fileName: pathToUpload,
+      );
+      if (mime == null || !MediaValidationRules.portfolioMimes.contains(mime)) {
+        if (mounted) {
+          MkDialogs.showSnackBar(
+            context,
+            'Unsupported format. Please select a JPEG or PNG photo.',
+            isError: true,
+          );
+        }
+        return;
+      }
 
       if (!mounted) return;
       final ok = await ref
@@ -127,11 +180,22 @@ class _PortfolioStudioScreenState extends ConsumerState<PortfolioStudioScreen> {
             },
           );
 
-      if (mounted && ok) {
-        MkDialogs.showSnackBar(
-          context,
-          '${slot.label} uploaded and queued for validation.',
-        );
+      if (mounted) {
+        final slotState = ref.read(mediaUploadViewModelProvider)[slot];
+        if (ok) {
+          final isValidated = slotState?.phase == SlotUploadPhase.completed;
+          MkDialogs.showSnackBar(
+            context,
+            isValidated
+                ? '${slot.label} uploaded and validated.'
+                : '${slot.label} uploaded and queued for validation.',
+          );
+        } else {
+          final errMsg = slotState?.errorMessage;
+          if (errMsg != null && errMsg.isNotEmpty) {
+            MkDialogs.showSnackBar(context, errMsg, isError: true);
+          }
+        }
       }
     } finally {
       if (croppedTempPath != null) {
@@ -147,8 +211,12 @@ class _PortfolioStudioScreenState extends ConsumerState<PortfolioStudioScreen> {
 
   void _showSourceSheet(
     AssetSlotType slot,
-    ApplicationAssetModel? existingAsset,
-  ) {
+    ApplicationAssetModel? existingAsset, {
+    String? feedbackMessage,
+    String? failureCode,
+    bool isError = false,
+  }) {
+    final hint = _actionableHint(failureCode);
     MkDialogs.showSheet<void>(
       context,
       eyebrow: 'PORTFOLIO STUDIO',
@@ -157,6 +225,19 @@ class _PortfolioStudioScreenState extends ConsumerState<PortfolioStudioScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (feedbackMessage != null && feedbackMessage.isNotEmpty) ...[
+            MkInfoBanner(
+              title: isError ? 'Why This Frame Failed' : 'Organizer Feedback',
+              message:
+                  hint != null ? '$feedbackMessage\n\n$hint' : feedbackMessage,
+              icon: isError
+                  ? Icons.error_outline_rounded
+                  : Icons.warning_amber_rounded,
+              tintColor: isError ? MkColors.errorPale : MkColors.warningPale,
+              iconColor: isError ? MkColors.error : MkColors.warning,
+            ),
+            const SizedBox(height: MkSpacing.md),
+          ],
           Text(slot.guidance, style: MkTypography.body),
           const SizedBox(height: MkSpacing.xs),
           Text(
@@ -194,6 +275,97 @@ class _PortfolioStudioScreenState extends ConsumerState<PortfolioStudioScreen> {
     );
   }
 
+  String? _resolveFeedback(
+    ApplicationAssetModel? asset,
+    SlotUploadState upload,
+  ) {
+    final local = upload.errorMessage?.trim();
+    if (local != null && local.isNotEmpty) return local;
+    return asset?.displayFeedback;
+  }
+
+  String? _actionableHint(String? failureCode) {
+    switch (failureCode) {
+      case 'FILE_FORMAT_UNSUPPORTED':
+        return 'Tip: Pick a standard JPEG or PNG photo (avoid HEIC/WebP or crop before uploading).';
+      case 'IMAGE_DIMENSIONS_INVALID':
+        return 'Tip: Use a sharp photo between 200x200 px and 10000x10000 px.';
+      case 'FILE_CORRUPTED':
+        return 'Tip: Re-save or take a fresh photo and upload again.';
+      case 'SECURITY_SCAN_TIMEOUT':
+      case 'SECURITY_SCAN_UNAVAILABLE':
+        return 'Tip: The server virus scanner is temporarily unavailable. Wait a moment and tap retry.';
+      default:
+        return null;
+    }
+  }
+
+  Widget? _buildAttentionBanner(
+    ApplicationModel app,
+    Map<AssetSlotType, SlotUploadState> uploadStates,
+  ) {
+    final issues = <({
+      AssetSlotType slot,
+      String message,
+      String? code,
+      bool isError,
+    })>[];
+
+    for (final slot in AssetSlotType.portfolioSlots) {
+      final asset = app.assetForSlot(slot);
+      final upload = uploadStates[slot] ?? const SlotUploadState();
+      if (upload.isBusy) continue;
+      final (_, tone) = _resolveBadge(asset, upload);
+      final isErr = tone == MkBadgeTone.error;
+      final isWarn = asset?.needsReupload == true;
+      if (!isErr && !isWarn) continue;
+
+      final msg = _resolveFeedback(asset, upload) ??
+          'Validation failed. Tap this frame to retry.';
+      issues.add((
+        slot: slot,
+        message: msg,
+        code: upload.failureCode ?? asset?.validationFailureCode,
+        isError: isErr,
+      ));
+    }
+
+    if (issues.isEmpty) return null;
+
+    final hasHardError = issues.any((i) => i.isError);
+    final uniqueMessages = issues.map((i) => i.message).toSet();
+    final uniqueCodes =
+        issues.map((i) => i.code).whereType<String>().toSet();
+    final hint =
+        uniqueCodes.length == 1 ? _actionableHint(uniqueCodes.first) : null;
+
+    final title = issues.length == 1
+        ? '${issues.first.slot.label} ${hasHardError ? 'Rejected' : 'Needs Update'}'
+        : '${issues.length} Frames ${hasHardError ? 'Rejected' : 'Need Update'}';
+
+    final String body;
+    if (uniqueMessages.length == 1) {
+      final prefix = issues.length > 1
+          ? 'All ${issues.length} frames failed with:\n'
+          : '';
+      body =
+          '$prefix${uniqueMessages.first}${hint != null ? '\n$hint' : ''}\nTap any highlighted frame below to re-upload.';
+    } else {
+      final lines = issues.map((i) => '• ${i.slot.label}: ${i.message}').join('\n');
+      body = '$lines\nTap any highlighted frame below to re-upload.';
+    }
+
+    return MkInfoBanner(
+      title: title,
+      message: body,
+      icon: hasHardError
+          ? Icons.error_outline_rounded
+          : Icons.warning_amber_rounded,
+      tintColor: hasHardError ? MkColors.errorPale : MkColors.warningPale,
+      iconColor: hasHardError ? MkColors.error : MkColors.warning,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final appData = ref.watch(applicationViewModelProvider).dataOrNull;
@@ -206,6 +378,17 @@ class _PortfolioStudioScreenState extends ConsumerState<PortfolioStudioScreen> {
         : slots
             .where((s) => app.assetForSlot(s)?.isReadyForSubmission == true)
             .length;
+    final hasPendingValidation = app != null &&
+        slots.any((s) {
+          final asset = app.assetForSlot(s);
+          final upload = uploadStates[s] ?? const SlotUploadState();
+          return !upload.isBusy && asset?.state == 'PENDING_VALIDATION';
+        });
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _syncPendingValidationTimer(hasPendingValidation),
+    );
+    final attentionBanner =
+        app == null ? null : _buildAttentionBanner(app, uploadStates);
 
     return MkScaffold(
       appBar: const MkAppBar(
@@ -243,6 +426,10 @@ class _PortfolioStudioScreenState extends ConsumerState<PortfolioStudioScreen> {
                       iconColor: MkColors.primaryPlum,
                     ),
                   ),
+                  if (attentionBanner != null) ...[
+                    const SizedBox(height: MkSpacing.sm),
+                    attentionBanner,
+                  ],
                   const SizedBox(height: MkSpacing.md),
                   for (var rowStart = 0; rowStart < slots.length; rowStart += 2)
                     Padding(
@@ -265,6 +452,10 @@ class _PortfolioStudioScreenState extends ConsumerState<PortfolioStudioScreen> {
                                         asset?.needsReupload == true;
                                     final (label, tone) =
                                         _resolveBadge(asset, upload);
+                                    final feedback =
+                                        _resolveFeedback(asset, upload);
+                                    final failureCode = upload.failureCode ??
+                                        asset?.validationFailureCode;
                                     final preview =
                                         _buildPreview(upload.previewBytes);
 
@@ -286,9 +477,9 @@ class _PortfolioStudioScreenState extends ConsumerState<PortfolioStudioScreen> {
                                         isAttentionNeeded:
                                             asset?.needsReupload == true ||
                                                 tone == MkBadgeTone.error,
+                                        isError: tone == MkBadgeTone.error,
                                         statusText: label,
-                                        feedbackMessage: upload.errorMessage ??
-                                            asset?.reviewFeedback,
+                                        feedbackMessage: feedback,
                                         uploadProgress: upload.isBusy
                                             ? upload.progress
                                             : null,
@@ -302,7 +493,13 @@ class _PortfolioStudioScreenState extends ConsumerState<PortfolioStudioScreen> {
                                                             .notifier)
                                                     .cancelUpload(slot)
                                                 : () => _showSourceSheet(
-                                                    slot, asset),
+                                                      slot,
+                                                      asset,
+                                                      feedbackMessage: feedback,
+                                                      failureCode: failureCode,
+                                                      isError: tone ==
+                                                          MkBadgeTone.error,
+                                                    ),
                                         onPreviewTap:
                                             asset?.isReadyForSubmission == true
                                                 ? () => _showFullPreview(
@@ -358,6 +555,9 @@ class _PortfolioStudioScreenState extends ConsumerState<PortfolioStudioScreen> {
       return ('SCANNING', MkBadgeTone.plum);
     }
     if (upload.phase == SlotUploadPhase.failed) {
+      if (asset?.isRejected == true) {
+        return ('REJECTED', MkBadgeTone.error);
+      }
       return ('UPLOAD FAILED', MkBadgeTone.error);
     }
     if (asset == null || asset.state == 'NOT_UPLOADED') {

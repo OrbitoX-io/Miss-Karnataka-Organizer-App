@@ -187,6 +187,7 @@ class MkPastelUploadTile extends StatelessWidget {
     required this.icon,
     this.isUploaded = false,
     this.isAttentionNeeded = false,
+    this.isError = false,
     this.statusText,
     this.feedbackMessage,
     this.uploadProgress,
@@ -201,6 +202,7 @@ class MkPastelUploadTile extends StatelessWidget {
   final IconData icon;
   final bool isUploaded;
   final bool isAttentionNeeded;
+  final bool isError;
   final String? statusText;
   final String? feedbackMessage;
   final double? uploadProgress;
@@ -211,13 +213,17 @@ class MkPastelUploadTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bgColor = isAttentionNeeded
-        ? MkColors.warningPale
-        : isUploaded
-            ? MkColors.successPale
-            : MkColors.pureWhite.withValues(alpha: 0.72);
-    final borderColor = isAttentionNeeded
-        ? MkColors.warning.withValues(alpha: 0.45)
+    final hasAttention = isError || isAttentionNeeded;
+    final accentColor = isError ? MkColors.error : MkColors.warning;
+    final bgColor = isError
+        ? MkColors.errorPale
+        : isAttentionNeeded
+            ? MkColors.warningPale
+            : isUploaded
+                ? MkColors.successPale
+                : MkColors.pureWhite.withValues(alpha: 0.72);
+    final borderColor = hasAttention
+        ? accentColor.withValues(alpha: 0.45)
         : isUploaded
             ? MkColors.success.withValues(alpha: 0.45)
             : MkColors.softViolet.withValues(alpha: 0.25);
@@ -275,19 +281,19 @@ class MkPastelUploadTile extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(13),
                 decoration: BoxDecoration(
-                  color: isAttentionNeeded
-                      ? MkColors.warning.withValues(alpha: 0.15)
+                  color: hasAttention
+                      ? accentColor.withValues(alpha: 0.15)
                       : isUploaded
                           ? MkColors.success.withValues(alpha: 0.14)
                           : MkColors.pearlLavender.withValues(alpha: 0.45),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  isUploaded && !isAttentionNeeded
+                  isUploaded && !hasAttention
                       ? Icons.check_circle_rounded
                       : icon,
-                  color: isAttentionNeeded
-                      ? MkColors.warning
+                  color: hasAttention
+                      ? accentColor
                       : isUploaded
                           ? MkColors.success
                           : MkColors.softViolet,
@@ -314,12 +320,12 @@ class MkPastelUploadTile extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: MkTypography.caption.copyWith(
                 fontSize: 10.5,
-                color: isAttentionNeeded
-                    ? MkColors.warning
+                color: hasAttention
+                    ? accentColor
                     : isUploaded
                         ? MkColors.success
                         : MkColors.secondaryInk,
-                fontWeight: isUploaded || isAttentionNeeded
+                fontWeight: isUploaded || hasAttention
                     ? FontWeight.w600
                     : FontWeight.w400,
               ),
@@ -330,14 +336,27 @@ class MkPastelUploadTile extends StatelessWidget {
             ],
             if (feedbackMessage != null && feedbackMessage!.isNotEmpty) ...[
               const SizedBox(height: 8),
-              Text(
-                feedbackMessage!,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: MkTypography.caption.copyWith(
-                  fontSize: 10,
-                  color: MkColors.warning,
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                decoration: BoxDecoration(
+                  color: MkColors.pureWhite.withValues(alpha: 0.78),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: accentColor.withValues(alpha: 0.25),
+                  ),
+                ),
+                child: Text(
+                  feedbackMessage!,
+                  textAlign: TextAlign.center,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: MkTypography.caption.copyWith(
+                    fontSize: 10,
+                    height: 1.3,
+                    color: accentColor,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],

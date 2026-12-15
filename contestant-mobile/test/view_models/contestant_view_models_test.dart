@@ -303,6 +303,164 @@ void main() {
         SlotUploadPhase.completed,
       );
     });
+
+    test(
+        'returns false and surfaces validationFailureMessage when server rejects',
+        () async {
+      final repo = MockMediaRepo();
+      when(
+        () => repo.createUploadSession(
+          eventId: 'evt-1',
+          applicationId: 'app-1',
+          slot: AssetSlotType.closeUp,
+          expectedBytes: 4,
+          declaredMimeType: 'image/jpeg',
+        ),
+      ).thenAnswer(
+        (_) async => MediaUploadSession(
+          sessionId: 'sess-rej',
+          slot: AssetSlotType.closeUp,
+          state: 'AUTHORIZED',
+          expectedBytes: 4,
+          expiresAt: DateTime.now().add(const Duration(minutes: 10)),
+        ),
+      );
+      when(
+        () => repo.uploadBinaryContent(
+          sessionId: 'sess-rej',
+          bytes: any(named: 'bytes'),
+          onProgress: any(named: 'onProgress'),
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).thenAnswer(
+        (_) async => const MediaUploadContentReceipt(
+          sessionId: 'sess-rej',
+          state: 'RECEIVED',
+          receivedBytes: 4,
+          sha256: 'abc',
+        ),
+      );
+      when(() => repo.completeUploadSession('sess-rej')).thenAnswer(
+        (_) async => const MediaCompleteResult(
+          assetId: 'asset-rej',
+          versionId: 'v1',
+          versionNumber: 1,
+          state: 'PENDING_VALIDATION',
+        ),
+      );
+      when(() => repo.getAssetMetadata('asset-rej')).thenAnswer(
+        (_) async => AssetMetadataDetail.fromJson(const {
+          'id': 'asset-rej',
+          'applicationId': 'app-1',
+          'eventId': 'evt-1',
+          'slot': 'CLOSE_UP',
+          'state': 'REJECTED',
+          'reviewState': 'NOT_UPLOADED',
+          'reviewFeedback': null,
+          'validationState': 'FAILED',
+          'validationFailureCode': 'SECURITY_SCAN_UNAVAILABLE',
+          'validationFailureMessage':
+              'Security scanning service is temporarily unavailable. Please try uploading again shortly.',
+          'failureSource': 'AUTOMATED_VALIDATION',
+        }),
+      );
+
+      final vm = MediaUploadViewModel(repo);
+      var settledCalled = false;
+      final ok = await vm.uploadSlotBytes(
+        eventId: 'evt-1',
+        applicationId: 'app-1',
+        slot: AssetSlotType.closeUp,
+        bytes: Uint8List.fromList([1, 2, 3, 4]),
+        mimeType: 'image/jpeg',
+        pollDelays: const [Duration(milliseconds: 1)],
+        onValidationSettled: () => settledCalled = true,
+      );
+
+      expect(ok, isFalse);
+      expect(settledCalled, isTrue);
+      final state = vm.stateFor(AssetSlotType.closeUp);
+      expect(state.phase, SlotUploadPhase.failed);
+      expect(state.failureCode, 'SECURITY_SCAN_UNAVAILABLE');
+      expect(
+        state.errorMessage,
+        'Security scanning service is temporarily unavailable. Please try uploading again shortly.',
+      );
+      expect(state.previewBytes, isNotNull);
+    });
+
+    test('transitions unsettled polling to idle instead of completed',
+        () async {
+      final repo = MockMediaRepo();
+      when(
+        () => repo.createUploadSession(
+          eventId: 'evt-1',
+          applicationId: 'app-1',
+          slot: AssetSlotType.closeUp,
+          expectedBytes: 4,
+          declaredMimeType: 'image/jpeg',
+        ),
+      ).thenAnswer(
+        (_) async => MediaUploadSession(
+          sessionId: 'sess-pending',
+          slot: AssetSlotType.closeUp,
+          state: 'AUTHORIZED',
+          expectedBytes: 4,
+          expiresAt: DateTime.now().add(const Duration(minutes: 10)),
+        ),
+      );
+      when(
+        () => repo.uploadBinaryContent(
+          sessionId: 'sess-pending',
+          bytes: any(named: 'bytes'),
+          onProgress: any(named: 'onProgress'),
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).thenAnswer(
+        (_) async => const MediaUploadContentReceipt(
+          sessionId: 'sess-pending',
+          state: 'RECEIVED',
+          receivedBytes: 4,
+          sha256: 'abc',
+        ),
+      );
+      when(() => repo.completeUploadSession('sess-pending')).thenAnswer(
+        (_) async => const MediaCompleteResult(
+          assetId: 'asset-pending',
+          versionId: 'v1',
+          versionNumber: 1,
+          state: 'PENDING_VALIDATION',
+        ),
+      );
+      when(() => repo.getAssetMetadata('asset-pending')).thenAnswer(
+        (_) async => const AssetMetadataDetail(
+          id: 'asset-pending',
+          applicationId: 'app-1',
+          eventId: 'evt-1',
+          slot: AssetSlotType.closeUp,
+          state: 'PENDING_VALIDATION',
+          reviewState: 'NOT_UPLOADED',
+        ),
+      );
+
+      final vm = MediaUploadViewModel(repo);
+      var settledCalled = false;
+      final ok = await vm.uploadSlotBytes(
+        eventId: 'evt-1',
+        applicationId: 'app-1',
+        slot: AssetSlotType.closeUp,
+        bytes: Uint8List.fromList([1, 2, 3, 4]),
+        mimeType: 'image/jpeg',
+        pollDelays: const [Duration(milliseconds: 1)],
+        onValidationSettled: () => settledCalled = true,
+      );
+
+      expect(ok, isTrue);
+      expect(settledCalled, isTrue);
+      final state = vm.stateFor(AssetSlotType.closeUp);
+      expect(state.phase, SlotUploadPhase.idle);
+      expect(state.previewBytes, isNotNull);
+    });
   });
 
   group('PaymentsViewModel', () {

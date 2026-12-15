@@ -413,7 +413,7 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
                         statusTone: _statusTone(asset, upload),
                         uploadProgress: upload.isBusy ? upload.progress : null,
                         feedbackMessage:
-                            upload.errorMessage ?? asset.reviewFeedback,
+                            upload.errorMessage ?? asset.displayFeedback,
                         primaryLabel: !canUpload
                             ? null
                             : upload.isBusy

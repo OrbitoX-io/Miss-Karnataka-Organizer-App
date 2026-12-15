@@ -43,7 +43,7 @@ class JourneyReuploadPanel extends StatelessWidget {
     for (final asset in app.assets) {
       if (!asset.needsReupload) continue;
       final isId = asset.slot == AssetSlotType.identityDocument;
-      final note = asset.reviewFeedback?.trim();
+      final note = asset.displayFeedback;
       result.add(
         JourneyReuploadItem(
           title: isId ? 'KYC Document' : asset.slot.label,

@@ -14,9 +14,12 @@ import 'package:miss_karnataka_contestant/core/design_system/components/mk_statu
 import 'package:miss_karnataka_contestant/core/design_system/components/mk_upload_card.dart';
 import 'package:miss_karnataka_contestant/core/design_system/tokens/mk_typography.dart';
 import 'package:miss_karnataka_contestant/core/errors/api_error.dart';
+import 'package:miss_karnataka_contestant/core/state/async_state.dart';
 import 'package:miss_karnataka_contestant/core/storage/secure_storage_service.dart';
+import 'package:miss_karnataka_contestant/features/application/data/models/application_models.dart';
 import 'package:miss_karnataka_contestant/features/application/data/repositories/application_repository.dart';
 import 'package:miss_karnataka_contestant/features/application/presentation/screens/my_journey_screen.dart';
+import 'package:miss_karnataka_contestant/features/application/presentation/view_models/application_view_model.dart';
 import 'package:miss_karnataka_contestant/features/authentication/presentation/screens/auth_screen.dart';
 import 'package:miss_karnataka_contestant/features/events/presentation/screens/events_screen.dart';
 import 'package:miss_karnataka_contestant/features/home/data/models/public_models.dart';
@@ -25,6 +28,8 @@ import 'package:miss_karnataka_contestant/features/home/presentation/screens/hom
 import 'package:miss_karnataka_contestant/features/home/presentation/screens/season_hub_screen.dart';
 import 'package:miss_karnataka_contestant/features/home/presentation/view_models/home_view_model.dart';
 import 'package:miss_karnataka_contestant/features/notifications/presentation/screens/notifications_screen.dart';
+import 'package:miss_karnataka_contestant/features/portfolio/data/repositories/media_repository.dart';
+import 'package:miss_karnataka_contestant/features/portfolio/presentation/screens/portfolio_studio_screen.dart';
 import 'package:miss_karnataka_contestant/features/profile/data/repositories/account_repository.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -43,6 +48,14 @@ class _MemStorage implements SecureStoragePort {
 class MockPublicRepo extends Mock implements PublicDiscoveryRepository {}
 
 class MockAppRepo extends Mock implements ApplicationRepository {}
+
+class MockMediaRepo extends Mock implements MediaRepository {}
+
+class _StubAppVm extends ApplicationViewModel {
+  _StubAppVm(super.repo, ApplicationDashboardData initial) {
+    state = LoadedState(initial);
+  }
+}
 
 class MockAccountRepo extends Mock implements AccountRepository {}
 
@@ -448,6 +461,94 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('No Notifications Yet'), findsOneWidget);
       expect(find.text('No Edition Selected'), findsOneWidget);
+    });
+
+    testWidgets(
+        'PortfolioStudioScreen renders deduplicated error banner, card feedback, and sheet details',
+        (tester) async {
+      const serverErr =
+          'Security scanning service is temporarily unavailable. Please try uploading again shortly.';
+      final app = ApplicationModel(
+        id: 'app-1',
+        eventId: 'evt-1',
+        applicationState: 'DRAFT',
+        eligibilityState: 'ELIGIBLE',
+        identityVerificationState: 'NOT_STARTED',
+        reviewState: 'NOT_SUBMITTED',
+        acceptedDeclarationCodes: const {},
+        assets: [
+          ApplicationAssetModel.fromJson(const {
+            'id': 'a1',
+            'slot': 'CLOSE_UP',
+            'state': 'REJECTED',
+            'reviewState': 'NOT_UPLOADED',
+            'validationState': 'FAILED',
+            'validationFailureCode': 'SECURITY_SCAN_UNAVAILABLE',
+            'validationFailureMessage': serverErr,
+            'failureSource': 'AUTOMATED_VALIDATION',
+          }),
+          ApplicationAssetModel.fromJson(const {
+            'id': 'a2',
+            'slot': 'MID_LENGTH',
+            'state': 'REJECTED',
+            'reviewState': 'NOT_UPLOADED',
+            'validationState': 'FAILED',
+            'validationFailureCode': 'SECURITY_SCAN_UNAVAILABLE',
+            'validationFailureMessage': serverErr,
+            'failureSource': 'AUTOMATED_VALIDATION',
+          }),
+          ApplicationAssetModel.fromJson(const {
+            'id': 'a3',
+            'slot': 'FULL_LENGTH',
+            'state': 'NOT_UPLOADED',
+            'reviewState': 'NOT_UPLOADED',
+          }),
+          ApplicationAssetModel.fromJson(const {
+            'id': 'a4',
+            'slot': 'NO_MAKEUP',
+            'state': 'NOT_UPLOADED',
+            'reviewState': 'NOT_UPLOADED',
+          }),
+        ],
+      );
+
+      final stubVm = _StubAppVm(
+        appRepo,
+        ApplicationDashboardData(eventId: 'evt-1', application: app),
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            secureStorageProvider.overrideWithValue(storage),
+            authGatewayProvider.overrideWithValue(gateway),
+            mediaRepositoryProvider.overrideWithValue(MockMediaRepo()),
+            applicationViewModelProvider.overrideWith((_) => stubVm),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: const PortfolioStudioScreen(),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      // Smart deduplicated top banner + per-card feedback pills
+      expect(find.text('2 Frames Rejected'), findsOneWidget);
+      expect(find.textContaining('All 2 frames failed with:'), findsOneWidget);
+      expect(find.text(serverErr), findsNWidgets(2));
+
+      // Tapping a rejected tile opens the sheet with full explanation & tip
+      await tester.tap(find.text('Close-up Portrait'));
+      await tester.pumpAndSettle();
+      expect(find.text('Why This Frame Failed'), findsOneWidget);
+      expect(
+        find.text(
+          '$serverErr\n\nTip: The server virus scanner is temporarily unavailable. Wait a moment and tap retry.',
+        ),
+        findsOneWidget,
+      );
     });
   });
 }
