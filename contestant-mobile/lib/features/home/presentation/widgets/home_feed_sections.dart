@@ -1285,11 +1285,20 @@ class _PartnerInquiryFormSheetState extends State<PartnerInquiryFormSheet> {
         message: _messageCtrl.text.trim(),
       );
       if (!mounted) return;
+      final rootContext = Navigator.of(context, rootNavigator: true).context;
       Navigator.of(context).pop();
-      MkDialogs.showSnackBar(
-        context,
-        'Partner inquiry submitted. The organizing team will respond shortly.',
-      );
+      if (rootContext.mounted) {
+        await MkDialogs.celebrate(
+          rootContext,
+          title: 'Inquiry Submitted!',
+          badgeLabel: 'OFFICIAL PARTNERSHIPS',
+          message:
+              'Thank you! Your partnership inquiry has been sent to the Miss Karnataka organizing team.',
+          icon: Icons.handshake_rounded,
+          accentColor: MkColors.softViolet,
+          buttonLabel: 'Done',
+        );
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() => _submitting = false);

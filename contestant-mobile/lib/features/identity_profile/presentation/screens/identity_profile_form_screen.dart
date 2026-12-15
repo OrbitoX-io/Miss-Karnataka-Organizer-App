@@ -274,7 +274,7 @@ class _IdentityProfileFormScreenState
             label: 'Capture Photo with Camera',
             icon: Icons.camera_alt_outlined,
             onPressed: () {
-              Navigator.of(context).pop();
+              MkDialogs.dismissSheet(context);
               _pickImage(ImageSource.camera, isBack: isBack);
             },
           ),
@@ -283,7 +283,7 @@ class _IdentityProfileFormScreenState
             label: 'Choose Image from Gallery',
             icon: Icons.photo_library_outlined,
             onPressed: () {
-              Navigator.of(context).pop();
+              MkDialogs.dismissSheet(context);
               _pickImage(ImageSource.gallery, isBack: isBack);
             },
           ),
@@ -292,7 +292,7 @@ class _IdentityProfileFormScreenState
             label: 'Browse PDF / Document',
             icon: Icons.picture_as_pdf_outlined,
             onPressed: () {
-              Navigator.of(context).pop();
+              MkDialogs.dismissSheet(context);
               _pickFile(isBack: isBack);
             },
           ),
@@ -372,15 +372,28 @@ class _IdentityProfileFormScreenState
 
     if (!mounted) return;
     if (ok) {
+      final latestProfile = ref.read(identityProfileViewModelProvider).dataOrNull;
+      final docLabel = latestProfile?.documentLabel.isNotEmpty == true
+          ? latestProfile!.documentLabel
+          : _documentType;
+      final versionNum = latestProfile?.currentVersion?.versionNumber;
       _idNumberCtrl.clear();
       setState(() {
         _frontBytes = null;
         _backBytes = null;
       });
-      MkDialogs.showSnackBar(
+      await MkDialogs.celebrate(
         context,
-        'KYC Submitted — Pending Review.',
+        title: 'KYC Submitted!',
+        badgeLabel:
+            versionNum != null ? '$docLabel · v$versionNum' : 'ENCRYPTED VAULT',
+        message:
+            'Your $docLabel has been encrypted and queued for verification by authorized Miss Karnataka organizers.',
+        icon: Icons.verified_user_rounded,
+        accentColor: MkColors.success,
+        buttonLabel: 'View Status',
       );
+      if (!mounted) return;
       await openKycStatusRoute(context, replace: true);
     } else {
       final state = ref.read(identityProfileViewModelProvider);

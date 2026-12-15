@@ -266,10 +266,27 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                                     );
                                 if (!context.mounted) return;
                                 if (ok) {
-                                  MkDialogs.showSnackBar(
+                                  final latestApp = ref
+                                      .read(applicationViewModelProvider)
+                                      .dataOrNull
+                                      ?.application;
+                                  final code =
+                                      latestApp?.contestantCode?.trim();
+                                  await MkDialogs.celebrate(
                                     context,
-                                    'Application submitted! Your contestant code has been issued.',
+                                    title: 'Application Submitted!',
+                                    badgeLabel: code != null && code.isNotEmpty
+                                        ? 'ENTRY · $code'
+                                        : 'FEE WAIVER ENTRY',
+                                    message:
+                                        'Your Miss Karnataka entry has been submitted without payment and your contestant code has been issued.',
+                                    icon: Icons.workspace_premium_rounded,
+                                    accentColor: MkColors.champagne,
+                                    buttonLabel: 'View My Journey',
                                   );
+                                  if (context.mounted) {
+                                    context.go(RoutePaths.journey);
+                                  }
                                 }
                               },
                             ),
@@ -334,20 +351,26 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                                 isAuthenticated: true,
                               );
                           if (!context.mounted) return;
-                          await MkDialogs.showSheet<void>(
+                          final latestApp = ref
+                              .read(applicationViewModelProvider)
+                              .dataOrNull
+                              ?.application;
+                          final code = latestApp?.contestantCode?.trim();
+                          await MkDialogs.celebrate(
                             context,
-                            title: 'Payment Verified',
-                            child: MkSuccessSheet(
-                              title: 'Registration Confirmed!',
-                              message:
-                                  'Your registration payment was verified and your contestant code has been issued.',
-                              actionLabel: 'View My Journey',
-                              onAction: () {
-                                Navigator.of(context).pop();
-                                context.go(RoutePaths.journey);
-                              },
-                            ),
+                            title: 'Registration Confirmed!',
+                            badgeLabel: code != null && code.isNotEmpty
+                                ? 'ENTRY · $code'
+                                : 'PAYMENT VERIFIED',
+                            message:
+                                'Your registration payment was verified and your Miss Karnataka contestant code has been issued.',
+                            icon: Icons.verified_rounded,
+                            accentColor: MkColors.success,
+                            buttonLabel: 'View My Journey',
                           );
+                          if (context.mounted) {
+                            context.go(RoutePaths.journey);
+                          }
                         }
                       },
                     ),

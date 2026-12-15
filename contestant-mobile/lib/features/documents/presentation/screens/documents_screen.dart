@@ -186,9 +186,15 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
 
     if (mounted) {
       if (ok) {
-        MkDialogs.showSnackBar(
+        await MkDialogs.celebrate(
           context,
-          'Identity document encrypted and queued for verification.',
+          title: 'KYC Uploaded!',
+          badgeLabel: 'ENCRYPTED VAULT',
+          message:
+              'Your identity document has been encrypted and queued for organizer verification.',
+          icon: Icons.verified_user_rounded,
+          accentColor: MkColors.success,
+          buttonLabel: 'Continue',
         );
       } else {
         final errMsg = ref
@@ -219,7 +225,7 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
             label: 'Browse PDF / Document',
             icon: Icons.picture_as_pdf_outlined,
             onPressed: () {
-              Navigator.of(context).pop();
+              MkDialogs.dismissSheet(context);
               _pickDocumentFromFiles(existingAsset: existingAsset);
             },
           ),
@@ -228,7 +234,7 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
             label: 'Choose Image from Gallery',
             icon: Icons.photo_library_outlined,
             onPressed: () {
-              Navigator.of(context).pop();
+              MkDialogs.dismissSheet(context);
               _pickImage(
                 ImageSource.gallery,
                 existingAsset: existingAsset,
@@ -240,7 +246,7 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
             label: 'Capture Photo with Camera',
             icon: Icons.camera_alt_outlined,
             onPressed: () {
-              Navigator.of(context).pop();
+              MkDialogs.dismissSheet(context);
               _pickImage(
                 ImageSource.camera,
                 existingAsset: existingAsset,
@@ -757,9 +763,22 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
                       if (!context.mounted) return;
                       if (ok) {
                         setState(() => _reuseConfirmed = false);
-                        MkDialogs.showSnackBar(
+                        await MkDialogs.celebrate(
                           context,
-                          'KYC linked to your application.',
+                          title: idProfile.isVerified
+                              ? 'Verified KYC Linked!'
+                              : 'KYC Attached!',
+                          badgeLabel: idProfile.isVerified
+                              ? 'VERIFIED IDENTITY'
+                              : 'IDENTITY LINKED',
+                          message: idProfile.isVerified
+                              ? 'Your organizer-verified ${idProfile.documentLabel} is now linked to this edition application.'
+                              : 'Your ${idProfile.documentLabel} has been linked to this edition application.',
+                          icon: idProfile.isVerified
+                              ? Icons.verified_rounded
+                              : Icons.verified_user_rounded,
+                          accentColor: MkColors.success,
+                          buttonLabel: 'Continue',
                         );
                       } else {
                         final st = ref.read(applicationViewModelProvider);

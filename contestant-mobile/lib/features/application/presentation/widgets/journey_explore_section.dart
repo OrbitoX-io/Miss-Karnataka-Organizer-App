@@ -244,7 +244,7 @@ class JourneyExploreSection extends ConsumerWidget {
                 ? 'View KYC Status'
                 : 'Open KYC Vault',
             onPressed: () {
-              Navigator.of(context).pop();
+              MkDialogs.dismissSheet(context);
               onOpenKyc();
             },
           ),
@@ -284,7 +284,7 @@ class JourneyExploreSection extends ConsumerWidget {
             label: 'Explore Event Schedule',
             icon: Icons.calendar_month_outlined,
             onPressed: () {
-              Navigator.of(context).pop();
+              MkDialogs.dismissSheet(context);
               onOpenEvents();
             },
           ),
@@ -348,7 +348,7 @@ class JourneyExploreSection extends ConsumerWidget {
           const SizedBox(height: 14),
           MkPrimaryButton(
             label: 'Close',
-            onPressed: () => Navigator.of(context).pop(),
+            onPressed: () => MkDialogs.dismissSheet(context),
           ),
         ],
       ),
@@ -562,7 +562,7 @@ class _RealPortfolioSheetBodyState
           label: 'Open Portfolio Studio',
           icon: Icons.photo_library_outlined,
           onPressed: () {
-            Navigator.of(context).pop();
+            MkDialogs.dismissSheet(context);
             widget.onOpenPortfolio();
           },
         ),

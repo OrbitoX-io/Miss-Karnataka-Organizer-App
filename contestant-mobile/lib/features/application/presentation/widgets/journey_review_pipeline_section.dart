@@ -546,7 +546,7 @@ class _ReviewStageRow extends StatelessWidget {
                 const SizedBox(height: 22),
                 MkPrimaryButton(
                   label: 'Close',
-                  onPressed: () => Navigator.of(context).pop(),
+                  onPressed: () => MkDialogs.dismissSheet(context),
                 ),
               ],
             ),

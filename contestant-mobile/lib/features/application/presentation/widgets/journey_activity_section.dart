@@ -206,7 +206,7 @@ class JourneyLatestUpdateCard extends StatelessWidget {
             label: 'Open Alerts Center',
             icon: Icons.notifications_none_rounded,
             onPressed: () {
-              Navigator.of(context).pop();
+              MkDialogs.dismissSheet(context);
               onViewAllUpdates();
             },
           ),
