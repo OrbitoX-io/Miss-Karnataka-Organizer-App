@@ -646,13 +646,38 @@ void main() {
     expect(find.text('KYC Verification'), findsOneWidget);
     expect(find.text('Selection & Final Outcome'), findsOneWidget);
 
+    // Submission Details bento grid displays strictly real data for submitted state
+    expect(find.text('Submission Details'), findsOneWidget);
+    expect(find.text('Application & Rules'), findsOneWidget);
+    await tester.ensureVisible(find.text('Application & Rules'));
+    await tester.tap(find.text('Application & Rules'));
+    await tester.pumpAndSettle();
+    expect(find.text('MK27-108'), findsWidgets);
+    expect(find.text('18–27 years'), findsOneWidget);
+    expect(find.text('160 cm'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+
+    // Tapping a review stage opens the interactive stage detail bottom sheet
+    await tester.ensureVisible(find.text('KYC Verification'));
+    await tester.tap(find.text('KYC Verification'));
+    await tester.pumpAndSettle();
+    expect(find.text('Close'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+
     // Latest update shows only the most recent event + View all updates
     expect(find.text('LATEST UPDATE'), findsOneWidget);
     expect(find.text('Close-up Portrait Re-Upload Requested'), findsOneWidget);
     expect(find.text('Application submitted to edition.'), findsNothing);
 
-    await tester.ensureVisible(find.text('View all updates'));
-    await tester.tap(find.text('View all updates'));
+    // Tapping the Latest Update entry opens the Verification Timeline sheet
+    await tester.ensureVisible(find.text('Close-up Portrait Re-Upload Requested'));
+    await tester.tap(find.text('Close-up Portrait Re-Upload Requested'));
+    await tester.pumpAndSettle();
+    expect(find.text('Verification Timeline'), findsOneWidget);
+    expect(find.text('Open Alerts Center'), findsOneWidget);
+    await tester.tap(find.text('Open Alerts Center'));
     await tester.pumpAndSettle();
     expect(routes, contains(RoutePaths.notifications));
     c.dispose();

@@ -11,6 +11,7 @@ import '../../../../core/design_system/components/mk_state_views.dart';
 import '../../../../core/design_system/tokens/mk_colors.dart';
 import '../../../../core/state/async_state.dart';
 import '../../../home/presentation/view_models/home_view_model.dart';
+import '../../../identity_profile/data/models/identity_profile_models.dart';
 import '../../../identity_profile/presentation/view_models/identity_profile_view_model.dart';
 import '../../../notifications/presentation/view_models/notifications_view_model.dart';
 import '../../../payments/presentation/view_models/payments_view_model.dart';
@@ -18,6 +19,7 @@ import '../../domain/eligibility_rules_domain.dart';
 import '../view_models/application_view_model.dart';
 import '../widgets/journey_activity_section.dart';
 import '../widgets/journey_empty_states.dart';
+import '../widgets/journey_explore_section.dart';
 import '../widgets/journey_header.dart';
 import '../widgets/journey_reupload_panel.dart';
 import '../widgets/journey_review_pipeline_section.dart';
@@ -120,7 +122,7 @@ class _MyJourneyScreenState extends ConsumerState<MyJourneyScreen> {
                         selectedEditionFeePaise:
                             selectedEdition?.activeFeeTotalPaise,
                         authDisplayName: auth.displayName,
-                        idReviewNotes: idProfile?.reviewNotes,
+                        idProfile: idProfile,
                         authoritativePaymentPaise:
                             payData?.authoritativeAmountPaise,
                         unreadAlertsCount: unreadCount,
@@ -141,7 +143,7 @@ class _MyJourneyScreenState extends ConsumerState<MyJourneyScreen> {
     String? editionSubtitle,
     int? selectedEditionFeePaise,
     String? authDisplayName,
-    String? idReviewNotes,
+    GovernmentIdProfile? idProfile,
     int? authoritativePaymentPaise,
     required int unreadAlertsCount,
     String? offlineMessage,
@@ -182,7 +184,7 @@ class _MyJourneyScreenState extends ConsumerState<MyJourneyScreen> {
     );
     final reuploadItems = JourneyReuploadPanel.collectRequests(
       app,
-      identityReviewNotes: idReviewNotes,
+      identityReviewNotes: idProfile?.reviewNotes,
     );
 
     final hasReupload = reuploadItems.isNotEmpty ||
@@ -265,10 +267,31 @@ class _MyJourneyScreenState extends ConsumerState<MyJourneyScreen> {
                         context.push(RoutePaths.documents),
                   ),
 
-                  // C. Organizer Review Summary (Only when submitted/in-review; collapsed details by default)
+                  // C. Organizer Review Summary + Explore Your Submission Bento
                   if (showOrganizerReview) ...[
                     const SizedBox(height: 14),
-                    JourneyReviewSummaryCard(app: app),
+                    JourneyReviewSummaryCard(
+                      app: app,
+                      timeline: journey?.timeline ?? const [],
+                    ),
+                    if (app.isSubmitted) ...[
+                      const SizedBox(height: 16),
+                      JourneyExploreSection(
+                        app: app,
+                        idProfile: idProfile,
+                        rules: data.rules,
+                        isFreeEdition: isFreeEdition,
+                        authoritativeFeePaise: displayFeePaise,
+                        onOpenPortfolio: () =>
+                            context.push(RoutePaths.portfolio),
+                        onOpenKyc: () => context.push(
+                          app.identityVerificationState == 'VERIFIED'
+                              ? RoutePaths.kycStatus
+                              : RoutePaths.documents,
+                        ),
+                        onOpenEvents: () => context.go(RoutePaths.events),
+                      ),
+                    ],
                   ],
 
                   // D. Single Latest Update + View all updates link to Alerts

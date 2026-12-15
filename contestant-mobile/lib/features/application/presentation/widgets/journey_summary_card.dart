@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import '../../../../core/design_system/components/mk_dialogs.dart';
 import '../../../../core/design_system/tokens/mk_colors.dart';
 import '../../../../core/design_system/tokens/mk_spacing.dart';
 import '../../../../core/design_system/tokens/mk_typography.dart';
@@ -136,27 +137,53 @@ class JourneySummaryCard extends StatelessWidget {
                           ),
                         ),
                         if (hasCode)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color:
-                                  MkColors.pureWhite.withValues(alpha: 0.12),
-                              borderRadius: MkRadii.pillAll,
-                              border: Border.all(
-                                color:
-                                    MkColors.champagne.withValues(alpha: 0.45),
+                          GestureDetector(
+                            onTap: () {
+                              final code = app.contestantCode!.trim();
+                              Clipboard.setData(ClipboardData(text: code));
+                              HapticFeedback.mediumImpact();
+                              MkDialogs.showSnackBar(
+                                context,
+                                'Contestant ID $code copied',
+                              );
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
                               ),
-                            ),
-                            child: Text(
-                              app.contestantCode!.trim(),
-                              style: const TextStyle(
-                                color: MkColors.champagne,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.6,
+                              decoration: BoxDecoration(
+                                color:
+                                    MkColors.pureWhite.withValues(alpha: 0.12),
+                                borderRadius: MkRadii.pillAll,
+                                border: Border.all(
+                                  color:
+                                      MkColors.champagne.withValues(alpha: 0.45),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      app.contestantCode!.trim(),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: MkColors.champagne,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: 0.6,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  const Icon(
+                                    Icons.copy_rounded,
+                                    size: 11,
+                                    color: MkColors.champagne,
+                                  ),
+                                ],
                               ),
                             ),
                           ),
