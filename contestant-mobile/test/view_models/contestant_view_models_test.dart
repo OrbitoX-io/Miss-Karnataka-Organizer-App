@@ -461,6 +461,84 @@ void main() {
       expect(state.phase, SlotUploadPhase.idle);
       expect(state.previewBytes, isNotNull);
     });
+
+    test('cancelling mid-upload resets slot to idle without marking completed or calling settled',
+        () async {
+      final repo = MockMediaRepo();
+      when(
+        () => repo.createUploadSession(
+          eventId: 'evt-1',
+          applicationId: 'app-1',
+          slot: AssetSlotType.closeUp,
+          expectedBytes: 4,
+          declaredMimeType: 'image/jpeg',
+        ),
+      ).thenAnswer(
+        (_) async => MediaUploadSession(
+          sessionId: 'sess-cancel',
+          slot: AssetSlotType.closeUp,
+          state: 'AUTHORIZED',
+          expectedBytes: 4,
+          expiresAt: DateTime.now().add(const Duration(minutes: 10)),
+        ),
+      );
+      when(
+        () => repo.uploadBinaryContent(
+          sessionId: 'sess-cancel',
+          bytes: any(named: 'bytes'),
+          onProgress: any(named: 'onProgress'),
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).thenAnswer(
+        (_) async => const MediaUploadContentReceipt(
+          sessionId: 'sess-cancel',
+          state: 'RECEIVED',
+          receivedBytes: 4,
+          sha256: 'abc',
+        ),
+      );
+      when(() => repo.completeUploadSession('sess-cancel')).thenAnswer(
+        (_) async => const MediaCompleteResult(
+          assetId: 'asset-cancel',
+          versionId: 'v1',
+          versionNumber: 1,
+          state: 'PENDING_VALIDATION',
+        ),
+      );
+      when(() => repo.getAssetMetadata('asset-cancel')).thenAnswer(
+        (_) async => const AssetMetadataDetail(
+          id: 'asset-cancel',
+          applicationId: 'app-1',
+          eventId: 'evt-1',
+          slot: AssetSlotType.closeUp,
+          state: 'AVAILABLE_FOR_REVIEW',
+          reviewState: 'PENDING_REVIEW',
+        ),
+      );
+
+      final vm = MediaUploadViewModel(repo);
+      var settledCalled = false;
+      final uploadFuture = vm.uploadSlotBytes(
+        eventId: 'evt-1',
+        applicationId: 'app-1',
+        slot: AssetSlotType.closeUp,
+        bytes: Uint8List.fromList([1, 2, 3, 4]),
+        mimeType: 'image/jpeg',
+        pollDelays: const [Duration(milliseconds: 80)],
+        onValidationSettled: () => settledCalled = true,
+      );
+
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      vm.cancelUpload(AssetSlotType.closeUp);
+      final ok = await uploadFuture;
+
+      expect(ok, isFalse);
+      expect(settledCalled, isFalse);
+      verifyNever(() => repo.getAssetMetadata('asset-cancel'));
+      final state = vm.stateFor(AssetSlotType.closeUp);
+      expect(state.phase, SlotUploadPhase.idle);
+      expect(state.previewBytes, isNull);
+    });
   });
 
   group('PaymentsViewModel', () {

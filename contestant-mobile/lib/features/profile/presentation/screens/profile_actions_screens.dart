@@ -12,6 +12,7 @@ import '../../../../core/design_system/components/mk_layout.dart';
 import '../../../../core/design_system/components/mk_luminous_surfaces.dart';
 import '../../../../core/design_system/components/mk_pastel_dialogs.dart';
 import '../../../../core/design_system/components/mk_scaffold.dart';
+import '../../../../core/design_system/components/mk_skeleton.dart';
 import '../../../../core/design_system/components/mk_state_views.dart';
 import '../../../../core/design_system/components/mk_status_badge.dart';
 import '../../../../core/design_system/components/mk_text_field.dart';
@@ -20,6 +21,7 @@ import '../../../../core/design_system/tokens/mk_shadows.dart';
 import '../../../../core/design_system/tokens/mk_spacing.dart';
 import '../../../../core/design_system/tokens/mk_typography.dart';
 import '../../../../core/localization/app_strings.dart';
+import '../../../../core/state/async_state.dart';
 import '../../../application/presentation/view_models/application_view_model.dart';
 import '../../../home/presentation/view_models/home_view_model.dart';
 import '../../../payments/presentation/view_models/payments_view_model.dart';
@@ -41,6 +43,18 @@ class _PersonalDetailsScreenState extends ConsumerState<PersonalDetailsScreen> {
   bool _saving = false;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted &&
+          ref.read(authProvider).isAuthenticated &&
+          ref.read(profileViewModelProvider) is InitialState) {
+        ref.read(profileViewModelProvider.notifier).load();
+      }
+    });
+  }
+
+  @override
   void dispose() {
     _nameCtrl.dispose();
     super.dispose();
@@ -48,7 +62,9 @@ class _PersonalDetailsScreenState extends ConsumerState<PersonalDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final profile = ref.watch(profileViewModelProvider).dataOrNull;
+    final auth = ref.watch(authProvider);
+    final profileState = ref.watch(profileViewModelProvider);
+    final profile = profileState.dataOrNull;
     final app = ref.watch(applicationViewModelProvider).dataOrNull?.application;
     final account = profile?.account;
 
@@ -70,12 +86,23 @@ class _PersonalDetailsScreenState extends ConsumerState<PersonalDetailsScreen> {
         subtitle: 'Contestant Profile',
       ),
       safeTop: false,
-      body: account == null
+      body: !auth.isAuthenticated
           ? const MkEmptyState(
               title: 'Profile Unavailable',
               message: 'Sign in to view and edit your personal details.',
             )
-          : Stack(
+          : account == null
+              ? switch (profileState) {
+                  RecoverableErrorState(:final error) => MkErrorState(
+                      title: 'Could Not Load Profile',
+                      message: error.message,
+                      requestId: error.requestId,
+                      onRetry: () =>
+                          ref.read(profileViewModelProvider.notifier).load(),
+                    ),
+                  _ => const MkDashboardSkeleton(),
+                }
+              : Stack(
               fit: StackFit.expand,
               children: [
                 MkPageScroll(
@@ -229,12 +256,31 @@ class _PersonalDetailsScreenState extends ConsumerState<PersonalDetailsScreen> {
 }
 
 /// Production Security & App Lock screen backed by [profileViewModelProvider].
-class SecurityScreen extends ConsumerWidget {
+class SecurityScreen extends ConsumerStatefulWidget {
   const SecurityScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final data = ref.watch(profileViewModelProvider).dataOrNull;
+  ConsumerState<SecurityScreen> createState() => _SecurityScreenState();
+}
+
+class _SecurityScreenState extends ConsumerState<SecurityScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted &&
+          ref.read(authProvider).isAuthenticated &&
+          ref.read(profileViewModelProvider) is InitialState) {
+        ref.read(profileViewModelProvider.notifier).load();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = ref.watch(authProvider);
+    final profileState = ref.watch(profileViewModelProvider);
+    final data = profileState.dataOrNull;
     final notifier = ref.read(profileViewModelProvider.notifier);
 
     return MkScaffold(
@@ -243,12 +289,23 @@ class SecurityScreen extends ConsumerWidget {
         subtitle: 'Authentication & Lock',
       ),
       safeTop: false,
-      body: data == null
+      body: !auth.isAuthenticated
           ? const MkEmptyState(
               title: 'Security Unavailable',
               message: 'Sign in to configure device security.',
             )
-          : MkPageScroll(
+          : data == null
+              ? switch (profileState) {
+                  RecoverableErrorState(:final error) => MkErrorState(
+                      title: 'Could Not Load Security',
+                      message: error.message,
+                      requestId: error.requestId,
+                      onRetry: () =>
+                          ref.read(profileViewModelProvider.notifier).load(),
+                    ),
+                  _ => const MkDashboardSkeleton(),
+                }
+              : MkPageScroll(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -477,11 +534,28 @@ class _ReceiptTile extends StatelessWidget {
 }
 
 /// Production App Settings screen with language switcher and DPDP account erasure request.
-class AppSettingsScreen extends ConsumerWidget {
+class AppSettingsScreen extends ConsumerStatefulWidget {
   const AppSettingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AppSettingsScreen> createState() => _AppSettingsScreenState();
+}
+
+class _AppSettingsScreenState extends ConsumerState<AppSettingsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted &&
+          ref.read(authProvider).isAuthenticated &&
+          ref.read(profileViewModelProvider) is InitialState) {
+        ref.read(profileViewModelProvider.notifier).load();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final language = ref.watch(appLanguageProvider);
     final profile = ref.watch(profileViewModelProvider).dataOrNull;
 

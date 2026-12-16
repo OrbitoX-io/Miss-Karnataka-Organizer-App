@@ -95,6 +95,7 @@ class GovernmentIdCard extends StatelessWidget {
 
     final current = profile.currentVersion!;
     final dateFmt = DateFormat('d MMM y');
+    final canUpdate = kycCanUpdate(canonical);
 
     return MkGlassSurface(
       variant: MkGlassVariant.pastelFrosted,
@@ -193,7 +194,7 @@ class GovernmentIdCard extends StatelessWidget {
           const SizedBox(height: MkSpacing.md),
           Row(
             children: [
-              if (onViewDocument != null) ...[
+              if (onViewDocument != null)
                 Expanded(
                   child: MkSecondaryButton(
                     label: 'View KYC',
@@ -201,9 +202,9 @@ class GovernmentIdCard extends StatelessWidget {
                     onPressed: onViewDocument,
                   ),
                 ),
+              if (onViewDocument != null && onAddOrEdit != null && canUpdate)
                 const SizedBox(width: MkSpacing.sm),
-              ],
-              if (onAddOrEdit != null)
+              if (onAddOrEdit != null && canUpdate)
                 Expanded(
                   child: MkPrimaryButton(
                     label: 'Update KYC',

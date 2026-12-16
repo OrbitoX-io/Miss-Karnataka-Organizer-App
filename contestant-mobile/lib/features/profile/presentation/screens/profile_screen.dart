@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router/route_paths.dart';
 import '../../../../core/authentication/auth_provider.dart';
+import '../../../../core/authentication/auth_session.dart';
 import '../../../../core/design_system/animations/mk_animations.dart';
 import '../../../../core/design_system/components/mk_buttons.dart';
 import '../../../../core/design_system/components/mk_dialogs.dart';
@@ -35,23 +36,63 @@ class ProfileScreen extends ConsumerStatefulWidget {
 }
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
+  void _loadAccountData() {
+    ref.read(profileViewModelProvider.notifier).load();
+    ref.read(identityProfileViewModelProvider.notifier).load(silent: true);
+  }
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (ref.read(authProvider).isAuthenticated) {
-        ref.read(profileViewModelProvider.notifier).load();
-        ref.read(identityProfileViewModelProvider.notifier).load(silent: true);
+      if (mounted && ref.read(authProvider).isAuthenticated) {
+        _loadAccountData();
       }
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<AuthSession>(authProvider, (prev, next) {
+      if (!next.isAuthenticated) {
+        if (prev?.isAuthenticated ?? false) {
+          ref.read(profileViewModelProvider.notifier).clear();
+          ref
+              .read(identityProfileViewModelProvider.notifier)
+              .clearSensitiveMemory();
+        }
+        return;
+      }
+
+      final switchedAccount = prev?.email != next.email ||
+          prev?.phoneNumber != next.phoneNumber ||
+          prev?.provider != next.provider;
+      final profileIsInitial = ref.read(profileViewModelProvider) is InitialState;
+      if (!(prev?.isAuthenticated ?? false) ||
+          switchedAccount ||
+          profileIsInitial) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && ref.read(authProvider).isAuthenticated) {
+            _loadAccountData();
+          }
+        });
+      }
+    });
+
     final auth = ref.watch(authProvider);
     final profileState = ref.watch(profileViewModelProvider);
     final edition =
         ref.watch(homeViewModelProvider).dataOrNull?.selectedEdition;
+
+    if (auth.isAuthenticated && profileState is InitialState<ProfileDashboardData>) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted &&
+            ref.read(authProvider).isAuthenticated &&
+            ref.read(profileViewModelProvider) is InitialState<ProfileDashboardData>) {
+          _loadAccountData();
+        }
+      });
+    }
 
     return MkScaffold(
       body: !auth.isAuthenticated

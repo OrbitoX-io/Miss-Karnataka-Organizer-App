@@ -2,10 +2,13 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
+import '../../../../app/router/route_paths.dart';
 import '../../../../core/design_system/animations/mk_animations.dart';
 import '../../../../core/design_system/animations/mk_page_transitions.dart';
 import '../../../../core/design_system/components/mk_app_bar.dart';
@@ -13,6 +16,7 @@ import '../../../../core/design_system/components/mk_buttons.dart';
 import '../../../../core/design_system/components/mk_dialogs.dart';
 import '../../../../core/design_system/components/mk_layout.dart';
 import '../../../../core/design_system/components/mk_luminous_surfaces.dart';
+import '../../../../core/design_system/components/mk_pastel_dialogs.dart';
 import '../../../../core/design_system/components/mk_progress_bar.dart';
 import '../../../../core/design_system/components/mk_scaffold.dart';
 import '../../../../core/design_system/components/mk_text_field.dart';
@@ -185,12 +189,16 @@ class _IdentityProfileFormScreenState
             IOSUiSettings(title: 'Align KYC Document'),
           ],
         );
-        if (cropped != null) {
-          croppedPath = cropped.path;
-          effectivePath = cropped.path;
+        if (cropped == null) {
+          // User tapped Cancel inside the image cropper UI; abort selection.
+          return;
         }
-      } catch (_) {
+        croppedPath = cropped.path;
+        effectivePath = cropped.path;
+      } on MissingPluginException {
         // Fallback smoothly when running in widget tests or platforms without native cropper.
+      } on UnimplementedError {
+        // Fallback smoothly on unsupported platforms.
       }
 
       final bytes = await File(effectivePath).readAsBytes();
@@ -372,16 +380,29 @@ class _IdentityProfileFormScreenState
 
     if (!mounted) return;
     if (ok) {
+      final latestProfile = ref.read(identityProfileViewModelProvider).dataOrNull;
+      final docLabel = latestProfile?.documentLabel.isNotEmpty == true
+          ? latestProfile!.documentLabel
+          : _documentType;
       _idNumberCtrl.clear();
       setState(() {
         _frontBytes = null;
         _backBytes = null;
       });
-      MkDialogs.showSnackBar(
+      await MkCelebrationDialog.show(
         context,
-        'KYC Submitted — Pending Review.',
+        title: 'KYC Submitted!',
+        message:
+            'Your $docLabel has been encrypted and queued for verification by authorized Miss Karnataka organizers.',
+        buttonLabel: 'Back to Home',
       );
-      await openKycStatusRoute(context, replace: true);
+      if (!mounted) return;
+      final router = GoRouter.maybeOf(context);
+      if (router != null) {
+        router.go(RoutePaths.home);
+      } else {
+        await openKycStatusRoute(context, replace: true);
+      }
     } else {
       final state = ref.read(identityProfileViewModelProvider);
       if (state is RecoverableErrorState<GovernmentIdProfile>) {
@@ -467,6 +488,89 @@ class _IdentityProfileFormScreenState
     ];
     final reqSteps = checklistSteps.where((s) => s.required).toList();
     final completedChecklistCount = reqSteps.where((s) => s.completed).length;
+    final isLockedForEdit = profile.exists && !kycCanUpdate(canonicalStatus);
+
+    if (isLockedForEdit) {
+      final lockPresentation = kycPresentationFor(canonicalStatus);
+      return MkScaffold(
+        safeTop: false,
+        appBar: MkAppBar(
+          title: 'KYC Verification',
+          subtitle: lockPresentation.label,
+        ),
+        body: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 460),
+              child: MkGlassSurface(
+                variant: MkGlassVariant.pastelFrosted,
+                enableBlur: true,
+                borderRadius: BorderRadius.circular(28),
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        color: lockPresentation.background,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        lockPresentation.icon,
+                        color: lockPresentation.foreground,
+                        size: 36,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      lockPresentation.displayMessage,
+                      textAlign: TextAlign.center,
+                      style: MkTypography.serifDisplayFont(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w700,
+                        color: MkColors.primaryInk,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      canonicalStatus == CanonicalKycStatus.verified
+                          ? 'Your identity verification is complete and locked against accidental edits.'
+                          : 'Your submitted KYC is locked while organizers complete verification.',
+                      textAlign: TextAlign.center,
+                      style: MkTypography.body.copyWith(
+                        color: MkColors.secondaryInk,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    MkPrimaryButton(
+                      label: 'View Verification Status',
+                      icon: Icons.verified_user_outlined,
+                      onPressed: () => openKycStatusRoute(context),
+                    ),
+                    const SizedBox(height: 10),
+                    MkSecondaryButton(
+                      label: 'Back to Home',
+                      icon: Icons.home_outlined,
+                      onPressed: () {
+                        final router = GoRouter.maybeOf(context);
+                        if (router != null) {
+                          router.go(RoutePaths.home);
+                        } else {
+                          Navigator.of(context).maybePop();
+                        }
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
 
     return MkScaffold(
       safeTop: false,

@@ -49,6 +49,10 @@ class ProfileViewModel extends StateNotifier<ViewState<ProfileDashboardData>> {
   final SecureStorageService _storage;
   final BiometricService _biometrics;
 
+  void clear() {
+    state = const InitialState();
+  }
+
   Future<void> load() async {
     final prev = state.dataOrNull;
     if (prev == null) {

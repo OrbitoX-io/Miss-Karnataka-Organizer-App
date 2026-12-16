@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_cropper/image_cropper.dart';
@@ -132,14 +132,18 @@ class _PortfolioStudioScreenState extends ConsumerState<PortfolioStudioScreen> {
             IOSUiSettings(title: 'Frame ${slot.label}'),
           ],
         );
-        if (cropped != null) {
-          pathToUpload = cropped.path;
-          if (cropped.path != picked.path) {
-            croppedTempPath = cropped.path;
-          }
+        if (cropped == null) {
+          // User tapped Cancel inside the image cropper UI; do not upload.
+          return;
         }
-      } catch (_) {
-        // Fall back to original picked image if cropper UI is unavailable (e.g., tests).
+        pathToUpload = cropped.path;
+        if (cropped.path != picked.path) {
+          croppedTempPath = cropped.path;
+        }
+      } on MissingPluginException {
+        // Fall back to original picked image when cropper platform channel is unavailable (e.g., tests).
+      } on UnimplementedError {
+        // Fall back on platforms without native cropper support.
       }
 
       final bytes = await File(pathToUpload).readAsBytes();
