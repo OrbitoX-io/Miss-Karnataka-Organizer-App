@@ -1,6 +1,11 @@
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
 import { getAuth, type Auth } from 'firebase/auth';
-import { initializeAppCheck, getToken, ReCaptchaV3Provider, type AppCheck } from 'firebase/app-check';
+import {
+  initializeAppCheck,
+  getToken,
+  ReCaptchaV3Provider,
+  type AppCheck,
+} from 'firebase/app-check';
 import { getClientRuntimeConfig } from './runtime-config';
 
 function getFirebaseConfig() {

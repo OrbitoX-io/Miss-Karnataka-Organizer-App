@@ -1,0 +1,2377 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Miss Karnataka · Selection & Final Outcome Studio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <style>
+        :root {
+            --ink: #1e1836;
+            --ink-soft: #4a4268;
+            --muted: #8a84a6;
+            --faint: #b3aecb;
+
+            --line: rgba(132, 120, 190, .14);
+            --line-strong: rgba(132, 120, 190, .24);
+
+            --violet: #7c5cff;
+            --violet-soft: #eee9ff;
+            --violet-deep: #2e2168;
+            --cyan: #5fd4ff;
+            --mint: #5eead4;
+            --blush: #ffb8d9;
+            --amber: #e8a23c;
+            --crimson: #e4647a;
+            --emerald: #34b38a;
+
+            --font-display: 'Outfit', sans-serif;
+            --font-body: 'Plus Jakarta Sans', sans-serif;
+            --ease: cubic-bezier(.22, 1, .36, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        html,
+        body {
+            min-height: 100%
+        }
+
+        body {
+            font-family: var(--font-body);
+            font-size: 13px;
+            color: var(--ink);
+            background:
+                radial-gradient(900px 520px at 8% 4%, #c9ecff 0%, transparent 58%),
+                radial-gradient(820px 540px at 92% 12%, #ffd9ec 0%, transparent 58%),
+                radial-gradient(900px 620px at 52% 96%, #e1d8ff 0%, transparent 62%),
+                linear-gradient(135deg, #d9f1ff 0%, #ece4ff 48%, #ffe6f2 100%);
+            min-height: 100vh;
+            padding: 26px;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+
+        button {
+            font-family: inherit;
+            border: 0;
+            background: none;
+            color: inherit;
+            cursor: pointer
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--violet);
+            outline-offset: 2px;
+            border-radius: 12px
+        }
+
+        /* ============================================================
+   APP FRAME + RAIL
+   ============================================================ */
+        .app-frame {
+            max-width: 1440px;
+            margin: 0 auto;
+            min-height: calc(100vh - 52px);
+            border-radius: 42px;
+            background: rgba(255, 255, 255, .56);
+            backdrop-filter: blur(28px);
+            -webkit-backdrop-filter: blur(28px);
+            border: 1.5px solid rgba(255, 255, 255, .9);
+            box-shadow:
+                0 40px 90px rgba(92, 78, 160, .18),
+                0 8px 24px rgba(92, 78, 160, .08),
+                inset 0 2px 0 rgba(255, 255, 255, .95);
+            display: grid;
+            grid-template-columns: 86px minmax(0, 1fr);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .app-frame::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(500px 300px at 82% 0%, rgba(255, 184, 217, .22), transparent 65%),
+                radial-gradient(420px 260px at 24% 100%, rgba(95, 212, 255, .18), transparent 65%);
+            pointer-events: none;
+        }
+
+        .rail {
+            position: relative;
+            z-index: 2;
+            padding: 20px 14px 18px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, .58);
+            border-right: 1px solid rgba(255, 255, 255, .85);
+            box-shadow: inset -1px 0 0 rgba(132, 120, 190, .08);
+        }
+
+        .brand-dot {
+            width: 48px;
+            height: 48px;
+            border-radius: 16px;
+            background: linear-gradient(145deg, #231b47, #17112f);
+            color: #fff;
+            display: grid;
+            place-items: center;
+            font-family: var(--font-display);
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: .02em;
+            box-shadow: 0 10px 22px rgba(35, 27, 71, .28), inset 0 1px 0 rgba(255, 255, 255, .2);
+            margin-bottom: 14px;
+        }
+
+        .rail-btn {
+            position: relative;
+            width: 48px;
+            height: 48px;
+            border-radius: 16px;
+            display: grid;
+            place-items: center;
+            color: var(--ink-soft);
+            background: rgba(255, 255, 255, .5);
+            border: 1px solid rgba(255, 255, 255, .8);
+            box-shadow: 0 6px 14px rgba(120, 108, 185, .08);
+            transition: transform .18s var(--ease), background .18s, color .18s, box-shadow .18s;
+        }
+
+        .rail-btn i[data-lucide] {
+            width: 20px;
+            height: 20px;
+            stroke-width: 1.9
+        }
+
+        .rail-btn:hover {
+            transform: translateY(-2px);
+            background: #fff;
+            color: var(--violet-deep)
+        }
+
+        .rail-btn.active {
+            background: linear-gradient(145deg, #ffffff, #f1ecff);
+            color: var(--violet-deep);
+            border-color: #fff;
+            box-shadow: 0 10px 22px rgba(124, 92, 255, .22), inset 0 1px 0 #fff;
+        }
+
+        .rail-btn.active::after {
+            content: "";
+            position: absolute;
+            right: -15px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 4px;
+            height: 22px;
+            border-radius: 99px;
+            background: var(--violet);
+            box-shadow: 0 0 12px rgba(124, 92, 255, .6);
+        }
+
+        .rail-btn .dot {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--blush);
+            border: 1.5px solid #fff;
+        }
+
+        .rail-spacer {
+            flex: 1
+        }
+
+        .rail-avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            box-shadow: 0 8px 18px rgba(92, 78, 160, .2);
+            object-fit: cover;
+        }
+
+        /* ============================================================
+   MAIN + TOPBAR
+   ============================================================ */
+        .main {
+            position: relative;
+            z-index: 2;
+            padding: 20px 26px 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            min-width: 0;
+        }
+
+        .topbar {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .top-title {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+            flex-wrap: wrap
+        }
+
+        .top-title h1 {
+            font-family: var(--font-display);
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: -.02em;
+            color: var(--ink);
+        }
+
+        .top-title span {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--muted)
+        }
+
+        .top-search {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            height: 40px;
+            padding: 0 14px;
+            width: min(300px, 100%);
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .78);
+            border: 1px solid rgba(255, 255, 255, .95);
+            box-shadow: 0 6px 16px rgba(120, 108, 185, .08);
+        }
+
+        .top-search i[data-lucide] {
+            width: 15px;
+            height: 15px;
+            color: var(--muted)
+        }
+
+        .top-search input {
+            border: 0;
+            outline: 0;
+            background: transparent;
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 500;
+            color: var(--ink);
+            width: 100%;
+        }
+
+        .top-search input::placeholder {
+            color: var(--faint)
+        }
+
+        .avatar-stack {
+            display: flex;
+            align-items: center
+        }
+
+        .avatar-stack img {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            object-fit: cover;
+            margin-left: -9px;
+            box-shadow: 0 4px 10px rgba(92, 78, 160, .18);
+        }
+
+        .avatar-stack img:first-child {
+            margin-left: 0
+        }
+
+        .avatar-stack .more {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: var(--violet-deep);
+            color: #fff;
+            display: grid;
+            place-items: center;
+            font-size: 10px;
+            font-weight: 800;
+            border: 2px solid #fff;
+            margin-left: -9px;
+        }
+
+        .top-icon {
+            position: relative;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, .8);
+            border: 1px solid #fff;
+            display: grid;
+            place-items: center;
+            color: var(--ink-soft);
+            box-shadow: 0 6px 16px rgba(120, 108, 185, .1);
+        }
+
+        .top-icon i[data-lucide] {
+            width: 17px;
+            height: 17px
+        }
+
+        .top-icon .ping {
+            position: absolute;
+            top: 9px;
+            right: 10px;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--crimson);
+            border: 1.5px solid #fff;
+        }
+
+        .pill-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            height: 40px;
+            padding: 0 18px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #8b6dff, #6c4cf5);
+            color: #fff;
+            font-size: 12.5px;
+            font-weight: 700;
+            box-shadow: 0 10px 22px rgba(124, 92, 255, .34), inset 0 1px 0 rgba(255, 255, 255, .35);
+            transition: transform .16s, box-shadow .2s;
+            white-space: nowrap;
+        }
+
+        .pill-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 14px 28px rgba(124, 92, 255, .42)
+        }
+
+        .pill-btn:active {
+            transform: scale(.97)
+        }
+
+        .pill-btn i[data-lucide] {
+            width: 15px;
+            height: 15px
+        }
+
+        .pill-btn.gold {
+            background: linear-gradient(135deg, #ffd37a, #e8a23c);
+            color: #2e1b04;
+            box-shadow: 0 10px 22px rgba(232, 162, 60, .34);
+        }
+
+        .pill-btn.mint {
+            background: linear-gradient(135deg, #4fd8b2, #2fa581);
+            box-shadow: 0 10px 22px rgba(47, 165, 129, .3);
+        }
+
+        /* ============================================================
+   KPI BENTO ROW
+   ============================================================ */
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .kpi-card {
+            position: relative;
+            border-radius: 24px;
+            padding: 15px 17px 14px;
+            color: #fff;
+            border: 1.5px solid rgba(255, 255, 255, .78);
+            box-shadow: 0 14px 28px rgba(100, 86, 170, .18);
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform .2s var(--ease), box-shadow .2s;
+            text-align: left;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 20px 36px rgba(100, 86, 170, .24)
+        }
+
+        .kpi-card::before {
+            content: "";
+            position: absolute;
+            inset: -32% -18% auto auto;
+            width: 130px;
+            height: 130px;
+            background: radial-gradient(circle, rgba(255, 255, 255, .45), transparent 68%);
+            pointer-events: none;
+        }
+
+        .kpi-card.k1 {
+            background: linear-gradient(150deg, #b79dff 0%, #8a70ff 48%, #6c8cff 100%)
+        }
+
+        .kpi-card.k2 {
+            background: linear-gradient(150deg, #73dcff 0%, #57d0f0 48%, #5be0b6 100%)
+        }
+
+        .kpi-card.k3 {
+            background: linear-gradient(150deg, #ffc48a 0%, #ff9f8f 50%, #ff8fb8 100%)
+        }
+
+        .kpi-card.k4 {
+            background: linear-gradient(150deg, #ffa8d8 0%, #e69bff 50%, #b59bff 100%)
+        }
+
+        .kpi-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between
+        }
+
+        .kpi-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, .26);
+            display: grid;
+            place-items: center;
+            backdrop-filter: blur(6px);
+        }
+
+        .kpi-icon i[data-lucide] {
+            width: 17px;
+            height: 17px
+        }
+
+        .kpi-num {
+            font-family: var(--font-display);
+            font-size: 34px;
+            font-weight: 800;
+            line-height: 1;
+            margin-top: 10px;
+            letter-spacing: -.02em;
+            font-variant-numeric: tabular-nums;
+            text-shadow: 0 2px 10px rgba(38, 24, 90, .16);
+        }
+
+        .kpi-label {
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            opacity: .95;
+            margin-top: 4px;
+        }
+
+        .kpi-sub {
+            font-size: 10.5px;
+            font-weight: 600;
+            opacity: .84;
+            margin-top: 2px
+        }
+
+        /* ============================================================
+   WORKSPACE GRID
+   ============================================================ */
+        .workspace {
+            display: grid;
+            grid-template-columns: 330px minmax(0, 1fr);
+            gap: 16px;
+            align-items: start;
+        }
+
+        /* ---------- Queue panel ---------- */
+        .queue-panel {
+            border-radius: 30px;
+            background: rgba(255, 255, 255, .72);
+            border: 1.5px solid #fff;
+            box-shadow: 0 18px 40px rgba(110, 96, 180, .11), inset 0 1px 0 #fff;
+            padding: 18px 16px 14px;
+            position: sticky;
+            top: 16px;
+        }
+
+        .queue-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 0 4px 10px;
+        }
+
+        .queue-head h2 {
+            font-family: var(--font-display);
+            font-size: 19px;
+            font-weight: 800;
+            color: var(--ink);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .queue-head h2 span {
+            font-family: var(--font-body);
+            font-size: 10px;
+            font-weight: 800;
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: var(--violet-soft);
+            color: var(--violet);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .q-tabs {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            padding: 0 4px 10px
+        }
+
+        .q-tab {
+            height: 29px;
+            padding: 0 11px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .68);
+            border: 1px solid rgba(255, 255, 255, .95);
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--muted);
+            transition: all .16s;
+        }
+
+        .q-tab:hover {
+            color: var(--ink);
+            background: #fff
+        }
+
+        .q-tab.active {
+            background: var(--violet-deep);
+            color: #fff;
+            border-color: var(--violet-deep);
+            box-shadow: 0 6px 14px rgba(46, 33, 104, .2);
+        }
+
+        .queue-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 690px;
+            overflow-y: auto;
+            padding: 2px 4px 4px;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(124, 92, 255, .25) transparent;
+        }
+
+        .queue-list::-webkit-scrollbar {
+            width: 6px
+        }
+
+        .queue-list::-webkit-scrollbar-thumb {
+            background: rgba(124, 92, 255, .22);
+            border-radius: 99px
+        }
+
+        .q-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 11px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, .84);
+            border: 1.5px solid #fff;
+            box-shadow: 0 6px 14px rgba(110, 96, 180, .07);
+            cursor: pointer;
+            transition: transform .16s var(--ease), box-shadow .18s, border-color .18s;
+            text-align: left;
+            width: 100%;
+        }
+
+        .q-item:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 20px rgba(110, 96, 180, .12)
+        }
+
+        .q-item.selected {
+            border-color: rgba(124, 92, 255, .55);
+            box-shadow: 0 10px 22px rgba(124, 92, 255, .2), 0 0 0 3px rgba(124, 92, 255, .12);
+            background: #fff;
+        }
+
+        .q-item.dim {
+            opacity: .72
+        }
+
+        .q-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            flex: 0 0 40px;
+            object-fit: cover;
+            border: 2px solid #fff;
+            box-shadow: 0 5px 12px rgba(92, 78, 160, .16);
+        }
+
+        .q-body {
+            flex: 1;
+            min-width: 0
+        }
+
+        .q-name {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+            flex-wrap: wrap;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--ink);
+        }
+
+        .q-code {
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--faint);
+            font-variant-numeric: tabular-nums
+        }
+
+        .q-tags {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+            margin-top: 4px
+        }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            height: 20px;
+            padding: 0 8px;
+            border-radius: 999px;
+            font-size: 8.5px;
+            font-weight: 800;
+            letter-spacing: .05em;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .pill i[data-lucide] {
+            width: 9px;
+            height: 9px
+        }
+
+        .pill.warn {
+            background: #fff4df;
+            color: #b57318
+        }
+
+        .pill.err {
+            background: #ffeaf0;
+            color: #c84b66
+        }
+
+        .pill.violet {
+            background: var(--violet-soft);
+            color: var(--violet-deep)
+        }
+
+        .pill.dim {
+            background: #f3f2fb;
+            color: var(--muted)
+        }
+
+        .pill.ok {
+            background: #e9fbf3;
+            color: #1f8a64
+        }
+
+        .pill.gold {
+            background: #fff1d4;
+            color: #9a6210
+        }
+
+        .stripe-row {
+            margin-top: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 7px;
+            border-radius: 9px;
+            background:
+                repeating-linear-gradient(-45deg,
+                    rgba(255, 255, 255, .85) 0 5px,
+                    rgba(235, 232, 252, .68) 5px 10px);
+            border: 1px solid rgba(255, 255, 255, .95);
+            font-size: 9.5px;
+            font-weight: 700;
+            color: var(--ink-soft);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .stripe-row i[data-lucide] {
+            width: 11px;
+            height: 11px;
+            color: var(--violet);
+            flex: 0 0 11px
+        }
+
+        .q-chev {
+            color: var(--faint);
+            flex: 0 0 auto
+        }
+
+        .q-chev i[data-lucide] {
+            width: 15px;
+            height: 15px
+        }
+
+        .queue-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 6px 2px;
+            font-size: 10.5px;
+            font-weight: 600;
+            color: var(--muted);
+        }
+
+        .queue-empty {
+            padding: 26px 12px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        /* ---------- Selection Studio panel ---------- */
+        .studio-panel {
+            border-radius: 30px;
+            background: rgba(255, 255, 255, .74);
+            border: 1.5px solid #fff;
+            box-shadow: 0 18px 40px rgba(110, 96, 180, .12), inset 0 1px 0 #fff;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .studio-panel::before {
+            content: "";
+            position: absolute;
+            inset: -70px -50px auto auto;
+            width: 240px;
+            height: 240px;
+            background: radial-gradient(circle, rgba(124, 92, 255, .1), transparent 65%);
+            pointer-events: none;
+        }
+
+        .studio-head {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+            padding: 20px 22px 14px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .studio-kicker {
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: .15em;
+            text-transform: uppercase;
+            color: var(--violet);
+        }
+
+        .studio-head h2 {
+            font-family: var(--font-display);
+            font-size: 27px;
+            font-weight: 800;
+            letter-spacing: -.02em;
+            color: var(--ink);
+            margin-top: 4px;
+            line-height: 1.05;
+        }
+
+        .studio-code {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 3px
+        }
+
+        .studio-head-right {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            flex-wrap: wrap
+        }
+
+        .circle-arrow {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: #fff;
+            border: 1px solid rgba(132, 120, 190, .16);
+            display: grid;
+            place-items: center;
+            color: var(--ink-soft);
+            box-shadow: 0 4px 10px rgba(120, 108, 185, .08);
+            transition: transform .15s, background .18s;
+        }
+
+        .circle-arrow:hover {
+            background: var(--violet-soft);
+            color: var(--violet-deep)
+        }
+
+        .circle-arrow:active {
+            transform: scale(.94)
+        }
+
+        .circle-arrow i[data-lucide] {
+            width: 15px;
+            height: 15px
+        }
+
+        .studio-body {
+            padding: 16px 22px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* Candidate Banner */
+        .candidate-banner {
+            display: grid;
+            grid-template-columns: 118px minmax(0, 1fr) auto;
+            gap: 16px;
+            align-items: center;
+            padding: 14px;
+            border-radius: 24px;
+            background: linear-gradient(125deg, rgba(124, 92, 255, .11), rgba(95, 212, 255, .12) 55%, rgba(255, 184, 217, .16));
+            border: 1.5px solid #fff;
+            box-shadow: 0 10px 24px rgba(110, 96, 180, .08);
+        }
+
+        .cand-photo {
+            width: 118px;
+            height: 118px;
+            border-radius: 20px;
+            overflow: hidden;
+            border: 2px solid #fff;
+            box-shadow: 0 10px 22px rgba(92, 78, 160, .18);
+        }
+
+        .cand-photo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block
+        }
+
+        .cand-copy strong {
+            display: block;
+            font-family: var(--font-display);
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--ink);
+        }
+
+        .cand-copy span {
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 2px
+        }
+
+        .cand-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 9px
+        }
+
+        .score-orb {
+            position: relative;
+            width: 88px;
+            height: 88px;
+            flex: 0 0 88px;
+        }
+
+        .score-orb svg {
+            transform: rotate(-90deg)
+        }
+
+        .score-orb .val {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            text-align: center;
+        }
+
+        .score-orb .val strong {
+            font-family: var(--font-display);
+            font-size: 23px;
+            font-weight: 800;
+            color: var(--violet-deep);
+            line-height: 1;
+        }
+
+        .score-orb .val small {
+            display: block;
+            font-size: 8px;
+            font-weight: 800;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+
+        /* Stage Progression */
+        .stage-box {
+            padding: 14px 15px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, .8);
+            border: 1.5px solid #fff;
+            box-shadow: 0 8px 20px rgba(110, 96, 180, .07);
+            display: flex;
+            flex-direction: column;
+            gap: 11px;
+        }
+
+        .sec-label {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: .14em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .stage-pills {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap
+        }
+
+        .stage-pill {
+            height: 36px;
+            padding: 0 15px;
+            border-radius: 999px;
+            background: #fff;
+            border: 1px solid var(--line-strong);
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ink-soft);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all .18s var(--ease);
+        }
+
+        .stage-pill:hover {
+            border-color: var(--violet);
+            color: var(--violet-deep)
+        }
+
+        .stage-pill.active {
+            background: var(--violet-deep);
+            color: #fff;
+            border-color: var(--violet-deep);
+            box-shadow: 0 8px 18px rgba(46, 33, 104, .22);
+        }
+
+        .stage-pill.active.gold {
+            background: linear-gradient(135deg, #ffd37a, #e8a23c);
+            color: #2e1b04;
+            border-color: transparent;
+            box-shadow: 0 8px 18px rgba(232, 162, 60, .3);
+        }
+
+        .stage-pill i[data-lucide] {
+            width: 13px;
+            height: 13px
+        }
+
+        /* Rubric grid */
+        .rubric-wrap {
+            padding: 15px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, .8);
+            border: 1.5px solid #fff;
+            box-shadow: 0 8px 20px rgba(110, 96, 180, .07);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .rubric-row {
+            display: grid;
+            grid-template-columns: 180px minmax(0, 1fr) 50px;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .rubric-name strong {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ink)
+        }
+
+        .rubric-name span {
+            display: block;
+            font-size: 9.5px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 1px
+        }
+
+        .score-dots {
+            display: flex;
+            gap: 5px;
+            align-items: center
+        }
+
+        .sdot {
+            flex: 1;
+            height: 28px;
+            border-radius: 9px;
+            background: rgba(236, 233, 252, .8);
+            border: 1px solid #fff;
+            font-size: 10.5px;
+            font-weight: 800;
+            color: var(--muted);
+            transition: all .16s;
+        }
+
+        .sdot:hover {
+            background: var(--violet-soft);
+            color: var(--violet-deep)
+        }
+
+        .sdot.active {
+            background: linear-gradient(145deg, #8c6eff, #6a49f2);
+            color: #fff;
+            box-shadow: 0 5px 12px rgba(124, 92, 255, .3);
+            border-color: transparent;
+        }
+
+        .rubric-score {
+            text-align: right;
+            font-family: var(--font-display);
+            font-size: 17px;
+            font-weight: 800;
+            color: var(--violet-deep);
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Notes */
+        .notes-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 6px
+        }
+
+        .notes-wrap textarea {
+            width: 100%;
+            min-height: 76px;
+            resize: vertical;
+            border-radius: 16px;
+            border: 1.5px solid rgba(132, 120, 190, .16);
+            background: #fff;
+            padding: 12px 13px;
+            font-family: inherit;
+            font-size: 12px;
+            line-height: 1.5;
+            color: var(--ink);
+            outline: none;
+            transition: border-color .18s, box-shadow .18s;
+        }
+
+        .notes-wrap textarea:focus {
+            border-color: var(--violet);
+            box-shadow: 0 0 0 3px rgba(124, 92, 255, .12)
+        }
+
+        /* Actions */
+        .action-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap
+        }
+
+        .btn-primary {
+            flex: 1.2;
+            min-width: 160px;
+            height: 44px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #231b47, #17112f);
+            color: #fff;
+            font-size: 12.5px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            box-shadow: 0 10px 22px rgba(35, 27, 71, .26);
+            transition: transform .16s;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px)
+        }
+
+        .btn-primary i[data-lucide] {
+            width: 15px;
+            height: 15px
+        }
+
+        .btn-outline {
+            height: 44px;
+            padding: 0 16px;
+            border-radius: 999px;
+            background: #fff;
+            border: 1px solid var(--line-strong);
+            color: var(--ink);
+            font-size: 12px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn-outline:hover {
+            background: var(--violet-soft)
+        }
+
+        .btn-outline i[data-lucide] {
+            width: 14px;
+            height: 14px
+        }
+
+        /* Finalist strip */
+        .finalist-strip {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        .fin-card {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, .82);
+            border: 1.5px solid #fff;
+            box-shadow: 0 6px 16px rgba(110, 96, 180, .07);
+            cursor: pointer;
+            transition: transform .16s;
+        }
+
+        .fin-card:hover {
+            transform: translateY(-2px)
+        }
+
+        .fin-card img {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #fff
+        }
+
+        .fin-copy {
+            flex: 1;
+            min-width: 0
+        }
+
+        .fin-copy strong {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ink);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis
+        }
+
+        .fin-copy span {
+            display: block;
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 1px
+        }
+
+        .fin-score {
+            font-family: var(--font-display);
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--violet-deep);
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Publish outcome banner */
+        .publish-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+            padding: 16px 18px;
+            border-radius: 22px;
+            background: linear-gradient(120deg, rgba(124, 92, 255, .14), rgba(255, 184, 217, .18));
+            border: 1.5px solid #fff;
+            box-shadow: 0 10px 24px rgba(110, 96, 180, .1);
+        }
+
+        .publish-copy strong {
+            display: block;
+            font-family: var(--font-display);
+            font-size: 17px;
+            font-weight: 800;
+            color: var(--ink)
+        }
+
+        .publish-copy span {
+            display: block;
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 2px
+        }
+
+        /* ============================================================
+   MODALS
+   ============================================================ */
+        .modal-scrim {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: grid;
+            place-items: center;
+            padding: 20px;
+            background: rgba(46, 33, 104, .32);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .24s ease;
+        }
+
+        .modal-scrim.open {
+            opacity: 1;
+            pointer-events: auto
+        }
+
+        .modal-card {
+            width: min(480px, 100%);
+            border-radius: 30px;
+            background: rgba(255, 255, 255, .95);
+            border: 1.5px solid #fff;
+            box-shadow: 0 30px 70px rgba(46, 33, 104, .3);
+            padding: 24px;
+            transform: scale(.93);
+            opacity: 0;
+            transition: transform .34s var(--ease), opacity .22s ease;
+        }
+
+        .modal-scrim.open .modal-card {
+            transform: scale(1);
+            opacity: 1
+        }
+
+        .preview-banner {
+            border-radius: 20px;
+            padding: 16px;
+            background: linear-gradient(145deg, #271d54, #3a2a78);
+            color: #fff;
+            margin-bottom: 14px;
+            box-shadow: 0 14px 28px rgba(46, 33, 104, .24);
+        }
+
+        .preview-banner .tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 9px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .16);
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            color: #ffdf9e;
+        }
+
+        .preview-banner h4 {
+            font-family: var(--font-display);
+            font-size: 22px;
+            font-weight: 800;
+            margin-top: 8px;
+            line-height: 1.15;
+        }
+
+        .preview-banner p {
+            font-size: 11.5px;
+            color: rgba(255, 255, 255, .78);
+            margin-top: 5px;
+            line-height: 1.45
+        }
+
+        .preview-list {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            margin-bottom: 16px
+        }
+
+        .preview-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 11px;
+            border-radius: 14px;
+            background: #f6f4ff;
+            border: 1px solid #fff;
+        }
+
+        .preview-row img {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            object-fit: cover
+        }
+
+        .preview-row strong {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ink);
+            flex: 1
+        }
+
+        .preview-row span {
+            font-size: 10px;
+            font-weight: 800;
+            color: var(--violet-deep);
+            text-transform: uppercase;
+            letter-spacing: .06em
+        }
+
+        .orb {
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            margin: 0 auto 16px;
+            display: grid;
+            place-items: center;
+            color: #fff;
+            background: linear-gradient(145deg, #ffd37a, #e8a23c);
+            box-shadow: 0 14px 30px rgba(232, 162, 60, .32);
+        }
+
+        .orb.violet {
+            background: linear-gradient(145deg, #7c5cff, #5fd4ff);
+            box-shadow: 0 14px 30px rgba(124, 92, 255, .32)
+        }
+
+        .orb i[data-lucide] {
+            width: 32px;
+            height: 32px;
+            stroke-width: 2.3
+        }
+
+        .modal-card h3 {
+            font-family: var(--font-display);
+            font-size: 23px;
+            font-weight: 800;
+            color: var(--ink);
+            text-align: center;
+        }
+
+        .modal-card p {
+            font-size: 12.5px;
+            line-height: 1.55;
+            color: var(--muted);
+            margin: 8px 0 18px;
+            text-align: center;
+        }
+
+        .modal-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 9px
+        }
+
+        .btn-outline-full {
+            width: 100%;
+            height: 42px;
+            border-radius: 999px;
+            background: #fff;
+            border: 1px solid var(--line-strong);
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ink);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn-outline-full:hover {
+            background: var(--violet-soft)
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 28px;
+            transform: translate(-50%, 16px);
+            z-index: 120;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 11px 18px;
+            border-radius: 999px;
+            background: var(--violet-deep);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 700;
+            box-shadow: 0 16px 36px rgba(46, 33, 104, .32);
+            opacity: 0;
+            pointer-events: none;
+            transition: all .3s var(--ease);
+            max-width: calc(100vw - 32px);
+        }
+
+        .toast.show {
+            transform: translate(-50%, 0);
+            opacity: 1
+        }
+
+        .toast i[data-lucide] {
+            width: 14px;
+            height: 14px;
+            color: #9be7c4
+        }
+
+        .rise {
+            opacity: 0;
+            transform: translateY(10px);
+            animation: rise .65s var(--ease) forwards;
+            animation-delay: var(--d, 0s)
+        }
+
+        @keyframes rise {
+            to {
+                opacity: 1;
+                transform: none
+            }
+        }
+
+        /* Responsive */
+        @media (max-width:1200px) {
+            .workspace {
+                grid-template-columns: 295px minmax(0, 1fr)
+            }
+        }
+
+        @media (max-width:1040px) {
+            .kpi-row {
+                grid-template-columns: repeat(2, minmax(0, 1fr))
+            }
+
+            .workspace {
+                grid-template-columns: 1fr
+            }
+
+            .queue-panel {
+                position: static
+            }
+
+            .queue-list {
+                max-height: 300px
+            }
+
+            .finalist-strip {
+                grid-template-columns: 1fr 1fr
+            }
+        }
+
+        @media (max-width:860px) {
+            body {
+                padding: 12px
+            }
+
+            .app-frame {
+                grid-template-columns: 1fr;
+                border-radius: 30px
+            }
+
+            .rail {
+                flex-direction: row;
+                border-right: 0;
+                border-bottom: 1px solid rgba(255, 255, 255, .85);
+                padding: 12px 16px;
+                overflow-x: auto;
+            }
+
+            .brand-dot {
+                margin-bottom: 0;
+                margin-right: 6px
+            }
+
+            .rail-btn.active::after {
+                display: none
+            }
+
+            .main {
+                padding: 16px
+            }
+
+            .top-search {
+                order: 3;
+                width: 100%;
+                margin-left: 0
+            }
+
+            .candidate-banner {
+                grid-template-columns: 88px minmax(0, 1fr)
+            }
+
+            .cand-photo {
+                width: 88px;
+                height: 88px
+            }
+
+            .score-orb {
+                grid-column: 1 / -1;
+                justify-self: center
+            }
+
+            .rubric-row {
+                grid-template-columns: 1fr 50px
+            }
+
+            .score-dots {
+                grid-column: 1 / -1
+            }
+        }
+
+        @media (max-width:560px) {
+            .finalist-strip {
+                grid-template-columns: 1fr
+            }
+
+            .avatar-stack {
+                display: none
+            }
+
+            .action-row {
+                flex-direction: column
+            }
+
+            .btn-primary,
+            .btn-outline {
+                width: 100%;
+                flex: none
+            }
+        }
+
+        @media (prefers-reduced-motion:reduce) {
+
+            *,
+            *::before,
+            *::after {
+                animation-duration: .001ms !important;
+                transition-duration: .001ms !important
+            }
+
+            .rise {
+                opacity: 1;
+                transform: none
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="app-frame">
+        <!-- ============ RAIL ============ -->
+        <aside class="rail" aria-label="Primary navigation">
+            <div class="brand-dot">MK</div>
+
+            <button class="rail-btn" title="Overview" onclick="toast('Overview · switch tab in full app')"><i
+                    data-lucide="layout-grid"></i></button>
+            <button class="rail-btn" title="Identity verification" onclick="toast('Identity verification')"><i
+                    data-lucide="scan-face"></i></button>
+            <button class="rail-btn" title="Portfolio review" onclick="toast('Portfolio review')"><i
+                    data-lucide="images"></i></button>
+            <button class="rail-btn active" title="Selection & Outcome">
+                <i data-lucide="trophy"></i><span class="dot"></span>
+            </button>
+            <button class="rail-btn" title="Events & Live" onclick="toast('Events & Live stage')"><i
+                    data-lucide="calendar-days"></i></button>
+            <button class="rail-btn" title="Reports" onclick="toast('Reports & exports')"><i
+                    data-lucide="bar-chart-3"></i></button>
+            <button class="rail-btn" title="Settings" onclick="toast('Portal settings')"><i
+                    data-lucide="settings"></i></button>
+
+            <div class="rail-spacer"></div>
+            <img class="rail-avatar"
+                src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=160&auto=format&fit=crop"
+                alt="Aishwarya Rao" />
+        </aside>
+
+        <!-- ============ MAIN ============ -->
+        <main class="main">
+
+            <!-- TOPBAR -->
+            <header class="topbar rise" style="--d:.02s">
+                <div class="top-title">
+                    <h1>Selection & Final Outcome</h1>
+                    <span>Miss Karnataka 2027 · <b id="headerStatus">Outcome draft</b></span>
+                </div>
+
+                <div class="top-search">
+                    <i data-lucide="search"></i>
+                    <input id="searchInput" type="text" placeholder="Search finalist, code, or stage…" />
+                </div>
+
+                <div class="avatar-stack" title="Judging panel">
+                    <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=120&auto=format&fit=crop"
+                        alt="" />
+                    <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=120&auto=format&fit=crop"
+                        alt="" />
+                    <img src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?q=80&w=120&auto=format&fit=crop"
+                        alt="" />
+                    <span class="more">+5</span>
+                </div>
+
+                <button class="top-icon" aria-label="Notifications"><i data-lucide="bell"></i><span
+                        class="ping"></span></button>
+                <button class="pill-btn gold" id="publishTopBtn">
+                    Publish outcome <i data-lucide="send"></i>
+                </button>
+            </header>
+
+            <!-- KPI BENTO -->
+            <section class="kpi-row rise" style="--d:.06s" aria-label="Selection metrics">
+                <button class="kpi-card k1" data-jump="shortlisted">
+                    <div class="kpi-top">
+                        <span class="kpi-icon"><i data-lucide="list-checks"></i></span>
+                        <i data-lucide="chevron-right" style="width:16px;height:16px;opacity:.7"></i>
+                    </div>
+                    <div class="kpi-num" id="kpiShortlist">64</div>
+                    <div class="kpi-label">Shortlisted</div>
+                    <div class="kpi-sub">verified pool</div>
+                </button>
+
+                <button class="kpi-card k2" data-jump="finalist">
+                    <div class="kpi-top">
+                        <span class="kpi-icon"><i data-lucide="sparkles"></i></span>
+                        <i data-lucide="chevron-right" style="width:16px;height:16px;opacity:.7"></i>
+                    </div>
+                    <div class="kpi-num" id="kpiFinalists">18</div>
+                    <div class="kpi-label">Finalists</div>
+                    <div class="kpi-sub">advancing to stage</div>
+                </button>
+
+                <button class="kpi-card k3" data-jump="scored">
+                    <div class="kpi-top">
+                        <span class="kpi-icon"><i data-lucide="star"></i></span>
+                        <i data-lucide="chevron-right" style="width:16px;height:16px;opacity:.7"></i>
+                    </div>
+                    <div class="kpi-num" id="kpiScored">52</div>
+                    <div class="kpi-label">Rubrics scored</div>
+                    <div class="kpi-sub">weighted totals</div>
+                </button>
+
+                <button class="kpi-card k4" data-jump="all">
+                    <div class="kpi-top">
+                        <span class="kpi-icon"><i data-lucide="crown"></i></span>
+                        <i data-lucide="chevron-right" style="width:16px;height:16px;opacity:.7"></i>
+                    </div>
+                    <div class="kpi-num" id="kpiWinners">3</div>
+                    <div class="kpi-label">Court titles</div>
+                    <div class="kpi-sub">winner + runners-up</div>
+                </button>
+            </section>
+
+            <!-- WORKSPACE -->
+            <section class="workspace rise" style="--d:.1s">
+
+                <!-- QUEUE -->
+                <aside class="queue-panel" aria-label="Selection queue">
+                    <div class="queue-head">
+                        <h2>Shortlist queue <span id="viewCount">6</span></h2>
+                    </div>
+
+                    <div class="q-tabs" role="tablist">
+                        <button class="q-tab active" data-tab="all">All</button>
+                        <button class="q-tab" data-tab="shortlisted">Shortlisted</button>
+                        <button class="q-tab" data-tab="finalist">Finalists</button>
+                        <button class="q-tab" data-tab="winner">Court</button>
+                    </div>
+
+                    <div class="queue-list" id="queueList"></div>
+
+                    <div class="queue-foot">
+                        <span>Deliberation sample · synced now</span>
+                        <span>J / K to move</span>
+                    </div>
+                </aside>
+
+                <!-- DELIBERATION STAGE -->
+                <section class="studio-panel" id="studioPanel" aria-live="polite"></section>
+
+            </section>
+        </main>
+    </div>
+
+    <!-- ============================================================
+     PUBLISH PREVIEW MODAL
+     ============================================================ -->
+    <div class="modal-scrim" id="previewScrim" role="dialog" aria-modal="true" aria-labelledby="previewTitle">
+        <div class="modal-card">
+            <div class="orb"><i data-lucide="send"></i></div>
+            <h3 id="previewTitle">Publish final outcome?</h3>
+            <p>Contestants will receive their stage result and an announcement dispatch will be scheduled.</p>
+
+            <div class="preview-banner">
+                <span class="tag"><i data-lucide="crown" style="width:11px;height:11px"></i> Contestant preview</span>
+                <h4>Miss Karnataka 2027 · Final Court</h4>
+                <p id="previewSubtitle">Winner and runners-up will be revealed to all verified contestants.</p>
+            </div>
+
+            <div class="preview-list" id="previewList"></div>
+
+            <div class="modal-actions">
+                <button class="btn-outline-full" id="previewCancel">Keep editing</button>
+                <button class="pill-btn gold" id="previewConfirm" style="justify-content:center">
+                    Lock & publish
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+     PUBLISHED SUCCESS MODAL
+     ============================================================ -->
+    <div class="modal-scrim" id="successScrim" role="dialog" aria-modal="true" aria-labelledby="successTitle">
+        <div class="modal-card">
+            <div class="orb violet"><i data-lucide="party-popper"></i></div>
+            <h3 id="successTitle">Outcome published</h3>
+            <p id="successText">Final court and stage results are now live on contestant apps and the portal.</p>
+            <div class="modal-actions">
+                <button class="btn-outline-full" id="successViewBtn">View summary</button>
+                <button class="pill-btn" id="successCloseBtn" style="justify-content:center">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+     TOAST
+     ============================================================ -->
+    <div class="toast" id="toast"><i data-lucide="check-circle-2"></i><span id="toastText">Done</span></div>
+
+    <script>
+        /* ============================================================
+           DATA
+           ============================================================ */
+        const AVATARS = [
+            'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=500&auto=format&fit=crop',
+            'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=500&auto=format&fit=crop',
+            'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?q=80&w=500&auto=format&fit=crop',
+            'https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=500&auto=format&fit=crop',
+            'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?q=80&w=500&auto=format&fit=crop',
+            'https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=500&auto=format&fit=crop',
+            'https://images.unsplash.com/photo-1524250502761-1ac6f2e30d43?q=80&w=500&auto=format&fit=crop'
+        ];
+
+        const WEIGHTS = {
+            stagePresence: 0.30,
+            portfolio: 0.25,
+            communication: 0.25,
+            brandFit: 0.20
+        };
+
+        const CANDIDATES = [
+            {
+                id: 'ananya', name: 'Ananya Sharma', code: 'MK27-811FFB', avatar: AVATARS[0],
+                stage: 'finalist', title: '', note: 'Poised stage walk and standout editorial portfolio.',
+                scores: { stagePresence: 9, portfolio: 9, communication: 8, brandFit: 9 }
+            },
+            {
+                id: 'sneha', name: 'Sneha Kulkarni', code: 'MK27-9E77D0', avatar: AVATARS[1],
+                stage: 'finalist', title: '', note: 'Strong Q&A clarity; portfolio frames approved.',
+                scores: { stagePresence: 8, portfolio: 9, communication: 8, brandFit: 8 }
+            },
+            {
+                id: 'priya', name: 'Priya Desai', code: 'MK27-4C21A9', avatar: AVATARS[5],
+                stage: 'winner', title: '2nd Runner Up', note: 'Consistent across all rounds; strong community fit.',
+                scores: { stagePresence: 8, portfolio: 8, communication: 9, brandFit: 9 }
+            },
+            {
+                id: 'meera', name: 'Meera Nair', code: 'MK27-2B45F1', avatar: AVATARS[2],
+                stage: 'finalist', title: '', note: 'Elegant editorial presence; KYC resolved.',
+                scores: { stagePresence: 8, portfolio: 8, communication: 7, brandFit: 8 }
+            },
+            {
+                id: 'tara', name: 'Tara Shetty', code: 'MK27-8A09C5', avatar: AVATARS[6],
+                stage: 'winner', title: 'Miss Karnataka 2027', note: 'Top weighted score; unanimous panel selection.',
+                scores: { stagePresence: 9, portfolio: 10, communication: 9, brandFit: 10 }
+            },
+            {
+                id: 'divya', name: 'Divya Hegde', code: 'MK27-5F90E8', avatar: AVATARS[3],
+                stage: 'shortlisted', title: '', note: 'Awaiting final rubric confirmation.',
+                scores: { stagePresence: 7, portfolio: 8, communication: 7, brandFit: 7 }
+            },
+            {
+                id: 'kavya', name: 'Kavya Reddy', code: 'MK27-7A10C3', avatar: AVATARS[4],
+                stage: 'shortlisted', title: '', note: 'Portfolio frame re-upload resolved; ready for deliberation.',
+                scores: { stagePresence: 7, portfolio: 8, communication: 7, brandFit: 8 }
+            }
+        ];
+
+        /* ============================================================
+           STATE
+           ============================================================ */
+        const state = {
+            activeTab: 'all',
+            search: '',
+            selectedId: 'tara',
+            published: false,
+            shortlistCount: 64,
+            finalistsCount: 18,
+            scoredCount: 52,
+            winnersCount: 3
+        };
+
+        const $ = s => document.querySelector(s);
+        const queueList = $('#queueList');
+        const studioPanel = $('#studioPanel');
+        const viewCount = $('#viewCount');
+
+        /* ============================================================
+           HELPERS
+           ============================================================ */
+        function weightedScore(c) {
+            const raw =
+                c.scores.stagePresence * WEIGHTS.stagePresence +
+                c.scores.portfolio * WEIGHTS.portfolio +
+                c.scores.communication * WEIGHTS.communication +
+                c.scores.brandFit * WEIGHTS.brandFit;
+            return Math.round(raw * 10); // out of 100
+        }
+
+        function stageMeta(stage, title) {
+            switch (stage) {
+                case 'winner': return { label: title || 'COURT', tone: 'gold', icon: 'crown' };
+                case 'finalist': return { label: 'FINALIST', tone: 'violet', icon: 'sparkles' };
+                case 'shortlisted': return { label: 'SHORTLISTED', tone: 'dim', icon: 'list-checks' };
+                default: return { label: 'SHORTLISTED', tone: 'dim', icon: 'list-checks' };
+            }
+        }
+
+        function visibleCandidates() {
+            return CANDIDATES.filter(c => {
+                const q = state.search.trim().toLowerCase();
+                const searchOk = !q || `${c.name} ${c.code} ${c.title}`.toLowerCase().includes(q);
+                const tabOk = state.activeTab === 'all' || c.stage === state.activeTab;
+                return searchOk && tabOk;
+            });
+        }
+
+        function currentCandidate() {
+            return CANDIDATES.find(c => c.id === state.selectedId) || null;
+        }
+
+        function sortedByScore(list) {
+            return [...list].sort((a, b) => weightedScore(b) - weightedScore(a));
+        }
+
+        /* ============================================================
+           RENDER QUEUE
+           ============================================================ */
+        function renderQueue() {
+            const list = visibleCandidates();
+            viewCount.textContent = list.length;
+
+            if (!list.length) {
+                queueList.innerHTML = `<div class="queue-empty">No candidates match this view.<br><br>
+      <button class="btn-outline" onclick="resetFilters()">Reset filters</button></div>`;
+                return;
+            }
+
+            queueList.innerHTML = list.map(c => {
+                const sm = stageMeta(c.stage, c.title);
+                const score = weightedScore(c);
+                return `
+      <button class="q-item ${c.id === state.selectedId ? 'selected' : ''}" data-id="${c.id}" type="button">
+        <img class="q-avatar" src="${c.avatar}" alt="${c.name}" />
+        <div class="q-body">
+          <div class="q-name">${c.name} <span class="q-code">${c.code}</span></div>
+          <div class="q-tags">
+            <span class="pill ${sm.tone}">${sm.label}</span>
+            <span class="pill dim">${score}/100</span>
+          </div>
+          <div class="stripe-row"><i data-lucide="${sm.icon}"></i> ${c.title || (c.stage === 'finalist' ? 'Finalist deliberation' : 'Shortlist pool')}</div>
+        </div>
+        <span class="q-chev"><i data-lucide="chevron-right"></i></span>
+      </button>
+    `;
+            }).join('');
+
+            queueList.querySelectorAll('.q-item').forEach(btn => {
+                btn.addEventListener('click', () => selectCandidate(btn.dataset.id));
+            });
+
+            lucide.createIcons();
+        }
+
+        function resetFilters() {
+            state.activeTab = 'all';
+            state.search = '';
+            $('#searchInput').value = '';
+            document.querySelectorAll('.q-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === 'all'));
+            renderAll();
+        }
+
+        /* ============================================================
+           RENDER STUDIO
+           ============================================================ */
+        function renderStudio() {
+            const c = currentCandidate();
+            if (!c) {
+                studioPanel.innerHTML = `
+      <div class="empty-studio" style="padding:64px 24px;text-align:center">
+        <h3 style="font-family:var(--font-display);font-size:22px;font-weight:800">No candidate selected</h3>
+        <p style="font-size:12px;color:var(--muted);margin:8px 0 14px">Switch filter or reset to select a candidate.</p>
+        <button class="btn-outline" onclick="resetFilters()">Reset filters</button>
+      </div>
+    `;
+                return;
+            }
+
+            const score = weightedScore(c);
+            const sm = stageMeta(c.stage, c.title);
+            const topFinalists = sortedByScore(CANDIDATES.filter(x => x.stage === 'finalist' || x.stage === 'winner')).slice(0, 3);
+
+            const ringRadius = 37;
+            const ringCirc = 2 * Math.PI * ringRadius;
+            const ringOffset = ringCirc * (1 - score / 100);
+
+            studioPanel.innerHTML = `
+    <div class="studio-head">
+      <div>
+        <div class="studio-kicker">Deliberation & Final Outcome</div>
+        <h2>${c.name}</h2>
+        <div class="studio-code">${c.code} · Miss Karnataka 2027</div>
+      </div>
+      <div class="studio-head-right">
+        <span class="pill ${sm.tone}" style="height:26px;padding:0 11px;font-size:9.5px">${sm.label}</span>
+        <button class="circle-arrow" data-nav="-1" aria-label="Previous candidate"><i data-lucide="chevron-left"></i></button>
+        <button class="circle-arrow" data-nav="1" aria-label="Next candidate"><i data-lucide="chevron-right"></i></button>
+      </div>
+    </div>
+
+    <div class="studio-body">
+      <div class="candidate-banner">
+        <div class="cand-photo"><img src="${c.avatar}" alt="${c.name}" /></div>
+        <div class="cand-copy">
+          <strong>${c.name}</strong>
+          <span>${c.code} · KYC & Portfolio verified</span>
+          <div class="cand-chips">
+            <span class="pill ${sm.tone}"><i data-lucide="${sm.icon}"></i> ${sm.label}</span>
+            <span class="pill ok"><i data-lucide="check"></i> Cleared for selection</span>
+            ${c.title ? `<span class="pill gold"><i data-lucide="crown"></i> ${c.title}</span>` : ''}
+          </div>
+        </div>
+        <div class="score-orb" aria-label="Weighted score ${score} out of 100">
+          <svg width="88" height="88" viewBox="0 0 88 88">
+            <defs>
+              <linearGradient id="scoreGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#7c5cff"/>
+                <stop offset="100%" stop-color="#5fd4ff"/>
+              </linearGradient>
+            </defs>
+            <circle cx="44" cy="44" r="${ringRadius}" fill="none" stroke="rgba(124,92,255,.14)" stroke-width="8"/>
+            <circle cx="44" cy="44" r="${ringRadius}" fill="none" stroke="url(#scoreGrad)" stroke-width="8"
+                    stroke-linecap="round" stroke-dasharray="${ringCirc.toFixed(1)}" stroke-dashoffset="${ringOffset.toFixed(1)}"/>
+          </svg>
+          <div class="val"><div><strong>${score}</strong><small>/ 100</small></div></div>
+        </div>
+      </div>
+
+      <div class="stage-box">
+        <div class="sec-label">
+          <span>Stage progression</span>
+          <span>Set final standing</span>
+        </div>
+        <div class="stage-pills">
+          <button class="stage-pill ${c.stage === 'shortlisted' ? 'active' : ''}" data-stage="shortlisted">
+            <i data-lucide="list-checks"></i> Shortlisted
+          </button>
+          <button class="stage-pill ${c.stage === 'finalist' ? 'active' : ''}" data-stage="finalist">
+            <i data-lucide="sparkles"></i> Finalist
+          </button>
+          <button class="stage-pill gold ${c.stage === 'winner' ? 'active gold' : ''}" data-stage="winner">
+            <i data-lucide="crown"></i> Winner / Court
+          </button>
+        </div>
+      </div>
+
+      <div class="rubric-wrap">
+        <div class="sec-label">
+          <span>Judging rubric</span>
+          <span>Weighted: 30 / 25 / 25 / 20</span>
+        </div>
+
+        ${[
+                    ['stagePresence', 'Stage Presence', 'Walk, poise & confidence', '30%'],
+                    ['portfolio', 'Editorial Portfolio', 'Frame quality & range', '25%'],
+                    ['communication', 'Communication & Q&A', 'Clarity & presence', '25%'],
+                    ['brandFit', 'Community & Brand Fit', 'Values & ambassadorship', '20%']
+                ].map(([key, title, sub]) => `
+          <div class="rubric-row">
+            <div class="rubric-name">
+              <strong>${title}</strong>
+              <span>${sub} · ${key === 'stagePresence' ? '30%' : key === 'portfolio' ? '25%' : key === 'communication' ? '25%' : '20%'}</span>
+            </div>
+            <div class="score-dots" data-score-key="${key}">
+              ${Array.from({ length: 10 }, (_, i) => {
+                    const n = i + 1;
+                    return `<button class="sdot ${c.scores[key] === n ? 'active' : ''}" data-val="${n}">${n}</button>`;
+                }).join('')}
+            </div>
+            <div class="rubric-score">${c.scores[key]}/10</div>
+          </div>
+        `).join('')}
+      </div>
+
+      <div class="notes-wrap">
+        <div class="sec-label" style="padding:0 2px">
+          <span>Deliberation remarks</span>
+          <span>Audited · panel visible</span>
+        </div>
+        <textarea id="remarksInput" placeholder="Record panel remarks and rationale for the final decision…">${c.note || ''}</textarea>
+      </div>
+
+      <div class="action-row">
+        <button class="btn-primary" id="saveStageBtn"><i data-lucide="check"></i> Save decision</button>
+        <button class="btn-outline" id="compareFinalistsBtn"><i data-lucide="columns-2"></i> Top finalists</button>
+        <button class="btn-outline" id="openPreviewBtn"><i data-lucide="send"></i> Preview outcome</button>
+      </div>
+
+      <div>
+        <div class="sec-label" style="padding:0 2px 8px">
+          <span>Top finalists · live ranking</span>
+          <span>Weighted score</span>
+        </div>
+        <div class="finalist-strip">
+          ${topFinalists.map(f => `
+            <div class="fin-card" data-select="${f.id}">
+              <img src="${f.avatar}" alt="${f.name}" />
+              <div class="fin-copy">
+                <strong>${f.name}</strong>
+                <span>${f.title || 'Finalist'}</span>
+              </div>
+              <div class="fin-score">${weightedScore(f)}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="publish-banner">
+        <div class="publish-copy">
+          <strong>${state.published ? 'Outcome is published' : 'Ready to publish final outcome?'}</strong>
+          <span>${state.published ? 'Contestants have been notified and the court is live.' : 'Preview the contestant-facing card, then lock and publish.'}</span>
+        </div>
+        <button class="pill-btn gold" id="publishInlineBtn" ${state.published ? 'disabled style="opacity:.6"' : ''}>
+          ${state.published ? 'Published' : 'Publish outcome'} <i data-lucide="${state.published ? 'check' : 'send'}"></i>
+        </button>
+      </div>
+    </div>
+  `;
+
+            lucide.createIcons();
+            bindStudioEvents(c);
+        }
+
+        function bindStudioEvents(c) {
+            studioPanel.querySelectorAll('[data-nav]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const list = visibleCandidates();
+                    if (!list.length) return;
+                    const idx = list.findIndex(x => x.id === state.selectedId);
+                    const next = (idx + Number(btn.dataset.nav) + list.length) % list.length;
+                    selectCandidate(list[next].id);
+                });
+            });
+
+            // stage pills
+            studioPanel.querySelectorAll('[data-stage]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    if (state.published) { toast('Outcome already published'); return; }
+                    const newStage = btn.dataset.stage;
+                    c.stage = newStage;
+                    if (newStage === 'winner') {
+                        c.title = c.title || 'Court Title';
+                    } else {
+                        c.title = '';
+                    }
+                    updateKpis();
+                    toast(`${c.name} moved to ${stageMeta(c.stage, c.title).label}`);
+                    renderAll();
+                });
+            });
+
+            // rubric score dots
+            studioPanel.querySelectorAll('[data-score-key]').forEach(group => {
+                const key = group.dataset.scoreKey;
+                group.querySelectorAll('.sdot').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        if (state.published) { toast('Outcome already published'); return; }
+                        c.scores[key] = Number(btn.dataset.val);
+                        renderStudio();
+                    });
+                });
+            });
+
+            // remarks
+            const remarks = $('#remarksInput');
+            if (remarks) {
+                remarks.addEventListener('input', () => {
+                    c.note = remarks.value;
+                    state.scoredCount = Math.min(state.shortlistCount, state.scoredCount);
+                });
+            }
+
+            // actions
+            $('#saveStageBtn').addEventListener('click', () => {
+                const remarksVal = $('#remarksInput').value.trim();
+                c.note = remarksVal;
+                toast(`Decision saved for ${c.name} · ${weightedScore(c)}/100`);
+                renderAll();
+            });
+
+            $('#compareFinalistsBtn').addEventListener('click', () => {
+                const top = sortedByScore(CANDIDATES.filter(x => x.stage === 'finalist' || x.stage === 'winner'))[0];
+                if (top) { selectCandidate(top.id); toast(`Focused on top finalist · ${top.name}`); }
+            });
+
+            $('#openPreviewBtn').addEventListener('click', openPreviewModal);
+            const inlinePublish = $('#publishInlineBtn');
+            if (inlinePublish) inlinePublish.addEventListener('click', openPreviewModal);
+        }
+
+        /* ============================================================
+           PREVIEW & PUBLISH FLOW
+           ============================================================ */
+        function openPreviewModal() {
+            const winners = CANDIDATES.filter(c => c.stage === 'winner').sort((a, b) => weightedScore(b) - weightedScore(a));
+            const finalists = CANDIDATES.filter(c => c.stage === 'finalist').sort((a, b) => weightedScore(b) - weightedScore(a));
+
+            const previewList = $('#previewList');
+            const rows = [
+                ...winners.map(w => ({ ...w, tag: w.title || 'Court Title' })),
+                ...finalists.slice(0, 2).map(f => ({ ...f, tag: 'Finalist' }))
+            ];
+
+            previewList.innerHTML = rows.length
+                ? rows.map(r => `
+        <div class="preview-row">
+          <img src="${r.avatar}" alt="" />
+          <strong>${r.name} · ${r.code}</strong>
+          <span>${r.tag}</span>
+        </div>
+      `).join('')
+                : `<div class="preview-row"><strong>No court titles assigned yet</strong><span>Draft</span></div>`;
+
+            $('#previewSubtitle').textContent = `${winners.length} court title${winners.length === 1 ? '' : 's'} and ${finalists.length} finalist${finalists.length === 1 ? '' : 's'} will be announced.`;
+            openScrim('#previewScrim');
+        }
+
+        function confirmPublish() {
+            state.published = true;
+            state.winnersCount = CANDIDATES.filter(c => c.stage === 'winner').length;
+            updateKpis();
+            closeScrim('#previewScrim');
+            $('#headerStatus').textContent = 'Published · live';
+            openScrim('#successScrim');
+            renderAll();
+        }
+
+        /* ============================================================
+           KPI + SELECTION
+           ============================================================ */
+        function updateKpis() {
+            $('#kpiShortlist').textContent = state.shortlistCount;
+            $('#kpiFinalists').textContent = CANDIDATES.filter(c => c.stage === 'finalist').length + 15;
+            $('#kpiScored').textContent = state.scoredCount;
+            $('#kpiWinners').textContent = CANDIDATES.filter(c => c.stage === 'winner').length;
+        }
+
+        function selectCandidate(id) {
+            const c = CANDIDATES.find(x => x.id === id);
+            if (!c) return;
+            state.selectedId = id;
+            renderAll();
+            if (window.innerWidth < 1040) {
+                studioPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        function renderAll() {
+            const list = visibleCandidates();
+            if (!list.some(c => c.id === state.selectedId)) {
+                const next = list[0];
+                state.selectedId = next ? next.id : null;
+            }
+            renderQueue();
+            renderStudio();
+        }
+
+        /* ============================================================
+           BINDINGS
+           ============================================================ */
+        document.querySelectorAll('.q-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.q-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                state.activeTab = tab.dataset.tab;
+                renderAll();
+            });
+        });
+
+        document.querySelectorAll('[data-jump]').forEach(card => {
+            card.addEventListener('click', () => {
+                const jump = card.dataset.jump;
+                if (jump === 'scored') {
+                    toast(`${state.scoredCount} of ${state.shortlistCount} rubrics scored`);
+                    return;
+                }
+                const tabName = jump === 'finalist' ? 'finalist' : jump === 'shortlisted' ? 'shortlisted' : 'all';
+                const tab = document.querySelector(`.q-tab[data-tab="${tabName}"]`);
+                if (tab) tab.click();
+                document.querySelector('.queue-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+        });
+
+        $('#searchInput').addEventListener('input', e => {
+            state.search = e.target.value;
+            renderAll();
+        });
+
+        $('#publishTopBtn').addEventListener('click', openPreviewModal);
+
+        /* Preview modal */
+        $('#previewCancel').addEventListener('click', () => closeScrim('#previewScrim'));
+        $('#previewConfirm').addEventListener('click', confirmPublish);
+
+        /* Success modal */
+        $('#successCloseBtn').addEventListener('click', () => closeScrim('#successScrim'));
+        $('#successViewBtn').addEventListener('click', () => {
+            closeScrim('#successScrim');
+            toast('Summary ready · Miss Karnataka 2027 court published');
+        });
+
+        /* Scrim helpers */
+        function openScrim(sel) {
+            $(sel).classList.add('open');
+            document.body.style.overflow = 'hidden';
+        }
+        function closeScrim(sel) {
+            $(sel).classList.remove('open');
+            if (!document.querySelector('.modal-scrim.open')) document.body.style.overflow = '';
+        }
+        ['#previewScrim', '#successScrim'].forEach(sel => {
+            $(sel).addEventListener('click', e => {
+                if (e.target === $(sel)) closeScrim(sel);
+            });
+        });
+
+        /* Keyboard */
+        document.addEventListener('keydown', e => {
+            const typing = ['INPUT', 'TEXTAREA'].includes(e.target.tagName) || e.target.isContentEditable;
+
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal-scrim.open').forEach(sc => closeScrim('#' + sc.id));
+                if (typing) e.target.blur();
+                return;
+            }
+            if (e.key === '/' && !typing) {
+                e.preventDefault();
+                $('#searchInput').focus();
+                return;
+            }
+            if (!typing && (e.key === 'j' || e.key === 'J')) {
+                const list = visibleCandidates();
+                if (!list.length) return;
+                e.preventDefault();
+                const idx = list.findIndex(c => c.id === state.selectedId);
+                selectCandidate(list[(idx + 1) % list.length].id);
+            }
+            if (!typing && (e.key === 'k' || e.key === 'K')) {
+                const list = visibleCandidates();
+                if (!list.length) return;
+                e.preventDefault();
+                const idx = list.findIndex(c => c.id === state.selectedId);
+                selectCandidate(list[(idx - 1 + list.length) % list.length].id);
+            }
+        });
+
+        /* Toast */
+        let toastTimer;
+        function toast(msg) {
+            const el = $('#toast');
+            $('#toastText').textContent = msg;
+            el.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+        }
+
+        /* Boot */
+        updateKpis();
+        renderAll();
+        lucide.createIcons();
+    </script>
+</body>
+
+</html>

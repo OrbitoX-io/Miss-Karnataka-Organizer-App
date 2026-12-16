@@ -1,0 +1,2217 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Miss Karnataka · Organizer Overview</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <style>
+        :root {
+            --ink: #1e1836;
+            --ink-soft: #4a4268;
+            --muted: #8a84a6;
+            --faint: #b3aecb;
+
+            --panel: rgba(255, 255, 255, .72);
+            --panel-solid: #ffffff;
+            --panel-soft: rgba(245, 244, 255, .85);
+            --line: rgba(132, 120, 190, .14);
+            --line-strong: rgba(132, 120, 190, .24);
+
+            --violet: #7c5cff;
+            --violet-soft: #eee9ff;
+            --violet-deep: #2e2168;
+            --cyan: #5fd4ff;
+            --mint: #5eead4;
+            --blush: #ffb8d9;
+            --peach: #ffd8b8;
+            --amber: #e8a23c;
+            --crimson: #e4647a;
+            --emerald: #34b38a;
+
+            --font-display: 'Outfit', sans-serif;
+            --font-body: 'Plus Jakarta Sans', sans-serif;
+            --ease: cubic-bezier(.22, 1, .36, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        html,
+        body {
+            min-height: 100%
+        }
+
+        body {
+            font-family: var(--font-body);
+            font-size: 13px;
+            color: var(--ink);
+            background:
+                radial-gradient(900px 520px at 8% 4%, #c9ecff 0%, transparent 58%),
+                radial-gradient(820px 540px at 92% 12%, #ffd9ec 0%, transparent 58%),
+                radial-gradient(900px 620px at 52% 96%, #e1d8ff 0%, transparent 62%),
+                linear-gradient(135deg, #d9f1ff 0%, #ece4ff 48%, #ffe6f2 100%);
+            min-height: 100vh;
+            padding: 26px;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+
+        button {
+            font-family: inherit;
+            border: 0;
+            background: none;
+            color: inherit;
+            cursor: pointer
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--violet);
+            outline-offset: 2px;
+            border-radius: 12px
+        }
+
+        /* ============================================================
+   FLOATING APP FRAME
+   ============================================================ */
+        .app-frame {
+            max-width: 1440px;
+            margin: 0 auto;
+            min-height: calc(100vh - 52px);
+            border-radius: 42px;
+            background: rgba(255, 255, 255, .56);
+            backdrop-filter: blur(28px);
+            -webkit-backdrop-filter: blur(28px);
+            border: 1.5px solid rgba(255, 255, 255, .9);
+            box-shadow:
+                0 40px 90px rgba(92, 78, 160, .18),
+                0 8px 24px rgba(92, 78, 160, .08),
+                inset 0 2px 0 rgba(255, 255, 255, .95);
+            display: grid;
+            grid-template-columns: 86px minmax(0, 1fr);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .app-frame::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(500px 300px at 82% 0%, rgba(255, 184, 217, .22), transparent 65%),
+                radial-gradient(420px 260px at 24% 100%, rgba(95, 212, 255, .18), transparent 65%);
+            pointer-events: none;
+        }
+
+        /* ============================================================
+   LEFT CLAY ICON RAIL
+   ============================================================ */
+        .rail {
+            position: relative;
+            z-index: 2;
+            padding: 20px 14px 18px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, .58);
+            border-right: 1px solid rgba(255, 255, 255, .85);
+            box-shadow: inset -1px 0 0 rgba(132, 120, 190, .08);
+        }
+
+        .brand-dot {
+            width: 48px;
+            height: 48px;
+            border-radius: 16px;
+            background: linear-gradient(145deg, #231b47, #17112f);
+            color: #fff;
+            display: grid;
+            place-items: center;
+            font-family: var(--font-display);
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: .02em;
+            box-shadow: 0 10px 22px rgba(35, 27, 71, .28), inset 0 1px 0 rgba(255, 255, 255, .2);
+            margin-bottom: 14px;
+        }
+
+        .rail-btn {
+            position: relative;
+            width: 48px;
+            height: 48px;
+            border-radius: 16px;
+            display: grid;
+            place-items: center;
+            color: var(--ink-soft);
+            background: rgba(255, 255, 255, .5);
+            border: 1px solid rgba(255, 255, 255, .8);
+            box-shadow: 0 6px 14px rgba(120, 108, 185, .08);
+            transition: transform .18s var(--ease), background .18s, color .18s, box-shadow .18s;
+        }
+
+        .rail-btn i[data-lucide] {
+            width: 20px;
+            height: 20px;
+            stroke-width: 1.9
+        }
+
+        .rail-btn:hover {
+            transform: translateY(-2px);
+            background: #fff;
+            color: var(--violet-deep)
+        }
+
+        .rail-btn.active {
+            background: linear-gradient(145deg, #ffffff, #f1ecff);
+            color: var(--violet-deep);
+            border-color: #fff;
+            box-shadow: 0 10px 22px rgba(124, 92, 255, .22), inset 0 1px 0 #fff;
+        }
+
+        .rail-btn.active::after {
+            content: "";
+            position: absolute;
+            right: -15px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 4px;
+            height: 22px;
+            border-radius: 99px;
+            background: var(--violet);
+            box-shadow: 0 0 12px rgba(124, 92, 255, .6);
+        }
+
+        .rail-btn .dot {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--blush);
+            border: 1.5px solid #fff;
+        }
+
+        .rail-spacer {
+            flex: 1
+        }
+
+        .rail-avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            box-shadow: 0 8px 18px rgba(92, 78, 160, .2);
+            object-fit: cover;
+        }
+
+        /* ============================================================
+   MAIN AREA
+   ============================================================ */
+        .main {
+            position: relative;
+            z-index: 2;
+            padding: 20px 26px 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            min-width: 0;
+        }
+
+        /* Top bar */
+        .topbar {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .top-title {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+        }
+
+        .top-title h1 {
+            font-family: var(--font-display);
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: -.02em;
+            color: var(--ink);
+        }
+
+        .top-title span {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--muted);
+        }
+
+        .top-search {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            height: 40px;
+            padding: 0 14px;
+            width: min(300px, 100%);
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .78);
+            border: 1px solid rgba(255, 255, 255, .95);
+            box-shadow: 0 6px 16px rgba(120, 108, 185, .08);
+        }
+
+        .top-search i[data-lucide] {
+            width: 15px;
+            height: 15px;
+            color: var(--muted)
+        }
+
+        .top-search input {
+            border: 0;
+            outline: 0;
+            background: transparent;
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 500;
+            color: var(--ink);
+            width: 100%;
+        }
+
+        .top-search input::placeholder {
+            color: var(--faint)
+        }
+
+        .avatar-stack {
+            display: flex;
+            align-items: center
+        }
+
+        .avatar-stack img {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            object-fit: cover;
+            margin-left: -9px;
+            box-shadow: 0 4px 10px rgba(92, 78, 160, .18);
+        }
+
+        .avatar-stack img:first-child {
+            margin-left: 0
+        }
+
+        .avatar-stack .more {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: var(--violet-deep);
+            color: #fff;
+            display: grid;
+            place-items: center;
+            font-size: 10px;
+            font-weight: 800;
+            border: 2px solid #fff;
+            margin-left: -9px;
+        }
+
+        .top-icon {
+            position: relative;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, .8);
+            border: 1px solid #fff;
+            display: grid;
+            place-items: center;
+            color: var(--ink-soft);
+            box-shadow: 0 6px 16px rgba(120, 108, 185, .1);
+        }
+
+        .top-icon i[data-lucide] {
+            width: 17px;
+            height: 17px
+        }
+
+        .top-icon .ping {
+            position: absolute;
+            top: 9px;
+            right: 10px;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--crimson);
+            border: 1.5px solid #fff;
+        }
+
+        .pill-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            height: 40px;
+            padding: 0 18px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #8b6dff, #6c4cf5);
+            color: #fff;
+            font-size: 12.5px;
+            font-weight: 700;
+            box-shadow: 0 10px 22px rgba(124, 92, 255, .34), inset 0 1px 0 rgba(255, 255, 255, .35);
+            transition: transform .16s, box-shadow .2s;
+        }
+
+        .pill-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 14px 28px rgba(124, 92, 255, .42)
+        }
+
+        .pill-btn:active {
+            transform: scale(.97)
+        }
+
+        .pill-btn i[data-lucide] {
+            width: 15px;
+            height: 15px
+        }
+
+        /* ============================================================
+   HERO ROW: TIMER CARD + IRIDESCENT BENTO + PULSE
+   ============================================================ */
+        .hero-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1.55fr) minmax(290px, .9fr);
+            gap: 16px;
+        }
+
+        /* Countdown + 3 iridescent cards (GrowHappy style) */
+        .velocity-card {
+            position: relative;
+            border-radius: 30px;
+            background: rgba(255, 255, 255, .78);
+            border: 1.5px solid #fff;
+            box-shadow: 0 18px 40px rgba(110, 96, 180, .12), inset 0 1px 0 #fff;
+            padding: 22px 24px;
+            display: grid;
+            grid-template-columns: minmax(190px, 1fr) minmax(0, 1.45fr);
+            gap: 18px;
+            overflow: hidden;
+        }
+
+        .vc-left {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .eyebrow {
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: .14em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .vc-countdown {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            margin: 10px 0 4px;
+            font-family: var(--font-display);
+            font-size: clamp(34px, 3.4vw, 46px);
+            font-weight: 800;
+            letter-spacing: -.03em;
+            color: var(--violet-deep);
+            line-height: 1;
+        }
+
+        .vc-countdown small {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--muted);
+            letter-spacing: .04em;
+        }
+
+        .vc-caption {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-bottom: 16px;
+        }
+
+        .vc-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px
+        }
+
+        .soft-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 36px;
+            padding: 0 15px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #c4b5ff, #a58bff);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 700;
+            box-shadow: 0 8px 18px rgba(165, 139, 255, .35);
+            transition: transform .16s;
+        }
+
+        .soft-pill:hover {
+            transform: translateY(-1px)
+        }
+
+        .soft-pill i[data-lucide] {
+            width: 14px;
+            height: 14px
+        }
+
+        .circle-arrow {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: #fff;
+            border: 1px solid rgba(132, 120, 190, .16);
+            display: grid;
+            place-items: center;
+            color: var(--ink-soft);
+            box-shadow: 0 4px 10px rgba(120, 108, 185, .08);
+        }
+
+        .circle-arrow i[data-lucide] {
+            width: 14px;
+            height: 14px
+        }
+
+        /* 3 iridescent cards */
+        .iri-stack {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .iri-card {
+            position: relative;
+            border-radius: 22px;
+            padding: 14px;
+            min-height: 148px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+            color: #fff;
+            border: 1.5px solid rgba(255, 255, 255, .75);
+            box-shadow: 0 12px 24px rgba(100, 86, 170, .18);
+            transition: transform .2s var(--ease);
+            cursor: pointer;
+        }
+
+        .iri-card:hover {
+            transform: translateY(-3px)
+        }
+
+        .iri-card.k1 {
+            background: linear-gradient(155deg, #b79dff 0%, #8a70ff 48%, #6c8cff 100%);
+        }
+
+        .iri-card.k2 {
+            background: linear-gradient(155deg, #73dcff 0%, #52b8ff 48%, #5f8cff 100%);
+        }
+
+        .iri-card.k3 {
+            background: linear-gradient(155deg, #ffd187 0%, #ff9fc7 55%, #c59bff 100%);
+        }
+
+        .iri-card::before {
+            content: "";
+            position: absolute;
+            inset: -30% -20% auto auto;
+            width: 120px;
+            height: 120px;
+            background: radial-gradient(circle, rgba(255, 255, 255, .45), transparent 68%);
+            pointer-events: none;
+        }
+
+        .iri-card .ic {
+            width: 32px;
+            height: 32px;
+            border-radius: 11px;
+            background: rgba(255, 255, 255, .28);
+            display: grid;
+            place-items: center;
+            backdrop-filter: blur(6px);
+        }
+
+        .iri-card .ic i[data-lucide] {
+            width: 16px;
+            height: 16px
+        }
+
+        .iri-card .num {
+            font-family: var(--font-display);
+            font-size: 30px;
+            font-weight: 800;
+            line-height: 1;
+            text-shadow: 0 2px 10px rgba(38, 24, 90, .18);
+        }
+
+        .iri-card .lbl {
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            opacity: .92;
+            margin-top: 4px;
+        }
+
+        .iri-card .sub {
+            font-size: 10px;
+            font-weight: 600;
+            opacity: .82;
+            margin-top: 2px;
+        }
+
+        /* Pulse / SLA Ring card */
+        .pulse-card {
+            position: relative;
+            border-radius: 30px;
+            background: rgba(255, 255, 255, .78);
+            border: 1.5px solid #fff;
+            box-shadow: 0 18px 40px rgba(110, 96, 180, .12), inset 0 1px 0 #fff;
+            padding: 20px 22px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+        }
+
+        .pulse-card::after {
+            content: "";
+            position: absolute;
+            right: -36px;
+            bottom: -42px;
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 184, 217, .42), transparent 68%);
+            pointer-events: none;
+        }
+
+        .pulse-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px
+        }
+
+        .pulse-top h2 {
+            font-family: var(--font-display);
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--ink)
+        }
+
+        .pulse-top p {
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 2px
+        }
+
+        .pulse-main {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            margin: 12px 0;
+        }
+
+        .ring-wrap {
+            position: relative;
+            width: 92px;
+            height: 92px;
+            flex: 0 0 92px
+        }
+
+        .ring-wrap svg {
+            transform: rotate(-90deg)
+        }
+
+        .ring-val {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            font-family: var(--font-display);
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--violet-deep);
+        }
+
+        .pulse-copy strong {
+            display: block;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--ink)
+        }
+
+        .pulse-copy span {
+            display: block;
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 3px;
+            line-height: 1.45
+        }
+
+        .pulse-copy .warn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            margin-top: 7px;
+            padding: 4px 9px;
+            border-radius: 999px;
+            background: #fff0f3;
+            color: var(--crimson);
+            font-size: 10px;
+            font-weight: 700;
+        }
+
+        .pulse-copy .warn i[data-lucide] {
+            width: 11px;
+            height: 11px
+        }
+
+        .pulse-mini {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .pulse-chip {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            padding: 8px 10px;
+            border-radius: 14px;
+            background: rgba(246, 244, 255, .9);
+            border: 1px solid #fff;
+            font-size: 10.5px;
+            font-weight: 700;
+            color: var(--ink-soft);
+        }
+
+        .pulse-chip i[data-lucide] {
+            width: 14px;
+            height: 14px;
+            color: var(--violet)
+        }
+
+        /* ============================================================
+   MAIN WORKSPACE GRID
+   ============================================================ */
+        .workspace {
+            display: grid;
+            grid-template-columns: minmax(0, 1.62fr) minmax(310px, .88fr);
+            gap: 16px;
+            align-items: start;
+        }
+
+        /* ---------- Central Timeline / Queue Panel ---------- */
+        .queue-panel {
+            border-radius: 30px;
+            background: rgba(255, 255, 255, .72);
+            border: 1.5px solid #fff;
+            box-shadow: 0 18px 40px rgba(110, 96, 180, .11), inset 0 1px 0 #fff;
+            padding: 20px 22px 22px;
+        }
+
+        .panel-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+        }
+
+        .panel-head h2 {
+            font-family: var(--font-display);
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--ink);
+            display: flex;
+            align-items: center;
+            gap: 9px;
+        }
+
+        .panel-head h2 span {
+            font-family: var(--font-body);
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: var(--violet-soft);
+            color: var(--violet);
+        }
+
+        .tabs {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            height: 31px;
+            padding: 0 13px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .65);
+            border: 1px solid rgba(255, 255, 255, .9);
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--muted);
+            transition: all .18s;
+        }
+
+        .tab:hover {
+            color: var(--ink);
+            background: #fff
+        }
+
+        .tab.active {
+            background: var(--violet-deep);
+            color: #fff;
+            border-color: var(--violet-deep);
+            box-shadow: 0 8px 16px rgba(46, 33, 104, .22);
+        }
+
+        /* Timeline list */
+        .queue-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px
+        }
+
+        .slot {
+            display: grid;
+            grid-template-columns: 56px minmax(0, 1fr);
+            gap: 12px;
+            align-items: start;
+        }
+
+        .slot-time {
+            padding-top: 12px;
+            text-align: right;
+            font-size: 10.5px;
+            font-weight: 700;
+            color: var(--muted);
+            font-variant-numeric: tabular-nums;
+            position: relative;
+        }
+
+        .slot-time::after {
+            content: "";
+            position: absolute;
+            right: -7px;
+            top: 16px;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--violet-soft);
+            border: 1.5px solid var(--violet);
+        }
+
+        .q-card {
+            position: relative;
+            border-radius: 22px;
+            background: rgba(255, 255, 255, .86);
+            border: 1.5px solid #fff;
+            box-shadow: 0 10px 22px rgba(110, 96, 180, .09);
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            cursor: pointer;
+            transition: transform .18s var(--ease), box-shadow .2s, border-color .2s;
+        }
+
+        .q-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 16px 30px rgba(110, 96, 180, .15);
+            border-color: #fff;
+        }
+
+        .q-card.selected {
+            border-color: rgba(124, 92, 255, .55);
+            box-shadow: 0 14px 28px rgba(124, 92, 255, .2), 0 0 0 3px rgba(124, 92, 255, .12);
+        }
+
+        .q-card.hidden {
+            display: none
+        }
+
+        .q-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            flex: 0 0 44px;
+            object-fit: cover;
+            border: 2px solid #fff;
+            box-shadow: 0 6px 14px rgba(92, 78, 160, .18);
+        }
+
+        .q-body {
+            flex: 1;
+            min-width: 0
+        }
+
+        .q-top {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .q-name {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: var(--ink)
+        }
+
+        .q-code {
+            font-size: 10.5px;
+            font-weight: 600;
+            color: var(--faint);
+            font-variant-numeric: tabular-nums
+        }
+
+        .q-sub {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            flex-wrap: wrap;
+            margin-top: 6px;
+        }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            height: 22px;
+            padding: 0 9px;
+            border-radius: 999px;
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: .05em;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .pill i[data-lucide] {
+            width: 10px;
+            height: 10px
+        }
+
+        .pill.warn {
+            background: #fff4df;
+            color: #b57318
+        }
+
+        .pill.err {
+            background: #ffeaf0;
+            color: #c84b66
+        }
+
+        .pill.violet {
+            background: var(--violet-soft);
+            color: var(--violet-deep)
+        }
+
+        .pill.dim {
+            background: #f3f2fb;
+            color: var(--muted)
+        }
+
+        .pill.ok {
+            background: #e9fbf3;
+            color: #1f8a64
+        }
+
+        /* Diagonal-stripe highlight strip (from references) */
+        .stripe-row {
+            margin-top: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 9px;
+            border-radius: 10px;
+            background:
+                repeating-linear-gradient(-45deg,
+                    rgba(255, 255, 255, .82) 0 5px,
+                    rgba(235, 232, 252, .65) 5px 10px);
+            border: 1px solid rgba(255, 255, 255, .95);
+            font-size: 10.5px;
+            font-weight: 700;
+            color: var(--ink-soft);
+        }
+
+        .stripe-row i[data-lucide] {
+            width: 12px;
+            height: 12px;
+            color: var(--violet)
+        }
+
+        /* Actions on right of queue card */
+        .q-side {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: 0 0 auto;
+        }
+
+        .btn-mini {
+            height: 32px;
+            padding: 0 12px;
+            border-radius: 999px;
+            background: var(--violet-deep);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            box-shadow: 0 6px 14px rgba(46, 33, 104, .22);
+            transition: transform .15s;
+        }
+
+        .btn-mini:hover {
+            transform: translateY(-1px)
+        }
+
+        .btn-mini i[data-lucide] {
+            width: 12px;
+            height: 12px
+        }
+
+        .btn-ghost-mini {
+            height: 32px;
+            width: 32px;
+            border-radius: 50%;
+            background: #fff;
+            border: 1px solid var(--line);
+            display: grid;
+            place-items: center;
+            color: var(--ink-soft);
+        }
+
+        .btn-ghost-mini i[data-lucide] {
+            width: 14px;
+            height: 14px
+        }
+
+        /* ---------- Right Column: Todo's & Activity ---------- */
+        .side-col {
+            display: flex;
+            flex-direction: column;
+            gap: 16px
+        }
+
+        .todo-panel {
+            border-radius: 30px;
+            background: rgba(255, 255, 255, .74);
+            border: 1.5px solid #fff;
+            box-shadow: 0 18px 40px rgba(110, 96, 180, .11), inset 0 1px 0 #fff;
+            padding: 20px 20px 18px;
+        }
+
+        .todo-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 14px;
+        }
+
+        .todo-head h2 {
+            font-family: var(--font-display);
+            font-size: 20px;
+            font-weight: 800
+        }
+
+        .todo-add {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 10px 12px;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, .78);
+            border: 1px dashed rgba(124, 92, 255, .35);
+            margin-bottom: 16px;
+        }
+
+        .todo-add i[data-lucide] {
+            width: 15px;
+            height: 15px;
+            color: var(--violet)
+        }
+
+        .todo-add input {
+            border: 0;
+            outline: 0;
+            background: transparent;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--ink);
+            width: 100%;
+        }
+
+        .todo-add input::placeholder {
+            color: var(--faint);
+            font-weight: 500
+        }
+
+        .todo-group {
+            margin-bottom: 12px
+        }
+
+        .todo-group-title {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 11.5px;
+            font-weight: 800;
+            color: var(--ink-soft);
+            margin-bottom: 8px;
+        }
+
+        .todo-group-title i[data-lucide] {
+            width: 14px;
+            height: 14px;
+            color: var(--muted)
+        }
+
+        .todo-group-title .count {
+            padding: 1px 7px;
+            border-radius: 999px;
+            background: var(--violet-soft);
+            color: var(--violet-deep);
+            font-size: 10px;
+            font-weight: 800;
+        }
+
+        .todo-item {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 9px 11px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, .86);
+            border: 1px solid #fff;
+            box-shadow: 0 5px 12px rgba(110, 96, 180, .06);
+            margin-bottom: 7px;
+            cursor: pointer;
+            transition: transform .15s, opacity .2s;
+        }
+
+        .todo-item:hover {
+            transform: translateX(2px)
+        }
+
+        .todo-item.done {
+            opacity: .55
+        }
+
+        .todo-item.done .t-label {
+            text-decoration: line-through
+        }
+
+        .t-check {
+            width: 20px;
+            height: 20px;
+            border-radius: 7px;
+            flex: 0 0 20px;
+            border: 1.5px solid rgba(124, 92, 255, .4);
+            display: grid;
+            place-items: center;
+            color: #fff;
+            background: #fff;
+        }
+
+        .todo-item.done .t-check {
+            background: var(--violet);
+            border-color: var(--violet)
+        }
+
+        .t-check i[data-lucide] {
+            width: 12px;
+            height: 12px;
+            opacity: 0
+        }
+
+        .todo-item.done .t-check i[data-lucide] {
+            opacity: 1
+        }
+
+        .t-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--ink);
+            flex: 1
+        }
+
+        /* Activity */
+        .act-panel {
+            border-radius: 30px;
+            background: rgba(255, 255, 255, .74);
+            border: 1.5px solid #fff;
+            box-shadow: 0 18px 40px rgba(110, 96, 180, .11), inset 0 1px 0 #fff;
+            padding: 18px 20px;
+        }
+
+        .act-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 12px
+        }
+
+        .act-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .act-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            object-fit: cover;
+            flex: 0 0 32px;
+            border: 1.5px solid #fff;
+            box-shadow: 0 4px 10px rgba(92, 78, 160, .14);
+        }
+
+        .act-copy {
+            flex: 1;
+            min-width: 0
+        }
+
+        .act-copy strong {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ink);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis
+        }
+
+        .act-copy span {
+            display: block;
+            font-size: 10.5px;
+            color: var(--muted);
+            margin-top: 1px
+        }
+
+        .act-time {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--faint);
+            white-space: nowrap
+        }
+
+        /* ============================================================
+   INSPECTOR MODAL / FLOATING SHEET
+   ============================================================ */
+        .modal-scrim {
+            position: fixed;
+            inset: 0;
+            z-index: 80;
+            background: rgba(46, 33, 104, .26);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .26s ease;
+        }
+
+        .modal-scrim.open {
+            opacity: 1;
+            pointer-events: auto
+        }
+
+        .inspector {
+            position: fixed;
+            z-index: 90;
+            right: 34px;
+            top: 34px;
+            bottom: 34px;
+            width: min(430px, calc(100vw - 34px));
+            border-radius: 32px;
+            background: rgba(255, 255, 255, .9);
+            backdrop-filter: blur(26px);
+            -webkit-backdrop-filter: blur(26px);
+            border: 1.5px solid #fff;
+            box-shadow: 0 30px 70px rgba(46, 33, 104, .28);
+            transform: translateX(112%);
+            transition: transform .42s var(--ease);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .inspector.open {
+            transform: translateX(0)
+        }
+
+        .insp-head {
+            padding: 20px 22px 14px;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .insp-kicker {
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: .15em;
+            text-transform: uppercase;
+            color: var(--violet)
+        }
+
+        .insp-head h3 {
+            font-family: var(--font-display);
+            font-size: 24px;
+            font-weight: 800;
+            margin-top: 4px;
+            color: var(--ink)
+        }
+
+        .insp-code {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 2px
+        }
+
+        .close-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: #fff;
+            border: 1px solid var(--line);
+            display: grid;
+            place-items: center;
+            color: var(--ink-soft);
+        }
+
+        .insp-body {
+            padding: 16px 22px;
+            overflow-y: auto;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 14px
+        }
+
+        .insp-photo {
+            position: relative;
+            height: 170px;
+            border-radius: 22px;
+            overflow: hidden;
+            border: 1.5px solid #fff;
+            box-shadow: 0 12px 24px rgba(92, 78, 160, .16);
+        }
+
+        .insp-photo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover
+        }
+
+        .insp-note {
+            padding: 13px 14px;
+            border-radius: 16px;
+            background: #fff6e6;
+            border: 1px solid rgba(232, 162, 60, .25);
+        }
+
+        .insp-note strong {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 10.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: .08em;
+            color: #b57318;
+            margin-bottom: 5px
+        }
+
+        .insp-note strong i[data-lucide] {
+            width: 13px;
+            height: 13px
+        }
+
+        .insp-note p {
+            font-size: 12px;
+            line-height: 1.5;
+            color: #7a561c
+        }
+
+        .kv-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 9px
+        }
+
+        .kv-box {
+            padding: 11px 12px;
+            border-radius: 14px;
+            background: rgba(246, 244, 255, .85);
+            border: 1px solid #fff;
+        }
+
+        .kv-box span {
+            display: block;
+            font-size: 9.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .08em;
+            color: var(--muted)
+        }
+
+        .kv-box strong {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ink);
+            margin-top: 3px
+        }
+
+        .insp-foot {
+            padding: 14px 22px 20px;
+            border-top: 1px solid var(--line);
+            display: grid;
+            gap: 8px;
+            background: rgba(255, 255, 255, .65);
+        }
+
+        .insp-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px
+        }
+
+        .btn-outline {
+            height: 40px;
+            border-radius: 999px;
+            background: #fff;
+            border: 1px solid var(--line-strong);
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ink);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn-outline:hover {
+            background: var(--violet-soft)
+        }
+
+        .btn-outline i[data-lucide] {
+            width: 14px;
+            height: 14px
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 28px;
+            transform: translate(-50%, 16px);
+            z-index: 120;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 11px 18px;
+            border-radius: 999px;
+            background: var(--violet-deep);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 700;
+            box-shadow: 0 16px 36px rgba(46, 33, 104, .32);
+            opacity: 0;
+            pointer-events: none;
+            transition: all .3s var(--ease);
+        }
+
+        .toast.show {
+            transform: translate(-50%, 0);
+            opacity: 1
+        }
+
+        .toast i[data-lucide] {
+            width: 14px;
+            height: 14px;
+            color: #9be7c4
+        }
+
+        /* entrance */
+        .rise {
+            opacity: 0;
+            transform: translateY(10px);
+            animation: rise .65s var(--ease) forwards;
+            animation-delay: var(--d, 0s)
+        }
+
+        @keyframes rise {
+            to {
+                opacity: 1;
+                transform: none
+            }
+        }
+
+        /* Responsive */
+        @media (max-width:1180px) {
+            .hero-row {
+                grid-template-columns: 1fr
+            }
+
+            .workspace {
+                grid-template-columns: 1fr
+            }
+
+            .side-col {
+                display: grid;
+                grid-template-columns: 1fr 1fr
+            }
+        }
+
+        @media (max-width:860px) {
+            body {
+                padding: 12px
+            }
+
+            .app-frame {
+                grid-template-columns: 1fr;
+                border-radius: 30px
+            }
+
+            .rail {
+                flex-direction: row;
+                border-right: 0;
+                border-bottom: 1px solid rgba(255, 255, 255, .85);
+                padding: 12px 16px;
+                overflow-x: auto;
+            }
+
+            .brand-dot {
+                margin-bottom: 0;
+                margin-right: 6px
+            }
+
+            .rail-btn.active::after {
+                display: none
+            }
+
+            .main {
+                padding: 16px
+            }
+
+            .velocity-card {
+                grid-template-columns: 1fr
+            }
+
+            .iri-stack {
+                grid-template-columns: 1fr 1fr 1fr
+            }
+
+            .side-col {
+                grid-template-columns: 1fr
+            }
+
+            .top-search {
+                order: 3;
+                width: 100%;
+                margin-left: 0
+            }
+        }
+
+        @media (max-width:520px) {
+            .iri-stack {
+                grid-template-columns: 1fr
+            }
+
+            .slot {
+                grid-template-columns: 1fr
+            }
+
+            .slot-time {
+                text-align: left;
+                padding-top: 0
+            }
+
+            .slot-time::after {
+                display: none
+            }
+
+            .q-side .btn-mini {
+                display: none
+            }
+        }
+
+        @media (prefers-reduced-motion:reduce) {
+
+            *,
+            *::before,
+            *::after {
+                animation-duration: .001ms !important;
+                transition-duration: .001ms !important
+            }
+
+            .rise {
+                opacity: 1;
+                transform: none
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="app-frame">
+        <!-- ============ ICON RAIL ============ -->
+        <aside class="rail" aria-label="Primary navigation">
+            <div class="brand-dot">MK</div>
+
+            <button class="rail-btn active" title="Overview"><i data-lucide="layout-grid"></i></button>
+            <button class="rail-btn" title="Identity verification">
+                <i data-lucide="scan-face"></i><span class="dot"></span>
+            </button>
+            <button class="rail-btn" title="Portfolio review"><i data-lucide="images"></i></button>
+            <button class="rail-btn" title="Contestants"><i data-lucide="users"></i></button>
+            <button class="rail-btn" title="Events & Live"><i data-lucide="calendar-days"></i></button>
+            <button class="rail-btn" title="Reports"><i data-lucide="bar-chart-3"></i></button>
+            <button class="rail-btn" title="Settings"><i data-lucide="settings"></i></button>
+
+            <div class="rail-spacer"></div>
+            <img class="rail-avatar"
+                src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=160&auto=format&fit=crop"
+                alt="Aishwarya Rao" />
+        </aside>
+
+        <!-- ============ MAIN CONTENT ============ -->
+        <main class="main">
+
+            <!-- TOP BAR -->
+            <header class="topbar rise" style="--d:.02s">
+                <div class="top-title">
+                    <h1>Overview</h1>
+                    <span>Miss Karnataka 2027 · Wed 16 Dec</span>
+                </div>
+
+                <div class="top-search">
+                    <i data-lucide="search"></i>
+                    <input id="searchInput" type="text" placeholder="Search contestant, code, or status…" />
+                </div>
+
+                <div class="avatar-stack" title="Review team">
+                    <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=120&auto=format&fit=crop"
+                        alt="" />
+                    <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=120&auto=format&fit=crop"
+                        alt="" />
+                    <img src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?q=80&w=120&auto=format&fit=crop"
+                        alt="" />
+                    <span class="more">+4</span>
+                </div>
+
+                <button class="top-icon" aria-label="Notifications"><i data-lucide="bell"></i><span
+                        class="ping"></span></button>
+                <button class="pill-btn" id="quickReviewBtn">
+                    <i data-lucide="sparkles"></i> Start review
+                </button>
+            </header>
+
+            <!-- HERO ROW -->
+            <section class="hero-row rise" style="--d:.06s">
+                <!-- Countdown + iridescent cards -->
+                <div class="velocity-card">
+                    <div class="vc-left">
+                        <div>
+                            <div class="eyebrow">Time to submission close</div>
+                            <div class="vc-countdown" id="countdown">14 : 06 : 42</div>
+                            <div class="vc-caption">Closes 30 Dec 2026 · 248 submitted</div>
+                        </div>
+                        <div class="vc-actions">
+                            <button class="soft-pill" id="openQueueBtn">
+                                Open queue <i data-lucide="arrow-right"></i>
+                            </button>
+                            <button class="circle-arrow" aria-label="Previous metric"><i
+                                    data-lucide="chevron-left"></i></button>
+                            <button class="circle-arrow" aria-label="Next metric"><i
+                                    data-lucide="chevron-right"></i></button>
+                        </div>
+                    </div>
+
+                    <div class="iri-stack">
+                        <button class="iri-card k1" data-filter-jump="identity">
+                            <span class="ic"><i data-lucide="shield-alert"></i></span>
+                            <div>
+                                <div class="num" id="kpiKyc">37</div>
+                                <div class="lbl">KYC Pending</div>
+                                <div class="sub">5 breaching 48h</div>
+                            </div>
+                        </button>
+                        <button class="iri-card k2" data-filter-jump="payment">
+                            <span class="ic"><i data-lucide="alert-triangle"></i></span>
+                            <div>
+                                <div class="num" id="kpiAction">12</div>
+                                <div class="lbl">Action Needed</div>
+                                <div class="sub">3 re-uploads open</div>
+                            </div>
+                        </button>
+                        <button class="iri-card k3" data-filter-jump="all">
+                            <span class="ic"><i data-lucide="badge-check"></i></span>
+                            <div>
+                                <div class="num" id="kpiVerified">186</div>
+                                <div class="lbl">Verified</div>
+                                <div class="sub">75% of submitted</div>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- SLA Ring -->
+                <div class="pulse-card">
+                    <div class="pulse-top">
+                        <div>
+                            <h2>Review pulse</h2>
+                            <p>48-hour SLA · updated 6m ago</p>
+                        </div>
+                        <span class="pill ok"><i data-lucide="check"></i> Healthy</span>
+                    </div>
+
+                    <div class="pulse-main">
+                        <div class="ring-wrap">
+                            <svg width="92" height="92" viewBox="0 0 92 92">
+                                <defs>
+                                    <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+                                        <stop offset="0%" stop-color="#7c5cff" />
+                                        <stop offset="100%" stop-color="#5fd4ff" />
+                                    </linearGradient>
+                                </defs>
+                                <circle cx="46" cy="46" r="37" fill="none" stroke="rgba(124,92,255,.12)"
+                                    stroke-width="8" />
+                                <circle id="slaRing" cx="46" cy="46" r="37" fill="none" stroke="url(#ringGrad)"
+                                    stroke-width="8" stroke-linecap="round" stroke-dasharray="232.48"
+                                    stroke-dashoffset="232.48" />
+                            </svg>
+                            <div class="ring-val">92%</div>
+                        </div>
+                        <div class="pulse-copy">
+                            <strong>Within review target</strong>
+                            <span>Most contestants reviewed under 24h. Keep the identity block moving.</span>
+                            <div class="warn"><i data-lucide="alert-triangle"></i> 5 of 37 KYC breaching</div>
+                        </div>
+                    </div>
+
+                    <div class="pulse-mini">
+                        <div class="pulse-chip"><i data-lucide="clock"></i> Avg 14h 20m</div>
+                        <div class="pulse-chip"><i data-lucide="trending-up"></i> +8% this week</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- WORKSPACE -->
+            <section class="workspace rise" style="--d:.1s">
+
+                <!-- QUEUE / TIMELINE -->
+                <div class="queue-panel">
+                    <div class="panel-head">
+                        <h2>The docket <span id="viewCount">7 in view</span></h2>
+                        <div class="tabs" role="tablist">
+                            <button class="tab active" data-filter="all">All</button>
+                            <button class="tab" data-filter="identity">Identity</button>
+                            <button class="tab" data-filter="portfolio">Portfolio</button>
+                            <button class="tab" data-filter="payment">Payment</button>
+                        </div>
+                    </div>
+
+                    <div class="queue-list" id="queueList"></div>
+                </div>
+
+                <!-- RIGHT COLUMN -->
+                <div class="side-col">
+
+                    <!-- TODO PANEL -->
+                    <div class="todo-panel">
+                        <div class="todo-head">
+                            <h2>Todo’s</h2>
+                            <span class="pill violet" id="todoCount">2 open</span>
+                        </div>
+
+                        <div class="todo-add">
+                            <i data-lucide="plus"></i>
+                            <input id="todoInput" type="text" placeholder="Add todo, press Enter to save" />
+                        </div>
+
+                        <div class="todo-group">
+                            <div class="todo-group-title">
+                                <i data-lucide="chevron-down"></i> Priority review <span class="count"
+                                    id="prioCount">2</span>
+                            </div>
+                            <div id="todoList">
+                                <div class="todo-item" data-todo>
+                                    <span class="t-check"><i data-lucide="check"></i></span>
+                                    <span class="t-label">Clear 5 KYC SLA breaches</span>
+                                </div>
+                                <div class="todo-item" data-todo>
+                                    <span class="t-check"><i data-lucide="check"></i></span>
+                                    <span class="t-label">Approve final shortlist board</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="todo-group" style="margin-bottom:0">
+                            <div class="todo-group-title">
+                                <i data-lucide="chevron-right"></i> Done <span class="count" id="doneCount">3</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- RECENT ACTIVITY -->
+                    <div class="act-panel">
+                        <div class="todo-head" style="margin-bottom:0">
+                            <h2 style="font-family:var(--font-display);font-size:19px;font-weight:800">Recent activity
+                            </h2>
+                            <span class="pill dim">Live</span>
+                        </div>
+
+                        <div class="act-list">
+                            <div class="act-item">
+                                <img class="act-avatar"
+                                    src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=120&auto=format&fit=crop"
+                                    alt="" />
+                                <div class="act-copy">
+                                    <strong>Ananya Sharma · Identity verified</strong>
+                                    <span>Approved by Aishwarya Rao</span>
+                                </div>
+                                <span class="act-time">4m</span>
+                            </div>
+                            <div class="act-item">
+                                <img class="act-avatar"
+                                    src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=120&auto=format&fit=crop"
+                                    alt="" />
+                                <div class="act-copy">
+                                    <strong>Sneha Kulkarni · Frame 3 approved</strong>
+                                    <span>Portfolio review</span>
+                                </div>
+                                <span class="act-time">18m</span>
+                            </div>
+                            <div class="act-item">
+                                <img class="act-avatar"
+                                    src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?q=80&w=120&auto=format&fit=crop"
+                                    alt="" />
+                                <div class="act-copy">
+                                    <strong>Meera Nair · Re-upload requested</strong>
+                                    <span>Name mismatch on Aadhaar</span>
+                                </div>
+                                <span class="act-time">41m</span>
+                            </div>
+                            <div class="act-item">
+                                <img class="act-avatar"
+                                    src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=120&auto=format&fit=crop"
+                                    alt="" />
+                                <div class="act-copy">
+                                    <strong>Isha Bhat · Submitted</strong>
+                                    <span>Free entry waiver applied</span>
+                                </div>
+                                <span class="act-time">1h</span>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- ============ INSPECTOR DRAWER ============ -->
+    <div class="modal-scrim" id="scrim"></div>
+    <aside class="inspector" id="inspector" role="dialog" aria-modal="true" aria-label="Contestant inspector">
+        <div class="insp-head">
+            <div>
+                <div class="insp-kicker">Contestant review</div>
+                <h3 id="inspName">Ananya Sharma</h3>
+                <div class="insp-code" id="inspCode">MK27-811FFB · Miss Karnataka 2027</div>
+            </div>
+            <button class="close-btn" id="closeInspector" aria-label="Close inspector"><i data-lucide="x"></i></button>
+        </div>
+
+        <div class="insp-body">
+            <div class="insp-photo">
+                <img id="inspPhoto"
+                    src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=700&auto=format&fit=crop"
+                    alt="" />
+            </div>
+
+            <div class="insp-note">
+                <strong><i data-lucide="alert-triangle"></i> <span id="inspNoteTitle">Re-upload
+                        requested</span></strong>
+                <p id="inspNoteText"></p>
+            </div>
+
+            <div class="kv-grid">
+                <div class="kv-box"><span>Stage</span><strong id="inspStage">Identity review</strong></div>
+                <div class="kv-box"><span>Portfolio</span><strong id="inspPortfolio">3 / 4 approved</strong></div>
+                <div class="kv-box"><span>Payment</span><strong id="inspPayment">Free entry · Waived</strong></div>
+                <div class="kv-box"><span>Updated</span><strong id="inspUpdated">41m ago</strong></div>
+            </div>
+        </div>
+
+        <div class="insp-foot">
+            <button class="pill-btn" id="approveInspector" style="width:100%;justify-content:center">
+                Approve & advance <i data-lucide="arrow-right"></i>
+            </button>
+            <div class="insp-row">
+                <button class="btn-outline" id="reuploadInspector"><i data-lucide="rotate-ccw"></i> Re-upload</button>
+                <button class="btn-outline" id="dossierInspector"><i data-lucide="folder-open"></i> Dossier</button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ============ TOAST ============ -->
+    <div class="toast" id="toast"><i data-lucide="check-circle-2"></i><span id="toastText">Done</span></div>
+
+    <script>
+        const PEOPLE = [
+            {
+                id: "ananya", name: "Ananya Sharma", code: "MK27-811FFB", time: "09:30",
+                category: "identity", blocker: "KYC ACTION REQUIRED", blockerTone: "warn",
+                blockerIcon: "alert-triangle", detail: "Blurred Aadhaar back side",
+                sla: "2d 4h in queue", slaClass: "err",
+                photo: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=700&auto=format&fit=crop",
+                noteTitle: "Re-upload requested",
+                noteText: "The uploaded Aadhaar back side is blurry. Request a sharper, flat-lay photo with all four corners visible.",
+                stage: "Identity review", portfolio: "3 / 4 approved", payment: "Free entry · Waived",
+                updated: "41m ago"
+            },
+            {
+                id: "meera", name: "Meera Nair", code: "MK27-2B45F1", time: "10:15",
+                category: "identity", blocker: "NAME MISMATCH", blockerTone: "err",
+                blockerIcon: "alert-triangle", detail: "Aadhaar name differs from application",
+                sla: "3d 1h in queue", slaClass: "err",
+                photo: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?q=80&w=700&auto=format&fit=crop",
+                noteTitle: "Name mismatch",
+                noteText: "The name on the Aadhaar does not match the application details. The contestant must correct and re-upload.",
+                stage: "Identity review", portfolio: "4 / 4 approved", payment: "Free entry · Waived",
+                updated: "1d 9h ago"
+            },
+            {
+                id: "divya", name: "Divya Hegde", code: "MK27-5F90E8", time: "11:00",
+                category: "identity", blocker: "KYC ACTION REQUIRED", blockerTone: "warn",
+                blockerIcon: "alert-triangle", detail: "ID document expired",
+                sla: "1d 2h in queue", slaClass: "warn",
+                photo: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=700&auto=format&fit=crop",
+                noteTitle: "Expired document",
+                noteText: "The uploaded document appears to be expired. Ask the contestant to upload a valid, unexpired government ID.",
+                stage: "Identity review", portfolio: "4 / 4 approved", payment: "Free entry · Waived",
+                updated: "1d 2h ago"
+            },
+            {
+                id: "sneha", name: "Sneha Kulkarni", code: "MK27-9E77D0", time: "12:30",
+                category: "portfolio", blocker: "PORTFOLIO RE-UPLOAD", blockerTone: "warn",
+                blockerIcon: "images", detail: "Frame 2 flagged · harsh backlight",
+                sla: "9h in queue", slaClass: "ok",
+                photo: "https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=700&auto=format&fit=crop",
+                noteTitle: "Frame re-upload requested",
+                noteText: "Frame 2 has harsh backlighting. Request a balanced editorial portrait with soft, even light.",
+                stage: "Portfolio review", portfolio: "2 / 4 approved", payment: "Free entry · Waived",
+                updated: "18m ago"
+            },
+            {
+                id: "kavya", name: "Kavya Reddy", code: "MK27-7A10C3", time: "13:15",
+                category: "portfolio", blocker: "PORTFOLIO RE-UPLOAD", blockerTone: "warn",
+                blockerIcon: "images", detail: "Frame 4 flagged · tight crop",
+                sla: "5h in queue", slaClass: "ok",
+                photo: "https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?q=80&w=700&auto=format&fit=crop",
+                noteTitle: "Frame re-upload requested",
+                noteText: "Frame 4 is cropped too tightly. Request the original full-length frame.",
+                stage: "Portfolio review", portfolio: "3 / 4 approved", payment: "Free entry · Waived",
+                updated: "52m ago"
+            },
+            {
+                id: "priya", name: "Priya Desai", code: "MK27-4C21A9", time: "14:00",
+                category: "payment", blocker: "PAYMENT PENDING", blockerTone: "violet",
+                blockerIcon: "wallet", detail: "Entry fee · ₹1,500",
+                sla: "1d 6h in queue", slaClass: "warn",
+                photo: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=700&auto=format&fit=crop",
+                noteTitle: "Payment reminder",
+                noteText: "Registration fee of ₹1,500 is pending. Two reminders have been sent to the registered email.",
+                stage: "Submission & payment", portfolio: "4 / 4 approved", payment: "Pending · ₹1,500",
+                updated: "1d 2h ago"
+            },
+            {
+                id: "isha", name: "Isha Bhat", code: "MK27-3D66B2", time: "15:00",
+                category: "payment", blocker: "PAYMENT PENDING", blockerTone: "violet",
+                blockerIcon: "wallet", detail: "Entry fee · ₹1,500",
+                sla: "12h in queue", slaClass: "ok",
+                photo: "https://images.unsplash.com/photo-1524250502761-1ac6f2e30d43?q=80&w=700&auto=format&fit=crop",
+                noteTitle: "Payment reminder",
+                noteText: "Registration fee of ₹1,500 is pending. Payment link sent to the registered email.",
+                stage: "Submission & payment", portfolio: "4 / 4 approved", payment: "Pending · ₹1,500",
+                updated: "12h ago"
+            }
+        ];
+
+        let activeFilter = "all";
+        let searchTerm = "";
+        let selectedId = PEOPLE[0].id;
+
+        const $ = s => document.querySelector(s);
+        const queueList = $("#queueList");
+        const viewCount = $("#viewCount");
+        const inspector = $("#inspector");
+        const scrim = $("#scrim");
+
+        function filtered() {
+            return PEOPLE.filter(p => {
+                const okCat = activeFilter === "all" || p.category === activeFilter;
+                const q = searchTerm.trim().toLowerCase();
+                const okSearch = !q || `${p.name} ${p.code} ${p.blocker} ${p.detail}`.toLowerCase().includes(q);
+                return okCat && okSearch;
+            });
+        }
+
+        function renderQueue() {
+            const list = filtered();
+            viewCount.textContent = `${list.length} in view`;
+
+            queueList.innerHTML = list.map(p => `
+    <div class="slot">
+      <div class="slot-time">${p.time}</div>
+      <div class="q-card ${p.id === selectedId ? "selected" : ""}" data-id="${p.id}" tabindex="0">
+        <img class="q-avatar" src="${p.photo}" alt="${p.name}" />
+        <div class="q-body">
+          <div class="q-top">
+            <span class="q-name">${p.name}</span>
+            <span class="q-code">${p.code}</span>
+          </div>
+          <div class="q-sub">
+            <span class="pill ${p.blockerTone}"><i data-lucide="${p.blockerIcon}"></i> ${p.blocker}</span>
+            <span class="pill dim">${p.sla}</span>
+          </div>
+          <div class="stripe-row">
+            <i data-lucide="layers"></i> ${p.detail}
+          </div>
+        </div>
+        <div class="q-side">
+          <button class="btn-mini" data-approve="${p.id}">Review <i data-lucide="arrow-up-right"></i></button>
+          <button class="btn-ghost-mini" data-inspect="${p.id}" aria-label="Open ${p.name}"><i data-lucide="chevron-right"></i></button>
+        </div>
+      </div>
+    </div>
+  `).join("");
+
+            lucide.createIcons();
+
+            queueList.querySelectorAll(".q-card").forEach(card => {
+                card.addEventListener("click", e => {
+                    const approveBtn = e.target.closest("[data-approve]");
+                    const id = card.dataset.id;
+                    if (approveBtn) {
+                        e.stopPropagation();
+                        const person = PEOPLE.find(x => x.id === id);
+                        toast(`Approved ${person.name} · advanced to next stage`);
+                        animateNumber("#kpiVerified", 186, 187);
+                        return;
+                    }
+                    selectPerson(id);
+                });
+            });
+        }
+
+        function selectPerson(id) {
+            selectedId = id;
+            const p = PEOPLE.find(x => x.id === id);
+            if (!p) return;
+
+            $("#inspName").textContent = p.name;
+            $("#inspCode").textContent = `${p.code} · Miss Karnataka 2027`;
+            $("#inspPhoto").src = p.photo;
+            $("#inspNoteTitle").textContent = p.noteTitle;
+            $("#inspNoteText").textContent = p.noteText;
+            $("#inspStage").textContent = p.stage;
+            $("#inspPortfolio").textContent = p.portfolio;
+            $("#inspPayment").textContent = p.payment;
+            $("#inspUpdated").textContent = p.updated;
+
+            inspector.classList.add("open");
+            scrim.classList.add("open");
+            renderQueue();
+            lucide.createIcons();
+        }
+
+        function closeInspector() {
+            inspector.classList.remove("open");
+            scrim.classList.remove("open");
+        }
+
+        $("#closeInspector").addEventListener("click", closeInspector);
+        scrim.addEventListener("click", closeInspector);
+
+        document.querySelectorAll(".tab").forEach(tab => {
+            tab.addEventListener("click", () => {
+                document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+                tab.classList.add("active");
+                activeFilter = tab.dataset.filter;
+                renderQueue();
+            });
+        });
+
+        document.querySelectorAll("[data-filter-jump]").forEach(card => {
+            card.addEventListener("click", () => {
+                const filter = card.dataset.filterJump;
+                const tab = document.querySelector(`.tab[data-filter="${filter}"]`);
+                if (tab) tab.click();
+                document.querySelector(".queue-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+            });
+        });
+
+        $("#searchInput").addEventListener("input", e => {
+            searchTerm = e.target.value;
+            renderQueue();
+        });
+
+        document.addEventListener("keydown", e => {
+            if (e.key === "Escape") closeInspector();
+            if (e.key === "/" && document.activeElement.tagName !== "INPUT") {
+                e.preventDefault();
+                $("#searchInput").focus();
+            }
+        });
+
+        /* Todo interactions */
+        document.querySelectorAll("[data-todo]").forEach(item => {
+            item.addEventListener("click", () => {
+                item.classList.toggle("done");
+                updateTodoCounts();
+            });
+        });
+
+        function updateTodoCounts() {
+            const all = document.querySelectorAll("[data-todo]");
+            const done = document.querySelectorAll("[data-todo].done").length;
+            $("#doneCount").textContent = 3 + done;
+            $("#prioCount").textContent = all.length - done;
+            $("#todoCount").textContent = `${all.length - done} open`;
+        }
+
+        $("#todoInput").addEventListener("keydown", e => {
+            if (e.key === "Enter" && e.target.value.trim()) {
+                const wrap = document.createElement("div");
+                wrap.className = "todo-item";
+                wrap.setAttribute("data-todo", "");
+                wrap.innerHTML = `<span class="t-check"><i data-lucide="check"></i></span><span class="t-label">${escapeHtml(e.target.value.trim())}</span>`;
+                wrap.addEventListener("click", () => {
+                    wrap.classList.toggle("done");
+                    updateTodoCounts();
+                });
+                $("#todoList").appendChild(wrap);
+                e.target.value = "";
+                lucide.createIcons();
+                updateTodoCounts();
+                toast("Todo added to priority review");
+            }
+        });
+
+        /* Buttons */
+        $("#quickReviewBtn").addEventListener("click", () => selectPerson(selectedId));
+        $("#openQueueBtn").addEventListener("click", () => {
+            document.querySelector(".queue-panel").scrollIntoView({ behavior: "smooth" });
+            toast("Focus moved to the review docket");
+        });
+        $("#approveInspector").addEventListener("click", () => {
+            const p = PEOPLE.find(x => x.id === selectedId);
+            toast(`Approved ${p.name} · advanced to next stage`);
+            closeInspector();
+        });
+        $("#reuploadInspector").addEventListener("click", () => toast("Re-upload request drafted"));
+        $("#dossierInspector").addEventListener("click", () => toast("Opening full dossier"));
+
+        /* Utilities */
+        function escapeHtml(str) {
+            return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+        }
+        let toastTimer;
+        function toast(msg) {
+            const el = $("#toast");
+            $("#toastText").textContent = msg;
+            el.classList.add("show");
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove("show"), 2300);
+        }
+
+        function animateNumber(sel, from, to) {
+            const el = $(sel);
+            if (!el) return;
+            const dur = 450, start = performance.now();
+            function step(now) {
+                const t = Math.min((now - start) / dur, 1);
+                el.textContent = Math.round(from + (to - from) * (1 - Math.pow(1 - t, 3)));
+                if (t < 1) requestAnimationFrame(step);
+            }
+            requestAnimationFrame(step);
+        }
+
+        function animateRing() {
+            const c = $("#slaRing");
+            const total = 2 * Math.PI * 37;
+            c.style.transition = "stroke-dashoffset 1.2s cubic-bezier(.22,1,.36,1)";
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+                c.style.strokeDashoffset = String(total * (1 - 0.92));
+            }));
+        }
+
+        /* live countdown tick */
+        let secs = 14 * 86400 + 6 * 3600 + 42 * 60;
+        function tick() {
+            secs = Math.max(0, secs - 1);
+            const d = Math.floor(secs / 86400);
+            const h = Math.floor((secs % 86400) / 3600);
+            const m = Math.floor((secs % 3600) / 60);
+            const s = secs % 60;
+            const el = $("#countdown");
+            if (el) el.innerHTML = `${String(d).padStart(2, "0")} : ${String(h).padStart(2, "0")} : ${String(m).padStart(2, "0")}<small>D · H · M</small>`;
+            // subtle live seconds only in caption/aria? keep clean
+        }
+        setInterval(tick, 60000);
+
+        renderQueue();
+        updateTodoCounts();
+        animateRing();
+        lucide.createIcons();
+    </script>
+</body>
+
+</html>

@@ -19,6 +19,22 @@ subprojects {
     project.evaluationDependsOn(":app")
 }
 
+subprojects {
+    plugins.withId("com.android.library") {
+        extensions.configure(com.android.build.api.variant.LibraryAndroidComponentsExtension::class.java) {
+            finalizeDsl { extension ->
+                val targetCompileSdk = rootProject.project(":app")
+                    .extensions
+                    .findByType(com.android.build.api.dsl.ApplicationExtension::class.java)
+                    ?.compileSdk ?: 36
+                if ((extension.compileSdk ?: 0) < targetCompileSdk) {
+                    extension.compileSdk = targetCompileSdk
+                }
+            }
+        }
+    }
+}
+
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }

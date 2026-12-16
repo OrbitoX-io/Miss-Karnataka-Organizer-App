@@ -19,7 +19,11 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import type { Capability } from '@mk/shared-types';
 import { SELECTED_EDITION_STORAGE_KEY } from '../lib/format';
-import { getFirebaseAppCheckToken, getFirebaseAuth, isFirebaseClientConfigured } from '../lib/firebase';
+import {
+  getFirebaseAppCheckToken,
+  getFirebaseAuth,
+  isFirebaseClientConfigured,
+} from '../lib/firebase';
 import {
   registerAppCheckTokenProvider,
   registerSessionIdProvider,
