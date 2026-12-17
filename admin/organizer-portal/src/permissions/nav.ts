@@ -13,6 +13,7 @@ export type NavIconKey =
   | 'sponsors'
   | 'events'
   | 'live'
+  | 'videos'
   | 'notifications'
   | 'reports'
   | 'staff'
@@ -130,6 +131,16 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     group: 'operations',
     requiredCapability: 'LIVE_MANAGE',
     description: 'Configure YouTube Live stream state, video validation, and replay availability.',
+  },
+  {
+    id: 'videos',
+    label: 'Video Academy',
+    href: '/videos',
+    icon: 'videos',
+    group: 'operations',
+    requiredCapability: 'CONTENT_MANAGE',
+    description:
+      'Curate Stage Academy YouTube links, smart chapters, spotlight videos, and contestant training playlists.',
   },
   {
     id: 'notifications',

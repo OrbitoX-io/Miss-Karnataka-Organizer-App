@@ -425,9 +425,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('About this session'), findsNothing);
 
-    await tester.tap(find.byTooltip('Alerts').last);
+    await tester.tap(find.byTooltip('Videos').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Explore Videos'), findsOneWidget);
+    // Alerts bell / NotificationsScreen pushes cleanly over rootNavigator with Back support.
+    router.push(RoutePaths.notifications);
     await tester.pumpAndSettle();
     expect(find.text('Alerts & Updates'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Explore Videos'), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.textContaining('Ananya'), findsWidgets);

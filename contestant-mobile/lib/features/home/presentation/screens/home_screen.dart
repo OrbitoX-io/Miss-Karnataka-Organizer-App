@@ -200,7 +200,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     void handleRoute(String routePath) {
       if (routePath == RoutePaths.journey ||
           routePath == RoutePaths.events ||
-          routePath == RoutePaths.notifications ||
+          routePath == RoutePaths.videos ||
           routePath == RoutePaths.profile) {
         context.go(routePath);
       } else {
@@ -269,7 +269,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 unreadNotifications: unreadCount,
                                 onDark: false,
                                 onNotificationsTap: () =>
-                                    context.go(RoutePaths.notifications),
+                                    context.push(RoutePaths.notifications),
                                 onProfileTap: () => isAuthenticated
                                     ? context.go(RoutePaths.profile)
                                     : context.push(RoutePaths.auth),

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/authentication/auth_provider.dart';
 import '../../../../core/design_system/animations/mk_animations.dart';
 import '../../../../core/design_system/animations/mk_page_transitions.dart';
+import '../../../../core/design_system/components/mk_buttons.dart';
 import '../../../../core/design_system/components/mk_layout.dart';
 import '../../../../core/design_system/components/mk_scaffold.dart';
 import '../../../../core/design_system/components/mk_state_views.dart';
@@ -60,6 +62,22 @@ class NotificationsScreen extends ConsumerWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
+                  if (GoRouter.maybeOf(context)?.canPop() == true ||
+                      Navigator.of(context).canPop()) ...[
+                    MkCircleIconButton(
+                      icon: Icons.arrow_back_rounded,
+                      tooltip: 'Back',
+                      onTap: () {
+                        final router = GoRouter.maybeOf(context);
+                        if (router != null && router.canPop()) {
+                          router.pop();
+                        } else {
+                          Navigator.of(context).maybePop();
+                        }
+                      },
+                    ),
+                    const SizedBox(width: 12),
+                  ],
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

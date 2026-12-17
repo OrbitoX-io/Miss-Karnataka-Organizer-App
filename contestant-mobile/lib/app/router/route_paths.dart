@@ -12,6 +12,7 @@ class RoutePaths {
   static const String seasonHub = '/home/season';
   static const String journey = '/journey';
   static const String events = '/events';
+  static const String videos = '/videos';
   static const String notifications = '/notifications';
   static const String profile = '/profile';
   static const String governmentIdProfile = '/profile/government-id';

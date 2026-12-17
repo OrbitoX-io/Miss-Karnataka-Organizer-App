@@ -118,6 +118,46 @@ class HomeViewModel extends StateNotifier<ViewState<HomeDashboardData>> {
     await _storage.saveSelectedEventId(eventId);
     await load(preferredEventId: eventId);
   }
+
+  /// Refreshes Stage Academy videos & broadcast live from the backend APIs.
+  Future<void> refreshVideos() async {
+    final current = state.dataOrNull;
+    if (current == null) {
+      await load();
+      return;
+    }
+
+    try {
+      final results = await Future.wait([
+        _repo.listVideos(current.selectedEdition.id),
+        _repo.getBroadcast(current.selectedEdition.id),
+      ]);
+      final videos = results[0] as List<StageVideoItem>;
+      final broadcast = results[1] as LiveBroadcast?;
+
+      state = LoadedState(
+        HomeDashboardData(
+          bootstrap: current.bootstrap,
+          editions: current.editions,
+          selectedEdition: current.selectedEdition,
+          homeFeed: EventHomeData(
+            event: current.homeFeed.event,
+            sponsors: current.homeFeed.sponsors,
+            upcomingSchedules: current.homeFeed.upcomingSchedules,
+            announcements: current.homeFeed.announcements,
+            broadcast: broadcast,
+            videos: videos,
+          ),
+          winners: current.winners,
+          faqs: current.faqs,
+          districts: current.districts,
+        ),
+      );
+    } catch (err) {
+      final apiError = ErrorMapper.fromObject(err);
+      state = RecoverableErrorState(apiError, previousData: current);
+    }
+  }
 }
 
 final homeViewModelProvider =

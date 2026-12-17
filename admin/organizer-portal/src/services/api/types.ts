@@ -748,3 +748,66 @@ export interface PrivacyRequestRecord {
     email: string | null;
   } | null;
 }
+
+export interface StageVideoChapter {
+  title: string;
+  startSeconds: number;
+  endSeconds: number;
+}
+
+export interface StageVideoRecord {
+  id: string;
+  eventId: string | null;
+  slug: string;
+  title: string;
+  published: boolean;
+  sortOrder: number;
+  youtubeVideoId: string;
+  sourceUrl: string;
+  category: string;
+  instructor: string;
+  durationLabel: string;
+  totalSeconds: number;
+  viewsLabel: string;
+  description: string;
+  isFeatured: boolean;
+  isLiveStream: boolean;
+  startAtSeconds: number;
+  tags: string[];
+  chapters: StageVideoChapter[];
+  watchUrl: string;
+  embedUrl: string;
+  thumbnailUrl: string;
+  updatedAt: string;
+}
+
+export interface StageVideoSummary {
+  totalCount: number;
+  publishedCount: number;
+  draftCount: number;
+  featuredVideoId: string | null;
+  totalChapters: number;
+  categories: string[];
+}
+
+export interface StageVideoListResponse {
+  items: StageVideoRecord[];
+  summary: StageVideoSummary;
+}
+
+export interface ResolvedYouTubePreview {
+  youtubeVideoId: string;
+  startAtSeconds: number;
+  watchUrl: string;
+  embedUrl: string;
+  thumbnailUrl: string;
+  isShortsHint: boolean;
+  isLiveHint: boolean;
+  resolvedFromOembed: boolean;
+  suggestedTitle: string | null;
+  suggestedInstructor: string | null;
+  oembedThumbnailUrl: string;
+}
+
+export type CreateStageVideoDto = ApiSchemas['CreateStageVideoDto'];
+export type UpdateStageVideoDto = ApiSchemas['UpdateStageVideoDto'];
