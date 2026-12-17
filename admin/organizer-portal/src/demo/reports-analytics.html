@@ -1,0 +1,1713 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Miss Karnataka · Reports & Analytics Studio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <style>
+        :root {
+            --ink: #1e1836;
+            --ink-soft: #4a4268;
+            --muted: #8a84a6;
+            --faint: #b3aecb;
+
+            --line: rgba(132, 120, 190, .14);
+            --line-strong: rgba(132, 120, 190, .24);
+
+            --violet: #7c5cff;
+            --violet-soft: #eee9ff;
+            --violet-deep: #2e2168;
+            --cyan: #5fd4ff;
+            --mint: #5eead4;
+            --blush: #ffb8d9;
+            --amber: #e8a23c;
+            --crimson: #e4647a;
+            --emerald: #34b38a;
+
+            --font-display: 'Outfit', sans-serif;
+            --font-body: 'Plus Jakarta Sans', sans-serif;
+            --ease: cubic-bezier(.22, 1, .36, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        html,
+        body {
+            min-height: 100%
+        }
+
+        body {
+            font-family: var(--font-body);
+            font-size: 13px;
+            color: var(--ink);
+            background:
+                radial-gradient(900px 520px at 8% 4%, #c9ecff 0%, transparent 58%),
+                radial-gradient(820px 540px at 92% 12%, #ffd9ec 0%, transparent 58%),
+                radial-gradient(900px 620px at 52% 96%, #e1d8ff 0%, transparent 62%),
+                linear-gradient(135deg, #d9f1ff 0%, #ece4ff 48%, #ffe6f2 100%);
+            min-height: 100vh;
+            padding: 26px;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+
+        button {
+            font-family: inherit;
+            border: 0;
+            background: none;
+            color: inherit;
+            cursor: pointer
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--violet);
+            outline-offset: 2px;
+            border-radius: 12px
+        }
+
+        /* ============================================================
+   APP FRAME + RAIL
+   ============================================================ */
+        .app-frame {
+            max-width: 1440px;
+            margin: 0 auto;
+            min-height: calc(100vh - 52px);
+            border-radius: 42px;
+            background: rgba(255, 255, 255, .56);
+            backdrop-filter: blur(28px);
+            -webkit-backdrop-filter: blur(28px);
+            border: 1.5px solid rgba(255, 255, 255, .9);
+            box-shadow:
+                0 40px 90px rgba(92, 78, 160, .18),
+                0 8px 24px rgba(92, 78, 160, .08),
+                inset 0 2px 0 rgba(255, 255, 255, .95);
+            display: grid;
+            grid-template-columns: 86px minmax(0, 1fr);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .app-frame::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(500px 300px at 82% 0%, rgba(255, 184, 217, .22), transparent 65%),
+                radial-gradient(420px 260px at 24% 100%, rgba(95, 212, 255, .18), transparent 65%);
+            pointer-events: none;
+        }
+
+        .rail {
+            position: relative;
+            z-index: 2;
+            padding: 20px 14px 18px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, .58);
+            border-right: 1px solid rgba(255, 255, 255, .85);
+            box-shadow: inset -1px 0 0 rgba(132, 120, 190, .08);
+        }
+
+        .brand-dot {
+            width: 48px;
+            height: 48px;
+            border-radius: 16px;
+            background: linear-gradient(145deg, #231b47, #17112f);
+            color: #fff;
+            display: grid;
+            place-items: center;
+            font-family: var(--font-display);
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: .02em;
+            box-shadow: 0 10px 22px rgba(35, 27, 71, .28), inset 0 1px 0 rgba(255, 255, 255, .2);
+            margin-bottom: 14px;
+        }
+
+        .rail-btn {
+            position: relative;
+            width: 48px;
+            height: 48px;
+            border-radius: 16px;
+            display: grid;
+            place-items: center;
+            color: var(--ink-soft);
+            background: rgba(255, 255, 255, .5);
+            border: 1px solid rgba(255, 255, 255, .8);
+            box-shadow: 0 6px 14px rgba(120, 108, 185, .08);
+            transition: transform .18s var(--ease), background .18s, color .18s, box-shadow .18s;
+        }
+
+        .rail-btn i[data-lucide] {
+            width: 20px;
+            height: 20px;
+            stroke-width: 1.9
+        }
+
+        .rail-btn:hover {
+            transform: translateY(-2px);
+            background: #fff;
+            color: var(--violet-deep)
+        }
+
+        .rail-btn.active {
+            background: linear-gradient(145deg, #ffffff, #f1ecff);
+            color: var(--violet-deep);
+            border-color: #fff;
+            box-shadow: 0 10px 22px rgba(124, 92, 255, .22), inset 0 1px 0 #fff;
+        }
+
+        .rail-btn.active::after {
+            content: "";
+            position: absolute;
+            right: -15px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 4px;
+            height: 22px;
+            border-radius: 99px;
+            background: var(--violet);
+            box-shadow: 0 0 12px rgba(124, 92, 255, .6);
+        }
+
+        .rail-btn .dot {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--blush);
+            border: 1.5px solid #fff;
+        }
+
+        .rail-spacer {
+            flex: 1
+        }
+
+        .rail-avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            box-shadow: 0 8px 18px rgba(92, 78, 160, .2);
+            object-fit: cover;
+        }
+
+        /* ============================================================
+   MAIN + TOPBAR
+   ============================================================ */
+        .main {
+            position: relative;
+            z-index: 2;
+            padding: 20px 26px 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            min-width: 0;
+        }
+
+        .topbar {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .top-title {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+            flex-wrap: wrap
+        }
+
+        .top-title h1 {
+            font-family: var(--font-display);
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: -.02em;
+            color: var(--ink);
+        }
+
+        .top-title span {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--muted)
+        }
+
+        .top-search {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            height: 40px;
+            padding: 0 14px;
+            width: min(250px, 100%);
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .78);
+            border: 1px solid rgba(255, 255, 255, .95);
+            box-shadow: 0 6px 16px rgba(120, 108, 185, .08);
+        }
+
+        .top-search i[data-lucide] {
+            width: 15px;
+            height: 15px;
+            color: var(--muted)
+        }
+
+        .top-search input {
+            border: 0;
+            outline: 0;
+            background: transparent;
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 500;
+            color: var(--ink);
+            width: 100%;
+        }
+
+        .top-search input::placeholder {
+            color: var(--faint)
+        }
+
+        .range-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            height: 40px;
+            padding: 0 14px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .8);
+            border: 1px solid #fff;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--ink);
+            box-shadow: 0 6px 16px rgba(120, 108, 185, .08);
+        }
+
+        .range-pill i[data-lucide] {
+            width: 14px;
+            height: 14px;
+            color: var(--violet)
+        }
+
+        .pill-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            height: 40px;
+            padding: 0 18px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #8b6dff, #6c4cf5);
+            color: #fff;
+            font-size: 12.5px;
+            font-weight: 700;
+            box-shadow: 0 10px 22px rgba(124, 92, 255, .34), inset 0 1px 0 rgba(255, 255, 255, .35);
+            transition: transform .16s, box-shadow .2s;
+            white-space: nowrap;
+        }
+
+        .pill-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 14px 28px rgba(124, 92, 255, .42)
+        }
+
+        .pill-btn:active {
+            transform: scale(.97)
+        }
+
+        .pill-btn i[data-lucide] {
+            width: 15px;
+            height: 15px
+        }
+
+        /* ============================================================
+   KPI BENTO ROW
+   ============================================================ */
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .kpi-card {
+            position: relative;
+            border-radius: 24px;
+            padding: 15px 17px 14px;
+            color: #fff;
+            border: 1.5px solid rgba(255, 255, 255, .78);
+            box-shadow: 0 14px 28px rgba(100, 86, 170, .18);
+            overflow: hidden;
+            transition: transform .2s var(--ease), box-shadow .2s;
+            text-align: left;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 20px 36px rgba(100, 86, 170, .24)
+        }
+
+        .kpi-card::before {
+            content: "";
+            position: absolute;
+            inset: -32% -18% auto auto;
+            width: 130px;
+            height: 130px;
+            background: radial-gradient(circle, rgba(255, 255, 255, .45), transparent 68%);
+            pointer-events: none;
+        }
+
+        .kpi-card.k1 {
+            background: linear-gradient(150deg, #b79dff 0%, #8a70ff 48%, #6c8cff 100%)
+        }
+
+        .kpi-card.k2 {
+            background: linear-gradient(150deg, #73dcff 0%, #57d0f0 48%, #5be0b6 100%)
+        }
+
+        .kpi-card.k3 {
+            background: linear-gradient(150deg, #ffc48a 0%, #ff9f8f 50%, #ff8fb8 100%)
+        }
+
+        .kpi-card.k4 {
+            background: linear-gradient(150deg, #ffa8d8 0%, #e69bff 50%, #b59bff 100%)
+        }
+
+        .kpi-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between
+        }
+
+        .kpi-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, .26);
+            display: grid;
+            place-items: center;
+            backdrop-filter: blur(6px);
+        }
+
+        .kpi-icon i[data-lucide] {
+            width: 17px;
+            height: 17px
+        }
+
+        .kpi-num {
+            font-family: var(--font-display);
+            font-size: 32px;
+            font-weight: 800;
+            line-height: 1;
+            margin-top: 10px;
+            letter-spacing: -.02em;
+            font-variant-numeric: tabular-nums;
+            text-shadow: 0 2px 10px rgba(38, 24, 90, .16);
+        }
+
+        .kpi-label {
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            opacity: .95;
+            margin-top: 4px;
+        }
+
+        .kpi-sub {
+            font-size: 10.5px;
+            font-weight: 600;
+            opacity: .84;
+            margin-top: 2px
+        }
+
+        /* ============================================================
+   WORKSPACE GRID
+   ============================================================ */
+        .workspace {
+            display: grid;
+            grid-template-columns: minmax(0, 1.55fr) minmax(310px, .95fr);
+            gap: 16px;
+            align-items: start;
+        }
+
+        .main-col {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            min-width: 0
+        }
+
+        .side-col {
+            display: flex;
+            flex-direction: column;
+            gap: 16px
+        }
+
+        .panel {
+            border-radius: 30px;
+            background: rgba(255, 255, 255, .74);
+            border: 1.5px solid #fff;
+            box-shadow: 0 18px 40px rgba(110, 96, 180, .12), inset 0 1px 0 #fff;
+            padding: 20px 22px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .panel-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+        }
+
+        .studio-kicker {
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: .15em;
+            text-transform: uppercase;
+            color: var(--violet);
+        }
+
+        .panel-head h2 {
+            font-family: var(--font-display);
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: -.02em;
+            color: var(--ink);
+            margin-top: 3px;
+        }
+
+        .panel-sub {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 2px
+        }
+
+        .metric-tabs {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap
+        }
+
+        .m-tab {
+            height: 29px;
+            padding: 0 11px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .75);
+            border: 1px solid rgba(255, 255, 255, .95);
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--muted);
+            transition: all .16s;
+        }
+
+        .m-tab:hover {
+            color: var(--ink);
+            background: #fff
+        }
+
+        .m-tab.active {
+            background: var(--violet-deep);
+            color: #fff;
+            border-color: var(--violet-deep);
+            box-shadow: 0 6px 14px rgba(46, 33, 104, .2);
+        }
+
+        /* Velocity Chart */
+        .chart-wrap {
+            position: relative;
+            height: 218px;
+            width: 100%;
+        }
+
+        .chart-wrap svg {
+            width: 100%;
+            height: 100%;
+            overflow: visible
+        }
+
+        .chart-node {
+            cursor: pointer;
+            transition: r .15s, opacity .15s;
+        }
+
+        .chart-node:hover {
+            opacity: 1
+        }
+
+        .day-strip {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+            padding: 11px 14px;
+            border-radius: 16px;
+            background: linear-gradient(120deg, rgba(124, 92, 255, .1), rgba(95, 212, 255, .12));
+            border: 1.5px solid #fff;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--ink-soft);
+        }
+
+        .day-strip strong {
+            color: var(--violet-deep);
+            font-family: var(--font-display);
+            font-size: 15px
+        }
+
+        /* Funnel */
+        .funnel-list {
+            display: flex;
+            flex-direction: column;
+            gap: 11px
+        }
+
+        .f-row {
+            display: grid;
+            grid-template-columns: 150px minmax(0, 1fr) 66px;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .f-name strong {
+            display: block;
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--ink)
+        }
+
+        .f-name span {
+            display: block;
+            font-size: 9.5px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 1px
+        }
+
+        .f-track {
+            height: 11px;
+            border-radius: 99px;
+            background: rgba(124, 92, 255, .11);
+            border: 1px solid #fff;
+            overflow: hidden
+        }
+
+        .f-fill {
+            height: 100%;
+            border-radius: 99px;
+            width: 0;
+            transition: width 1s var(--ease);
+            box-shadow: 0 0 10px rgba(124, 92, 255, .25);
+        }
+
+        .f-val {
+            text-align: right;
+            font-family: var(--font-display);
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--ink);
+            font-variant-numeric: tabular-nums
+        }
+
+        .f-val small {
+            display: block;
+            font-family: var(--font-body);
+            font-size: 9.5px;
+            font-weight: 700;
+            color: var(--emerald)
+        }
+
+        /* Rubric Snapshot */
+        .rubric-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px
+        }
+
+        .r-card {
+            padding: 13px;
+            border-radius: 18px;
+            background: rgba(246, 244, 255, .9);
+            border: 1.5px solid #fff;
+        }
+
+        .r-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px
+        }
+
+        .r-top span {
+            font-size: 10.5px;
+            font-weight: 800;
+            color: var(--ink-soft)
+        }
+
+        .r-top strong {
+            font-family: var(--font-display);
+            font-size: 19px;
+            font-weight: 800;
+            color: var(--violet-deep)
+        }
+
+        .r-bar {
+            height: 6px;
+            border-radius: 99px;
+            background: rgba(124, 92, 255, .13);
+            margin-top: 8px;
+            overflow: hidden
+        }
+
+        .r-fill {
+            height: 100%;
+            border-radius: 99px;
+            background: linear-gradient(90deg, #7c5cff, #5fd4ff)
+        }
+
+        /* Regional Reach */
+        .city-row {
+            margin-bottom: 11px
+        }
+
+        .city-row:last-child {
+            margin-bottom: 0
+        }
+
+        .city-top {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--ink);
+            margin-bottom: 5px
+        }
+
+        .city-top span {
+            color: var(--muted);
+            font-weight: 700;
+            font-variant-numeric: tabular-nums
+        }
+
+        .city-track {
+            height: 7px;
+            border-radius: 99px;
+            background: rgba(124, 92, 255, .11);
+            overflow: hidden
+        }
+
+        .city-fill {
+            height: 100%;
+            border-radius: 99px;
+            transition: width 1s var(--ease)
+        }
+
+        /* Health Ring */
+        .health-row {
+            display: flex;
+            align-items: center;
+            gap: 16px
+        }
+
+        .ring {
+            position: relative;
+            width: 78px;
+            height: 78px;
+            flex: 0 0 78px
+        }
+
+        .ring svg {
+            transform: rotate(-90deg)
+        }
+
+        .ring .val {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            font-family: var(--font-display);
+            font-size: 19px;
+            font-weight: 800;
+            color: var(--violet-deep);
+        }
+
+        .health-copy strong {
+            display: block;
+            font-size: 12.5px;
+            font-weight: 800;
+            color: var(--ink)
+        }
+
+        .health-copy span {
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 3px;
+            line-height: 1.4
+        }
+
+        /* Export Bento */
+        .export-grid {
+            display: grid;
+            gap: 9px;
+            margin-top: 12px
+        }
+
+        .export-btn {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 11px 13px;
+            border-radius: 16px;
+            background: #fff;
+            border: 1px solid var(--line);
+            text-align: left;
+            transition: transform .15s, border-color .18s, background .18s;
+        }
+
+        .export-btn:hover {
+            transform: translateY(-1px);
+            border-color: var(--violet);
+            background: var(--violet-soft)
+        }
+
+        .export-ic {
+            width: 34px;
+            height: 34px;
+            border-radius: 11px;
+            flex: 0 0 34px;
+            display: grid;
+            place-items: center;
+            background: var(--violet-soft);
+            color: var(--violet-deep);
+        }
+
+        .export-ic i[data-lucide] {
+            width: 16px;
+            height: 16px
+        }
+
+        .export-copy strong {
+            display: block;
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--ink)
+        }
+
+        .export-copy span {
+            display: block;
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 1px
+        }
+
+        /* ============================================================
+   EXPORT MODAL
+   ============================================================ */
+        .modal-scrim {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: grid;
+            place-items: center;
+            padding: 20px;
+            background: rgba(46, 33, 104, .32);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .24s ease;
+        }
+
+        .modal-scrim.open {
+            opacity: 1;
+            pointer-events: auto
+        }
+
+        .modal-card {
+            width: min(430px, 100%);
+            border-radius: 30px;
+            padding: 24px;
+            background: rgba(255, 255, 255, .95);
+            border: 1.5px solid #fff;
+            box-shadow: 0 30px 70px rgba(46, 33, 104, .32);
+            transform: scale(.93);
+            opacity: 0;
+            transition: transform .34s var(--ease), opacity .22s ease;
+        }
+
+        .modal-scrim.open .modal-card {
+            transform: scale(1);
+            opacity: 1
+        }
+
+        .modal-orb {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            margin: 0 auto 14px;
+            display: grid;
+            place-items: center;
+            color: #fff;
+            background: linear-gradient(145deg, #7c5cff, #5fd4ff);
+            box-shadow: 0 12px 26px rgba(124, 92, 255, .32);
+        }
+
+        .modal-orb i[data-lucide] {
+            width: 28px;
+            height: 28px
+        }
+
+        .modal-card h3 {
+            font-family: var(--font-display);
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--ink);
+            text-align: center;
+        }
+
+        .modal-card p {
+            font-size: 12px;
+            line-height: 1.5;
+            color: var(--muted);
+            margin: 7px 0 16px;
+            text-align: center;
+        }
+
+        .opt-list {
+            display: grid;
+            gap: 8px;
+            margin-bottom: 16px
+        }
+
+        .opt-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 14px;
+            background: #f6f4ff;
+            border: 1px solid #fff;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ink);
+            cursor: pointer;
+        }
+
+        .opt-row input {
+            accent-color: var(--violet);
+            width: 16px;
+            height: 16px
+        }
+
+        .modal-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 9px
+        }
+
+        .btn-outline {
+            height: 42px;
+            border-radius: 999px;
+            background: #fff;
+            border: 1px solid var(--line-strong);
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ink);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn-outline:hover {
+            background: var(--violet-soft)
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 28px;
+            transform: translate(-50%, 16px);
+            z-index: 120;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 11px 18px;
+            border-radius: 999px;
+            background: var(--violet-deep);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 700;
+            box-shadow: 0 16px 36px rgba(46, 33, 104, .32);
+            opacity: 0;
+            pointer-events: none;
+            transition: all .3s var(--ease);
+        }
+
+        .toast.show {
+            transform: translate(-50%, 0);
+            opacity: 1
+        }
+
+        .toast i[data-lucide] {
+            width: 14px;
+            height: 14px;
+            color: #9be7c4
+        }
+
+        .rise {
+            opacity: 0;
+            transform: translateY(10px);
+            animation: rise .65s var(--ease) forwards;
+            animation-delay: var(--d, 0s)
+        }
+
+        @keyframes rise {
+            to {
+                opacity: 1;
+                transform: none
+            }
+        }
+
+        /* Responsive */
+        @media (max-width:1120px) {
+            .workspace {
+                grid-template-columns: 1fr
+            }
+
+            .side-col {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 12px
+            }
+        }
+
+        @media (max-width:1040px) {
+            .kpi-row {
+                grid-template-columns: repeat(2, minmax(0, 1fr))
+            }
+        }
+
+        @media (max-width:860px) {
+            body {
+                padding: 12px
+            }
+
+            .app-frame {
+                grid-template-columns: 1fr;
+                border-radius: 30px
+            }
+
+            .rail {
+                flex-direction: row;
+                border-right: 0;
+                border-bottom: 1px solid rgba(255, 255, 255, .85);
+                padding: 12px 16px;
+                overflow-x: auto;
+            }
+
+            .brand-dot {
+                margin-bottom: 0;
+                margin-right: 6px
+            }
+
+            .rail-btn.active::after {
+                display: none
+            }
+
+            .main {
+                padding: 16px
+            }
+
+            .top-search {
+                order: 4;
+                width: 100%;
+                margin-left: 0
+            }
+
+            .side-col {
+                grid-template-columns: 1fr
+            }
+
+            .f-row {
+                grid-template-columns: 110px minmax(0, 1fr) 54px
+            }
+        }
+
+        @media (prefers-reduced-motion:reduce) {
+
+            *,
+            *::before,
+            *::after {
+                animation-duration: .001ms !important;
+                transition-duration: .001ms !important
+            }
+
+            .rise {
+                opacity: 1;
+                transform: none
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="app-frame">
+        <!-- ============ RAIL ============ -->
+        <aside class="rail" aria-label="Primary navigation">
+            <div class="brand-dot">MK</div>
+
+            <button class="rail-btn" title="Overview" onclick="toast('Overview · switch tab in full app')"><i
+                    data-lucide="layout-grid"></i></button>
+            <button class="rail-btn" title="Identity verification" onclick="toast('Identity verification')"><i
+                    data-lucide="scan-face"></i></button>
+            <button class="rail-btn" title="Portfolio review" onclick="toast('Portfolio review')"><i
+                    data-lucide="images"></i></button>
+            <button class="rail-btn" title="Selection & Outcome" onclick="toast('Selection & Outcome')"><i
+                    data-lucide="trophy"></i></button>
+            <button class="rail-btn" title="Events & Live" onclick="toast('Events & Run-of-Show')"><i
+                    data-lucide="calendar-days"></i></button>
+            <button class="rail-btn" title="Finance & Payments" onclick="toast('Finance & Payments')"><i
+                    data-lucide="wallet"></i></button>
+            <button class="rail-btn active" title="Reports & Analytics">
+                <i data-lucide="bar-chart-3"></i><span class="dot"></span>
+            </button>
+            <button class="rail-btn" title="Settings" onclick="toast('Portal settings')"><i
+                    data-lucide="settings"></i></button>
+
+            <div class="rail-spacer"></div>
+            <img class="rail-avatar"
+                src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=160&auto=format&fit=crop"
+                alt="Aishwarya Rao" />
+        </aside>
+
+        <!-- ============ MAIN ============ -->
+        <main class="main">
+
+            <!-- TOPBAR -->
+            <header class="topbar rise" style="--d:.02s">
+                <div class="top-title">
+                    <h1>Reports & Analytics</h1>
+                    <span>Miss Karnataka 2027 · Edition Insights</span>
+                </div>
+
+                <div class="top-search">
+                    <i data-lucide="search"></i>
+                    <input id="searchInput" type="text" placeholder="Filter insight cards or regions…" />
+                </div>
+
+                <button class="range-pill" id="rangeBtn">
+                    <i data-lucide="calendar"></i> Last 14 days <i data-lucide="chevron-down"
+                        style="width:12px;height:12px;color:var(--muted)"></i>
+                </button>
+
+                <button class="pill-btn" id="exportBtn">
+                    <i data-lucide="download"></i> Export report
+                </button>
+            </header>
+
+            <!-- KPI BENTO -->
+            <section class="kpi-row rise" style="--d:.06s" aria-label="Edition metrics">
+                <div class="kpi-card k1">
+                    <div class="kpi-top">
+                        <span class="kpi-icon"><i data-lucide="file-check-2"></i></span>
+                        <i data-lucide="trending-up" style="width:16px;height:16px;opacity:.75"></i>
+                    </div>
+                    <div class="kpi-num">248</div>
+                    <div class="kpi-label">Total submissions</div>
+                    <div class="kpi-sub">+18 this week</div>
+                </div>
+
+                <div class="kpi-card k2">
+                    <div class="kpi-top">
+                        <span class="kpi-icon"><i data-lucide="badge-check"></i></span>
+                        <i data-lucide="check" style="width:16px;height:16px;opacity:.75"></i>
+                    </div>
+                    <div class="kpi-num">75%</div>
+                    <div class="kpi-label">Verification rate</div>
+                    <div class="kpi-sub">186 fully verified</div>
+                </div>
+
+                <div class="kpi-card k3">
+                    <div class="kpi-top">
+                        <span class="kpi-icon"><i data-lucide="timer"></i></span>
+                        <i data-lucide="zap" style="width:16px;height:16px;opacity:.75"></i>
+                    </div>
+                    <div class="kpi-num">14h 20m</div>
+                    <div class="kpi-label">Avg. review time</div>
+                    <div class="kpi-sub">within 48h SLA</div>
+                </div>
+
+                <div class="kpi-card k4">
+                    <div class="kpi-top">
+                        <span class="kpi-icon"><i data-lucide="trophy"></i></span>
+                        <i data-lucide="sparkles" style="width:16px;height:16px;opacity:.75"></i>
+                    </div>
+                    <div class="kpi-num">26%</div>
+                    <div class="kpi-label">Shortlist conversion</div>
+                    <div class="kpi-sub">64 shortlisted · 18 finalists</div>
+                </div>
+            </section>
+
+            <!-- WORKSPACE -->
+            <section class="workspace rise" style="--d:.1s">
+
+                <!-- MAIN ANALYTICS COLUMN -->
+                <div class="main-col">
+
+                    <!-- Velocity Chart -->
+                    <section class="panel">
+                        <div class="panel-head">
+                            <div>
+                                <div class="studio-kicker">Review Velocity</div>
+                                <h2>Submission & Review Curve</h2>
+                                <div class="panel-sub">Daily volume across the current edition · tap any point to
+                                    inspect</div>
+                            </div>
+                            <div class="metric-tabs" role="tablist">
+                                <button class="m-tab active" data-metric="submissions">Submissions</button>
+                                <button class="m-tab" data-metric="kyc">KYC</button>
+                                <button class="m-tab" data-metric="portfolio">Portfolio</button>
+                                <button class="m-tab" data-metric="selection">Selection</button>
+                            </div>
+                        </div>
+
+                        <div class="chart-wrap">
+                            <svg id="velocitySvg" viewBox="0 0 620 210" preserveAspectRatio="none"
+                                aria-label="Daily velocity chart"></svg>
+                        </div>
+
+                        <div class="day-strip" id="dayStrip">
+                            <span>Selected point: <strong id="dayLabel">15 Dec</strong></span>
+                            <span id="daySummary">18 submissions · 14 verified · 4 flagged</span>
+                        </div>
+                    </section>
+
+                    <!-- Review Funnel -->
+                    <section class="panel">
+                        <div class="panel-head">
+                            <div>
+                                <div class="studio-kicker">Conversion Pipeline</div>
+                                <h2>Review Funnel</h2>
+                                <div class="panel-sub">Submitted → Finalists · current edition</div>
+                            </div>
+                            <span class="m-tab active" style="pointer-events:none">Live cohort</span>
+                        </div>
+
+                        <div class="funnel-list" id="funnelList"></div>
+                    </section>
+
+                    <!-- Judging Rubric Snapshot -->
+                    <section class="panel">
+                        <div class="panel-head">
+                            <div>
+                                <div class="studio-kicker">Panel Scoring</div>
+                                <h2>Judging Rubric Snapshot</h2>
+                                <div class="panel-sub">Average weighted scores across shortlisted candidates</div>
+                            </div>
+                        </div>
+
+                        <div class="rubric-grid">
+                            <div class="r-card">
+                                <div class="r-top"><span>Stage Presence</span><strong>8.4</strong></div>
+                                <div class="r-bar">
+                                    <div class="r-fill" style="width:84%"></div>
+                                </div>
+                            </div>
+                            <div class="r-card">
+                                <div class="r-top"><span>Editorial Portfolio</span><strong>8.1</strong></div>
+                                <div class="r-bar">
+                                    <div class="r-fill" style="width:81%"></div>
+                                </div>
+                            </div>
+                            <div class="r-card">
+                                <div class="r-top"><span>Communication & Q&A</span><strong>7.8</strong></div>
+                                <div class="r-bar">
+                                    <div class="r-fill" style="width:78%"></div>
+                                </div>
+                            </div>
+                            <div class="r-card">
+                                <div class="r-top"><span>Community & Brand Fit</span><strong>8.6</strong></div>
+                                <div class="r-bar">
+                                    <div class="r-fill" style="width:86%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- RIGHT COLUMN -->
+                <aside class="side-col">
+
+                    <!-- Regional Reach -->
+                    <section class="panel">
+                        <div class="panel-head">
+                            <div>
+                                <div class="studio-kicker">Geography</div>
+                                <h2>Regional Reach</h2>
+                                <div class="panel-sub">Contestants by Karnataka district</div>
+                            </div>
+                        </div>
+                        <div id="cityList">
+                            <div class="city-row">
+                                <div class="city-top"><span>Bengaluru Urban</span><span>142 · 57%</span></div>
+                                <div class="city-track">
+                                    <div class="city-fill"
+                                        style="width:57%;background:linear-gradient(90deg,#7c5cff,#a58bff)"></div>
+                                </div>
+                            </div>
+                            <div class="city-row">
+                                <div class="city-top"><span>Mysuru</span><span>38 · 15%</span></div>
+                                <div class="city-track">
+                                    <div class="city-fill"
+                                        style="width:15%;background:linear-gradient(90deg,#5fd4ff,#73dcff)"></div>
+                                </div>
+                            </div>
+                            <div class="city-row">
+                                <div class="city-top"><span>Mangaluru</span><span>26 · 11%</span></div>
+                                <div class="city-track">
+                                    <div class="city-fill"
+                                        style="width:11%;background:linear-gradient(90deg,#34b38a,#5eead4)"></div>
+                                </div>
+                            </div>
+                            <div class="city-row">
+                                <div class="city-top"><span>Hubballi-Dharwad</span><span>19 · 8%</span></div>
+                                <div class="city-track">
+                                    <div class="city-fill"
+                                        style="width:8%;background:linear-gradient(90deg,#e8a23c,#ffd37a)"></div>
+                                </div>
+                            </div>
+                            <div class="city-row">
+                                <div class="city-top"><span>Belagavi & Others</span><span>23 · 9%</span></div>
+                                <div class="city-track">
+                                    <div class="city-fill"
+                                        style="width:9%;background:linear-gradient(90deg,#e4647a,#ffa8d8)"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Operational Health -->
+                    <section class="panel">
+                        <div class="panel-head">
+                            <div>
+                                <div class="studio-kicker">SLA & Operations</div>
+                                <h2>Operational Health</h2>
+                                <div class="panel-sub">Review responsiveness across queues</div>
+                            </div>
+                        </div>
+
+                        <div class="health-row">
+                            <div class="ring">
+                                <svg width="78" height="78" viewBox="0 0 78 78">
+                                    <defs>
+                                        <linearGradient id="healthGrad" x1="0" y1="0" x2="1" y2="1">
+                                            <stop offset="0%" stop-color="#34b38a" />
+                                            <stop offset="100%" stop-color="#5fd4ff" />
+                                        </linearGradient>
+                                    </defs>
+                                    <circle cx="39" cy="39" r="31" fill="none" stroke="rgba(124,92,255,.12)"
+                                        stroke-width="7" />
+                                    <circle id="healthCircle" cx="39" cy="39" r="31" fill="none"
+                                        stroke="url(#healthGrad)" stroke-width="7" stroke-linecap="round"
+                                        stroke-dasharray="194.78" stroke-dashoffset="194.78" />
+                                </svg>
+                                <div class="val">92%</div>
+                            </div>
+                            <div class="health-copy">
+                                <strong>92% within 48h SLA</strong>
+                                <span>5 KYC items breaching · avg resolution 14h 20m.</span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Export & Share -->
+                    <section class="panel">
+                        <div class="panel-head">
+                            <div>
+                                <div class="studio-kicker">Board Pack</div>
+                                <h2>Export & Share</h2>
+                            </div>
+                        </div>
+
+                        <div class="export-grid">
+                            <button class="export-btn" data-export="Executive PDF Deck">
+                                <span class="export-ic"><i data-lucide="file-text"></i></span>
+                                <span class="export-copy"><strong>Executive PDF Deck</strong><span>8 pages · charts +
+                                        funnel</span></span>
+                            </button>
+                            <button class="export-btn" data-export="Raw CSV Dataset">
+                                <span class="export-ic" style="background:#e9fbf3;color:#1f8a64"><i
+                                        data-lucide="table-2"></i></span>
+                                <span class="export-copy"><strong>Raw CSV Dataset</strong><span>248 rows · anonymized
+                                        option</span></span>
+                            </button>
+                            <button class="export-btn" data-export="Shareable Snapshot Link">
+                                <span class="export-ic" style="background:#fff4df;color:#b57318"><i
+                                        data-lucide="link-2"></i></span>
+                                <span class="export-copy"><strong>Shareable Snapshot</strong><span>Read-only link for
+                                        partners</span></span>
+                            </button>
+                        </div>
+                    </section>
+                </aside>
+            </section>
+        </main>
+    </div>
+
+    <!-- ============================================================
+     EXPORT MODAL
+     ============================================================ -->
+    <div class="modal-scrim" id="exportScrim" role="dialog" aria-modal="true" aria-labelledby="exportTitle">
+        <div class="modal-card">
+            <div class="modal-orb"><i data-lucide="download"></i></div>
+            <h3 id="exportTitle">Export edition report</h3>
+            <p>Choose the deliverables to generate for Miss Karnataka 2027.</p>
+
+            <div class="opt-list">
+                <label class="opt-row"><input type="checkbox" checked /> Executive PDF Deck</label>
+                <label class="opt-row"><input type="checkbox" checked /> Review Funnel & Velocity charts</label>
+                <label class="opt-row"><input type="checkbox" /> Raw contestant CSV (anonymized)</label>
+                <label class="opt-row"><input type="checkbox" /> Finance & sponsor appendices</label>
+            </div>
+
+            <div class="modal-actions">
+                <button class="btn-outline" id="exportCancel">Cancel</button>
+                <button class="pill-btn" id="exportConfirm" style="justify-content:center">
+                    <i data-lucide="sparkles"></i> Generate
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+     TOAST
+     ============================================================ -->
+    <div class="toast" id="toast"><i data-lucide="check-circle-2"></i><span id="toastText">Done</span></div>
+
+    <script>
+        /* ============================================================
+           DATA
+           ============================================================ */
+        const DATASETS = {
+            submissions: {
+                label: 'Submissions',
+                colorA: '#7c5cff', colorB: '#5fd4ff',
+                points: [12, 15, 11, 18, 22, 19, 24, 28, 21, 26, 30, 25, 18],
+                days: ['03 Dec', '04 Dec', '05 Dec', '06 Dec', '07 Dec', '08 Dec', '09 Dec', '10 Dec', '11 Dec', '12 Dec', '13 Dec', '14 Dec', '15 Dec'],
+                summaries: [
+                    '12 submissions · 9 verified · 3 flagged',
+                    '15 submissions · 11 verified · 4 flagged',
+                    '11 submissions · 10 verified · 1 flagged',
+                    '18 submissions · 14 verified · 4 flagged',
+                    '22 submissions · 18 verified · 4 flagged',
+                    '19 submissions · 15 verified · 4 flagged',
+                    '24 submissions · 19 verified · 5 flagged',
+                    '28 submissions · 22 verified · 6 flagged',
+                    '21 submissions · 17 verified · 4 flagged',
+                    '26 submissions · 21 verified · 5 flagged',
+                    '30 submissions · 25 verified · 5 flagged',
+                    '25 submissions · 20 verified · 5 flagged',
+                    '18 submissions · 14 verified · 4 flagged'
+                ]
+            },
+            kyc: {
+                label: 'KYC',
+                colorA: '#34b38a', colorB: '#5eead4',
+                points: [9, 12, 10, 14, 18, 16, 20, 24, 18, 22, 26, 21, 14],
+                days: ['03 Dec', '04 Dec', '05 Dec', '06 Dec', '07 Dec', '08 Dec', '09 Dec', '10 Dec', '11 Dec', '12 Dec', '13 Dec', '14 Dec', '15 Dec'],
+                summaries: [
+                    '9 KYC verified · 3 pending',
+                    '12 KYC verified · 2 pending',
+                    '10 KYC verified · 4 pending',
+                    '14 KYC verified · 3 pending',
+                    '18 KYC verified · 4 pending',
+                    '16 KYC verified · 3 pending',
+                    '20 KYC verified · 5 pending',
+                    '24 KYC verified · 4 pending',
+                    '18 KYC verified · 5 pending',
+                    '22 KYC verified · 3 pending',
+                    '26 KYC verified · 4 pending',
+                    '21 KYC verified · 5 pending',
+                    '14 KYC verified · 3 pending'
+                ]
+            },
+            portfolio: {
+                label: 'Portfolio',
+                colorA: '#e8a23c', colorB: '#ffd37a',
+                points: [6, 9, 8, 12, 15, 14, 18, 22, 16, 20, 24, 19, 12],
+                days: ['03 Dec', '04 Dec', '05 Dec', '06 Dec', '07 Dec', '08 Dec', '09 Dec', '10 Dec', '11 Dec', '12 Dec', '13 Dec', '14 Dec', '15 Dec'],
+                summaries: [
+                    '6 frames approved · 2 flagged',
+                    '9 frames approved · 3 flagged',
+                    '8 frames approved · 1 flagged',
+                    '12 frames approved · 4 flagged',
+                    '15 frames approved · 3 flagged',
+                    '14 frames approved · 2 flagged',
+                    '18 frames approved · 4 flagged',
+                    '22 frames approved · 5 flagged',
+                    '16 frames approved · 4 flagged',
+                    '20 frames approved · 3 flagged',
+                    '24 frames approved · 6 flagged',
+                    '19 frames approved · 4 flagged',
+                    '12 frames approved · 2 flagged'
+                ]
+            },
+            selection: {
+                label: 'Selection',
+                colorA: '#e4647a', colorB: '#ffa8d8',
+                points: [2, 4, 3, 6, 8, 7, 10, 12, 9, 11, 15, 12, 8],
+                days: ['03 Dec', '04 Dec', '05 Dec', '06 Dec', '07 Dec', '08 Dec', '09 Dec', '10 Dec', '11 Dec', '12 Dec', '13 Dec', '14 Dec', '15 Dec'],
+                summaries: [
+                    '2 candidates scored',
+                    '4 candidates scored',
+                    '3 candidates scored',
+                    '6 candidates scored',
+                    '8 candidates scored',
+                    '7 candidates scored',
+                    '10 candidates scored',
+                    '12 candidates scored',
+                    '9 candidates scored',
+                    '11 candidates scored',
+                    '15 candidates scored',
+                    '12 candidates scored',
+                    '8 candidates scored'
+                ]
+            }
+        };
+
+        const FUNNEL = [
+            { name: 'Submitted', sub: '100% of applicants', value: 248, pct: 100, conv: '—', a: '#7c5cff', b: '#a58bff' },
+            { name: 'KYC verified', sub: '85% conversion', value: 211, pct: 85, conv: '85%', a: '#8a70ff', b: '#b79dff' },
+            { name: 'Portfolio approved', sub: '78% conversion', value: 194, pct: 78, conv: '92%', a: '#34b38a', b: '#5eead4' },
+            { name: 'Fully verified', sub: '75% of submitted', value: 186, pct: 75, conv: '96%', a: '#2fa581', b: '#73dcff' },
+            { name: 'Shortlisted', sub: '26% of submitted', value: 64, pct: 26, conv: '34%', a: '#e8a23c', b: '#ffd37a' },
+            { name: 'Finalists', sub: '7% of submitted', value: 18, pct: 7, conv: '28%', a: '#e4647a', b: '#ffa8d8' }
+        ];
+
+        let activeMetric = 'submissions';
+        let activePoint = 12; // 15 Dec
+        const $ = s => document.querySelector(s);
+
+        /* ============================================================
+           RENDER VELOCITY CHART
+           ============================================================ */
+        function renderChart() {
+            const ds = DATASETS[activeMetric];
+            const svg = $('#velocitySvg');
+            const W = 620, H = 210, padL = 16, padR = 16, padT = 20, padB = 28;
+            const maxVal = Math.max(...ds.points, 10);
+            const pts = ds.points.map((v, i) => {
+                const x = padL + (i / (ds.points.length - 1)) * (W - padL - padR);
+                const y = padT + (1 - v / maxVal) * (H - padT - padB);
+                return { x, y, v, i };
+            });
+
+            const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+            const areaPath = `${linePath} L ${pts[pts.length - 1].x.toFixed(1)} ${H - padB} L ${pts[0].x.toFixed(1)} ${H - padB} Z`;
+
+            const gridLines = [0.25, 0.5, 0.75, 1].map(f => {
+                const y = padT + (1 - f) * (H - padT - padB);
+                return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(132,120,190,.12)" stroke-dasharray="3 5"/>`;
+            }).join('');
+
+            const nodes = pts.map(p => {
+                const selected = p.i === activePoint;
+                return `
+      <circle class="chart-node" data-idx="${p.i}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}"
+        r="${selected ? 6.5 : 4.5}"
+        fill="${selected ? ds.colorA : '#fff'}"
+        stroke="${ds.colorA}" stroke-width="${selected ? 3 : 2.2}"
+        opacity="${selected ? 1 : 0.85}"/>
+      ${selected ? `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="12" fill="${ds.colorA}" opacity=".18"/>` : ''}
+    `;
+            }).join('');
+
+            const labels = ds.days.map((d, i) => {
+                if (i % 3 !== 0 && i !== ds.days.length - 1) return '';
+                const x = pts[i].x;
+                return `<text x="${x.toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#8a84a6">${d}</text>`;
+            }).join('');
+
+            svg.innerHTML = `
+    <defs>
+      <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${ds.colorA}" stop-opacity=".34"/>
+        <stop offset="100%" stop-color="${ds.colorB}" stop-opacity=".02"/>
+      </linearGradient>
+      <linearGradient id="lineGrad" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="${ds.colorA}"/>
+        <stop offset="100%" stop-color="${ds.colorB}"/>
+      </linearGradient>
+    </defs>
+    ${gridLines}
+    <path d="${areaPath}" fill="url(#areaGrad)"/>
+    <path d="${linePath}" fill="none" stroke="url(#lineGrad)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    ${nodes}
+    ${labels}
+  `;
+
+            svg.querySelectorAll('.chart-node').forEach(node => {
+                node.addEventListener('click', () => {
+                    activePoint = Number(node.dataset.idx);
+                    renderChart();
+                    updateDayStrip();
+                });
+            });
+
+            updateDayStrip();
+        }
+
+        function updateDayStrip() {
+            const ds = DATASETS[activeMetric];
+            $('#dayLabel').textContent = ds.days[activePoint];
+            $('#daySummary').textContent = ds.summaries[activePoint];
+        }
+
+        /* ============================================================
+           RENDER FUNNEL
+           ============================================================ */
+        function renderFunnel() {
+            const list = $('#funnelList');
+            list.innerHTML = FUNNEL.map(f => `
+    <div class="f-row">
+      <div class="f-name"><strong>${f.name}</strong><span>${f.sub}</span></div>
+      <div class="f-track">
+        <div class="f-fill" data-w="${f.pct}%" style="background:linear-gradient(90deg,${f.a},${f.b})"></div>
+      </div>
+      <div class="f-val">${f.value}<small>${f.conv}</small></div>
+    </div>
+  `).join('');
+
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+                list.querySelectorAll('.f-fill').forEach(el => {
+                    el.style.width = el.dataset.w;
+                });
+            }));
+        }
+
+        /* ============================================================
+           KPI / HEALTH RING
+           ============================================================ */
+        function animateRing() {
+            const c = $('#healthCircle');
+            if (!c) return;
+            const total = 2 * Math.PI * 31;
+            c.style.transition = 'stroke-dashoffset 1.1s cubic-bezier(.22,1,.36,1)';
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+                c.style.strokeDashoffset = String(total * (1 - 0.92));
+            }));
+        }
+
+        /* ============================================================
+           BINDINGS
+           ============================================================ */
+        document.querySelectorAll('.m-tab[data-metric]').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.m-tab[data-metric]').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                activeMetric = tab.dataset.metric;
+                activePoint = DATASETS[activeMetric].points.length - 1;
+                renderChart();
+            });
+        });
+
+        $('#rangeBtn').addEventListener('click', () => {
+            toast('Date range: Last 14 days · 03–16 Dec 2026');
+        });
+
+        $('#exportBtn').addEventListener('click', () => openScrim('#exportScrim'));
+
+        document.querySelectorAll('.export-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                toast(`${btn.dataset.export} queued for download`);
+            });
+        });
+
+        $('#exportCancel').addEventListener('click', () => closeScrim('#exportScrim'));
+        $('#exportConfirm').addEventListener('click', () => {
+            closeScrim('#exportScrim');
+            toast('Executive report generated · 8-page PDF ready');
+        });
+
+        $('#searchInput').addEventListener('input', e => {
+            const q = e.target.value.trim().toLowerCase();
+            document.querySelectorAll('.city-row').forEach(row => {
+                row.style.display = !q || row.textContent.toLowerCase().includes(q) ? '' : 'none';
+            });
+        });
+
+        /* ============================================================
+           SCRIM + KEYBOARD + TOAST
+           ============================================================ */
+        function openScrim(sel) {
+            $(sel).classList.add('open');
+            document.body.style.overflow = 'hidden';
+        }
+        function closeScrim(sel) {
+            $(sel).classList.remove('open');
+            if (!document.querySelector('.modal-scrim.open')) document.body.style.overflow = '';
+        }
+        $('#exportScrim').addEventListener('click', e => {
+            if (e.target === $('#exportScrim')) closeScrim('#exportScrim');
+        });
+
+        document.addEventListener('keydown', e => {
+            const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName);
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal-scrim.open').forEach(sc => closeScrim('#' + sc.id));
+                if (typing) e.target.blur();
+            }
+            if (e.key === '/' && !typing) {
+                e.preventDefault();
+                $('#searchInput').focus();
+            }
+        });
+
+        let toastTimer;
+        function toast(msg) {
+            const el = $('#toast');
+            $('#toastText').textContent = msg;
+            el.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+        }
+
+        /* Boot */
+        renderChart();
+        renderFunnel();
+        animateRing();
+        lucide.createIcons();
+    </script>
+</body>
+
+</html>

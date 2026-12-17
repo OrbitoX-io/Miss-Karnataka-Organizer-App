@@ -1,0 +1,1943 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Miss Karnataka · Live Stage Production Console</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <style>
+        :root {
+            --ink: #1e1836;
+            --ink-soft: #4a4268;
+            --muted: #8a84a6;
+            --faint: #b3aecb;
+
+            --line: rgba(132, 120, 190, .14);
+            --line-strong: rgba(132, 120, 190, .24);
+
+            --violet: #7c5cff;
+            --violet-soft: #eee9ff;
+            --violet-deep: #2e2168;
+            --cyan: #5fd4ff;
+            --mint: #5eead4;
+            --blush: #ffb8d9;
+            --amber: #e8a23c;
+            --crimson: #e4647a;
+            --emerald: #34b38a;
+
+            --font-display: 'Outfit', sans-serif;
+            --font-body: 'Plus Jakarta Sans', sans-serif;
+            --ease: cubic-bezier(.22, 1, .36, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        html,
+        body {
+            min-height: 100%
+        }
+
+        body {
+            font-family: var(--font-body);
+            font-size: 13px;
+            color: var(--ink);
+            background:
+                radial-gradient(900px 520px at 8% 4%, #c9ecff 0%, transparent 58%),
+                radial-gradient(820px 540px at 92% 12%, #ffd9ec 0%, transparent 58%),
+                radial-gradient(900px 620px at 52% 96%, #e1d8ff 0%, transparent 62%),
+                linear-gradient(135deg, #d9f1ff 0%, #ece4ff 48%, #ffe6f2 100%);
+            min-height: 100vh;
+            padding: 26px;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+
+        button {
+            font-family: inherit;
+            border: 0;
+            background: none;
+            color: inherit;
+            cursor: pointer
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--violet);
+            outline-offset: 2px;
+            border-radius: 12px
+        }
+
+        /* ============================================================
+   APP FRAME + RAIL
+   ============================================================ */
+        .app-frame {
+            max-width: 1440px;
+            margin: 0 auto;
+            min-height: calc(100vh - 52px);
+            border-radius: 42px;
+            background: rgba(255, 255, 255, .56);
+            backdrop-filter: blur(28px);
+            -webkit-backdrop-filter: blur(28px);
+            border: 1.5px solid rgba(255, 255, 255, .9);
+            box-shadow:
+                0 40px 90px rgba(92, 78, 160, .18),
+                0 8px 24px rgba(92, 78, 160, .08),
+                inset 0 2px 0 rgba(255, 255, 255, .95);
+            display: grid;
+            grid-template-columns: 86px minmax(0, 1fr);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .app-frame::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(500px 300px at 82% 0%, rgba(255, 184, 217, .22), transparent 65%),
+                radial-gradient(420px 260px at 24% 100%, rgba(95, 212, 255, .18), transparent 65%);
+            pointer-events: none;
+        }
+
+        .rail {
+            position: relative;
+            z-index: 2;
+            padding: 20px 14px 18px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, .58);
+            border-right: 1px solid rgba(255, 255, 255, .85);
+            box-shadow: inset -1px 0 0 rgba(132, 120, 190, .08);
+        }
+
+        .brand-dot {
+            width: 48px;
+            height: 48px;
+            border-radius: 16px;
+            background: linear-gradient(145deg, #231b47, #17112f);
+            color: #fff;
+            display: grid;
+            place-items: center;
+            font-family: var(--font-display);
+            font-size: 18px;
+            font-weight: 800;
+            box-shadow: 0 10px 22px rgba(35, 27, 71, .28), inset 0 1px 0 rgba(255, 255, 255, .2);
+            margin-bottom: 14px;
+        }
+
+        .rail-btn {
+            position: relative;
+            width: 48px;
+            height: 48px;
+            border-radius: 16px;
+            display: grid;
+            place-items: center;
+            color: var(--ink-soft);
+            background: rgba(255, 255, 255, .5);
+            border: 1px solid rgba(255, 255, 255, .8);
+            box-shadow: 0 6px 14px rgba(120, 108, 185, .08);
+            transition: transform .18s var(--ease), background .18s, color .18s;
+        }
+
+        .rail-btn i[data-lucide] {
+            width: 20px;
+            height: 20px;
+            stroke-width: 1.9
+        }
+
+        .rail-btn:hover {
+            transform: translateY(-2px);
+            background: #fff;
+            color: var(--violet-deep)
+        }
+
+        .rail-btn.active {
+            background: linear-gradient(145deg, #fff, #f1ecff);
+            color: var(--violet-deep);
+            border-color: #fff;
+            box-shadow: 0 10px 22px rgba(124, 92, 255, .22), inset 0 1px 0 #fff;
+        }
+
+        .rail-btn.active::after {
+            content: "";
+            position: absolute;
+            right: -15px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 4px;
+            height: 22px;
+            border-radius: 99px;
+            background: var(--violet);
+            box-shadow: 0 0 12px rgba(124, 92, 255, .6);
+        }
+
+        .rail-btn .dot {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--crimson);
+            border: 1.5px solid #fff;
+            box-shadow: 0 0 0 2px rgba(228, 100, 122, .25);
+        }
+
+        .rail-spacer {
+            flex: 1
+        }
+
+        .rail-avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            box-shadow: 0 8px 18px rgba(92, 78, 160, .2);
+            object-fit: cover;
+        }
+
+        /* ============================================================
+   MAIN + TOPBAR
+   ============================================================ */
+        .main {
+            position: relative;
+            z-index: 2;
+            padding: 20px 26px 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            min-width: 0;
+        }
+
+        .topbar {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap
+        }
+
+        .top-title {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+            flex-wrap: wrap
+        }
+
+        .top-title h1 {
+            font-family: var(--font-display);
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: -.02em;
+            color: var(--ink);
+        }
+
+        .top-title span {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--muted)
+        }
+
+        .live-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            height: 32px;
+            padding: 0 13px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #ff7b8e, #e4647a);
+            color: #fff;
+            font-size: 10.5px;
+            font-weight: 800;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            box-shadow: 0 8px 18px rgba(228, 100, 122, .35);
+        }
+
+        .live-pill .pdot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #fff;
+            animation: pulseDot 1.5s infinite;
+        }
+
+        @keyframes pulseDot {
+
+            0%,
+            100% {
+                transform: scale(1);
+                opacity: 1
+            }
+
+            50% {
+                transform: scale(1.4);
+                opacity: .55
+            }
+        }
+
+        .top-right {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            flex-wrap: wrap
+        }
+
+        .pill-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            height: 40px;
+            padding: 0 18px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #8b6dff, #6c4cf5);
+            color: #fff;
+            font-size: 12.5px;
+            font-weight: 700;
+            box-shadow: 0 10px 22px rgba(124, 92, 255, .34), inset 0 1px 0 rgba(255, 255, 255, .35);
+            transition: transform .16s, box-shadow .2s;
+            white-space: nowrap;
+        }
+
+        .pill-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 14px 28px rgba(124, 92, 255, .42)
+        }
+
+        .pill-btn:active {
+            transform: scale(.97)
+        }
+
+        .pill-btn i[data-lucide] {
+            width: 15px;
+            height: 15px
+        }
+
+        .pill-btn.rose {
+            background: linear-gradient(135deg, #ff8f9f, #e4647a);
+            box-shadow: 0 10px 22px rgba(228, 100, 122, .34);
+        }
+
+        .pill-btn.mint {
+            background: linear-gradient(135deg, #4fd8b2, #2fa581);
+            box-shadow: 0 10px 22px rgba(47, 165, 129, .3);
+        }
+
+        .pill-btn.ghost {
+            background: #fff;
+            color: var(--ink);
+            border: 1px solid var(--line-strong);
+            box-shadow: 0 6px 14px rgba(92, 78, 160, .08);
+        }
+
+        /* ============================================================
+   KPI BENTO ROW
+   ============================================================ */
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px
+        }
+
+        .kpi-card {
+            position: relative;
+            border-radius: 24px;
+            padding: 15px 17px 14px;
+            color: #fff;
+            border: 1.5px solid rgba(255, 255, 255, .78);
+            box-shadow: 0 14px 28px rgba(100, 86, 170, .18);
+            overflow: hidden;
+            transition: transform .2s var(--ease), box-shadow .2s;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 20px 36px rgba(100, 86, 170, .24)
+        }
+
+        .kpi-card::before {
+            content: "";
+            position: absolute;
+            inset: -32% -18% auto auto;
+            width: 130px;
+            height: 130px;
+            background: radial-gradient(circle, rgba(255, 255, 255, .45), transparent 68%);
+            pointer-events: none;
+        }
+
+        .kpi-card.k1 {
+            background: linear-gradient(150deg, #ff9fb0 0%, #e4647a 52%, #c84b8e 100%)
+        }
+
+        .kpi-card.k2 {
+            background: linear-gradient(150deg, #b79dff 0%, #8a70ff 48%, #6c8cff 100%)
+        }
+
+        .kpi-card.k3 {
+            background: linear-gradient(150deg, #73dcff 0%, #57d0f0 48%, #5be0b6 100%)
+        }
+
+        .kpi-card.k4 {
+            background: linear-gradient(150deg, #ffc48a 0%, #ff9f8f 50%, #ff8fb8 100%)
+        }
+
+        .kpi-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between
+        }
+
+        .kpi-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, .26);
+            display: grid;
+            place-items: center;
+            backdrop-filter: blur(6px);
+        }
+
+        .kpi-icon i[data-lucide] {
+            width: 17px;
+            height: 17px
+        }
+
+        .kpi-num {
+            font-family: var(--font-display);
+            font-size: 32px;
+            font-weight: 800;
+            line-height: 1;
+            margin-top: 10px;
+            letter-spacing: -.02em;
+            font-variant-numeric: tabular-nums;
+            text-shadow: 0 2px 10px rgba(38, 24, 90, .16);
+        }
+
+        .kpi-label {
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            opacity: .95;
+            margin-top: 4px;
+        }
+
+        .kpi-sub {
+            font-size: 10.5px;
+            font-weight: 600;
+            opacity: .84;
+            margin-top: 2px
+        }
+
+        /* ============================================================
+   WORKSPACE GRID
+   ============================================================ */
+        .workspace {
+            display: grid;
+            grid-template-columns: 305px minmax(0, 1fr);
+            gap: 16px;
+            align-items: start;
+        }
+
+        /* Left Column */
+        .side-col {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            position: sticky;
+            top: 16px
+        }
+
+        .pulse-card {
+            border-radius: 28px;
+            background: rgba(255, 255, 255, .76);
+            border: 1.5px solid #fff;
+            box-shadow: 0 16px 36px rgba(110, 96, 180, .1), inset 0 1px 0 #fff;
+            padding: 18px;
+        }
+
+        .pulse-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px
+        }
+
+        .pulse-head h3 {
+            font-family: var(--font-display);
+            font-size: 17px;
+            font-weight: 800;
+            color: var(--ink)
+        }
+
+        .pulse-body {
+            display: flex;
+            align-items: center;
+            gap: 14px
+        }
+
+        .ring {
+            position: relative;
+            width: 82px;
+            height: 82px;
+            flex: 0 0 82px
+        }
+
+        .ring svg {
+            transform: rotate(-90deg)
+        }
+
+        .ring .val {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            font-family: var(--font-display);
+            font-size: 19px;
+            font-weight: 800;
+            color: var(--violet-deep);
+        }
+
+        .pulse-copy strong {
+            display: block;
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--ink)
+        }
+
+        .pulse-copy span {
+            display: block;
+            font-size: 10.5px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 3px;
+            line-height: 1.4
+        }
+
+        .pulse-tags {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-top: 12px
+        }
+
+        .mini-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 8px;
+            border-radius: 999px;
+            font-size: 9.5px;
+            font-weight: 800;
+        }
+
+        .mini-pill.ok {
+            background: #e9fbf3;
+            color: #1f8a64
+        }
+
+        .mini-pill.warn {
+            background: #fff4df;
+            color: #b57318
+        }
+
+        .mini-pill.violet {
+            background: var(--violet-soft);
+            color: var(--violet-deep)
+        }
+
+        .cue-card {
+            border-radius: 28px;
+            background: rgba(255, 255, 255, .76);
+            border: 1.5px solid #fff;
+            box-shadow: 0 16px 36px rgba(110, 96, 180, .1), inset 0 1px 0 #fff;
+            padding: 18px;
+        }
+
+        .cue-card h3 {
+            font-family: var(--font-display);
+            font-size: 17px;
+            font-weight: 800;
+            color: var(--ink);
+            margin-bottom: 10px
+        }
+
+        .cue-item {
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+            padding: 9px 10px;
+            border-radius: 13px;
+            margin-bottom: 6px;
+            background: rgba(246, 244, 255, .85);
+            border: 1px solid #fff;
+            cursor: pointer;
+            transition: transform .15s, background .18s;
+        }
+
+        .cue-item:hover {
+            transform: translateX(2px);
+            background: #fff
+        }
+
+        .cue-item.active {
+            background: var(--violet-soft);
+            border-color: rgba(124, 92, 255, .3)
+        }
+
+        .cue-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-top: 4px;
+            background: var(--faint);
+            flex: 0 0 8px
+        }
+
+        .cue-item.done .cue-dot {
+            background: var(--emerald)
+        }
+
+        .cue-item.active .cue-dot {
+            background: var(--crimson);
+            box-shadow: 0 0 0 3px rgba(228, 100, 122, .22)
+        }
+
+        .cue-time {
+            font-size: 9.5px;
+            font-weight: 800;
+            color: var(--violet-deep);
+            letter-spacing: .05em
+        }
+
+        .cue-copy strong {
+            display: block;
+            font-size: 11.5px;
+            font-weight: 800;
+            color: var(--ink);
+            margin-top: 1px
+        }
+
+        .cue-copy span {
+            display: block;
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 1px
+        }
+
+        .feeds-card {
+            border-radius: 28px;
+            background: rgba(255, 255, 255, .76);
+            border: 1.5px solid #fff;
+            box-shadow: 0 16px 36px rgba(110, 96, 180, .1), inset 0 1px 0 #fff;
+            padding: 18px;
+        }
+
+        .feeds-card h3 {
+            font-family: var(--font-display);
+            font-size: 17px;
+            font-weight: 800;
+            color: var(--ink);
+            margin-bottom: 10px
+        }
+
+        .feed-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px dashed var(--line);
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--ink-soft);
+        }
+
+        .feed-row:last-of-type {
+            border-bottom: 0
+        }
+
+        .feed-ok {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 10px;
+            font-weight: 800;
+            color: #1f8a64
+        }
+
+        .feed-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--emerald)
+        }
+
+        /* ============================================================
+   MAIN STAGE PANEL
+   ============================================================ */
+        .stage-panel {
+            border-radius: 30px;
+            background: rgba(255, 255, 255, .74);
+            border: 1.5px solid #fff;
+            box-shadow: 0 18px 40px rgba(110, 96, 180, .12), inset 0 1px 0 #fff;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .stage-panel::before {
+            content: "";
+            position: absolute;
+            inset: -70px -50px auto auto;
+            width: 240px;
+            height: 240px;
+            background: radial-gradient(circle, rgba(124, 92, 255, .1), transparent 65%);
+            pointer-events: none;
+        }
+
+        .studio-head {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+            padding: 20px 22px 14px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .studio-kicker {
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: .15em;
+            text-transform: uppercase;
+            color: var(--violet);
+        }
+
+        .studio-head h2 {
+            font-family: var(--font-display);
+            font-size: 26px;
+            font-weight: 800;
+            letter-spacing: -.02em;
+            color: var(--ink);
+            margin-top: 4px;
+            line-height: 1.05;
+        }
+
+        .studio-sub {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 3px
+        }
+
+        .studio-tabs {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap
+        }
+
+        .tab {
+            height: 31px;
+            padding: 0 13px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .72);
+            border: 1px solid rgba(255, 255, 255, .95);
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--muted);
+            transition: all .16s;
+        }
+
+        .tab:hover {
+            color: var(--ink);
+            background: #fff
+        }
+
+        .tab.active {
+            background: var(--violet-deep);
+            color: #fff;
+            border-color: var(--violet-deep);
+            box-shadow: 0 6px 14px rgba(46, 33, 104, .2);
+        }
+
+        .stage-body {
+            padding: 18px 22px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px
+        }
+
+        /* Broadcast Video Canvas */
+        .video-canvas {
+            position: relative;
+            border-radius: 26px;
+            overflow: hidden;
+            min-height: 360px;
+            border: 1.5px solid #fff;
+            box-shadow: 0 18px 36px rgba(46, 33, 104, .22);
+            background: #17112f;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .video-canvas img.bg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: saturate(.95) contrast(1.02);
+        }
+
+        .video-scrim {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(16, 10, 40, .35) 0%, rgba(16, 10, 40, .08) 42%, rgba(16, 10, 40, .9) 100%);
+        }
+
+        .v-top {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding: 15px 16px 0;
+        }
+
+        .v-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 11px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #ff7b8e, #e4647a);
+            color: #fff;
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+        }
+
+        .v-badge.offline {
+            background: rgba(255, 255, 255, .2);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, .3)
+        }
+
+        .v-chips {
+            display: flex;
+            gap: 7px;
+            flex-wrap: wrap
+        }
+
+        .v-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .16);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, .25);
+            color: #fff;
+            font-size: 10.5px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .v-chip i[data-lucide] {
+            width: 12px;
+            height: 12px
+        }
+
+        /* Lower Third Overlay */
+        .lower-third {
+            position: relative;
+            z-index: 2;
+            margin: 0 18px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .lt-card {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 11px 15px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, .16);
+            backdrop-filter: blur(16px);
+            border: 1.5px solid rgba(255, 255, 255, .28);
+            max-width: 520px;
+        }
+
+        .lt-photo {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #fff;
+            flex: 0 0 46px
+        }
+
+        .lt-kicker {
+            font-size: 8.5px;
+            font-weight: 800;
+            letter-spacing: .14em;
+            text-transform: uppercase;
+            color: #ffdf9e
+        }
+
+        .lt-name {
+            font-family: var(--font-display);
+            font-size: 19px;
+            font-weight: 800;
+            color: #fff;
+            line-height: 1.1;
+            margin-top: 2px
+        }
+
+        .lt-sub {
+            font-size: 10.5px;
+            font-weight: 600;
+            color: rgba(255, 255, 255, .78);
+            margin-top: 2px
+        }
+
+        .lt-mode {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 9.5px;
+            font-weight: 800;
+            color: #fff;
+            padding: 4px 9px;
+            border-radius: 999px;
+            background: rgba(124, 92, 255, .55);
+            border: 1px solid rgba(255, 255, 255, .3)
+        }
+
+        .v-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap
+        }
+
+        .btn-white {
+            height: 38px;
+            padding: 0 14px;
+            border-radius: 999px;
+            background: #fff;
+            color: var(--violet-deep);
+            font-size: 11.5px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 8px 18px rgba(0, 0, 0, .22);
+        }
+
+        .btn-white i[data-lucide] {
+            width: 14px;
+            height: 14px
+        }
+
+        .btn-ghost-dark {
+            height: 38px;
+            padding: 0 13px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .16);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, .3);
+            color: #fff;
+            font-size: 11.5px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-ghost-dark i[data-lucide] {
+            width: 14px;
+            height: 14px
+        }
+
+        /* Control Grid */
+        .control-grid {
+            display: grid;
+            grid-template-columns: 1.1fr .9fr;
+            gap: 14px
+        }
+
+        .ctrl-card {
+            border-radius: 24px;
+            background: rgba(255, 255, 255, .88);
+            border: 1.5px solid #fff;
+            box-shadow: 0 10px 24px rgba(110, 96, 180, .08);
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .ctrl-card h3 {
+            font-family: var(--font-display);
+            font-size: 16.5px;
+            font-weight: 800;
+            color: var(--ink)
+        }
+
+        .sec-label {
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            color: var(--muted)
+        }
+
+        .onair-list {
+            display: flex;
+            flex-direction: column;
+            gap: 7px
+        }
+
+        .onair-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 10px;
+            border-radius: 14px;
+            background: #f6f4ff;
+            border: 1px solid #fff;
+            cursor: pointer;
+            transition: transform .15s, background .18s;
+        }
+
+        .onair-row:hover {
+            transform: translateX(2px);
+            background: #fff
+        }
+
+        .onair-row.active {
+            background: var(--violet-soft);
+            border-color: rgba(124, 92, 255, .3)
+        }
+
+        .onair-row img {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 1.5px solid #fff
+        }
+
+        .onair-row strong {
+            display: block;
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--ink)
+        }
+
+        .onair-row span {
+            display: block;
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--muted)
+        }
+
+        .onair-tag {
+            margin-left: auto;
+            font-size: 9px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            color: var(--violet-deep)
+        }
+
+        .mode-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 7px
+        }
+
+        .mode-btn {
+            height: 34px;
+            border-radius: 12px;
+            background: #fff;
+            border: 1px solid var(--line-strong);
+            font-size: 11px;
+            font-weight: 800;
+            color: var(--ink-soft);
+            transition: all .15s;
+        }
+
+        .mode-btn:hover {
+            border-color: var(--violet);
+            color: var(--violet-deep)
+        }
+
+        .mode-btn.active {
+            background: var(--violet-deep);
+            color: #fff;
+            border-color: var(--violet-deep)
+        }
+
+        /* Poll Card */
+        .poll-option {
+            margin-bottom: 9px
+        }
+
+        .poll-top {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--ink);
+            margin-bottom: 4px
+        }
+
+        .poll-track {
+            height: 8px;
+            border-radius: 99px;
+            background: rgba(124, 92, 255, .12);
+            overflow: hidden
+        }
+
+        .poll-fill {
+            height: 100%;
+            border-radius: 99px;
+            background: linear-gradient(90deg, #7c5cff, #5fd4ff);
+            transition: width .6s var(--ease)
+        }
+
+        /* Multiview thumbnails */
+        .mv-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px
+        }
+
+        .mv-card {
+            position: relative;
+            height: 74px;
+            border-radius: 14px;
+            overflow: hidden;
+            border: 1.5px solid #fff;
+            box-shadow: 0 6px 14px rgba(92, 78, 160, .14);
+        }
+
+        .mv-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover
+        }
+
+        .mv-label {
+            position: absolute;
+            left: 6px;
+            bottom: 6px;
+            padding: 2px 6px;
+            border-radius: 6px;
+            background: rgba(16, 10, 40, .72);
+            color: #fff;
+            font-size: 8px;
+            font-weight: 800;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+        }
+
+        .mv-live {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--crimson);
+            box-shadow: 0 0 0 2px rgba(255, 255, 255, .6);
+        }
+
+        /* ============================================================
+   MODALS
+   ============================================================ */
+        .modal-scrim {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: grid;
+            place-items: center;
+            padding: 20px;
+            background: rgba(46, 33, 104, .32);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .24s ease;
+        }
+
+        .modal-scrim.open {
+            opacity: 1;
+            pointer-events: auto
+        }
+
+        .modal-card {
+            width: min(460px, 100%);
+            border-radius: 30px;
+            padding: 24px;
+            background: rgba(255, 255, 255, .95);
+            border: 1.5px solid #fff;
+            box-shadow: 0 30px 70px rgba(46, 33, 104, .32);
+            transform: scale(.93);
+            opacity: 0;
+            transition: transform .34s var(--ease), opacity .22s ease;
+        }
+
+        .modal-scrim.open .modal-card {
+            transform: scale(1);
+            opacity: 1
+        }
+
+        .modal-orb {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            margin: 0 auto 14px;
+            display: grid;
+            place-items: center;
+            color: #fff;
+            background: linear-gradient(145deg, #7c5cff, #5fd4ff);
+            box-shadow: 0 12px 26px rgba(124, 92, 255, .32);
+        }
+
+        .modal-orb.rose {
+            background: linear-gradient(145deg, #ff8f9f, #e4647a);
+            box-shadow: 0 12px 26px rgba(228, 100, 122, .32)
+        }
+
+        .modal-orb i[data-lucide] {
+            width: 28px;
+            height: 28px
+        }
+
+        .modal-card h3 {
+            font-family: var(--font-display);
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--ink);
+            text-align: center
+        }
+
+        .modal-card p {
+            font-size: 12px;
+            line-height: 1.5;
+            color: var(--muted);
+            margin: 7px 0 16px;
+            text-align: center
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-bottom: 10px
+        }
+
+        .field label {
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            color: var(--muted)
+        }
+
+        .field input,
+        .field select {
+            height: 40px;
+            border-radius: 13px;
+            border: 1.5px solid rgba(132, 120, 190, .16);
+            background: #fff;
+            padding: 0 12px;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ink);
+            outline: none;
+        }
+
+        .modal-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 9px;
+            margin-top: 12px
+        }
+
+        .btn-outline {
+            height: 42px;
+            border-radius: 999px;
+            background: #fff;
+            border: 1px solid var(--line-strong);
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ink);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn-outline:hover {
+            background: var(--violet-soft)
+        }
+
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 28px;
+            transform: translate(-50%, 16px);
+            z-index: 120;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 11px 18px;
+            border-radius: 999px;
+            background: var(--violet-deep);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 700;
+            box-shadow: 0 16px 36px rgba(46, 33, 104, .32);
+            opacity: 0;
+            pointer-events: none;
+            transition: all .3s var(--ease);
+        }
+
+        .toast.show {
+            transform: translate(-50%, 0);
+            opacity: 1
+        }
+
+        .toast i[data-lucide] {
+            width: 14px;
+            height: 14px;
+            color: #9be7c4
+        }
+
+        .rise {
+            opacity: 0;
+            transform: translateY(10px);
+            animation: rise .65s var(--ease) forwards;
+            animation-delay: var(--d, 0s)
+        }
+
+        @keyframes rise {
+            to {
+                opacity: 1;
+                transform: none
+            }
+        }
+
+        @media (max-width:1120px) {
+            .workspace {
+                grid-template-columns: 1fr
+            }
+
+            .side-col {
+                position: static;
+                display: grid;
+                grid-template-columns: 1fr 1fr 1fr;
+                gap: 12px
+            }
+
+            .control-grid {
+                grid-template-columns: 1fr
+            }
+        }
+
+        @media (max-width:1040px) {
+            .kpi-row {
+                grid-template-columns: repeat(2, minmax(0, 1fr))
+            }
+        }
+
+        @media (max-width:860px) {
+            body {
+                padding: 12px
+            }
+
+            .app-frame {
+                grid-template-columns: 1fr;
+                border-radius: 30px
+            }
+
+            .rail {
+                flex-direction: row;
+                border-right: 0;
+                border-bottom: 1px solid rgba(255, 255, 255, .85);
+                padding: 12px 16px;
+                overflow-x: auto
+            }
+
+            .brand-dot {
+                margin-bottom: 0;
+                margin-right: 6px
+            }
+
+            .rail-btn.active::after {
+                display: none
+            }
+
+            .main {
+                padding: 16px
+            }
+
+            .side-col {
+                grid-template-columns: 1fr
+            }
+
+            .video-canvas {
+                min-height: 260px
+            }
+        }
+
+        @media (prefers-reduced-motion:reduce) {
+
+            *,
+            *::before,
+            *::after {
+                animation-duration: .001ms !important;
+                transition-duration: .001ms !important
+            }
+
+            .rise {
+                opacity: 1;
+                transform: none
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="app-frame">
+        <!-- RAIL -->
+        <aside class="rail" aria-label="Primary navigation">
+            <div class="brand-dot">MK</div>
+            <button class="rail-btn" title="Overview" onclick="toast('Overview')"><i
+                    data-lucide="layout-grid"></i></button>
+            <button class="rail-btn" title="Identity" onclick="toast('Identity verification')"><i
+                    data-lucide="scan-face"></i></button>
+            <button class="rail-btn" title="Portfolio" onclick="toast('Portfolio review')"><i
+                    data-lucide="images"></i></button>
+            <button class="rail-btn" title="Selection" onclick="toast('Selection & Outcome')"><i
+                    data-lucide="trophy"></i></button>
+            <button class="rail-btn active" title="Live Stage Console"><i data-lucide="radio"></i><span
+                    class="dot"></span></button>
+            <button class="rail-btn" title="Finance" onclick="toast('Finance & Payments')"><i
+                    data-lucide="wallet"></i></button>
+            <button class="rail-btn" title="Settings" onclick="toast('Settings')"><i
+                    data-lucide="settings"></i></button>
+            <div class="rail-spacer"></div>
+            <img class="rail-avatar"
+                src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=160&auto=format&fit=crop"
+                alt="Aishwarya Rao" />
+        </aside>
+
+        <!-- MAIN -->
+        <main class="main">
+            <header class="topbar rise" style="--d:.02s">
+                <div class="top-title">
+                    <h1>Live Stage Console</h1>
+                    <span>Miss Karnataka 2027 · Grand Finale · Stage A</span>
+                </div>
+                <span class="live-pill" id="livePill"><span class="pdot"></span> LIVE ON AIR</span>
+                <div class="top-right">
+                    <button class="pill-btn ghost" id="pollModalBtn"><i data-lucide="bar-chart-2"></i> Push live
+                        poll</button>
+                    <button class="pill-btn rose" id="endStreamBtn"><i data-lucide="square"></i> End broadcast</button>
+                </div>
+            </header>
+
+            <!-- KPI BENTO -->
+            <section class="kpi-row rise" style="--d:.06s">
+                <div class="kpi-card k1">
+                    <div class="kpi-top"><span class="kpi-icon"><i data-lucide="eye"></i></span><i
+                            data-lucide="activity" style="width:16px;height:16px;opacity:.75"></i></div>
+                    <div class="kpi-num" id="kpiViewers">4,820</div>
+                    <div class="kpi-label">Live viewers</div>
+                    <div class="kpi-sub">+412 in last 5m</div>
+                </div>
+                <div class="kpi-card k2">
+                    <div class="kpi-top"><span class="kpi-icon"><i data-lucide="signal"></i></span><i
+                            data-lucide="check" style="width:16px;height:16px;opacity:.75"></i></div>
+                    <div class="kpi-num" id="kpiBitrate">6.4M</div>
+                    <div class="kpi-label">Bitrate / 1080p</div>
+                    <div class="kpi-sub">28ms latency · 0 dropped</div>
+                </div>
+                <div class="kpi-card k3">
+                    <div class="kpi-top"><span class="kpi-icon"><i data-lucide="sparkles"></i></span><i
+                            data-lucide="users" style="width:16px;height:16px;opacity:.75"></i></div>
+                    <div class="kpi-num" id="kpiOnStage">Tara Shetty</div>
+                    <div class="kpi-label">On stage now</div>
+                    <div class="kpi-sub">Q&A Round · #04</div>
+                </div>
+                <div class="kpi-card k4">
+                    <div class="kpi-top"><span class="kpi-icon"><i data-lucide="heart"></i></span><i
+                            data-lucide="trending-up" style="width:16px;height:16px;opacity:.75"></i></div>
+                    <div class="kpi-num" id="kpiVotes">2,940</div>
+                    <div class="kpi-label">Audience poll votes</div>
+                    <div class="kpi-sub">Live Q&A prompt active</div>
+                </div>
+            </section>
+
+            <!-- WORKSPACE -->
+            <section class="workspace rise" style="--d:.1s">
+                <!-- LEFT COLUMN -->
+                <aside class="side-col">
+                    <div class="pulse-card">
+                        <div class="pulse-head">
+                            <h3>Stream health</h3>
+                            <span class="mini-pill ok"><i data-lucide="check" style="width:11px;height:11px"></i>
+                                Stable</span>
+                        </div>
+                        <div class="pulse-body">
+                            <div class="ring">
+                                <svg width="82" height="82" viewBox="0 0 82 82">
+                                    <defs>
+                                        <linearGradient id="stRing" x1="0" y1="0" x2="1" y2="1">
+                                            <stop offset="0%" stop-color="#34b38a" />
+                                            <stop offset="100%" stop-color="#5fd4ff" />
+                                        </linearGradient>
+                                    </defs>
+                                    <circle cx="41" cy="41" r="33" fill="none" stroke="rgba(124,92,255,.12)"
+                                        stroke-width="7" />
+                                    <circle id="stCircle" cx="41" cy="41" r="33" fill="none" stroke="url(#stRing)"
+                                        stroke-width="7" stroke-linecap="round" stroke-dasharray="207.35"
+                                        stroke-dashoffset="207.35" />
+                                </svg>
+                                <div class="val">99%</div>
+                            </div>
+                            <div class="pulse-copy">
+                                <strong>Broadcast healthy</strong>
+                                <span>1080p60 · 6.4 Mbps · 2s buffer.</span>
+                                <div class="pulse-tags">
+                                    <span class="mini-pill ok">CDN OK</span>
+                                    <span class="mini-pill violet">FCM Live</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="cue-card">
+                        <h3>Stage cues</h3>
+                        <div class="cue-item done">
+                            <span class="cue-dot"></span>
+                            <div>
+                                <div class="cue-time">19:30</div>
+                                <div class="cue-copy"><strong>Opening dance & host intro</strong><span>Completed</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="cue-item active" data-cue="qa">
+                            <span class="cue-dot"></span>
+                            <div>
+                                <div class="cue-time">19:42 · NOW</div>
+                                <div class="cue-copy"><strong>Top 5 Q&A Round</strong><span>Tara Shetty on stage</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="cue-item" data-cue="gown">
+                            <span class="cue-dot"></span>
+                            <div>
+                                <div class="cue-time">20:05</div>
+                                <div class="cue-copy"><strong>Evening gown walk</strong><span>Final 18
+                                        contestants</span></div>
+                            </div>
+                        </div>
+                        <div class="cue-item" data-cue="crown">
+                            <span class="cue-dot"></span>
+                            <div>
+                                <div class="cue-time">20:30</div>
+                                <div class="cue-copy"><strong>Final Court announcement</strong><span>Crown & sash</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="feeds-card">
+                        <h3>Input feeds</h3>
+                        <div class="feed-row"><span>Cam 1 · Main stage</span><span class="feed-ok"><span
+                                    class="feed-dot"></span> 1080p60</span></div>
+                        <div class="feed-row"><span>Cam 2 · Close-up</span><span class="feed-ok"><span
+                                    class="feed-dot"></span> 1080p60</span></div>
+                        <div class="feed-row"><span>Stage mic · Lavalier</span><span class="feed-ok"><span
+                                    class="feed-dot"></span> -12 dB</span></div>
+                        <div class="feed-row"><span>Backstage feed</span><span class="feed-ok"><span
+                                    class="feed-dot"></span> Standby</span></div>
+                    </div>
+                </aside>
+
+                <!-- RIGHT STAGE STUDIO -->
+                <section class="stage-panel" aria-live="polite">
+                    <div class="studio-head">
+                        <div>
+                            <div class="studio-kicker">Producer Control · Live Feed</div>
+                            <h2>Stage Multiview & Overlay</h2>
+                            <div class="studio-sub">Switch lower-thirds, manage on-stage contestants, and trigger live
+                                polls</div>
+                        </div>
+                        <div class="studio-tabs">
+                            <button class="tab active" data-view="live">Program</button>
+                            <button class="tab" data-view="multi">Multiview</button>
+                        </div>
+                    </div>
+
+                    <div class="stage-body">
+                        <!-- Main Video Canvas -->
+                        <div class="video-canvas">
+                            <img class="bg" id="stageBg"
+                                src="https://images.unsplash.com/photo-1549488344-1f9b8d2bd1f3?q=80&w=1200&auto=format&fit=crop"
+                                alt="Live stage" />
+                            <div class="video-scrim"></div>
+
+                            <div class="v-top">
+                                <span class="v-badge" id="vBadge"><span class="pdot"
+                                        style="width:6px;height:6px;border-radius:50%;background:#fff;display:inline-block"></span>
+                                    LIVE · STAGE A</span>
+                                <div class="v-chips">
+                                    <span class="v-chip"><i data-lucide="eye"></i> <span id="vViewers">4,820</span>
+                                        watching</span>
+                                    <span class="v-chip"><i data-lucide="radio"></i> 1080p · 6.4 Mbps</span>
+                                    <span class="v-chip"><i data-lucide="clock"></i> 19:42 IST</span>
+                                </div>
+                            </div>
+
+                            <div class="lower-third">
+                                <div class="lt-card" id="lowerThird">
+                                    <img class="lt-photo" id="ltPhoto"
+                                        src="https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=200&auto=format&fit=crop"
+                                        alt="" />
+                                    <div>
+                                        <div class="lt-kicker" id="ltKicker">CONTESTANT #04 · FINALIST</div>
+                                        <div class="lt-name" id="ltName">Tara Shetty</div>
+                                        <div class="lt-sub" id="ltSub">Miss Karnataka 2027 · Q&A Round</div>
+                                    </div>
+                                    <span class="lt-mode" id="ltMode"><i data-lucide="layers"
+                                            style="width:11px;height:11px"></i> Lower-third ON</span>
+                                </div>
+
+                                <div class="v-actions">
+                                    <button class="btn-ghost-dark" id="toggleOverlayBtn"><i data-lucide="eye-off"></i>
+                                        Hide graphic</button>
+                                    <button class="btn-white" id="nextContestantBtn"><i data-lucide="skip-forward"></i>
+                                        Next contestant</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Controls Grid -->
+                        <div class="control-grid">
+                            <!-- On Air Contestant Switcher -->
+                            <div class="ctrl-card">
+                                <div style="display:flex;justify-content:space-between;align-items:center">
+                                    <h3>On-stage contestant</h3>
+                                    <span class="mini-pill violet" id="onAirCount">3 in rotation</span>
+                                </div>
+                                <div class="onair-list" id="onAirList"></div>
+                            </div>
+
+                            <!-- Graphics & Poll -->
+                            <div class="ctrl-card">
+                                <h3>Graphics & audience pulse</h3>
+                                <div>
+                                    <div class="sec-label" style="margin-bottom:6px">Lower-third mode</div>
+                                    <div class="mode-grid">
+                                        <button class="mode-btn active" data-mode="Q&A Round">Q&A Round</button>
+                                        <button class="mode-btn" data-mode="Evening Gown">Evening Gown</button>
+                                        <button class="mode-btn" data-mode="Talent Walk">Talent Walk</button>
+                                        <button class="mode-btn" data-mode="Finalist Intro">Finalist Intro</button>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <div class="sec-label" style="margin-bottom:6px">Live audience poll · Q&A favourite
+                                    </div>
+                                    <div class="poll-option">
+                                        <div class="poll-top"><span>Tara Shetty</span><span>46%</span></div>
+                                        <div class="poll-track">
+                                            <div class="poll-fill" style="width:46%"></div>
+                                        </div>
+                                    </div>
+                                    <div class="poll-option">
+                                        <div class="poll-top"><span>Ananya Sharma</span><span>31%</span></div>
+                                        <div class="poll-track">
+                                            <div class="poll-fill" style="width:31%"></div>
+                                        </div>
+                                    </div>
+                                    <div class="poll-option">
+                                        <div class="poll-top"><span>Priya Desai</span><span>23%</span></div>
+                                        <div class="poll-track">
+                                            <div class="poll-fill" style="width:23%"></div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="mv-grid">
+                                    <div class="mv-card"><img
+                                            src="https://images.unsplash.com/photo-1549488344-1f9b8d2bd1f3?q=80&w=400&auto=format&fit=crop"
+                                            alt="" /><span class="mv-live"></span><span class="mv-label">Cam 1 ·
+                                            PGM</span></div>
+                                    <div class="mv-card"><img
+                                            src="https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=400&auto=format&fit=crop"
+                                            alt="" /><span class="mv-label">Cam 2 · Close</span></div>
+                                    <div class="mv-card"><img
+                                            src="https://images.unsplash.com/photo-1492684223066-81342ee5ff30?q=80&w=400&auto=format&fit=crop"
+                                            alt="" /><span class="mv-label">Backstage</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </section>
+        </main>
+    </div>
+
+    <!-- POLL MODAL -->
+    <div class="modal-scrim" id="pollScrim" role="dialog" aria-modal="true" aria-labelledby="pollTitle">
+        <div class="modal-card">
+            <div class="modal-orb"><i data-lucide="bar-chart-2"></i></div>
+            <h3 id="pollTitle">Push live poll</h3>
+            <p>Send an instant audience vote to all live viewers and the contestant app.</p>
+
+            <div class="field">
+                <label for="pollQ">Prompt</label>
+                <input id="pollQ" type="text" value="Who owned the Q&A round?" />
+            </div>
+            <div class="field">
+                <label for="pollDur">Duration</label>
+                <select id="pollDur">
+                    <option>60 seconds</option>
+                    <option>90 seconds</option>
+                    <option>2 minutes</option>
+                </select>
+            </div>
+
+            <div class="modal-actions">
+                <button class="btn-outline" id="pollCancel">Cancel</button>
+                <button class="pill-btn" id="pollSend" style="justify-content:center">Push to live audience</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- END STREAM MODAL -->
+    <div class="modal-scrim" id="endScrim" role="dialog" aria-modal="true" aria-labelledby="endTitle">
+        <div class="modal-card">
+            <div class="modal-orb rose"><i data-lucide="square"></i></div>
+            <h3 id="endTitle">End live broadcast?</h3>
+            <p>This will stop the Stage A stream, publish the replay shortly, and close audience voting.</p>
+            <div class="modal-actions">
+                <button class="btn-outline" id="endCancel">Stay live</button>
+                <button class="pill-btn rose" id="endConfirm" style="justify-content:center">End broadcast</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"><i data-lucide="check-circle-2"></i><span id="toastText">Done</span></div>
+
+    <script>
+        const STAGE_PEOPLE = [
+            { id: 'tara', name: 'Tara Shetty', code: 'MK27-8A09C5', num: '#04', photo: 'https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=300&auto=format&fit=crop', tag: 'FINALIST' },
+            { id: 'ananya', name: 'Ananya Sharma', code: 'MK27-811FFB', num: '#02', photo: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=300&auto=format&fit=crop', tag: 'FINALIST' },
+            { id: 'priya', name: 'Priya Desai', code: 'MK27-4C21A9', num: '#07', photo: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=300&auto=format&fit=crop', tag: '2ND RUNNER UP' }
+        ];
+
+        const state = {
+            live: true,
+            overlay: true,
+            mode: 'Q&A Round',
+            activeId: 'tara',
+            viewers: 4820,
+            votes: 2940
+        };
+
+        const $ = s => document.querySelector(s);
+
+        function currentPerson() {
+            return STAGE_PEOPLE.find(p => p.id === state.activeId) || STAGE_PEOPLE[0];
+        }
+
+        function renderOnAir() {
+            const list = $('#onAirList');
+            list.innerHTML = STAGE_PEOPLE.map(p => `
+    <div class="onair-row ${p.id === state.activeId ? 'active' : ''}" data-p="${p.id}">
+      <img src="${p.photo}" alt="${p.name}" />
+      <div style="flex:1;min-width:0">
+        <strong>${p.name} · ${p.num}</strong>
+        <span>${p.code} · ${p.tag}</span>
+      </div>
+      <span class="onair-tag">${p.id === state.activeId ? 'ON AIR' : 'STANDBY'}</span>
+    </div>
+  `).join('');
+
+            list.querySelectorAll('.onair-row').forEach(row => {
+                row.addEventListener('click', () => {
+                    state.activeId = row.dataset.p;
+                    syncStage();
+                    renderOnAir();
+                    toast(`${currentPerson().name} switched to on-stage graphic`);
+                });
+            });
+        }
+
+        function syncStage() {
+            const p = currentPerson();
+            $('#ltPhoto').src = p.photo;
+            $('#ltName').textContent = p.name;
+            $('#ltKicker').textContent = `CONTESTANT ${p.num} · ${p.tag}`;
+            $('#ltSub').textContent = `Miss Karnataka 2027 · ${state.mode}`;
+            $('#kpiOnStage').textContent = p.name;
+            $('#ltMode').innerHTML = `<i data-lucide="layers" style="width:11px;height:11px"></i> ${state.overlay ? 'Lower-third ON' : 'Graphic hidden'}`;
+
+            const lt = $('#lowerThird');
+            lt.style.opacity = state.overlay ? '1' : '0';
+            lt.style.transform = state.overlay ? 'translateY(0)' : 'translateY(10px)';
+            lt.style.transition = 'all .25s cubic-bezier(.22,1,.36,1)';
+
+            lucide.createIcons();
+        }
+
+        $('#toggleOverlayBtn').addEventListener('click', () => {
+            state.overlay = !state.overlay;
+            syncStage();
+            toast(state.overlay ? 'Lower-third graphic visible' : 'Lower-third graphic hidden');
+        });
+
+        $('#nextContestantBtn').addEventListener('click', () => {
+            const idx = STAGE_PEOPLE.findIndex(p => p.id === state.activeId);
+            state.activeId = STAGE_PEOPLE[(idx + 1) % STAGE_PEOPLE.length].id;
+            syncStage();
+            renderOnAir();
+            toast(`Next on stage · ${currentPerson().name}`);
+        });
+
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                state.mode = btn.dataset.mode;
+                syncStage();
+                toast(`Lower-third switched to ${state.mode}`);
+            });
+        });
+
+        document.querySelectorAll('.cue-item[data-cue]').forEach(cue => {
+            cue.addEventListener('click', () => {
+                toast(`Cue primed: ${cue.querySelector('strong').textContent}`);
+            });
+        });
+
+        document.querySelectorAll('.tab[data-view]').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab[data-view]').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                toast(tab.dataset.view === 'multi' ? 'Multiview layout active' : 'Program feed active');
+            });
+        });
+
+        /* Poll modal */
+        $('#pollModalBtn').addEventListener('click', () => openScrim('#pollScrim'));
+        $('#pollCancel').addEventListener('click', () => closeScrim('#pollScrim'));
+        $('#pollSend').addEventListener('click', () => {
+            state.votes += 320;
+            $('#kpiVotes').textContent = state.votes.toLocaleString();
+            closeScrim('#pollScrim');
+            toast('Live poll pushed to 4,820 viewers');
+        });
+
+        /* End stream modal */
+        $('#endStreamBtn').addEventListener('click', () => openScrim('#endScrim'));
+        $('#endCancel').addEventListener('click', () => closeScrim('#endScrim'));
+        $('#endConfirm').addEventListener('click', () => {
+            state.live = false;
+            closeScrim('#endScrim');
+            $('#livePill').innerHTML = `OFF AIR · REPLAY QUEUED`;
+            $('#livePill').style.background = 'rgba(46,33,104,.35)';
+            $('#vBadge').textContent = 'OFFLINE · STAGE A';
+            $('#vBadge').classList.add('offline');
+            toast('Broadcast ended · replay queued');
+        });
+
+        /* Live viewer drift simulation */
+        setInterval(() => {
+            if (!state.live) return;
+            state.viewers += Math.floor(Math.random() * 17) - 5;
+            $('#kpiViewers').textContent = state.viewers.toLocaleString();
+            $('#vViewers').textContent = state.viewers.toLocaleString();
+        }, 4000);
+
+        function animateRing() {
+            const c = $('#stCircle');
+            if (!c) return;
+            const total = 2 * Math.PI * 33;
+            c.style.transition = 'stroke-dashoffset 1.1s cubic-bezier(.22,1,.36,1)';
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+                c.style.strokeDashoffset = String(total * (1 - 0.99));
+            }));
+        }
+
+        function openScrim(sel) {
+            $(sel).classList.add('open');
+            document.body.style.overflow = 'hidden';
+        }
+        function closeScrim(sel) {
+            $(sel).classList.remove('open');
+            if (!document.querySelector('.modal-scrim.open')) document.body.style.overflow = '';
+        }
+        ['#pollScrim', '#endScrim'].forEach(sel => {
+            $(sel).addEventListener('click', e => { if (e.target === $(sel)) closeScrim(sel); });
+        });
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') document.querySelectorAll('.modal-scrim.open').forEach(sc => closeScrim('#' + sc.id));
+        });
+
+        let toastTimer;
+        function toast(msg) {
+            const el = $('#toast');
+            $('#toastText').textContent = msg;
+            el.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+        }
+
+        /* Boot */
+        renderOnAir();
+        syncStage();
+        animateRing();
+        lucide.createIcons();
+    </script>
+</body>
+
+</html>

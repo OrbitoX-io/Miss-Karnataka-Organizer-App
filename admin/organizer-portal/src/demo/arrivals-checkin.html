@@ -1,0 +1,1742 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Miss Karnataka · Arrivals Desk & QR Check-In Kiosk</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <style>
+        :root {
+            --ink: #1e1836;
+            --ink-soft: #4a4268;
+            --muted: #8a84a6;
+            --faint: #b3aecb;
+
+            --line: rgba(132, 120, 190, .14);
+            --line-strong: rgba(132, 120, 190, .24);
+
+            --violet: #7c5cff;
+            --violet-soft: #eee9ff;
+            --violet-deep: #2e2168;
+            --cyan: #5fd4ff;
+            --mint: #5eead4;
+            --blush: #ffb8d9;
+            --amber: #e8a23c;
+            --crimson: #e4647a;
+            --emerald: #34b38a;
+
+            --font-display: 'Outfit', sans-serif;
+            --font-body: 'Plus Jakarta Sans', sans-serif;
+            --ease: cubic-bezier(.22, 1, .36, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        html,
+        body {
+            min-height: 100%
+        }
+
+        body {
+            font-family: var(--font-body);
+            font-size: 13px;
+            color: var(--ink);
+            background:
+                radial-gradient(900px 520px at 8% 4%, #c9ecff 0%, transparent 58%),
+                radial-gradient(820px 540px at 92% 12%, #ffd9ec 0%, transparent 58%),
+                radial-gradient(900px 620px at 52% 96%, #e1d8ff 0%, transparent 62%),
+                linear-gradient(135deg, #d9f1ff 0%, #ece4ff 48%, #ffe6f2 100%);
+            min-height: 100vh;
+            padding: 26px;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+
+        button {
+            font-family: inherit;
+            border: 0;
+            background: none;
+            color: inherit;
+            cursor: pointer
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--violet);
+            outline-offset: 2px;
+            border-radius: 12px
+        }
+
+        /* ============================================================
+   APP FRAME + RAIL
+   ============================================================ */
+        .app-frame {
+            max-width: 1440px;
+            margin: 0 auto;
+            min-height: calc(100vh - 52px);
+            border-radius: 42px;
+            background: rgba(255, 255, 255, .56);
+            backdrop-filter: blur(28px);
+            -webkit-backdrop-filter: blur(28px);
+            border: 1.5px solid rgba(255, 255, 255, .9);
+            box-shadow:
+                0 40px 90px rgba(92, 78, 160, .18),
+                0 8px 24px rgba(92, 78, 160, .08),
+                inset 0 2px 0 rgba(255, 255, 255, .95);
+            display: grid;
+            grid-template-columns: 86px minmax(0, 1fr);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .app-frame::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(500px 300px at 82% 0%, rgba(255, 184, 217, .22), transparent 65%),
+                radial-gradient(420px 260px at 24% 100%, rgba(95, 212, 255, .18), transparent 65%);
+            pointer-events: none;
+        }
+
+        .rail {
+            position: relative;
+            z-index: 2;
+            padding: 20px 14px 18px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, .58);
+            border-right: 1px solid rgba(255, 255, 255, .85);
+            box-shadow: inset -1px 0 0 rgba(132, 120, 190, .08);
+        }
+
+        .brand-dot {
+            width: 48px;
+            height: 48px;
+            border-radius: 16px;
+            background: linear-gradient(145deg, #231b47, #17112f);
+            color: #fff;
+            display: grid;
+            place-items: center;
+            font-family: var(--font-display);
+            font-size: 18px;
+            font-weight: 800;
+            box-shadow: 0 10px 22px rgba(35, 27, 71, .28), inset 0 1px 0 rgba(255, 255, 255, .2);
+            margin-bottom: 14px;
+        }
+
+        .rail-btn {
+            position: relative;
+            width: 48px;
+            height: 48px;
+            border-radius: 16px;
+            display: grid;
+            place-items: center;
+            color: var(--ink-soft);
+            background: rgba(255, 255, 255, .5);
+            border: 1px solid rgba(255, 255, 255, .8);
+            box-shadow: 0 6px 14px rgba(120, 108, 185, .08);
+            transition: transform .18s var(--ease), background .18s, color .18s;
+        }
+
+        .rail-btn i[data-lucide] {
+            width: 20px;
+            height: 20px;
+            stroke-width: 1.9
+        }
+
+        .rail-btn:hover {
+            transform: translateY(-2px);
+            background: #fff;
+            color: var(--violet-deep)
+        }
+
+        .rail-btn.active {
+            background: linear-gradient(145deg, #fff, #f1ecff);
+            color: var(--violet-deep);
+            border-color: #fff;
+            box-shadow: 0 10px 22px rgba(124, 92, 255, .22), inset 0 1px 0 #fff;
+        }
+
+        .rail-btn.active::after {
+            content: "";
+            position: absolute;
+            right: -15px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 4px;
+            height: 22px;
+            border-radius: 99px;
+            background: var(--violet);
+            box-shadow: 0 0 12px rgba(124, 92, 255, .6);
+        }
+
+        .rail-btn .dot {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--emerald);
+            border: 1.5px solid #fff;
+        }
+
+        .rail-spacer {
+            flex: 1
+        }
+
+        .rail-avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            box-shadow: 0 8px 18px rgba(92, 78, 160, .2);
+            object-fit: cover;
+        }
+
+        /* ============================================================
+   MAIN + TOPBAR
+   ============================================================ */
+        .main {
+            position: relative;
+            z-index: 2;
+            padding: 20px 26px 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            min-width: 0;
+        }
+
+        .topbar {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap
+        }
+
+        .top-title {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+            flex-wrap: wrap
+        }
+
+        .top-title h1 {
+            font-family: var(--font-display);
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: -.02em;
+            color: var(--ink);
+        }
+
+        .top-title span {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--muted)
+        }
+
+        .desk-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            height: 32px;
+            padding: 0 13px;
+            border-radius: 999px;
+            background: #e9fbf3;
+            color: #1f8a64;
+            font-size: 10.5px;
+            font-weight: 800;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            border: 1px solid rgba(52, 179, 138, .24);
+        }
+
+        .desk-pill .dd {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--emerald)
+        }
+
+        .top-right {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            flex-wrap: wrap
+        }
+
+        .pill-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            height: 40px;
+            padding: 0 18px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #8b6dff, #6c4cf5);
+            color: #fff;
+            font-size: 12.5px;
+            font-weight: 700;
+            box-shadow: 0 10px 22px rgba(124, 92, 255, .34), inset 0 1px 0 rgba(255, 255, 255, .35);
+            transition: transform .16s, box-shadow .2s;
+            white-space: nowrap;
+        }
+
+        .pill-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 14px 28px rgba(124, 92, 255, .42)
+        }
+
+        .pill-btn:active {
+            transform: scale(.97)
+        }
+
+        .pill-btn i[data-lucide] {
+            width: 15px;
+            height: 15px
+        }
+
+        .pill-btn.gold {
+            background: linear-gradient(135deg, #ffd37a, #e8a23c);
+            color: #2e1b04;
+            box-shadow: 0 10px 22px rgba(232, 162, 60, .34);
+        }
+
+        .pill-btn.mint {
+            background: linear-gradient(135deg, #4fd8b2, #2fa581);
+            box-shadow: 0 10px 22px rgba(47, 165, 129, .3);
+        }
+
+        /* ============================================================
+   KPI BENTO ROW
+   ============================================================ */
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px
+        }
+
+        .kpi-card {
+            position: relative;
+            border-radius: 24px;
+            padding: 15px 17px 14px;
+            color: #fff;
+            border: 1.5px solid rgba(255, 255, 255, .78);
+            box-shadow: 0 14px 28px rgba(100, 86, 170, .18);
+            overflow: hidden;
+            transition: transform .2s var(--ease), box-shadow .2s;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 20px 36px rgba(100, 86, 170, .24)
+        }
+
+        .kpi-card::before {
+            content: "";
+            position: absolute;
+            inset: -32% -18% auto auto;
+            width: 130px;
+            height: 130px;
+            background: radial-gradient(circle, rgba(255, 255, 255, .45), transparent 68%);
+            pointer-events: none;
+        }
+
+        .kpi-card.k1 {
+            background: linear-gradient(150deg, #73dcff 0%, #57d0f0 48%, #5be0b6 100%)
+        }
+
+        .kpi-card.k2 {
+            background: linear-gradient(150deg, #b79dff 0%, #8a70ff 48%, #6c8cff 100%)
+        }
+
+        .kpi-card.k3 {
+            background: linear-gradient(150deg, #ffc48a 0%, #ff9f8f 50%, #ff8fb8 100%)
+        }
+
+        .kpi-card.k4 {
+            background: linear-gradient(150deg, #ffa8d8 0%, #e69bff 50%, #b59bff 100%)
+        }
+
+        .kpi-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between
+        }
+
+        .kpi-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, .26);
+            display: grid;
+            place-items: center;
+            backdrop-filter: blur(6px);
+        }
+
+        .kpi-icon i[data-lucide] {
+            width: 17px;
+            height: 17px
+        }
+
+        .kpi-num {
+            font-family: var(--font-display);
+            font-size: 32px;
+            font-weight: 800;
+            line-height: 1;
+            margin-top: 10px;
+            letter-spacing: -.02em;
+            font-variant-numeric: tabular-nums;
+            text-shadow: 0 2px 10px rgba(38, 24, 90, .16);
+        }
+
+        .kpi-label {
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            opacity: .95;
+            margin-top: 4px;
+        }
+
+        .kpi-sub {
+            font-size: 10.5px;
+            font-weight: 600;
+            opacity: .84;
+            margin-top: 2px
+        }
+
+        /* ============================================================
+   WORKSPACE GRID
+   ============================================================ */
+        .workspace {
+            display: grid;
+            grid-template-columns: 310px minmax(0, 1fr);
+            gap: 16px;
+            align-items: start;
+        }
+
+        /* Left Column */
+        .side-col {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            position: sticky;
+            top: 16px
+        }
+
+        .pulse-card {
+            border-radius: 28px;
+            background: rgba(255, 255, 255, .76);
+            border: 1.5px solid #fff;
+            box-shadow: 0 16px 36px rgba(110, 96, 180, .1), inset 0 1px 0 #fff;
+            padding: 18px;
+        }
+
+        .pulse-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px
+        }
+
+        .pulse-head h3 {
+            font-family: var(--font-display);
+            font-size: 17px;
+            font-weight: 800;
+            color: var(--ink)
+        }
+
+        .pulse-body {
+            display: flex;
+            align-items: center;
+            gap: 14px
+        }
+
+        .ring {
+            position: relative;
+            width: 82px;
+            height: 82px;
+            flex: 0 0 82px
+        }
+
+        .ring svg {
+            transform: rotate(-90deg)
+        }
+
+        .ring .val {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            font-family: var(--font-display);
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--violet-deep);
+        }
+
+        .pulse-copy strong {
+            display: block;
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--ink)
+        }
+
+        .pulse-copy span {
+            display: block;
+            font-size: 10.5px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 3px;
+            line-height: 1.4
+        }
+
+        .pulse-tags {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-top: 12px
+        }
+
+        .mini-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 8px;
+            border-radius: 999px;
+            font-size: 9.5px;
+            font-weight: 800;
+        }
+
+        .mini-pill.ok {
+            background: #e9fbf3;
+            color: #1f8a64
+        }
+
+        .mini-pill.warn {
+            background: #fff4df;
+            color: #b57318
+        }
+
+        .mini-pill.violet {
+            background: var(--violet-soft);
+            color: var(--violet-deep)
+        }
+
+        .room-card {
+            border-radius: 28px;
+            background: rgba(255, 255, 255, .76);
+            border: 1.5px solid #fff;
+            box-shadow: 0 16px 36px rgba(110, 96, 180, .1), inset 0 1px 0 #fff;
+            padding: 18px;
+        }
+
+        .room-card h3 {
+            font-family: var(--font-display);
+            font-size: 17px;
+            font-weight: 800;
+            color: var(--ink);
+            margin-bottom: 10px
+        }
+
+        .room-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 9px 0;
+            border-bottom: 1px dashed var(--line);
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--ink-soft);
+        }
+
+        .room-row:last-of-type {
+            border-bottom: 0
+        }
+
+        .room-row strong {
+            font-family: var(--font-display);
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--violet-deep)
+        }
+
+        .desk-info {
+            border-radius: 24px;
+            padding: 14px 16px;
+            background: linear-gradient(125deg, rgba(124, 92, 255, .1), rgba(95, 212, 255, .14));
+            border: 1.5px solid #fff;
+            box-shadow: 0 10px 22px rgba(110, 96, 180, .08);
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--ink-soft);
+            line-height: 1.5;
+        }
+
+        .desk-info strong {
+            display: block;
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--violet-deep);
+            margin-bottom: 3px
+        }
+
+        /* ============================================================
+   MAIN KIOSK STUDIO
+   ============================================================ */
+        .kiosk-panel {
+            border-radius: 30px;
+            background: rgba(255, 255, 255, .74);
+            border: 1.5px solid #fff;
+            box-shadow: 0 18px 40px rgba(110, 96, 180, .12), inset 0 1px 0 #fff;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .kiosk-panel::before {
+            content: "";
+            position: absolute;
+            inset: -70px -50px auto auto;
+            width: 240px;
+            height: 240px;
+            background: radial-gradient(circle, rgba(124, 92, 255, .1), transparent 65%);
+            pointer-events: none;
+        }
+
+        .studio-head {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+            padding: 20px 22px 14px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .studio-kicker {
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: .15em;
+            text-transform: uppercase;
+            color: var(--violet);
+        }
+
+        .studio-head h2 {
+            font-family: var(--font-display);
+            font-size: 25px;
+            font-weight: 800;
+            letter-spacing: -.02em;
+            color: var(--ink);
+            margin-top: 4px;
+            line-height: 1.05;
+        }
+
+        .studio-sub {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 3px
+        }
+
+        .studio-tabs {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap
+        }
+
+        .tab {
+            height: 31px;
+            padding: 0 13px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .72);
+            border: 1px solid rgba(255, 255, 255, .95);
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--muted);
+            transition: all .16s;
+        }
+
+        .tab:hover {
+            color: var(--ink);
+            background: #fff
+        }
+
+        .tab.active {
+            background: var(--violet-deep);
+            color: #fff;
+            border-color: var(--violet-deep);
+            box-shadow: 0 6px 14px rgba(46, 33, 104, .2);
+        }
+
+        .kiosk-body {
+            padding: 18px 22px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px
+        }
+
+        /* QR Scanner + Manual Entry Bento */
+        .scanner-bento {
+            display: grid;
+            grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+            gap: 14px;
+        }
+
+        .scan-card {
+            position: relative;
+            border-radius: 24px;
+            overflow: hidden;
+            background: linear-gradient(145deg, #231b47, #34206b);
+            color: #fff;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 228px;
+            border: 1.5px solid rgba(255, 255, 255, .45);
+            box-shadow: 0 16px 32px rgba(46, 33, 104, .26);
+        }
+
+        .scan-card::before {
+            content: "";
+            position: absolute;
+            inset: -40% -20% auto auto;
+            width: 220px;
+            height: 220px;
+            background: radial-gradient(circle, rgba(124, 92, 255, .45), transparent 65%);
+            pointer-events: none;
+        }
+
+        .scan-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            position: relative;
+            z-index: 1
+        }
+
+        .scan-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .16);
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+        }
+
+        .scan-frame {
+            position: relative;
+            z-index: 1;
+            margin: 14px auto;
+            width: 150px;
+            height: 112px;
+            border-radius: 18px;
+            border: 2px dashed rgba(255, 255, 255, .32);
+            display: grid;
+            place-items: center;
+            background: rgba(255, 255, 255, .06);
+            overflow: hidden;
+        }
+
+        .scan-frame i[data-lucide] {
+            width: 36px;
+            height: 36px;
+            opacity: .7
+        }
+
+        .scan-laser {
+            position: absolute;
+            left: 10px;
+            right: 10px;
+            height: 3px;
+            border-radius: 99px;
+            background: linear-gradient(90deg, transparent, #5fd4ff, transparent);
+            box-shadow: 0 0 14px #5fd4ff;
+            animation: scanMove 2.2s ease-in-out infinite alternate;
+        }
+
+        @keyframes scanMove {
+            0% {
+                top: 14px
+            }
+
+            100% {
+                top: 90px
+            }
+        }
+
+        .scan-bottom {
+            position: relative;
+            z-index: 1;
+            font-size: 11px;
+            font-weight: 600;
+            color: rgba(255, 255, 255, .78)
+        }
+
+        .manual-card {
+            border-radius: 24px;
+            background: rgba(255, 255, 255, .88);
+            border: 1.5px solid #fff;
+            box-shadow: 0 10px 24px rgba(110, 96, 180, .08);
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .manual-card h3 {
+            font-family: var(--font-display);
+            font-size: 17px;
+            font-weight: 800;
+            color: var(--ink)
+        }
+
+        .manual-card p {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--muted);
+            line-height: 1.4
+        }
+
+        .input-row {
+            display: flex;
+            gap: 8px
+        }
+
+        .code-input {
+            flex: 1;
+            height: 42px;
+            border-radius: 14px;
+            border: 1.5px solid rgba(132, 120, 190, .2);
+            background: #fff;
+            padding: 0 13px;
+            font-family: var(--font-body);
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--ink);
+            letter-spacing: .05em;
+            outline: none;
+        }
+
+        .code-input:focus {
+            border-color: var(--violet);
+            box-shadow: 0 0 0 3px rgba(124, 92, 255, .12)
+        }
+
+        .scan-result {
+            display: none;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 13px;
+            border-radius: 16px;
+            border: 1.5px solid #fff;
+            background: #e9fbf3;
+        }
+
+        .scan-result.show {
+            display: flex
+        }
+
+        .scan-result.warn {
+            background: #fff4df
+        }
+
+        .scan-result.err {
+            background: #ffeaf0
+        }
+
+        .scan-result-orb {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            flex: 0 0 36px;
+            display: grid;
+            place-items: center;
+            color: #fff;
+            background: var(--emerald);
+        }
+
+        .scan-result.warn .scan-result-orb {
+            background: var(--amber)
+        }
+
+        .scan-result.err .scan-result-orb {
+            background: var(--crimson)
+        }
+
+        .scan-result strong {
+            display: block;
+            font-size: 12.5px;
+            font-weight: 800;
+            color: var(--ink)
+        }
+
+        .scan-result span {
+            display: block;
+            font-size: 10.5px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 1px
+        }
+
+        /* Roster List */
+        .roster-list {
+            display: flex;
+            flex-direction: column;
+            gap: 9px
+        }
+
+        .roster-row {
+            display: grid;
+            grid-template-columns: 44px minmax(0, 1fr) 108px 110px 94px;
+            gap: 12px;
+            align-items: center;
+            padding: 12px 14px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, .88);
+            border: 1.5px solid #fff;
+            box-shadow: 0 6px 16px rgba(110, 96, 180, .07);
+            cursor: pointer;
+            transition: transform .16s var(--ease), box-shadow .18s;
+            text-align: left;
+            width: 100%;
+        }
+
+        .roster-row:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 24px rgba(110, 96, 180, .14)
+        }
+
+        .roster-row.checked {
+            opacity: .76
+        }
+
+        .r-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #fff;
+            box-shadow: 0 4px 10px rgba(92, 78, 160, .14);
+        }
+
+        .r-name {
+            font-size: 12.5px;
+            font-weight: 800;
+            color: var(--ink)
+        }
+
+        .r-code {
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--faint);
+            margin-top: 2px;
+            font-variant-numeric: tabular-nums
+        }
+
+        .r-slot {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--ink-soft)
+        }
+
+        .r-room {
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 2px
+        }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            height: 22px;
+            padding: 0 9px;
+            border-radius: 999px;
+            font-size: 8.5px;
+            font-weight: 800;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .pill.ok {
+            background: #e9fbf3;
+            color: #1f8a64
+        }
+
+        .pill.warn {
+            background: #fff4df;
+            color: #b57318
+        }
+
+        .pill.violet {
+            background: var(--violet-soft);
+            color: var(--violet-deep)
+        }
+
+        .pill.dim {
+            background: #f3f2fb;
+            color: var(--muted)
+        }
+
+        .r-action {
+            height: 32px;
+            padding: 0 11px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            background: var(--violet-deep);
+            color: #fff;
+            box-shadow: 0 5px 12px rgba(46, 33, 104, .2);
+        }
+
+        .r-action.done {
+            background: #e9fbf3;
+            color: #1f8a64;
+            box-shadow: none
+        }
+
+        /* ============================================================
+   MODAL
+   ============================================================ */
+        .modal-scrim {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: grid;
+            place-items: center;
+            padding: 20px;
+            background: rgba(46, 33, 104, .32);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .24s ease;
+        }
+
+        .modal-scrim.open {
+            opacity: 1;
+            pointer-events: auto
+        }
+
+        .modal-card {
+            width: min(460px, 100%);
+            border-radius: 30px;
+            padding: 24px;
+            background: rgba(255, 255, 255, .95);
+            border: 1.5px solid #fff;
+            box-shadow: 0 30px 70px rgba(46, 33, 104, .32);
+            transform: scale(.93);
+            opacity: 0;
+            transition: transform .34s var(--ease), opacity .22s ease;
+        }
+
+        .modal-scrim.open .modal-card {
+            transform: scale(1);
+            opacity: 1
+        }
+
+        .modal-orb {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            margin: 0 auto 14px;
+            display: grid;
+            place-items: center;
+            color: #fff;
+            background: linear-gradient(145deg, #7c5cff, #5fd4ff);
+            box-shadow: 0 12px 26px rgba(124, 92, 255, .32);
+        }
+
+        .modal-orb i[data-lucide] {
+            width: 28px;
+            height: 28px
+        }
+
+        .modal-card h3 {
+            font-family: var(--font-display);
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--ink);
+            text-align: center
+        }
+
+        .modal-card p {
+            font-size: 12px;
+            line-height: 1.5;
+            color: var(--muted);
+            margin: 7px 0 16px;
+            text-align: center
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-bottom: 10px
+        }
+
+        .field label {
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            color: var(--muted)
+        }
+
+        .field input,
+        .field select {
+            height: 40px;
+            border-radius: 13px;
+            border: 1.5px solid rgba(132, 120, 190, .16);
+            background: #fff;
+            padding: 0 12px;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ink);
+            outline: none;
+        }
+
+        .modal-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 9px;
+            margin-top: 12px
+        }
+
+        .btn-outline {
+            height: 42px;
+            border-radius: 999px;
+            background: #fff;
+            border: 1px solid var(--line-strong);
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ink);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn-outline:hover {
+            background: var(--violet-soft)
+        }
+
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 28px;
+            transform: translate(-50%, 16px);
+            z-index: 120;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 11px 18px;
+            border-radius: 999px;
+            background: var(--violet-deep);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 700;
+            box-shadow: 0 16px 36px rgba(46, 33, 104, .32);
+            opacity: 0;
+            pointer-events: none;
+            transition: all .3s var(--ease);
+        }
+
+        .toast.show {
+            transform: translate(-50%, 0);
+            opacity: 1
+        }
+
+        .toast i[data-lucide] {
+            width: 14px;
+            height: 14px;
+            color: #9be7c4
+        }
+
+        .rise {
+            opacity: 0;
+            transform: translateY(10px);
+            animation: rise .65s var(--ease) forwards;
+            animation-delay: var(--d, 0s)
+        }
+
+        @keyframes rise {
+            to {
+                opacity: 1;
+                transform: none
+            }
+        }
+
+        @media (max-width:1120px) {
+            .workspace {
+                grid-template-columns: 1fr
+            }
+
+            .side-col {
+                position: static;
+                display: grid;
+                grid-template-columns: 1fr 1fr 1fr;
+                gap: 12px
+            }
+        }
+
+        @media (max-width:1040px) {
+            .kpi-row {
+                grid-template-columns: repeat(2, minmax(0, 1fr))
+            }
+        }
+
+        @media (max-width:860px) {
+            body {
+                padding: 12px
+            }
+
+            .app-frame {
+                grid-template-columns: 1fr;
+                border-radius: 30px
+            }
+
+            .rail {
+                flex-direction: row;
+                border-right: 0;
+                border-bottom: 1px solid rgba(255, 255, 255, .85);
+                padding: 12px 16px;
+                overflow-x: auto
+            }
+
+            .brand-dot {
+                margin-bottom: 0;
+                margin-right: 6px
+            }
+
+            .rail-btn.active::after {
+                display: none
+            }
+
+            .main {
+                padding: 16px
+            }
+
+            .side-col {
+                grid-template-columns: 1fr
+            }
+
+            .scanner-bento {
+                grid-template-columns: 1fr
+            }
+
+            .roster-row {
+                grid-template-columns: 40px minmax(0, 1fr) auto
+            }
+
+            .r-slot,
+            .r-room {
+                display: none
+            }
+        }
+
+        @media (prefers-reduced-motion:reduce) {
+
+            *,
+            *::before,
+            *::after {
+                animation-duration: .001ms !important;
+                transition-duration: .001ms !important
+            }
+
+            .rise {
+                opacity: 1;
+                transform: none
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="app-frame">
+        <!-- RAIL -->
+        <aside class="rail" aria-label="Primary navigation">
+            <div class="brand-dot">MK</div>
+            <button class="rail-btn" title="Overview" onclick="toast('Overview')"><i
+                    data-lucide="layout-grid"></i></button>
+            <button class="rail-btn" title="Contestants" onclick="toast('Contestants Directory')"><i
+                    data-lucide="users"></i></button>
+            <button class="rail-btn" title="Events & Live" onclick="toast('Events & Run-of-Show')"><i
+                    data-lucide="calendar-days"></i></button>
+            <button class="rail-btn active" title="Arrivals & Check-In Desk"><i data-lucide="qr-code"></i><span
+                    class="dot"></span></button>
+            <button class="rail-btn" title="Selection" onclick="toast('Selection & Outcome')"><i
+                    data-lucide="trophy"></i></button>
+            <button class="rail-btn" title="Finance" onclick="toast('Finance & Payments')"><i
+                    data-lucide="wallet"></i></button>
+            <button class="rail-btn" title="Settings" onclick="toast('Settings')"><i
+                    data-lucide="settings"></i></button>
+            <div class="rail-spacer"></div>
+            <img class="rail-avatar"
+                src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=160&auto=format&fit=crop"
+                alt="Aishwarya Rao" />
+        </aside>
+
+        <!-- MAIN -->
+        <main class="main">
+            <header class="topbar rise" style="--d:.02s">
+                <div class="top-title">
+                    <h1>Arrivals & Check-In Desk</h1>
+                    <span>Bengaluru City Auditions · Gate 03 · 15 Mar</span>
+                </div>
+                <span class="desk-pill"><span class="dd"></span> DESK OPEN</span>
+                <div class="top-right">
+                    <button class="pill-btn gold" id="walkInBtn"><i data-lucide="user-plus"></i> Quick walk-in</button>
+                </div>
+            </header>
+
+            <!-- KPI BENTO -->
+            <section class="kpi-row rise" style="--d:.06s">
+                <div class="kpi-card k1">
+                    <div class="kpi-top"><span class="kpi-icon"><i data-lucide="check-circle-2"></i></span><i
+                            data-lucide="users" style="width:16px;height:16px;opacity:.75"></i></div>
+                    <div class="kpi-num" id="kpiChecked">41</div>
+                    <div class="kpi-label">Checked in</div>
+                    <div class="kpi-sub">82% of expected</div>
+                </div>
+                <div class="kpi-card k2">
+                    <div class="kpi-top"><span class="kpi-icon"><i data-lucide="clock"></i></span><i
+                            data-lucide="calendar" style="width:16px;height:16px;opacity:.75"></i></div>
+                    <div class="kpi-num" id="kpiExpected">50</div>
+                    <div class="kpi-label">Expected slots</div>
+                    <div class="kpi-sub">9:30 AM – 1:00 PM</div>
+                </div>
+                <div class="kpi-card k3">
+                    <div class="kpi-top"><span class="kpi-icon"><i data-lucide="user-plus"></i></span><i
+                            data-lucide="sparkles" style="width:16px;height:16px;opacity:.75"></i></div>
+                    <div class="kpi-num" id="kpiWalkins">3</div>
+                    <div class="kpi-label">Walk-ins added</div>
+                    <div class="kpi-sub">spot slots assigned</div>
+                </div>
+                <div class="kpi-card k4">
+                    <div class="kpi-top"><span class="kpi-icon"><i data-lucide="timer"></i></span><i data-lucide="zap"
+                            style="width:16px;height:16px;opacity:.75"></i></div>
+                    <div class="kpi-num" id="kpiAvg">14s</div>
+                    <div class="kpi-label">Avg check-in time</div>
+                    <div class="kpi-sub">QR scan → badge issued</div>
+                </div>
+            </section>
+
+            <!-- WORKSPACE -->
+            <section class="workspace rise" style="--d:.1s">
+                <!-- LEFT -->
+                <aside class="side-col">
+                    <div class="pulse-card">
+                        <div class="pulse-head">
+                            <h3>Arrival pulse</h3>
+                            <span class="mini-pill ok"><i data-lucide="check" style="width:11px;height:11px"></i> On
+                                time</span>
+                        </div>
+                        <div class="pulse-body">
+                            <div class="ring">
+                                <svg width="82" height="82" viewBox="0 0 82 82">
+                                    <defs>
+                                        <linearGradient id="arrRing" x1="0" y1="0" x2="1" y2="1">
+                                            <stop offset="0%" stop-color="#7c5cff" />
+                                            <stop offset="100%" stop-color="#5fd4ff" />
+                                        </linearGradient>
+                                    </defs>
+                                    <circle cx="41" cy="41" r="33" fill="none" stroke="rgba(124,92,255,.12)"
+                                        stroke-width="7" />
+                                    <circle id="arrCircle" cx="41" cy="41" r="33" fill="none" stroke="url(#arrRing)"
+                                        stroke-width="7" stroke-linecap="round" stroke-dasharray="207.35"
+                                        stroke-dashoffset="207.35" />
+                                </svg>
+                                <div class="val" id="ringVal">82%</div>
+                            </div>
+                            <div class="pulse-copy">
+                                <strong><span id="ringCopy">41 of 50 arrived</span></strong>
+                                <span>Next slot: 10:45 AM · 6 contestants in lobby.</span>
+                                <div class="pulse-tags">
+                                    <span class="mini-pill ok">Desk 1 open</span>
+                                    <span class="mini-pill violet">QR active</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="room-card">
+                        <h3>Audition rooms</h3>
+                        <div class="room-row"><span>Room A · Panel 1</span><strong id="roomA">4 in queue</strong></div>
+                        <div class="room-row"><span>Room B · Panel 2</span><strong id="roomB">3 in queue</strong></div>
+                        <div class="room-row"><span>Green room</span><strong id="roomG">11 waiting</strong></div>
+                        <div class="room-row"><span>Avg audition length</span><strong>6m 40s</strong></div>
+                    </div>
+
+                    <div class="desk-info">
+                        <strong>Desk operator note</strong>
+                        Scan the contestant pass from the Miss Karnataka app, or type the code (e.g.,
+                        <b>MK27-811FFB</b>) to verify KYC clearance before issuing a lanyard.
+                    </div>
+                </aside>
+
+                <!-- RIGHT KIOSK -->
+                <section class="kiosk-panel" aria-live="polite">
+                    <div class="studio-head">
+                        <div>
+                            <div class="studio-kicker">Live Gate Control</div>
+                            <h2>QR Scanner & Arrivals Roster</h2>
+                            <div class="studio-sub" id="studioSub">Scan passes, verify eligibility, and assign audition
+                                rooms</div>
+                        </div>
+                        <div class="studio-tabs">
+                            <button class="tab active" data-tab="all">All slots</button>
+                            <button class="tab" data-tab="checked">Checked in</button>
+                            <button class="tab" data-tab="expected">Expected</button>
+                        </div>
+                    </div>
+
+                    <div class="kiosk-body">
+                        <!-- Scanner + Manual Entry -->
+                        <div class="scanner-bento">
+                            <div class="scan-card">
+                                <div class="scan-top">
+                                    <span class="scan-badge"><i data-lucide="camera" style="width:12px;height:12px"></i>
+                                        CAMERA LIVE · GATE 03</span>
+                                    <span class="scan-badge">QR / PASS</span>
+                                </div>
+                                <div class="scan-frame">
+                                    <i data-lucide="qr-code"></i>
+                                    <span class="scan-laser"></span>
+                                </div>
+                                <div class="scan-bottom">Align contestant QR pass inside the frame for instant
+                                    verification.</div>
+                            </div>
+
+                            <div class="manual-card">
+                                <div>
+                                    <h3>Manual code lookup</h3>
+                                    <p>Use if the contestant's phone brightness is low or QR fails to scan.</p>
+                                </div>
+                                <div class="input-row">
+                                    <input class="code-input" id="codeInput" type="text" placeholder="MK27-811FFB" />
+                                    <button class="pill-btn" id="verifyBtn"
+                                        style="height:42px;padding:0 16px">Verify</button>
+                                </div>
+                                <div class="scan-result" id="scanResult">
+                                    <span class="scan-result-orb" id="srOrb"><i data-lucide="check"></i></span>
+                                    <div style="flex:1;min-width:0">
+                                        <strong id="srTitle">Verified · ready to check in</strong>
+                                        <span id="srSub">Ananya Sharma · Room A</span>
+                                    </div>
+                                    <button class="pill-btn mint" id="srActionBtn"
+                                        style="height:32px;padding:0 12px;font-size:11px">Check in</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Roster -->
+                        <div class="roster-list" id="rosterList"></div>
+                    </div>
+                </section>
+            </section>
+        </main>
+    </div>
+
+    <!-- WALK-IN MODAL -->
+    <div class="modal-scrim" id="walkInScrim" role="dialog" aria-modal="true" aria-labelledby="walkTitle">
+        <div class="modal-card">
+            <div class="modal-orb"><i data-lucide="user-plus"></i></div>
+            <h3 id="walkTitle">Quick walk-in registration</h3>
+            <p>Add an on-spot contestant to today's audition roster.</p>
+
+            <div class="field">
+                <label for="wiName">Full name</label>
+                <input id="wiName" type="text" placeholder="e.g., Nandini Rao" />
+            </div>
+            <div class="field">
+                <label for="wiRoom">Assign room</label>
+                <select id="wiRoom">
+                    <option>Room A · Panel 1</option>
+                    <option>Room B · Panel 2</option>
+                </select>
+            </div>
+
+            <div class="modal-actions">
+                <button class="btn-outline" id="walkCancel">Cancel</button>
+                <button class="pill-btn gold" id="walkSave" style="justify-content:center">Add & check in</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"><i data-lucide="check-circle-2"></i><span id="toastText">Done</span></div>
+
+    <script>
+        const ROSTER = [
+            {
+                id: 'ananya', name: 'Ananya Sharma', code: 'MK27-811FFB',
+                avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=200&auto=format&fit=crop',
+                slot: '09:30 AM', room: 'Room A · Panel 1', checked: true, kyc: 'verified'
+            },
+            {
+                id: 'tara', name: 'Tara Shetty', code: 'MK27-8A09C5',
+                avatar: 'https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=200&auto=format&fit=crop',
+                slot: '09:45 AM', room: 'Room A · Panel 1', checked: true, kyc: 'verified'
+            },
+            {
+                id: 'sneha', name: 'Sneha Kulkarni', code: 'MK27-9E77D0',
+                avatar: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=200&auto=format&fit=crop',
+                slot: '10:15 AM', room: 'Room B · Panel 2', checked: false, kyc: 'verified'
+            },
+            {
+                id: 'priya', name: 'Priya Desai', code: 'MK27-4C21A9',
+                avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=200&auto=format&fit=crop',
+                slot: '10:30 AM', room: 'Room B · Panel 2', checked: false, kyc: 'pending_payment'
+            },
+            {
+                id: 'meera', name: 'Meera Nair', code: 'MK27-2B45F1',
+                avatar: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?q=80&w=200&auto=format&fit=crop',
+                slot: '10:45 AM', room: 'Room A · Panel 1', checked: false, kyc: 'action_required'
+            },
+            {
+                id: 'kavya', name: 'Kavya Reddy', code: 'MK27-7A10C3',
+                avatar: 'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?q=80&w=200&auto=format&fit=crop',
+                slot: '11:00 AM', room: 'Room B · Panel 2', checked: false, kyc: 'verified'
+            }
+        ];
+
+        const state = {
+            tab: 'all',
+            roster: ROSTER.map(r => ({ ...r })),
+            verifiedPerson: null,
+            checkedCount: 41,
+            expectedCount: 50,
+            walkins: 3
+        };
+
+        const $ = s => document.querySelector(s);
+        const rosterList = $('#rosterList');
+
+        function filteredRoster() {
+            return state.roster.filter(r => {
+                if (state.tab === 'checked') return r.checked;
+                if (state.tab === 'expected') return !r.checked;
+                return true;
+            });
+        }
+
+        function renderRoster() {
+            const list = filteredRoster();
+            rosterList.innerHTML = list.map(r => {
+                const kycPill = r.kyc === 'verified'
+                    ? `<span class="pill ok">KYC OK</span>`
+                    : r.kyc === 'action_required'
+                        ? `<span class="pill warn">KYC ACTION</span>`
+                        : `<span class="pill violet">PAY PENDING</span>`;
+                return `
+      <div class="roster-row ${r.checked ? 'checked' : ''}" data-id="${r.id}">
+        <img class="r-avatar" src="${r.avatar}" alt="${r.name}" />
+        <div>
+          <div class="r-name">${r.name}</div>
+          <div class="r-code">${r.code}</div>
+        </div>
+        <div>
+          <div class="r-slot">${r.slot}</div>
+          <div class="r-room">${r.room}</div>
+        </div>
+        <div>${kycPill}</div>
+        <button class="r-action ${r.checked ? 'done' : ''}" data-toggle="${r.id}">
+          <i data-lucide="${r.checked ? 'check' : 'log-in'}" style="width:12px;height:12px"></i>
+          ${r.checked ? 'Arrived' : 'Check in'}
+        </button>
+      </div>
+    `;
+            }).join('');
+
+            lucide.createIcons();
+
+            rosterList.querySelectorAll('[data-toggle]').forEach(btn => {
+                btn.addEventListener('click', e => {
+                    e.stopPropagation();
+                    toggleCheckIn(btn.dataset.toggle);
+                });
+            });
+        }
+
+        function toggleCheckIn(id) {
+            const r = state.roster.find(x => x.id === id);
+            if (!r) return;
+            if (r.kyc === 'action_required') {
+                toast(`${r.name} blocked by KYC action — verify at desk first`);
+                return;
+            }
+            r.checked = !r.checked;
+            state.checkedCount += r.checked ? 1 : -1;
+            syncKpis();
+            renderRoster();
+            toast(r.checked ? `${r.name} checked in · lanyard issued` : `${r.name} marked not arrived`);
+        }
+
+        function syncKpis() {
+            $('#kpiChecked').textContent = state.checkedCount;
+            const pct = Math.min(100, Math.round(state.checkedCount / state.expectedCount * 100));
+            $('#ringVal').textContent = pct + '%';
+            $('#ringCopy').textContent = `${state.checkedCount} of ${state.expectedCount} arrived`;
+            animateRing(pct / 100);
+        }
+
+        function verifyCode() {
+            const raw = $('#codeInput').value.trim().toUpperCase();
+            if (!raw) { toast('Enter a contestant code to verify'); return; }
+            const person = state.roster.find(r => r.code.toUpperCase() === raw) || state.roster.find(r => r.code.toUpperCase().includes(raw));
+            const box = $('#scanResult');
+
+            if (!person) {
+                box.className = 'scan-result show err';
+                $('#srOrb').innerHTML = '<i data-lucide="x"></i>';
+                $('#srTitle').textContent = 'No contestant found';
+                $('#srSub').textContent = `Code ${raw} is not on today's audition list`;
+                $('#srActionBtn').style.display = 'none';
+                lucide.createIcons();
+                return;
+            }
+
+            state.verifiedPerson = person;
+            if (person.kyc === 'action_required') {
+                box.className = 'scan-result show warn';
+                $('#srOrb').innerHTML = '<i data-lucide="alert-triangle"></i>';
+                $('#srTitle').textContent = 'KYC action required';
+                $('#srSub').textContent = `${person.name} · KYC issue unresolved`;
+                $('#srActionBtn').style.display = 'none';
+            } else {
+                box.className = 'scan-result show';
+                $('#srOrb').innerHTML = '<i data-lucide="check"></i>';
+                $('#srTitle').textContent = person.checked ? 'Already checked in' : 'Verified · ready to check in';
+                $('#srSub').textContent = `${person.name} · ${person.room} · ${person.slot}`;
+                $('#srActionBtn').style.display = person.checked ? 'none' : 'inline-flex';
+            }
+            lucide.createIcons();
+        }
+
+        $('#verifyBtn').addEventListener('click', verifyCode);
+        $('#codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') verifyCode(); });
+
+        $('#srActionBtn').addEventListener('click', () => {
+            if (!state.verifiedPerson) return;
+            toggleCheckIn(state.verifiedPerson.id);
+            $('#scanResult').classList.remove('show');
+            $('#codeInput').value = '';
+        });
+
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                state.tab = tab.dataset.tab;
+                renderRoster();
+            });
+        });
+
+        /* Walk-in modal */
+        $('#walkInBtn').addEventListener('click', () => openScrim('#walkInScrim'));
+        $('#walkCancel').addEventListener('click', () => closeScrim('#walkInScrim'));
+
+        $('#walkSave').addEventListener('click', () => {
+            const name = $('#wiName').value.trim() || 'Walk-in Contestant';
+            const room = $('#wiRoom').value;
+            const code = 'MK27-WI' + Math.floor(100 + Math.random() * 899);
+            const avatar = state.roster[Math.floor(Math.random() * state.roster.length)].avatar;
+
+            state.roster.unshift({
+                id: 'wi-' + Date.now(),
+                name, code, avatar,
+                slot: 'Walk-in · now', room,
+                checked: true, kyc: 'verified'
+            });
+
+            state.walkins += 1;
+            state.checkedCount += 1;
+            state.expectedCount += 1;
+
+            $('#kpiWalkins').textContent = state.walkins;
+            $('#kpiExpected').textContent = state.expectedCount;
+            syncKpis();
+            closeScrim('#walkInScrim');
+            $('#wiName').value = '';
+            renderRoster();
+            toast(`${name} added as walk-in · ${code}`);
+        });
+
+        function animateRing(target) {
+            const c = $('#arrCircle');
+            if (!c) return;
+            const total = 2 * Math.PI * 33;
+            c.style.transition = 'stroke-dashoffset 1s cubic-bezier(.22,1,.36,1)';
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+                c.style.strokeDashoffset = String(total * (1 - target));
+            }));
+        }
+
+        function openScrim(sel) {
+            $(sel).classList.add('open');
+            document.body.style.overflow = 'hidden';
+        }
+        function closeScrim(sel) {
+            $(sel).classList.remove('open');
+            if (!document.querySelector('.modal-scrim.open')) document.body.style.overflow = '';
+        }
+        $('#walkInScrim').addEventListener('click', e => {
+            if (e.target === $('#walkInScrim')) closeScrim('#walkInScrim');
+        });
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') document.querySelectorAll('.modal-scrim.open').forEach(sc => closeScrim('#' + sc.id));
+        });
+
+        let toastTimer;
+        function toast(msg) {
+            const el = $('#toast');
+            $('#toastText').textContent = msg;
+            el.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+        }
+
+        /* Boot */
+        renderRoster();
+        syncKpis();
+        lucide.createIcons();
+    </script>
+</body>
+
+</html>
