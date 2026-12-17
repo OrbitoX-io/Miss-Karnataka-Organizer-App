@@ -160,17 +160,16 @@ void main() {
     expect(find.text('NOW PLAYING · IN-APP YOUTUBE'), findsOneWidget);
     expect(find.text('Chapters'), findsOneWidget);
 
-    // Mark lesson complete and pop cleanly -> Continue Watching appears with real 100% progress.
-    await tester.ensureVisible(find.text('Mark Complete'));
-    await tester.tap(find.text('Mark Complete'));
+    // Seek to second chapter and pop cleanly -> Continue Watching appears with real watched progress.
+    await tester.ensureVisible(find.textContaining('3-Point Pivot'));
+    await tester.tap(find.textContaining('3-Point Pivot'));
     await tester.pumpAndSettle();
-    expect(find.text('Completed'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
     expect(find.byType(VideoWatchScreen), findsNothing);
     expect(find.text('Continue Watching'), findsOneWidget);
-    expect(find.text('100% watched'), findsOneWidget);
+    expect(find.textContaining('% watched'), findsOneWidget);
   });
 
   testWidgets(

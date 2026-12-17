@@ -33,7 +33,6 @@ class _VideoWatchScreenState extends ConsumerState<VideoWatchScreen> {
   late YouTubeLesson _current;
   late int _currentSeconds;
   bool _isPlaying = true;
-  bool _completed = false;
   bool _fullscreen = false;
   Timer? _timer;
   YoutubePlayerController? _ytController;
@@ -45,7 +44,6 @@ class _VideoWatchScreenState extends ConsumerState<VideoWatchScreen> {
     final storedRatio =
         ref.read(videosControllerProvider).progressFor(_current);
     _currentSeconds = (_current.totalSeconds * storedRatio).round();
-    _completed = storedRatio >= 0.99;
 
     _initYouTubeController();
     _startTicker();
@@ -82,7 +80,6 @@ class _VideoWatchScreenState extends ConsumerState<VideoWatchScreen> {
           if (sec != _currentSeconds) {
             setState(() {
               _currentSeconds = sec;
-              _completed = sec >= _current.totalSeconds;
             });
             ref
                 .read(videosControllerProvider.notifier)
@@ -98,7 +95,6 @@ class _VideoWatchScreenState extends ConsumerState<VideoWatchScreen> {
           _currentSeconds++;
         } else {
           _isPlaying = false;
-          _completed = true;
         }
       });
       ref
@@ -122,7 +118,6 @@ class _VideoWatchScreenState extends ConsumerState<VideoWatchScreen> {
       _current = lesson;
       _currentSeconds = resumeSec;
       _isPlaying = true;
-      _completed = ratio >= 0.99;
     });
     _ytController?.loadVideoById(
       videoId: lesson.youtubeId,
@@ -135,7 +130,6 @@ class _VideoWatchScreenState extends ConsumerState<VideoWatchScreen> {
     final target = seconds.clamp(0, _current.totalSeconds);
     setState(() {
       _currentSeconds = target;
-      _completed = false;
     });
     _ytController?.seekTo(seconds: target.toDouble(), allowSeekAhead: true);
     ref
@@ -719,47 +713,6 @@ class _VideoWatchScreenState extends ConsumerState<VideoWatchScreen> {
                     ),
                   ),
                 ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _actionChip(
-    IconData icon,
-    String label,
-    Color accent,
-    VoidCallback onTap,
-  ) {
-    return MkPressScale(
-      onTap: () {
-        HapticFeedback.selectionClick();
-        onTap();
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: accent.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: accent.withValues(alpha: 0.3)),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 18, color: accent),
-            const SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: MkTypography.label.copyWith(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: MkColors.primaryInk,
-                ),
               ),
             ),
           ],
