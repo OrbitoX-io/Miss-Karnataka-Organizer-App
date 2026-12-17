@@ -295,57 +295,57 @@ class _VideoWatchScreenState extends ConsumerState<VideoWatchScreen> {
                         height: 1.5,
                       ),
                     ),
-                    const SizedBox(height: 18),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _actionChip(
-                            _completed
-                                ? Icons.check_circle_rounded
-                                : Icons.done_all_rounded,
-                            _completed ? 'Completed' : 'Mark Complete',
-                            MkColors.success,
-                            () {
-                              setState(() {
-                                _completed = true;
-                                _currentSeconds = _current.totalSeconds;
-                                _isPlaying = false;
-                              });
-                              ref
-                                  .read(videosControllerProvider.notifier)
-                                  .markCompleted(_current.id);
-                            },
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _actionChip(
-                            Icons.share_outlined,
-                            'Share Lesson',
-                            MkColors.softViolet,
-                            () {
-                              Clipboard.setData(
-                                ClipboardData(text: _current.shareUrl),
-                              );
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  behavior: SnackBarBehavior.floating,
-                                  backgroundColor: MkColors.primaryInk,
-                                  content: Text(
-                                    'YouTube link copied',
-                                    style: MkTypography.body.copyWith(
-                                      color: MkColors.pureWhite,
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 24),
+                    // const SizedBox(height: 18),
+                    // Row(
+                    //   children: [
+                    //     Expanded(
+                    //       child: _actionChip(
+                    //         _completed
+                    //             ? Icons.check_circle_rounded
+                    //             : Icons.done_all_rounded,
+                    //         _completed ? 'Completed' : 'Mark Complete',
+                    //         MkColors.success,
+                    //         () {
+                    //           setState(() {
+                    //             _completed = true;
+                    //             _currentSeconds = _current.totalSeconds;
+                    //             _isPlaying = false;
+                    //           });
+                    //           ref
+                    //               .read(videosControllerProvider.notifier)
+                    //               .markCompleted(_current.id);
+                    //         },
+                    //       ),
+                    //     ),
+                    //     const SizedBox(width: 10),
+                    //     Expanded(
+                    //       child: _actionChip(
+                    //         Icons.share_outlined,
+                    //         'Share Lesson',
+                    //         MkColors.softViolet,
+                    //         () {
+                    //           Clipboard.setData(
+                    //             ClipboardData(text: _current.shareUrl),
+                    //           );
+                    //           ScaffoldMessenger.of(context).showSnackBar(
+                    //             SnackBar(
+                    //               behavior: SnackBarBehavior.floating,
+                    //               backgroundColor: MkColors.primaryInk,
+                    //               content: Text(
+                    //                 'YouTube link copied',
+                    //                 style: MkTypography.body.copyWith(
+                    //                   color: MkColors.pureWhite,
+                    //                   fontSize: 13,
+                    //                 ),
+                    //               ),
+                    //             ),
+                    //           );
+                    //         },
+                    //       ),
+                    //     ),
+                    //   ],
+                    // ),
+                    // const SizedBox(height: 24),
                     if (_current.chapters.isNotEmpty) ...[
                       Text(
                         'Chapters',
@@ -368,7 +368,8 @@ class _VideoWatchScreenState extends ConsumerState<VideoWatchScreen> {
                               decoration: BoxDecoration(
                                 color: active
                                     ? MkColors.pureWhite
-                                    : MkColors.pureWhite.withValues(alpha: 0.65),
+                                    : MkColors.pureWhite
+                                        .withValues(alpha: 0.65),
                                 borderRadius: BorderRadius.circular(18),
                                 border: Border.all(
                                   color: active
@@ -427,14 +428,14 @@ class _VideoWatchScreenState extends ConsumerState<VideoWatchScreen> {
                       }),
                     ],
                     const SizedBox(height: 20),
-                    Text(
-                      'Up Next in Playlist',
-                      style: MkTypography.serifDisplayFont(
-                        fontSize: 21,
-                        fontWeight: FontWeight.w700,
-                        color: MkColors.primaryInk,
-                      ),
-                    ),
+                    // Text(
+                    //   'Up Next in Playlist',
+                    //   style: MkTypography.serifDisplayFont(
+                    //     fontSize: 21,
+                    //     fontWeight: FontWeight.w700,
+                    //     color: MkColors.primaryInk,
+                    //   ),
+                    // ),
                     const SizedBox(height: 10),
                     ...widget.playlist
                         .where((l) => l.id != _current.id)

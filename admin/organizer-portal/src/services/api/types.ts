@@ -661,6 +661,9 @@ export interface NotificationCampaignRecord {
   eventId: string;
   title: string;
   body: string;
+  channels?: Array<'FCM' | 'EMAIL'>;
+  imageUrl?: string | null;
+  imageAssetId?: string | null;
   audienceSpecJson: {
     segment: 'ALL_APPLICANTS' | 'SUBMITTED_APPLICANTS' | 'ACTION_REQUIRED' | 'STAGE_RESULT';
     stageId?: string;
@@ -689,6 +692,58 @@ export interface NotificationCampaignRecord {
     sent: number;
     failed: number;
   };
+}
+
+export interface QueueCountsSnapshot {
+  waiting: number;
+  active: number;
+  delayed: number;
+  completed: number;
+  failed: number;
+  paused: number;
+}
+
+export interface QueuedJobSummary {
+  id: string;
+  name: string;
+  state: 'delayed' | 'failed' | 'waiting' | 'active';
+  timestamp: number;
+  delayMs?: number;
+  processAt?: string;
+  attemptsMade: number;
+  failedReason?: string;
+  campaignId?: string;
+  eventId?: string;
+  title?: string;
+  to?: string;
+  templateKey?: string;
+}
+
+export interface SingleQueueInspectorSnapshot {
+  counts: QueueCountsSnapshot;
+  delayedJobs: QueuedJobSummary[];
+  failedJobs: QueuedJobSummary[];
+  activeJobs: QueuedJobSummary[];
+}
+
+export interface NotificationQueuesOverview {
+  redisAvailable: boolean;
+  notifications: SingleQueueInspectorSnapshot;
+  emailDelivery: SingleQueueInspectorSnapshot;
+  outboxPending: {
+    notifications: number;
+    emailDelivery: number;
+  };
+  scheduledCampaigns: Array<{
+    id: string;
+    title: string;
+    channels?: Array<'FCM' | 'EMAIL'>;
+    imageUrl?: string | null;
+    state: string;
+    scheduledFor?: string | null;
+    resolvedCount: number | null;
+    createdAt: string;
+  }>;
 }
 
 export interface ExportJobRecord {

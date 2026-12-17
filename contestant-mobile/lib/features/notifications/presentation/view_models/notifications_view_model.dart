@@ -1,13 +1,17 @@
-import 'dart:io';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/notifications/fcm_push_service.dart';
 import '../../../../core/storage/secure_storage_service.dart';
 import '../../../application/data/models/application_models.dart';
 import '../../../profile/data/repositories/account_repository.dart';
 
 enum NotificationFilter { all, unread }
+
+final _uuidPattern = RegExp(
+  r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+);
 
 @immutable
 class ContestantNotification {
@@ -19,6 +23,7 @@ class ContestantNotification {
     required this.channel,
     required this.isRead,
     this.eventId,
+    this.imageUrl,
     this.deepLinkPath,
   });
 
@@ -29,6 +34,7 @@ class ContestantNotification {
   final String channel;
   final bool isRead;
   final String? eventId;
+  final String? imageUrl;
   final String? deepLinkPath;
 
   ContestantNotification copyWith({bool? isRead}) {
@@ -40,6 +46,7 @@ class ContestantNotification {
       channel: channel,
       isRead: isRead ?? this.isRead,
       eventId: eventId,
+      imageUrl: imageUrl,
       deepLinkPath: deepLinkPath,
     );
   }
@@ -81,12 +88,53 @@ class NotificationsViewModel extends StateNotifier<NotificationsState> {
   NotificationsViewModel({
     required AccountRepository accountRepository,
     required SecureStorageService storage,
+    FcmPushService? pushService,
   })  : _accountRepo = accountRepository,
         _storage = storage,
+        _pushService = pushService ?? FcmPushService(),
         super(const NotificationsState());
 
   final AccountRepository _accountRepo;
   final SecureStorageService _storage;
+  final FcmPushService _pushService;
+
+  Future<void> syncFromServer() async {
+    try {
+      final page = await _accountRepo.listNotifications(limit: 50);
+      final readIds = await _storage.readNotificationIds();
+      final map = <String, ContestantNotification>{
+        for (final existing in state.items) existing.id: existing,
+      };
+
+      for (final item in page.items) {
+        final deepLink = (item.deepLinkPath != null &&
+                item.deepLinkPath!.startsWith('/'))
+            ? item.deepLinkPath
+            : FcmPushService.resolveDeepLink(
+                data: {'category': item.category},
+                title: item.title,
+                body: item.body,
+              );
+        map[item.id] = ContestantNotification(
+          id: item.id,
+          title: item.title,
+          body: item.body,
+          sentAt: item.createdAt,
+          channel: item.channel,
+          isRead: item.isRead || readIds.contains(item.id),
+          eventId: item.eventId,
+          imageUrl: item.imageUrl,
+          deepLinkPath: deepLink,
+        );
+      }
+
+      final sorted = map.values.toList()
+        ..sort((a, b) => b.sentAt.compareTo(a.sentAt));
+      state = state.copyWith(items: sorted);
+    } catch (_) {
+      // Allow graceful fallback to journey notifications when offline or in mocked tests.
+    }
+  }
 
   Future<void> syncFromJourney(
     ApplicationJourney? journey, {
@@ -99,7 +147,10 @@ class NotificationsViewModel extends StateNotifier<NotificationsState> {
 
     if (journey != null) {
       for (final item in journey.notifications) {
-        final deepLink = _inferDeepLink(item.title, item.body);
+        final deepLink = FcmPushService.resolveDeepLink(
+          title: item.title,
+          body: item.body,
+        );
         map[item.notificationId] = ContestantNotification(
           id: item.notificationId,
           title: item.title,
@@ -119,42 +170,44 @@ class NotificationsViewModel extends StateNotifier<NotificationsState> {
     state = state.copyWith(items: sorted);
   }
 
-  Future<void> registerPushIfAvailable() async {
+  Future<void> registerPushIfAvailable({
+    FcmDeepLinkTapCallback? onDeepLinkTap,
+  }) async {
     if (Firebase.apps.isEmpty || kIsWeb) return;
-    try {
-      final messaging = FirebaseMessaging.instance;
-      final settings = await messaging.requestPermission();
-      final authorized =
-          settings.authorizationStatus == AuthorizationStatus.authorized ||
-              settings.authorizationStatus == AuthorizationStatus.provisional;
-      if (!authorized) return;
-
-      final fcmToken = await messaging.getToken();
-      if (fcmToken == null || fcmToken.length < 20) return;
-
-      final platform = Platform.isIOS ? 'IOS' : 'ANDROID';
-      final tokenId = await _accountRepo.registerDeviceToken(
-        platform: platform,
-        fcmToken: fcmToken,
-      );
-      if (tokenId.isNotEmpty) {
-        await _storage.saveDeviceTokenId(tokenId);
-      }
-      state = state.copyWith(pushEnabled: true);
-
-      FirebaseMessaging.onMessage.listen((msg) {
+    final enabled = await _pushService.initializeAndRegister(
+      onRegisterToken: (platform, fcmToken) async {
+        final tokenId = await _accountRepo.registerDeviceToken(
+          platform: platform,
+          fcmToken: fcmToken,
+        );
+        if (tokenId.isNotEmpty) {
+          await _storage.saveDeviceTokenId(tokenId);
+        }
+      },
+      onForegroundMessage: (msg) {
         final nid = msg.data['notificationId']?.toString() ??
             msg.data['campaignId']?.toString() ??
             msg.messageId ??
             DateTime.now().millisecondsSinceEpoch.toString();
+        final imageUrl = msg.data['imageUrl']?.toString() ??
+            msg.notification?.android?.imageUrl ??
+            msg.notification?.apple?.imageUrl;
         ingestPushMessage(
           notificationId: nid,
-          title: msg.notification?.title ?? 'Miss Karnataka Update',
-          body: msg.notification?.body ?? '',
+          title: msg.notification?.title ??
+              msg.data['title']?.toString() ??
+              'Miss Karnataka Update',
+          body: msg.notification?.body ?? msg.data['body']?.toString() ?? '',
           eventId: msg.data['eventId']?.toString(),
+          imageUrl: imageUrl,
+          deepLinkPath: msg.data['deepLinkPath']?.toString(),
         );
-      });
-    } catch (_) {}
+      },
+      onDeepLinkTap: onDeepLinkTap ?? (_) {},
+    );
+    if (enabled) {
+      state = state.copyWith(pushEnabled: true);
+    }
   }
 
   Future<void> unregisterPushOnLogout() async {
@@ -164,7 +217,13 @@ class NotificationsViewModel extends StateNotifier<NotificationsState> {
         await _accountRepo.deleteDeviceToken(tokenId);
       } catch (_) {}
     }
-    state = state.copyWith(pushEnabled: false);
+    if (Firebase.apps.isNotEmpty && !kIsWeb) {
+      try {
+        await FirebaseMessaging.instance.deleteToken();
+      } catch (_) {}
+    }
+    await _pushService.dispose();
+    state = const NotificationsState();
   }
 
   Future<void> ingestPushMessage({
@@ -172,8 +231,14 @@ class NotificationsViewModel extends StateNotifier<NotificationsState> {
     required String title,
     required String body,
     String? eventId,
+    String? imageUrl,
+    String? deepLinkPath,
   }) async {
     final readIds = await _storage.readNotificationIds();
+    final resolvedDeepLink =
+        (deepLinkPath != null && deepLinkPath.startsWith('/'))
+            ? deepLinkPath
+            : FcmPushService.resolveDeepLink(title: title, body: body);
     final updated = List<ContestantNotification>.from(state.items)
       ..removeWhere((n) => n.id == notificationId)
       ..insert(
@@ -186,7 +251,8 @@ class NotificationsViewModel extends StateNotifier<NotificationsState> {
           channel: 'FCM',
           isRead: readIds.contains(notificationId),
           eventId: eventId,
-          deepLinkPath: _inferDeepLink(title, body),
+          imageUrl: imageUrl,
+          deepLinkPath: resolvedDeepLink,
         ),
       );
     state = state.copyWith(items: updated);
@@ -205,6 +271,11 @@ class NotificationsViewModel extends StateNotifier<NotificationsState> {
           .map((n) => n.id == id ? n.copyWith(isRead: true) : n)
           .toList(),
     );
+    if (_uuidPattern.hasMatch(id)) {
+      try {
+        await _accountRepo.markNotificationRead(id);
+      } catch (_) {}
+    }
   }
 
   Future<void> markAllRead() async {
@@ -216,6 +287,9 @@ class NotificationsViewModel extends StateNotifier<NotificationsState> {
     state = state.copyWith(
       items: state.items.map((n) => n.copyWith(isRead: true)).toList(),
     );
+    try {
+      await _accountRepo.markAllNotificationsRead();
+    } catch (_) {}
   }
 
   Future<void> dismissNotification(String id) async {
@@ -225,25 +299,17 @@ class NotificationsViewModel extends StateNotifier<NotificationsState> {
     state = state.copyWith(
       items: state.items.where((n) => n.id != id).toList(),
     );
+    if (_uuidPattern.hasMatch(id)) {
+      try {
+        await _accountRepo.markNotificationRead(id);
+      } catch (_) {}
+    }
   }
 
-  String _inferDeepLink(String title, String body) {
-    final lower = '$title $body'.toLowerCase();
-    if (lower.contains('payment') || lower.contains('receipt')) {
-      return '/journey/payment';
-    }
-    if (lower.contains('identity') || lower.contains('document')) {
-      return '/journey/documents';
-    }
-    if (lower.contains('portfolio') || lower.contains('photo')) {
-      return '/journey/portfolio';
-    }
-    if (lower.contains('audition') ||
-        lower.contains('schedule') ||
-        lower.contains('event')) {
-      return '/events';
-    }
-    return '/journey';
+  @override
+  void dispose() {
+    _pushService.dispose();
+    super.dispose();
   }
 }
 

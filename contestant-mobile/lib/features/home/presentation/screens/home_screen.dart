@@ -87,9 +87,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           activeFeeTotalPaise: selectedEdition?.activeFeeTotalPaise,
         );
     final journey = ref.read(applicationViewModelProvider).dataOrNull?.journey;
-    await ref
-        .read(notificationsViewModelProvider.notifier)
-        .syncFromJourney(journey);
+    final notifVm = ref.read(notificationsViewModelProvider.notifier);
+    if (isAuth) {
+      await notifVm.syncFromServer();
+    }
+    await notifVm.syncFromJourney(journey);
   }
 
   @override

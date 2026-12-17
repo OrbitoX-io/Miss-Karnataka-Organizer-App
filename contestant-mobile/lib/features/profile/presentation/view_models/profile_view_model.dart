@@ -82,14 +82,24 @@ class ProfileViewModel extends StateNotifier<ViewState<ProfileDashboardData>> {
   }
 
   Future<bool> updateDisplayName(String displayName) async {
+    return updateProfileDetails(displayName: displayName);
+  }
+
+  Future<bool> updateProfileDetails({
+    String? displayName,
+    String? email,
+  }) async {
     final prev = state.dataOrNull;
     if (prev == null) return false;
     state = SubmittingState(data: prev, message: 'Updating profile...');
     try {
-      final updated = await _repo.updateMe(displayName: displayName.trim());
+      final updated = await _repo.updateMe(
+        displayName: displayName?.trim(),
+        email: email?.trim(),
+      );
       state = SuccessState(
         prev.copyWith(account: updated),
-        message: 'Display name updated.',
+        message: 'Profile updated.',
       );
       return true;
     } catch (err) {

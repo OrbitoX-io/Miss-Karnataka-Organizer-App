@@ -35,6 +35,15 @@ class _VideoExploreScreenState extends ConsumerState<VideoExploreScreen> {
   final TextEditingController _searchController = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(homeViewModelProvider.notifier).refreshVideos(silent: true);
+    });
+  }
+
+  @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
@@ -56,7 +65,8 @@ class _VideoExploreScreenState extends ConsumerState<VideoExploreScreen> {
     }).toList();
   }
 
-  void _openVideo(YouTubeLesson lesson, {required List<YouTubeLesson> playlist}) {
+  void _openVideo(YouTubeLesson lesson,
+      {required List<YouTubeLesson> playlist}) {
     HapticFeedback.lightImpact();
     Navigator.of(context, rootNavigator: true).push<void>(
       MkPastelPageRoute<void>(
@@ -83,9 +93,8 @@ class _VideoExploreScreenState extends ConsumerState<VideoExploreScreen> {
             (l) => l.isFeatured,
             orElse: () => allLessons.first,
           );
-    final continueWatching = allLessons
-        .where((l) => videoState.progressFor(l) > 0)
-        .toList();
+    final continueWatching =
+        allLessons.where((l) => videoState.progressFor(l) > 0).toList();
 
     Widget content;
     final homeError = switch (homeState) {
@@ -293,7 +302,8 @@ class _VideoExploreScreenState extends ConsumerState<VideoExploreScreen> {
                 child: Container(
                   padding: const EdgeInsets.all(11),
                   decoration: BoxDecoration(
-                    color: _searchOpen ? MkColors.primaryInk : MkColors.pureWhite,
+                    color:
+                        _searchOpen ? MkColors.primaryInk : MkColors.pureWhite,
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
@@ -305,7 +315,8 @@ class _VideoExploreScreenState extends ConsumerState<VideoExploreScreen> {
                   ),
                   child: Icon(
                     _searchOpen ? Icons.close_rounded : Icons.search_rounded,
-                    color: _searchOpen ? MkColors.pureWhite : MkColors.primaryInk,
+                    color:
+                        _searchOpen ? MkColors.pureWhite : MkColors.primaryInk,
                     size: 20,
                   ),
                 ),

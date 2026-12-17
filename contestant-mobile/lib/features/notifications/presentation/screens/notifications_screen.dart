@@ -25,6 +25,9 @@ class NotificationsScreen extends ConsumerWidget {
     final selectedEdition =
         ref.read(homeViewModelProvider).dataOrNull?.selectedEdition;
     final auth = ref.read(authProvider);
+    if (auth.isAuthenticated) {
+      await ref.read(notificationsViewModelProvider.notifier).syncFromServer();
+    }
     final eventId = selectedEdition?.id;
     if (auth.isAuthenticated && eventId != null) {
       await ref.read(applicationViewModelProvider.notifier).loadForEvent(
@@ -294,6 +297,22 @@ class NotificationsScreen extends ConsumerWidget {
                                                         isUnread ? 0.72 : 0.52),
                                             fontSize: 12.5,
                                             height: 1.4,
+                                          ),
+                                        ),
+                                      ],
+                                      if (item.imageUrl != null &&
+                                          item.imageUrl!.trim().isNotEmpty) ...[
+                                        const SizedBox(height: 10),
+                                        ClipRRect(
+                                          borderRadius:
+                                              BorderRadius.circular(14),
+                                          child: Image.network(
+                                            item.imageUrl!.trim(),
+                                            height: 140,
+                                            width: double.infinity,
+                                            fit: BoxFit.cover,
+                                            errorBuilder: (_, __, ___) =>
+                                                const SizedBox.shrink(),
                                           ),
                                         ),
                                       ],

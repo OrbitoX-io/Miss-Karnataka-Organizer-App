@@ -226,6 +226,8 @@ void main() {
         .thenAnswer((_) async => schedule);
     when(() => publicRepo.getBroadcast(edition.id))
         .thenAnswer((_) async => null);
+    when(() => publicRepo.listVideos(edition.id))
+        .thenAnswer((_) async => const []);
 
     when(() => appRepo.getEligibilityRules(edition.id))
         .thenAnswer((_) async => rules);

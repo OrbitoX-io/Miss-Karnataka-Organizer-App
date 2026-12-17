@@ -39,6 +39,7 @@ class PersonalDetailsScreen extends ConsumerStatefulWidget {
 
 class _PersonalDetailsScreenState extends ConsumerState<PersonalDetailsScreen> {
   final _nameCtrl = TextEditingController();
+  final _emailCtrl = TextEditingController();
   bool _initialized = false;
   bool _saving = false;
 
@@ -57,6 +58,7 @@ class _PersonalDetailsScreenState extends ConsumerState<PersonalDetailsScreen> {
   @override
   void dispose() {
     _nameCtrl.dispose();
+    _emailCtrl.dispose();
     super.dispose();
   }
 
@@ -71,8 +73,10 @@ class _PersonalDetailsScreenState extends ConsumerState<PersonalDetailsScreen> {
     if (!_initialized && account != null) {
       _nameCtrl.text =
           account.displayName ?? app?.preferredDisplayName ?? app?.fullName ?? '';
+      _emailCtrl.text = account.email ?? '';
       _initialized = true;
     }
+    final isEmailEditable = account != null && !account.emailVerified;
 
     final initialChar =
         (_nameCtrl.text.trim().isNotEmpty ? _nameCtrl.text.trim() : 'MK')
@@ -143,9 +147,16 @@ class _PersonalDetailsScreenState extends ConsumerState<PersonalDetailsScreen> {
                       const SizedBox(height: 18),
                       MkGlassTextField(
                         label: 'Email Address',
-                        initialValue: account.email ?? 'Not linked',
-                        enabled: false,
-                        readOnly: true,
+                        controller: isEmailEditable ? _emailCtrl : null,
+                        initialValue:
+                            isEmailEditable ? null : (account.email ?? 'Not linked'),
+                        hintText: 'contestant@example.com',
+                        keyboardType: TextInputType.emailAddress,
+                        enabled: isEmailEditable,
+                        readOnly: !isEmailEditable,
+                        helperText: isEmailEditable
+                            ? 'Add your email to receive registration, payment receipt, and status emails.'
+                            : 'Verified email address.',
                         prefixIcon: Icons.email_outlined,
                       ),
                       const SizedBox(height: 18),
@@ -220,10 +231,30 @@ class _PersonalDetailsScreenState extends ConsumerState<PersonalDetailsScreen> {
                               );
                               return;
                             }
+                            final rawEmail = _emailCtrl.text.trim();
+                            if (isEmailEditable &&
+                                rawEmail.isNotEmpty &&
+                                (!rawEmail.contains('@') ||
+                                    !rawEmail.contains('.'))) {
+                              MkPastelToast.show(
+                                context,
+                                message: 'Enter a valid email address.',
+                                accent: MkColors.liveCoral,
+                              );
+                              return;
+                            }
                             setState(() => _saving = true);
+                            final emailToSave = isEmailEditable &&
+                                    rawEmail.isNotEmpty &&
+                                    rawEmail != (account.email ?? '')
+                                ? rawEmail
+                                : null;
                             final ok = await ref
                                 .read(profileViewModelProvider.notifier)
-                                .updateDisplayName(trimmed);
+                                .updateProfileDetails(
+                                  displayName: trimmed,
+                                  email: emailToSave,
+                                );
                             if (ok) {
                               ref
                                   .read(authProvider.notifier)
@@ -234,7 +265,9 @@ class _PersonalDetailsScreenState extends ConsumerState<PersonalDetailsScreen> {
                             if (ok) {
                               MkPastelToast.show(
                                 context,
-                                message: 'Display name saved.',
+                                message: emailToSave != null
+                                    ? 'Profile and contact email saved.'
+                                    : 'Display name saved.',
                                 icon: Icons.check_circle_rounded,
                                 accent: MkColors.success,
                               );

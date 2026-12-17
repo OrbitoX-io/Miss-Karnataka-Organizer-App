@@ -1,9 +1,17 @@
-import { apiFetch } from './api/api-client';
+import { apiFetch, apiUploadBinary } from './api/api-client';
 import type {
   CreateCampaignDto,
   NotificationCampaignQueryParams,
   NotificationCampaignRecord,
+  NotificationQueuesOverview,
 } from './api/types';
+
+function makeIdempotencyKey(prefix: string): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `${prefix}_${crypto.randomUUID()}`;
+  }
+  return `${prefix}_${Date.now()}_${Math.random().toString(16).slice(2)}`;
+}
 
 export const notificationsService = {
   listCampaigns: (eventId: string, params: NotificationCampaignQueryParams = {}) => {
@@ -33,6 +41,16 @@ export const notificationsService = {
       `/admin/events/${eventId}/notification-campaigns/${campaignId}/approval`,
       { method: 'POST' },
     ),
+  scheduleCampaign: (eventId: string, campaignId: string, scheduledFor: string) =>
+    apiFetch<NotificationCampaignRecord>(
+      `/admin/events/${eventId}/notification-campaigns/${campaignId}/schedule`,
+      { method: 'POST', body: { scheduledFor } },
+    ),
+  cancelCampaign: (eventId: string, campaignId: string) =>
+    apiFetch<NotificationCampaignRecord>(
+      `/admin/events/${eventId}/notification-campaigns/${campaignId}/cancel`,
+      { method: 'POST' },
+    ),
   sendCampaign: (eventId: string, campaignId: string) =>
     apiFetch<NotificationCampaignRecord>(
       `/admin/events/${eventId}/notification-campaigns/${campaignId}/send`,
@@ -42,4 +60,36 @@ export const notificationsService = {
     apiFetch<NotificationCampaignRecord>(
       `/admin/events/${eventId}/notification-campaigns/${campaignId}`,
     ),
+  getQueues: (eventId: string) =>
+    apiFetch<NotificationQueuesOverview>(`/admin/events/${eventId}/notification-campaigns/queues`),
+  retryQueueJob: (eventId: string, queueName: 'notifications' | 'email-delivery', jobId: string) =>
+    apiFetch<{ retried: boolean; queueName: string; jobId: string }>(
+      `/admin/events/${eventId}/notification-campaigns/queues/${encodeURIComponent(queueName)}/jobs/${encodeURIComponent(jobId)}/retry`,
+      { method: 'POST' },
+    ),
+  uploadCampaignImage: async (eventId: string, file: File) => {
+    const mime = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+    const session = await apiFetch<{ sessionId: string }>(
+      `/admin/events/${eventId}/notification-campaigns/image-upload-sessions`,
+      {
+        method: 'POST',
+        idempotencyKey: makeIdempotencyKey('notif_img'),
+        body: { declaredMimeType: mime, expectedBytes: file.size },
+      },
+    );
+    await apiUploadBinary(
+      `/admin/events/${eventId}/notification-campaigns/image-upload-sessions/${session.sessionId}/content`,
+      file,
+    );
+    return apiFetch<{
+      sessionId: string;
+      publicAssetId: string;
+      validationState: string;
+      published: boolean;
+      publicUrl: string;
+    }>(
+      `/admin/events/${eventId}/notification-campaigns/image-upload-sessions/${session.sessionId}/complete`,
+      { method: 'POST' },
+    );
+  },
 };

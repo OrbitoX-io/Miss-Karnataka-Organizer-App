@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/errors/api_error.dart';
 import '../../../../core/errors/error_mapper.dart';
 import '../../../../core/state/async_state.dart';
 import '../../../../core/storage/secure_storage_service.dart';
@@ -120,20 +121,29 @@ class HomeViewModel extends StateNotifier<ViewState<HomeDashboardData>> {
   }
 
   /// Refreshes Stage Academy videos & broadcast live from the backend APIs.
-  Future<void> refreshVideos() async {
+  Future<void> refreshVideos({bool silent = false}) async {
     final current = state.dataOrNull;
     if (current == null) {
-      await load();
+      if (!silent) {
+        await load();
+      }
       return;
     }
 
     try {
-      final results = await Future.wait([
-        _repo.listVideos(current.selectedEdition.id),
-        _repo.getBroadcast(current.selectedEdition.id),
-      ]);
-      final videos = results[0] as List<StageVideoItem>;
-      final broadcast = results[1] as LiveBroadcast?;
+      List<StageVideoItem> videos;
+      try {
+        videos = await _repo.listVideos(current.selectedEdition.id);
+      } catch (err) {
+        final mapped = ErrorMapper.fromObject(err);
+        if (mapped.code == ApiErrorCode.notFound) {
+          videos = current.homeFeed.videos;
+        } else {
+          rethrow;
+        }
+      }
+      final broadcast = await _repo.getBroadcast(current.selectedEdition.id);
+      if (!mounted) return;
 
       state = LoadedState(
         HomeDashboardData(
@@ -154,6 +164,8 @@ class HomeViewModel extends StateNotifier<ViewState<HomeDashboardData>> {
         ),
       );
     } catch (err) {
+      if (!mounted) return;
+      if (silent) return;
       final apiError = ErrorMapper.fromObject(err);
       state = RecoverableErrorState(apiError, previousData: current);
     }
