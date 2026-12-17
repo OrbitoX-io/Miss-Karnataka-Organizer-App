@@ -1,0 +1,2076 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Miss Karnataka · Support Desk & Messaging Inbox</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <style>
+        :root {
+            --ink: #1e1836;
+            --ink-soft: #4a4268;
+            --muted: #8a84a6;
+            --faint: #b3aecb;
+
+            --line: rgba(132, 120, 190, .14);
+            --line-strong: rgba(132, 120, 190, .24);
+
+            --violet: #7c5cff;
+            --violet-soft: #eee9ff;
+            --violet-deep: #2e2168;
+            --cyan: #5fd4ff;
+            --mint: #5eead4;
+            --blush: #ffb8d9;
+            --amber: #e8a23c;
+            --crimson: #e4647a;
+            --emerald: #34b38a;
+
+            --font-display: 'Outfit', sans-serif;
+            --font-body: 'Plus Jakarta Sans', sans-serif;
+            --ease: cubic-bezier(.22, 1, .36, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        html,
+        body {
+            min-height: 100%
+        }
+
+        body {
+            font-family: var(--font-body);
+            font-size: 13px;
+            color: var(--ink);
+            background:
+                radial-gradient(900px 520px at 8% 4%, #c9ecff 0%, transparent 58%),
+                radial-gradient(820px 540px at 92% 12%, #ffd9ec 0%, transparent 58%),
+                radial-gradient(900px 620px at 52% 96%, #e1d8ff 0%, transparent 62%),
+                linear-gradient(135deg, #d9f1ff 0%, #ece4ff 48%, #ffe6f2 100%);
+            min-height: 100vh;
+            padding: 26px;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+
+        button {
+            font-family: inherit;
+            border: 0;
+            background: none;
+            color: inherit;
+            cursor: pointer
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--violet);
+            outline-offset: 2px;
+            border-radius: 12px
+        }
+
+        /* ============================================================
+   APP FRAME + RAIL
+   ============================================================ */
+        .app-frame {
+            max-width: 1440px;
+            margin: 0 auto;
+            min-height: calc(100vh - 52px);
+            border-radius: 42px;
+            background: rgba(255, 255, 255, .56);
+            backdrop-filter: blur(28px);
+            -webkit-backdrop-filter: blur(28px);
+            border: 1.5px solid rgba(255, 255, 255, .9);
+            box-shadow:
+                0 40px 90px rgba(92, 78, 160, .18),
+                0 8px 24px rgba(92, 78, 160, .08),
+                inset 0 2px 0 rgba(255, 255, 255, .95);
+            display: grid;
+            grid-template-columns: 86px minmax(0, 1fr);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .app-frame::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(500px 300px at 82% 0%, rgba(255, 184, 217, .22), transparent 65%),
+                radial-gradient(420px 260px at 24% 100%, rgba(95, 212, 255, .18), transparent 65%);
+            pointer-events: none;
+        }
+
+        .rail {
+            position: relative;
+            z-index: 2;
+            padding: 20px 14px 18px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, .58);
+            border-right: 1px solid rgba(255, 255, 255, .85);
+            box-shadow: inset -1px 0 0 rgba(132, 120, 190, .08);
+        }
+
+        .brand-dot {
+            width: 48px;
+            height: 48px;
+            border-radius: 16px;
+            background: linear-gradient(145deg, #231b47, #17112f);
+            color: #fff;
+            display: grid;
+            place-items: center;
+            font-family: var(--font-display);
+            font-size: 18px;
+            font-weight: 800;
+            box-shadow: 0 10px 22px rgba(35, 27, 71, .28), inset 0 1px 0 rgba(255, 255, 255, .2);
+            margin-bottom: 14px;
+        }
+
+        .rail-btn {
+            position: relative;
+            width: 48px;
+            height: 48px;
+            border-radius: 16px;
+            display: grid;
+            place-items: center;
+            color: var(--ink-soft);
+            background: rgba(255, 255, 255, .5);
+            border: 1px solid rgba(255, 255, 255, .8);
+            box-shadow: 0 6px 14px rgba(120, 108, 185, .08);
+            transition: transform .18s var(--ease), background .18s, color .18s;
+        }
+
+        .rail-btn i[data-lucide] {
+            width: 20px;
+            height: 20px;
+            stroke-width: 1.9
+        }
+
+        .rail-btn:hover {
+            transform: translateY(-2px);
+            background: #fff;
+            color: var(--violet-deep)
+        }
+
+        .rail-btn.active {
+            background: linear-gradient(145deg, #fff, #f1ecff);
+            color: var(--violet-deep);
+            border-color: #fff;
+            box-shadow: 0 10px 22px rgba(124, 92, 255, .22), inset 0 1px 0 #fff;
+        }
+
+        .rail-btn.active::after {
+            content: "";
+            position: absolute;
+            right: -15px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 4px;
+            height: 22px;
+            border-radius: 99px;
+            background: var(--violet);
+            box-shadow: 0 0 12px rgba(124, 92, 255, .6);
+        }
+
+        .rail-btn .dot {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--crimson);
+            border: 1.5px solid #fff;
+            box-shadow: 0 0 0 2px rgba(228, 100, 122, .25);
+        }
+
+        .rail-spacer {
+            flex: 1
+        }
+
+        .rail-avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            box-shadow: 0 8px 18px rgba(92, 78, 160, .2);
+            object-fit: cover;
+        }
+
+        /* ============================================================
+   MAIN + TOPBAR
+   ============================================================ */
+        .main {
+            position: relative;
+            z-index: 2;
+            padding: 20px 26px 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            min-width: 0;
+        }
+
+        .topbar {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap
+        }
+
+        .top-title {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+            flex-wrap: wrap
+        }
+
+        .top-title h1 {
+            font-family: var(--font-display);
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: -.02em;
+            color: var(--ink);
+        }
+
+        .top-title span {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--muted)
+        }
+
+        .desk-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            height: 32px;
+            padding: 0 13px;
+            border-radius: 999px;
+            background: #e9fbf3;
+            color: #1f8a64;
+            font-size: 10.5px;
+            font-weight: 800;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            border: 1px solid rgba(52, 179, 138, .24);
+        }
+
+        .desk-pill .dd {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--emerald)
+        }
+
+        .top-right {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            flex-wrap: wrap
+        }
+
+        .pill-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            height: 40px;
+            padding: 0 18px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #8b6dff, #6c4cf5);
+            color: #fff;
+            font-size: 12.5px;
+            font-weight: 700;
+            box-shadow: 0 10px 22px rgba(124, 92, 255, .34), inset 0 1px 0 rgba(255, 255, 255, .35);
+            transition: transform .16s, box-shadow .2s;
+            white-space: nowrap;
+        }
+
+        .pill-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 14px 28px rgba(124, 92, 255, .42)
+        }
+
+        .pill-btn:active {
+            transform: scale(.97)
+        }
+
+        .pill-btn i[data-lucide] {
+            width: 15px;
+            height: 15px
+        }
+
+        .pill-btn.mint {
+            background: linear-gradient(135deg, #4fd8b2, #2fa581);
+            box-shadow: 0 10px 22px rgba(47, 165, 129, .3);
+        }
+
+        .pill-btn.gold {
+            background: linear-gradient(135deg, #ffd37a, #e8a23c);
+            color: #2e1b04;
+            box-shadow: 0 10px 22px rgba(232, 162, 60, .34);
+        }
+
+        /* ============================================================
+   KPI BENTO ROW
+   ============================================================ */
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px
+        }
+
+        .kpi-card {
+            position: relative;
+            border-radius: 24px;
+            padding: 15px 17px 14px;
+            color: #fff;
+            border: 1.5px solid rgba(255, 255, 255, .78);
+            box-shadow: 0 14px 28px rgba(100, 86, 170, .18);
+            overflow: hidden;
+            transition: transform .2s var(--ease), box-shadow .2s;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 20px 36px rgba(100, 86, 170, .24)
+        }
+
+        .kpi-card::before {
+            content: "";
+            position: absolute;
+            inset: -32% -18% auto auto;
+            width: 130px;
+            height: 130px;
+            background: radial-gradient(circle, rgba(255, 255, 255, .45), transparent 68%);
+            pointer-events: none;
+        }
+
+        .kpi-card.k1 {
+            background: linear-gradient(150deg, #b79dff 0%, #8a70ff 48%, #6c8cff 100%)
+        }
+
+        .kpi-card.k2 {
+            background: linear-gradient(150deg, #73dcff 0%, #57d0f0 48%, #5be0b6 100%)
+        }
+
+        .kpi-card.k3 {
+            background: linear-gradient(150deg, #ffc48a 0%, #ff9f8f 50%, #ff8fb8 100%)
+        }
+
+        .kpi-card.k4 {
+            background: linear-gradient(150deg, #ffa8d8 0%, #e69bff 50%, #b59bff 100%)
+        }
+
+        .kpi-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between
+        }
+
+        .kpi-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, .26);
+            display: grid;
+            place-items: center;
+            backdrop-filter: blur(6px);
+        }
+
+        .kpi-icon i[data-lucide] {
+            width: 17px;
+            height: 17px
+        }
+
+        .kpi-num {
+            font-family: var(--font-display);
+            font-size: 32px;
+            font-weight: 800;
+            line-height: 1;
+            margin-top: 10px;
+            letter-spacing: -.02em;
+            font-variant-numeric: tabular-nums;
+            text-shadow: 0 2px 10px rgba(38, 24, 90, .16);
+        }
+
+        .kpi-label {
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            opacity: .95;
+            margin-top: 4px;
+        }
+
+        .kpi-sub {
+            font-size: 10.5px;
+            font-weight: 600;
+            opacity: .84;
+            margin-top: 2px
+        }
+
+        /* ============================================================
+   WORKSPACE GRID
+   ============================================================ */
+        .workspace {
+            display: grid;
+            grid-template-columns: 300px minmax(0, 1fr);
+            gap: 16px;
+            align-items: start;
+        }
+
+        /* Left Column */
+        .side-col {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            position: sticky;
+            top: 16px
+        }
+
+        .pulse-card {
+            border-radius: 28px;
+            background: rgba(255, 255, 255, .76);
+            border: 1.5px solid #fff;
+            box-shadow: 0 16px 36px rgba(110, 96, 180, .1), inset 0 1px 0 #fff;
+            padding: 18px;
+        }
+
+        .pulse-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px
+        }
+
+        .pulse-head h3 {
+            font-family: var(--font-display);
+            font-size: 17px;
+            font-weight: 800;
+            color: var(--ink)
+        }
+
+        .pulse-body {
+            display: flex;
+            align-items: center;
+            gap: 14px
+        }
+
+        .ring {
+            position: relative;
+            width: 82px;
+            height: 82px;
+            flex: 0 0 82px
+        }
+
+        .ring svg {
+            transform: rotate(-90deg)
+        }
+
+        .ring .val {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            font-family: var(--font-display);
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--violet-deep);
+        }
+
+        .pulse-copy strong {
+            display: block;
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--ink)
+        }
+
+        .pulse-copy span {
+            display: block;
+            font-size: 10.5px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 3px;
+            line-height: 1.4
+        }
+
+        .pulse-tags {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-top: 12px
+        }
+
+        .mini-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 8px;
+            border-radius: 999px;
+            font-size: 9.5px;
+            font-weight: 800;
+        }
+
+        .mini-pill.ok {
+            background: #e9fbf3;
+            color: #1f8a64
+        }
+
+        .mini-pill.warn {
+            background: #fff4df;
+            color: #b57318
+        }
+
+        .mini-pill.violet {
+            background: var(--violet-soft);
+            color: var(--violet-deep)
+        }
+
+        .cat-card {
+            border-radius: 28px;
+            background: rgba(255, 255, 255, .76);
+            border: 1.5px solid #fff;
+            box-shadow: 0 16px 36px rgba(110, 96, 180, .1), inset 0 1px 0 #fff;
+            padding: 18px;
+        }
+
+        .cat-card h3 {
+            font-family: var(--font-display);
+            font-size: 17px;
+            font-weight: 800;
+            color: var(--ink);
+            margin-bottom: 10px
+        }
+
+        .cat-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 8px;
+            border-radius: 12px;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--muted);
+            cursor: pointer;
+            transition: background .15s, color .15s;
+        }
+
+        .cat-row:hover {
+            background: var(--violet-soft);
+            color: var(--violet-deep)
+        }
+
+        .cat-row.active {
+            background: var(--violet-deep);
+            color: #fff
+        }
+
+        .cat-row .count {
+            padding: 1px 8px;
+            border-radius: 999px;
+            background: rgba(124, 92, 255, .12);
+            font-size: 10px;
+            font-weight: 800;
+            color: var(--violet-deep);
+        }
+
+        .cat-row.active .count {
+            background: rgba(255, 255, 255, .2);
+            color: #fff
+        }
+
+        .ops-card {
+            border-radius: 24px;
+            padding: 15px 16px;
+            background: linear-gradient(125deg, rgba(124, 92, 255, .1), rgba(95, 212, 255, .14));
+            border: 1.5px solid #fff;
+            box-shadow: 0 10px 22px rgba(110, 96, 180, .08);
+        }
+
+        .ops-card h4 {
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            color: var(--violet-deep);
+            margin-bottom: 9px
+        }
+
+        .op-row {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 5px 0;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--ink-soft)
+        }
+
+        .op-row img {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 1.5px solid #fff
+        }
+
+        .op-status {
+            margin-left: auto;
+            font-size: 9.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: .05em;
+            color: var(--emerald)
+        }
+
+        .op-status.away {
+            color: var(--amber)
+        }
+
+        /* ============================================================
+   SUPPORT INBOX STUDIO
+   ============================================================ */
+        .inbox-panel {
+            border-radius: 30px;
+            background: rgba(255, 255, 255, .74);
+            border: 1.5px solid #fff;
+            box-shadow: 0 18px 40px rgba(110, 96, 180, .12), inset 0 1px 0 #fff;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .inbox-panel::before {
+            content: "";
+            position: absolute;
+            inset: -70px -50px auto auto;
+            width: 240px;
+            height: 240px;
+            background: radial-gradient(circle, rgba(124, 92, 255, .1), transparent 65%);
+            pointer-events: none;
+        }
+
+        .studio-head {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+            padding: 20px 22px 14px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .studio-kicker {
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: .15em;
+            text-transform: uppercase;
+            color: var(--violet);
+        }
+
+        .studio-head h2 {
+            font-family: var(--font-display);
+            font-size: 25px;
+            font-weight: 800;
+            letter-spacing: -.02em;
+            color: var(--ink);
+            margin-top: 4px;
+            line-height: 1.05;
+        }
+
+        .studio-sub {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 3px
+        }
+
+        .studio-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap
+        }
+
+        .search-mini {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            height: 34px;
+            padding: 0 12px;
+            width: 210px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .85);
+            border: 1px solid #fff;
+            box-shadow: 0 4px 10px rgba(120, 108, 185, .08);
+        }
+
+        .search-mini i[data-lucide] {
+            width: 14px;
+            height: 14px;
+            color: var(--muted)
+        }
+
+        .search-mini input {
+            border: 0;
+            outline: 0;
+            background: transparent;
+            font-family: inherit;
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--ink);
+            width: 100%;
+        }
+
+        .search-mini input::placeholder {
+            color: var(--faint)
+        }
+
+        .tabs {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap
+        }
+
+        .tab {
+            height: 31px;
+            padding: 0 13px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .72);
+            border: 1px solid rgba(255, 255, 255, .95);
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--muted);
+            transition: all .16s;
+        }
+
+        .tab:hover {
+            color: var(--ink);
+            background: #fff
+        }
+
+        .tab.active {
+            background: var(--violet-deep);
+            color: #fff;
+            border-color: var(--violet-deep);
+            box-shadow: 0 6px 14px rgba(46, 33, 104, .2);
+        }
+
+        /* Split view */
+        .inbox-split {
+            display: grid;
+            grid-template-columns: 330px minmax(0, 1fr);
+            min-height: 640px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Thread column */
+        .thread-col {
+            border-right: 1px solid var(--line);
+            padding: 12px;
+            overflow-y: auto;
+            max-height: 700px;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(124, 92, 255, .25) transparent;
+        }
+
+        .thread-col::-webkit-scrollbar {
+            width: 6px
+        }
+
+        .thread-col::-webkit-scrollbar-thumb {
+            background: rgba(124, 92, 255, .22);
+            border-radius: 99px
+        }
+
+        .thread-item {
+            position: relative;
+            display: flex;
+            gap: 11px;
+            align-items: flex-start;
+            padding: 12px;
+            border-radius: 18px;
+            margin-bottom: 8px;
+            background: rgba(255, 255, 255, .82);
+            border: 1.5px solid #fff;
+            box-shadow: 0 5px 12px rgba(110, 96, 180, .06);
+            cursor: pointer;
+            transition: transform .15s, box-shadow .18s, border-color .18s;
+            text-align: left;
+            width: 100%;
+        }
+
+        .thread-item:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 20px rgba(110, 96, 180, .12)
+        }
+
+        .thread-item.active {
+            border-color: rgba(124, 92, 255, .55);
+            box-shadow: 0 10px 22px rgba(124, 92, 255, .18), 0 0 0 3px rgba(124, 92, 255, .1);
+            background: #fff;
+        }
+
+        .th-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #fff;
+            flex: 0 0 40px;
+            box-shadow: 0 4px 10px rgba(92, 78, 160, .14)
+        }
+
+        .th-main {
+            flex: 1;
+            min-width: 0
+        }
+
+        .th-top {
+            display: flex;
+            align-items: center;
+            gap: 6px
+        }
+
+        .th-name {
+            font-size: 12.5px;
+            font-weight: 800;
+            color: var(--ink);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis
+        }
+
+        .th-time {
+            margin-left: auto;
+            font-size: 9.5px;
+            font-weight: 700;
+            color: var(--faint);
+            white-space: nowrap
+        }
+
+        .th-preview {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 3px;
+            line-height: 1.35;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .th-meta {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 7px;
+            flex-wrap: wrap
+        }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            height: 20px;
+            padding: 0 8px;
+            border-radius: 999px;
+            font-size: 8.5px;
+            font-weight: 800;
+            letter-spacing: .05em;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .pill.ok {
+            background: #e9fbf3;
+            color: #1f8a64
+        }
+
+        .pill.warn {
+            background: #fff4df;
+            color: #b57318
+        }
+
+        .pill.err {
+            background: #ffeaf0;
+            color: #c84b66
+        }
+
+        .pill.violet {
+            background: var(--violet-soft);
+            color: var(--violet-deep)
+        }
+
+        .pill.dim {
+            background: #f3f2fb;
+            color: var(--muted)
+        }
+
+        .unread-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--violet);
+            box-shadow: 0 0 0 3px rgba(124, 92, 255, .16);
+            flex: 0 0 8px;
+        }
+
+        /* Conversation column */
+        .convo-col {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            max-height: 700px
+        }
+
+        .convo-head {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--line);
+            background: rgba(255, 255, 255, .55);
+        }
+
+        .convo-head img {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #fff;
+            box-shadow: 0 4px 10px rgba(92, 78, 160, .14)
+        }
+
+        .ch-name {
+            font-family: var(--font-display);
+            font-size: 16.5px;
+            font-weight: 800;
+            color: var(--ink);
+            line-height: 1.1
+        }
+
+        .ch-sub {
+            font-size: 10.5px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 2px
+        }
+
+        .ch-actions {
+            margin-left: auto;
+            display: flex;
+            gap: 7px;
+            flex-wrap: wrap
+        }
+
+        .chip-btn {
+            height: 30px;
+            padding: 0 11px;
+            border-radius: 999px;
+            background: #fff;
+            border: 1px solid var(--line-strong);
+            font-size: 10.5px;
+            font-weight: 800;
+            color: var(--ink);
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .chip-btn:hover {
+            background: var(--violet-soft);
+            border-color: var(--violet)
+        }
+
+        .chip-btn i[data-lucide] {
+            width: 12px;
+            height: 12px
+        }
+
+        .convo-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            background:
+                radial-gradient(400px 200px at 80% 0%, rgba(255, 184, 217, .12), transparent 65%),
+                radial-gradient(400px 220px at 10% 100%, rgba(95, 212, 255, .12), transparent 65%),
+                rgba(255, 255, 255, .35);
+            scrollbar-width: thin;
+            scrollbar-color: rgba(124, 92, 255, .25) transparent;
+        }
+
+        .convo-scroll::-webkit-scrollbar {
+            width: 6px
+        }
+
+        .convo-scroll::-webkit-scrollbar-thumb {
+            background: rgba(124, 92, 255, .22);
+            border-radius: 99px
+        }
+
+        .msg-date {
+            align-self: center;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .8);
+            border: 1px solid #fff;
+            font-size: 9.5px;
+            font-weight: 800;
+            color: var(--muted);
+            letter-spacing: .05em;
+            text-transform: uppercase;
+            margin-bottom: 2px;
+        }
+
+        .msg {
+            max-width: 76%;
+            padding: 11px 14px;
+            border-radius: 18px;
+            font-size: 12.5px;
+            font-weight: 600;
+            line-height: 1.45;
+        }
+
+        .msg.them {
+            align-self: flex-start;
+            background: #fff;
+            color: var(--ink);
+            border: 1.5px solid #fff;
+            border-bottom-left-radius: 6px;
+            box-shadow: 0 6px 14px rgba(110, 96, 180, .08);
+        }
+
+        .msg.me {
+            align-self: flex-end;
+            background: linear-gradient(135deg, #8b6dff, #6c4cf5);
+            color: #fff;
+            border-bottom-right-radius: 6px;
+            box-shadow: 0 8px 18px rgba(124, 92, 255, .28);
+        }
+
+        .msg-time {
+            display: block;
+            font-size: 9px;
+            font-weight: 700;
+            opacity: .62;
+            margin-top: 4px;
+        }
+
+        .msg.me .msg-time {
+            text-align: right
+        }
+
+        /* Composer */
+        .convo-composer {
+            padding: 12px 16px 16px;
+            border-top: 1px solid var(--line);
+            background: rgba(255, 255, 255, .7);
+        }
+
+        .macro-row {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-bottom: 8px
+        }
+
+        .macro-chip {
+            height: 27px;
+            padding: 0 10px;
+            border-radius: 999px;
+            background: #f6f4ff;
+            border: 1px solid #fff;
+            font-size: 10.5px;
+            font-weight: 700;
+            color: var(--violet-deep);
+            transition: all .15s;
+        }
+
+        .macro-chip:hover {
+            background: var(--violet-soft);
+            border-color: rgba(124, 92, 255, .3)
+        }
+
+        .composer-row {
+            display: flex;
+            gap: 8px;
+            align-items: center
+        }
+
+        .composer-input {
+            flex: 1;
+            height: 42px;
+            border-radius: 999px;
+            border: 1.5px solid rgba(132, 120, 190, .18);
+            background: #fff;
+            padding: 0 16px;
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--ink);
+            outline: none;
+        }
+
+        .composer-input:focus {
+            border-color: var(--violet);
+            box-shadow: 0 0 0 3px rgba(124, 92, 255, .12)
+        }
+
+        .send-btn {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            flex: 0 0 42px;
+            background: linear-gradient(135deg, #8b6dff, #6c4cf5);
+            color: #fff;
+            display: grid;
+            place-items: center;
+            box-shadow: 0 8px 18px rgba(124, 92, 255, .34);
+            transition: transform .15s;
+        }
+
+        .send-btn:active {
+            transform: scale(.94)
+        }
+
+        .send-btn i[data-lucide] {
+            width: 17px;
+            height: 17px
+        }
+
+        /* ============================================================
+   MODAL
+   ============================================================ */
+        .modal-scrim {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: grid;
+            place-items: center;
+            padding: 20px;
+            background: rgba(46, 33, 104, .32);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .24s ease;
+        }
+
+        .modal-scrim.open {
+            opacity: 1;
+            pointer-events: auto
+        }
+
+        .modal-card {
+            width: min(460px, 100%);
+            border-radius: 30px;
+            padding: 24px;
+            background: rgba(255, 255, 255, .95);
+            border: 1.5px solid #fff;
+            box-shadow: 0 30px 70px rgba(46, 33, 104, .32);
+            transform: scale(.93);
+            opacity: 0;
+            transition: transform .34s var(--ease), opacity .22s ease;
+        }
+
+        .modal-scrim.open .modal-card {
+            transform: scale(1);
+            opacity: 1
+        }
+
+        .modal-orb {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            margin: 0 auto 14px;
+            display: grid;
+            place-items: center;
+            color: #fff;
+            background: linear-gradient(145deg, #7c5cff, #5fd4ff);
+            box-shadow: 0 12px 26px rgba(124, 92, 255, .32);
+        }
+
+        .modal-orb i[data-lucide] {
+            width: 28px;
+            height: 28px
+        }
+
+        .modal-card h3 {
+            font-family: var(--font-display);
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--ink);
+            text-align: center
+        }
+
+        .modal-card p {
+            font-size: 12px;
+            line-height: 1.5;
+            color: var(--muted);
+            margin: 7px 0 16px;
+            text-align: center
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-bottom: 10px
+        }
+
+        .field label {
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            color: var(--muted)
+        }
+
+        .field input,
+        .field select,
+        .field textarea {
+            border-radius: 13px;
+            border: 1.5px solid rgba(132, 120, 190, .16);
+            background: #fff;
+            padding: 0 12px;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ink);
+            outline: none;
+        }
+
+        .field input,
+        .field select {
+            height: 40px
+        }
+
+        .field textarea {
+            min-height: 78px;
+            padding: 10px 12px;
+            resize: vertical;
+            line-height: 1.45
+        }
+
+        .modal-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 9px;
+            margin-top: 12px
+        }
+
+        .btn-outline {
+            height: 42px;
+            border-radius: 999px;
+            background: #fff;
+            border: 1px solid var(--line-strong);
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ink);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn-outline:hover {
+            background: var(--violet-soft)
+        }
+
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 28px;
+            transform: translate(-50%, 16px);
+            z-index: 120;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 11px 18px;
+            border-radius: 999px;
+            background: var(--violet-deep);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 700;
+            box-shadow: 0 16px 36px rgba(46, 33, 104, .32);
+            opacity: 0;
+            pointer-events: none;
+            transition: all .3s var(--ease);
+        }
+
+        .toast.show {
+            transform: translate(-50%, 0);
+            opacity: 1
+        }
+
+        .toast i[data-lucide] {
+            width: 14px;
+            height: 14px;
+            color: #9be7c4
+        }
+
+        .rise {
+            opacity: 0;
+            transform: translateY(10px);
+            animation: rise .65s var(--ease) forwards;
+            animation-delay: var(--d, 0s)
+        }
+
+        @keyframes rise {
+            to {
+                opacity: 1;
+                transform: none
+            }
+        }
+
+        @media (max-width:1180px) {
+            .workspace {
+                grid-template-columns: 1fr
+            }
+
+            .side-col {
+                position: static;
+                display: grid;
+                grid-template-columns: 1fr 1fr 1fr;
+                gap: 12px
+            }
+
+            .inbox-split {
+                grid-template-columns: 280px minmax(0, 1fr)
+            }
+        }
+
+        @media (max-width:1040px) {
+            .kpi-row {
+                grid-template-columns: repeat(2, minmax(0, 1fr))
+            }
+        }
+
+        @media (max-width:860px) {
+            body {
+                padding: 12px
+            }
+
+            .app-frame {
+                grid-template-columns: 1fr;
+                border-radius: 30px
+            }
+
+            .rail {
+                flex-direction: row;
+                border-right: 0;
+                border-bottom: 1px solid rgba(255, 255, 255, .85);
+                padding: 12px 16px;
+                overflow-x: auto
+            }
+
+            .brand-dot {
+                margin-bottom: 0;
+                margin-right: 6px
+            }
+
+            .rail-btn.active::after {
+                display: none
+            }
+
+            .main {
+                padding: 16px
+            }
+
+            .side-col {
+                grid-template-columns: 1fr
+            }
+
+            .inbox-split {
+                grid-template-columns: 1fr
+            }
+
+            .thread-col {
+                max-height: 280px;
+                border-right: 0;
+                border-bottom: 1px solid var(--line)
+            }
+
+            .convo-col {
+                max-height: none
+            }
+
+            .convo-scroll {
+                min-height: 320px
+            }
+
+            .search-mini {
+                width: 100%
+            }
+        }
+
+        @media (prefers-reduced-motion:reduce) {
+
+            *,
+            *::before,
+            *::after {
+                animation-duration: .001ms !important;
+                transition-duration: .001ms !important
+            }
+
+            .rise {
+                opacity: 1;
+                transform: none
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="app-frame">
+        <!-- RAIL -->
+        <aside class="rail" aria-label="Primary navigation">
+            <div class="brand-dot">MK</div>
+            <button class="rail-btn" title="Overview" onclick="toast('Overview')"><i
+                    data-lucide="layout-grid"></i></button>
+            <button class="rail-btn" title="Contestants" onclick="toast('Contestants Directory')"><i
+                    data-lucide="users"></i></button>
+            <button class="rail-btn" title="Identity verification" onclick="toast('Identity verification')"><i
+                    data-lucide="scan-face"></i></button>
+            <button class="rail-btn" title="Events & Live" onclick="toast('Events & Run-of-Show')"><i
+                    data-lucide="calendar-days"></i></button>
+            <button class="rail-btn active" title="Support Helpdesk">
+                <i data-lucide="messages-square"></i><span class="dot"></span>
+            </button>
+            <button class="rail-btn" title="Finance" onclick="toast('Finance & Payments')"><i
+                    data-lucide="wallet"></i></button>
+            <button class="rail-btn" title="Settings" onclick="toast('Settings')"><i
+                    data-lucide="settings"></i></button>
+            <div class="rail-spacer"></div>
+            <img class="rail-avatar"
+                src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=160&auto=format&fit=crop"
+                alt="Aishwarya Rao" />
+        </aside>
+
+        <!-- MAIN -->
+        <main class="main">
+            <header class="topbar rise" style="--d:.02s">
+                <div class="top-title">
+                    <h1>Support Helpdesk</h1>
+                    <span>Miss Karnataka 2027 · Contestant Messaging</span>
+                </div>
+                <span class="desk-pill"><span class="dd"></span> DESK ONLINE</span>
+                <div class="top-right">
+                    <button class="pill-btn" id="newTicketBtn"><i data-lucide="plus"></i> New ticket</button>
+                </div>
+            </header>
+
+            <!-- KPI BENTO -->
+            <section class="kpi-row rise" style="--d:.06s">
+                <div class="kpi-card k1">
+                    <div class="kpi-top"><span class="kpi-icon"><i data-lucide="inbox"></i></span><i
+                            data-lucide="message-circle" style="width:16px;height:16px;opacity:.75"></i></div>
+                    <div class="kpi-num" id="kpiOpen">8</div>
+                    <div class="kpi-label">Open tickets</div>
+                    <div class="kpi-sub">3 waiting on contestants</div>
+                </div>
+                <div class="kpi-card k2">
+                    <div class="kpi-top"><span class="kpi-icon"><i data-lucide="timer"></i></span><i data-lucide="zap"
+                            style="width:16px;height:16px;opacity:.75"></i></div>
+                    <div class="kpi-num">2m 18s</div>
+                    <div class="kpi-label">Avg first response</div>
+                    <div class="kpi-sub">within 15m target</div>
+                </div>
+                <div class="kpi-card k3">
+                    <div class="kpi-top"><span class="kpi-icon"><i data-lucide="check-check"></i></span><i
+                            data-lucide="trending-up" style="width:16px;height:16px;opacity:.75"></i></div>
+                    <div class="kpi-num" id="kpiResolved">14</div>
+                    <div class="kpi-label">Resolved today</div>
+                    <div class="kpi-sub">+4 vs yesterday</div>
+                </div>
+                <div class="kpi-card k4">
+                    <div class="kpi-top"><span class="kpi-icon"><i data-lucide="smile"></i></span><i data-lucide="star"
+                            style="width:16px;height:16px;opacity:.75"></i></div>
+                    <div class="kpi-num">4.8/5</div>
+                    <div class="kpi-label">Contestant CSAT</div>
+                    <div class="kpi-sub">last 30 days</div>
+                </div>
+            </section>
+
+            <!-- WORKSPACE -->
+            <section class="workspace rise" style="--d:.1s">
+
+                <!-- LEFT -->
+                <aside class="side-col">
+                    <div class="pulse-card">
+                        <div class="pulse-head">
+                            <h3>Support pulse</h3>
+                            <span class="mini-pill ok"><i data-lucide="check" style="width:11px;height:11px"></i>
+                                Healthy</span>
+                        </div>
+                        <div class="pulse-body">
+                            <div class="ring">
+                                <svg width="82" height="82" viewBox="0 0 82 82">
+                                    <defs>
+                                        <linearGradient id="supRing" x1="0" y1="0" x2="1" y2="1">
+                                            <stop offset="0%" stop-color="#7c5cff" />
+                                            <stop offset="100%" stop-color="#5fd4ff" />
+                                        </linearGradient>
+                                    </defs>
+                                    <circle cx="41" cy="41" r="33" fill="none" stroke="rgba(124,92,255,.12)"
+                                        stroke-width="7" />
+                                    <circle id="supCircle" cx="41" cy="41" r="33" fill="none" stroke="url(#supRing)"
+                                        stroke-width="7" stroke-linecap="round" stroke-dasharray="207.35"
+                                        stroke-dashoffset="207.35" />
+                                </svg>
+                                <div class="val">93%</div>
+                            </div>
+                            <div class="pulse-copy">
+                                <strong>93% within 15m SLA</strong>
+                                <span>1 ticket breaching · 2 unread replies.</span>
+                                <div class="pulse-tags">
+                                    <span class="mini-pill ok">2 agents online</span>
+                                    <span class="mini-pill violet">Auto-ack on</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="cat-card">
+                        <h3>Categories</h3>
+                        <div class="cat-row active" data-cat="all"><span>All categories</span><span class="count"
+                                id="catAll">6</span></div>
+                        <div class="cat-row" data-cat="KYC"><span>KYC & Identity</span><span class="count">2</span>
+                        </div>
+                        <div class="cat-row" data-cat="Payments"><span>Payments</span><span class="count">1</span></div>
+                        <div class="cat-row" data-cat="Portfolio"><span>Portfolio</span><span class="count">1</span>
+                        </div>
+                        <div class="cat-row" data-cat="Auditions"><span>Auditions</span><span class="count">1</span>
+                        </div>
+                        <div class="cat-row" data-cat="Technical"><span>Technical</span><span class="count">1</span>
+                        </div>
+                    </div>
+
+                    <div class="ops-card">
+                        <h4>Desk coverage</h4>
+                        <div class="op-row">
+                            <img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=120&auto=format&fit=crop"
+                                alt="" />
+                            Aishwarya Rao <span class="op-status">Online</span>
+                        </div>
+                        <div class="op-row">
+                            <img src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?q=80&w=120&auto=format&fit=crop"
+                                alt="" />
+                            Deepa Iyer <span class="op-status">Online</span>
+                        </div>
+                        <div class="op-row">
+                            <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=120&auto=format&fit=crop"
+                                alt="" />
+                            Nisha Menon <span class="op-status away">Away</span>
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- RIGHT INBOX -->
+                <section class="inbox-panel" aria-live="polite">
+                    <div class="studio-head">
+                        <div>
+                            <div class="studio-kicker">2-Way Messaging Desk</div>
+                            <h2>Contestant Inbox</h2>
+                            <div class="studio-sub" id="studioSub">Select a thread to reply · canned macros & dossier
+                                links enabled</div>
+                        </div>
+                        <div class="studio-controls">
+                            <div class="search-mini">
+                                <i data-lucide="search"></i>
+                                <input id="threadSearch" type="text" placeholder="Search contestant or code…" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tabs" style="padding:12px 22px 0;position:relative;z-index:1">
+                        <button class="tab active" data-tab="open">Open</button>
+                        <button class="tab" data-tab="waiting">Waiting on contestant</button>
+                        <button class="tab" data-tab="resolved">Resolved</button>
+                    </div>
+
+                    <div class="inbox-split">
+                        <div class="thread-col" id="threadCol"></div>
+                        <div class="convo-col" id="convoCol"></div>
+                    </div>
+                </section>
+            </section>
+        </main>
+    </div>
+
+    <!-- NEW TICKET MODAL -->
+    <div class="modal-scrim" id="ticketScrim" role="dialog" aria-modal="true" aria-labelledby="ticketTitle">
+        <div class="modal-card">
+            <div class="modal-orb"><i data-lucide="message-square-plus"></i></div>
+            <h3 id="ticketTitle">New support ticket</h3>
+            <p>Log an inbound contestant question or issue.</p>
+
+            <div class="field">
+                <label for="ntName">Contestant name</label>
+                <input id="ntName" type="text" placeholder="e.g., Nandini Rao" />
+            </div>
+            <div class="field">
+                <label for="ntCat">Category</label>
+                <select id="ntCat">
+                    <option>KYC</option>
+                    <option>Payments</option>
+                    <option>Portfolio</option>
+                    <option>Auditions</option>
+                    <option>Technical</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="ntMsg">Message</label>
+                <textarea id="ntMsg" placeholder="Describe the contestant's question…"></textarea>
+            </div>
+
+            <div class="modal-actions">
+                <button class="btn-outline" id="ticketCancel">Cancel</button>
+                <button class="pill-btn" id="ticketSave" style="justify-content:center">Create ticket</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"><i data-lucide="check-circle-2"></i><span id="toastText">Done</span></div>
+
+    <script>
+        /* ============================================================
+           DATA
+           ============================================================ */
+        const AV = [
+            'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=200&auto=format&fit=crop',
+            'https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=200&auto=format&fit=crop',
+            'https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=200&auto=format&fit=crop',
+            'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?q=80&w=200&auto=format&fit=crop',
+            'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=200&auto=format&fit=crop',
+            'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?q=80&w=200&auto=format&fit=crop'
+        ];
+
+        const THREADS = [
+            {
+                id: 't1', name: 'Ananya Sharma', code: 'MK27-811FFB', avatar: AV[0],
+                category: 'KYC', categoryTone: 'warn', status: 'open', unread: true,
+                time: '41m', kyc: 'KYC RE-UPLOAD',
+                preview: 'The back side of my Aadhaar came out blurry — can I upload a new photo?',
+                messages: [
+                    { from: 'them', text: 'Hi team, I received a notification that my Aadhaar back side is blurry.', time: '10:04 AM' },
+                    { from: 'them', text: 'Can I upload a fresh photo from my phone right now?', time: '10:04 AM' },
+                    { from: 'me', text: 'Yes — open the app → Journey → KYC & Documents, then tap “Re-upload back side”. Flat-lay the card on a table with even light.', time: '10:09 AM' },
+                    { from: 'them', text: 'Got it. I will do it now, thank you!', time: '10:12 AM' }
+                ]
+            },
+            {
+                id: 't2', name: 'Priya Desai', code: 'MK27-4C21A9', avatar: AV[2],
+                category: 'Payments', categoryTone: 'violet', status: 'open', unread: true,
+                time: '1d', kyc: 'PAYMENT PENDING',
+                preview: 'I completed UPI but the app still shows payment pending.',
+                messages: [
+                    { from: 'them', text: 'Hi, I paid ₹1,500 via UPI this morning but my status still shows pending.', time: 'Yesterday' },
+                    { from: 'them', text: 'The UPI reference is UPI-7712094481. Please check.', time: 'Yesterday' },
+                    { from: 'me', text: 'Thanks Priya — we are reconciling with Razorpay now. Please do not pay again; we will confirm within 30 minutes.', time: 'Yesterday' }
+                ]
+            },
+            {
+                id: 't3', name: 'Sneha Kulkarni', code: 'MK27-9E77D0', avatar: AV[4],
+                category: 'Portfolio', categoryTone: 'warn', status: 'open', unread: false,
+                time: '2h', kyc: 'KYC VERIFIED',
+                preview: 'Which frame was flagged for harsh backlighting?',
+                messages: [
+                    { from: 'them', text: 'Hi, I saw Frame 2 was flagged. Which photo is that exactly?', time: '11:30 AM' },
+                    { from: 'me', text: 'It is the full-length gown shot facing the window. Please upload a replacement with soft, even light.', time: '11:36 AM' },
+                    { from: 'them', text: 'Understood, I will re-shoot this evening.', time: '11:40 AM' }
+                ]
+            },
+            {
+                id: 't4', name: 'Meera Nair', code: 'MK27-2B45F1', avatar: AV[3],
+                category: 'KYC', categoryTone: 'warn', status: 'waiting', unread: false,
+                time: '1d', kyc: 'NAME MISMATCH',
+                preview: 'My Aadhaar has “Meera S. Nair” — is an affidavit acceptable?',
+                messages: [
+                    { from: 'them', text: 'My Aadhaar shows Meera S. Nair while my application says Meera Nair. What should I do?', time: 'Yesterday' },
+                    { from: 'me', text: 'You can upload a corrected document or a notarised name affidavit. Our verification desk will review it.', time: 'Yesterday' },
+                    { from: 'me', text: 'Please re-upload under Identity Verification and reply here once done.', time: 'Yesterday' }
+                ]
+            },
+            {
+                id: 't5', name: 'Kavya Reddy', code: 'MK27-7A10C3', avatar: AV[5],
+                category: 'Auditions', categoryTone: 'violet', status: 'waiting', unread: false,
+                time: '3h', kyc: 'KYC VERIFIED',
+                preview: 'Can I change my audition slot from 11:00 AM to the afternoon?',
+                messages: [
+                    { from: 'them', text: 'I have a college exam at 11 AM — is there any afternoon audition slot available?', time: '8:20 AM' },
+                    { from: 'me', text: 'We can move you to the 2:15 PM slot in Room B. Shall I confirm that?', time: '8:34 AM' }
+                ]
+            },
+            {
+                id: 't6', name: 'Divya Hegde', code: 'MK27-5F90E8', avatar: AV[1],
+                category: 'Technical', categoryTone: 'dim', status: 'resolved', unread: false,
+                time: '2d', kyc: 'KYC VERIFIED',
+                preview: 'Resolved · OTP not received on login — fixed after resend.',
+                messages: [
+                    { from: 'them', text: 'I am not receiving the OTP on my registered number.', time: '2 days ago' },
+                    { from: 'me', text: 'We have resent the OTP and refreshed your session. Please try again and reply if it still fails.', time: '2 days ago' },
+                    { from: 'them', text: 'It worked, thank you so much!', time: '2 days ago' }
+                ]
+            }
+        ];
+
+        const MACROS = [
+            { label: 'Re-upload instructions', text: 'Open the app → Journey → KYC & Documents, then tap “Re-upload”. Use even daylight and keep all four corners visible.' },
+            { label: 'Payment reconciling', text: 'We are reconciling your payment with Razorpay. Please do not pay again — we will confirm shortly.' },
+            { label: 'Share slot change', text: 'Your audition slot has been updated. Please check the Events tab for the new time and room.' },
+            { label: 'Dossier check', text: 'Our organizer team is reviewing your dossier and will update you within 24 hours.' }
+        ];
+
+        const state = {
+            tab: 'open',
+            category: 'all',
+            search: '',
+            activeId: 't1',
+            threads: THREADS.map(t => ({ ...t, messages: t.messages.map(m => ({ ...m })) })),
+            openCount: 8,
+            resolvedCount: 14
+        };
+
+        const $ = s => document.querySelector(s);
+        const threadCol = $('#threadCol');
+        const convoCol = $('#convoCol');
+
+        /* ============================================================
+           HELPERS
+           ============================================================ */
+        function filteredThreads() {
+            const q = state.search.trim().toLowerCase();
+            return state.threads.filter(t => {
+                if (state.tab !== 'resolved' && t.status === 'resolved') return false;
+                if (state.tab === 'resolved' && t.status !== 'resolved') return false;
+                if (state.tab === 'open' && t.status === 'waiting') return false;
+                if (state.tab === 'waiting' && t.status !== 'waiting') return false;
+                if (state.category !== 'all' && t.category !== state.category) return false;
+                if (!q) return true;
+                return `${t.name} ${t.code} ${t.category} ${t.preview}`.toLowerCase().includes(q);
+            });
+        }
+
+        /* ============================================================
+           RENDER THREAD LIST
+           ============================================================ */
+        function renderThreads() {
+            const list = filteredThreads();
+            $('#studioSub').textContent = `${list.length} conversation${list.length === 1 ? '' : 's'} in view · click any thread to reply`;
+
+            if (!list.length) {
+                threadCol.innerHTML = `<div style="padding:28px 14px;text-align:center;color:var(--muted);font-weight:600">No conversations in this view.</div>`;
+                return;
+            }
+
+            if (!list.some(t => t.id === state.activeId)) {
+                state.activeId = list[0].id;
+            }
+
+            threadCol.innerHTML = list.map(t => `
+    <button class="thread-item ${t.id === state.activeId ? 'active' : ''}" data-id="${t.id}" type="button">
+      <img class="th-avatar" src="${t.avatar}" alt="${t.name}" />
+      <div class="th-main">
+        <div class="th-top">
+          <span class="th-name">${t.name}</span>
+          <span class="th-time">${t.time}</span>
+        </div>
+        <div class="th-preview">${t.preview}</div>
+        <div class="th-meta">
+          <span class="pill ${t.categoryTone}">${t.category}</span>
+          <span class="pill dim">${t.code}</span>
+          ${t.unread ? `<span class="unread-dot"></span>` : ''}
+        </div>
+      </div>
+    </button>
+  `).join('');
+
+            threadCol.querySelectorAll('.thread-item').forEach(btn => {
+                btn.addEventListener('click', () => openThread(btn.dataset.id));
+            });
+
+            lucide.createIcons();
+        }
+
+        /* ============================================================
+           RENDER CONVERSATION
+           ============================================================ */
+        function renderConvo() {
+            const t = state.threads.find(x => x.id === state.activeId);
+            if (!t) {
+                convoCol.innerHTML = `<div style="padding:40px;text-align:center;color:var(--muted);font-weight:600">Select a conversation to start replying.</div>`;
+                return;
+            }
+
+            const resolved = t.status === 'resolved';
+
+            convoCol.innerHTML = `
+    <div class="convo-head">
+      <img src="${t.avatar}" alt="${t.name}" />
+      <div>
+        <div class="ch-name">${t.name}</div>
+        <div class="ch-sub">${t.code} · ${t.kyc}</div>
+      </div>
+      <div class="ch-actions">
+        <button class="chip-btn" onclick="toast('Opening 360° dossier for ${t.name}')"><i data-lucide="folder-open"></i> Dossier</button>
+        <button class="chip-btn" onclick="toast('Opening Verification Studio for ${t.code}')"><i data-lucide="scan-face"></i> Verify</button>
+        ${resolved
+                    ? `<button class="chip-btn" id="reopenBtn"><i data-lucide="rotate-ccw"></i> Reopen</button>`
+                    : `<button class="pill-btn mint" id="resolveBtn" style="height:30px;padding:0 12px;font-size:11px"><i data-lucide="check"></i> Resolve</button>`
+                }
+      </div>
+    </div>
+
+    <div class="convo-scroll" id="convoScroll">
+      <span class="msg-date">Conversation · ${t.category}</span>
+      ${t.messages.map(m => `
+        <div class="msg ${m.from === 'me' ? 'me' : 'them'}">
+          ${m.text}
+          <span class="msg-time">${m.time}</span>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="convo-composer">
+      <div class="macro-row">
+        ${MACROS.map((m, i) => `<button class="macro-chip" data-macro="${i}">${m.label}</button>`).join('')}
+      </div>
+      <div class="composer-row">
+        <input class="composer-input" id="composerInput" type="text" placeholder="Write a reply to ${t.name.split(' ')[0]}…" ${resolved ? 'disabled' : ''} />
+        <button class="send-btn" id="sendBtn" aria-label="Send reply" ${resolved ? 'disabled style="opacity:.5"' : ''}>
+          <i data-lucide="send"></i>
+        </button>
+      </div>
+    </div>
+  `;
+
+            lucide.createIcons();
+
+            const scroll = $('#convoScroll');
+            if (scroll) scroll.scrollTop = scroll.scrollHeight;
+
+            const resolveBtn = $('#resolveBtn');
+            if (resolveBtn) resolveBtn.addEventListener('click', () => resolveThread(t.id));
+
+            const reopenBtn = $('#reopenBtn');
+            if (reopenBtn) reopenBtn.addEventListener('click', () => reopenThread(t.id));
+
+            convoCol.querySelectorAll('[data-macro]').forEach(chip => {
+                chip.addEventListener('click', () => {
+                    const macro = MACROS[Number(chip.dataset.macro)];
+                    const input = $('#composerInput');
+                    input.value = macro.text;
+                    input.focus();
+                });
+            });
+
+            const sendBtn = $('#sendBtn');
+            const input = $('#composerInput');
+            if (sendBtn && input) {
+                sendBtn.addEventListener('click', () => sendReply(t.id));
+                input.addEventListener('keydown', e => { if (e.key === 'Enter') sendReply(t.id); });
+            }
+        }
+
+        function openThread(id) {
+            const t = state.threads.find(x => x.id === id);
+            if (!t) return;
+            t.unread = false;
+            state.activeId = id;
+            renderThreads();
+            renderConvo();
+        }
+
+        function sendReply(id) {
+            const t = state.threads.find(x => x.id === id);
+            const input = $('#composerInput');
+            if (!t || !input) return;
+            const text = input.value.trim();
+            if (!text) { toast('Write a reply first'); return; }
+
+            t.messages.push({ from: 'me', text, time: 'now' });
+            t.preview = text;
+            t.time = 'now';
+            t.status = 'waiting';
+            if (state.tab === 'waiting') renderThreads();
+            else renderThreads();
+            renderConvo();
+            toast(`Reply sent to ${t.name}`);
+        }
+
+        function resolveThread(id) {
+            const t = state.threads.find(x => x.id === id);
+            if (!t) return;
+            t.status = 'resolved';
+            state.openCount = Math.max(0, state.openCount - 1);
+            state.resolvedCount += 1;
+            $('#kpiOpen').textContent = state.openCount;
+            $('#kpiResolved').textContent = state.resolvedCount;
+            renderThreads();
+            renderConvo();
+            toast(`Ticket resolved · ${t.name}`);
+        }
+
+        function reopenThread(id) {
+            const t = state.threads.find(x => x.id === id);
+            if (!t) return;
+            t.status = 'open';
+            t.unread = true;
+            state.openCount += 1;
+            state.resolvedCount = Math.max(0, state.resolvedCount - 1);
+            $('#kpiOpen').textContent = state.openCount;
+            $('#kpiResolved').textContent = state.resolvedCount;
+            renderThreads();
+            renderConvo();
+            toast(`Ticket reopened · ${t.name}`);
+        }
+
+        /* ============================================================
+           FILTERS + SEARCH + NEW TICKET
+           ============================================================ */
+        document.querySelectorAll('.tab[data-tab]').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab[data-tab]').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                state.tab = tab.dataset.tab;
+                renderThreads();
+                renderConvo();
+            });
+        });
+
+        document.querySelectorAll('.cat-row').forEach(row => {
+            row.addEventListener('click', () => {
+                document.querySelectorAll('.cat-row').forEach(r => r.classList.remove('active'));
+                row.classList.add('active');
+                state.category = row.dataset.cat;
+                renderThreads();
+                renderConvo();
+            });
+        });
+
+        $('#threadSearch').addEventListener('input', e => {
+            state.search = e.target.value;
+            renderThreads();
+            renderConvo();
+        });
+
+        $('#newTicketBtn').addEventListener('click', () => openScrim('#ticketScrim'));
+        $('#ticketCancel').addEventListener('click', () => closeScrim('#ticketScrim'));
+
+        $('#ticketSave').addEventListener('click', () => {
+            const name = $('#ntName').value.trim() || 'New Contestant';
+            const cat = $('#ntCat').value;
+            const msg = $('#ntMsg').value.trim() || 'Contestant opened a new support request.';
+            const toneMap = { KYC: 'warn', Payments: 'violet', Portfolio: 'warn', Auditions: 'violet', Technical: 'dim' };
+
+            const newThread = {
+                id: 't-' + Date.now(),
+                name,
+                code: 'MK27-NEW' + Math.floor(10 + Math.random() * 89),
+                avatar: AV[Math.floor(Math.random() * AV.length)],
+                category: cat, categoryTone: toneMap[cat] || 'violet',
+                status: 'open', unread: true, time: 'now',
+                kyc: 'KYC PENDING',
+                preview: msg,
+                messages: [{ from: 'them', text: msg, time: 'now' }]
+            };
+
+            state.threads.unshift(newThread);
+            state.openCount += 1;
+            $('#kpiOpen').textContent = state.openCount;
+            state.tab = 'open';
+            state.category = 'all';
+            document.querySelectorAll('.tab[data-tab]').forEach(t => t.classList.toggle('active', t.dataset.tab === 'open'));
+            document.querySelectorAll('.cat-row').forEach(r => r.classList.toggle('active', r.dataset.cat === 'all'));
+
+            state.activeId = newThread.id;
+            closeScrim('#ticketScrim');
+            $('#ntName').value = '';
+            $('#ntMsg').value = '';
+            renderThreads();
+            renderConvo();
+            toast(`Ticket created for ${name}`);
+        });
+
+        /* ============================================================
+           RING + SCRIM + KEYBOARD + TOAST
+           ============================================================ */
+        function animateRing() {
+            const c = $('#supCircle');
+            if (!c) return;
+            const total = 2 * Math.PI * 33;
+            c.style.transition = 'stroke-dashoffset 1.1s cubic-bezier(.22,1,.36,1)';
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+                c.style.strokeDashoffset = String(total * (1 - 0.93));
+            }));
+        }
+
+        function openScrim(sel) {
+            $(sel).classList.add('open');
+            document.body.style.overflow = 'hidden';
+        }
+        function closeScrim(sel) {
+            $(sel).classList.remove('open');
+            if (!document.querySelector('.modal-scrim.open')) document.body.style.overflow = '';
+        }
+        $('#ticketScrim').addEventListener('click', e => {
+            if (e.target === $('#ticketScrim')) closeScrim('#ticketScrim');
+        });
+
+        document.addEventListener('keydown', e => {
+            const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName);
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal-scrim.open').forEach(sc => closeScrim('#' + sc.id));
+                if (typing) e.target.blur();
+                return;
+            }
+            if (e.key === '/' && !typing) {
+                e.preventDefault();
+                $('#threadSearch').focus();
+            }
+        });
+
+        let toastTimer;
+        function toast(msg) {
+            const el = $('#toast');
+            $('#toastText').textContent = msg;
+            el.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+        }
+
+        /* Boot */
+        renderThreads();
+        renderConvo();
+        animateRing();
+        lucide.createIcons();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,3695 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Miss Karnataka · Pastel Couture Component & Utility Kit</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <style>
+        /* ============================================================
+   TOKENS
+   ============================================================ */
+        :root {
+            --ink: #1e1836;
+            --ink-soft: #4a4268;
+            --muted: #8a84a6;
+            --faint: #b3aecb;
+
+            --line: rgba(132, 120, 190, .14);
+            --line-strong: rgba(132, 120, 190, .24);
+
+            --violet: #7c5cff;
+            --violet-soft: #eee9ff;
+            --violet-deep: #2e2168;
+            --cyan: #5fd4ff;
+            --mint: #5eead4;
+            --blush: #ffb8d9;
+            --amber: #e8a23c;
+            --crimson: #e4647a;
+            --emerald: #34b38a;
+
+            --font-display: 'Outfit', sans-serif;
+            --font-body: 'Plus Jakarta Sans', sans-serif;
+            --ease: cubic-bezier(.22, 1, .36, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        html,
+        body {
+            min-height: 100%
+        }
+
+        body {
+            font-family: var(--font-body);
+            font-size: 13px;
+            color: var(--ink);
+            background:
+                radial-gradient(900px 520px at 8% 4%, #c9ecff 0%, transparent 58%),
+                radial-gradient(820px 540px at 92% 12%, #ffd9ec 0%, transparent 58%),
+                radial-gradient(900px 620px at 52% 96%, #e1d8ff 0%, transparent 62%),
+                linear-gradient(135deg, #d9f1ff 0%, #ece4ff 48%, #ffe6f2 100%);
+            min-height: 100vh;
+            padding: 26px;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+
+        button {
+            font-family: inherit;
+            border: 0;
+            background: none;
+            color: inherit;
+            cursor: pointer
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--violet);
+            outline-offset: 2px;
+            border-radius: 12px
+        }
+
+        /* ============================================================
+   SHELL
+   ============================================================ */
+        .app-frame {
+            max-width: 1440px;
+            margin: 0 auto;
+            min-height: calc(100vh - 52px);
+            border-radius: 42px;
+            background: rgba(255, 255, 255, .56);
+            backdrop-filter: blur(28px);
+            -webkit-backdrop-filter: blur(28px);
+            border: 1.5px solid rgba(255, 255, 255, .9);
+            box-shadow: 0 40px 90px rgba(92, 78, 160, .18), 0 8px 24px rgba(92, 78, 160, .08), inset 0 2px 0 rgba(255, 255, 255, .95);
+            display: grid;
+            grid-template-columns: 240px minmax(0, 1fr);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .app-frame::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background:
+                radial-gradient(500px 300px at 82% 0%, rgba(255, 184, 217, .22), transparent 65%),
+                radial-gradient(420px 260px at 24% 100%, rgba(95, 212, 255, .18), transparent 65%);
+        }
+
+        /* ---------- Side nav ---------- */
+        .side-nav {
+            position: relative;
+            z-index: 2;
+            padding: 22px 14px 20px;
+            background: rgba(255, 255, 255, .58);
+            border-right: 1px solid rgba(255, 255, 255, .85);
+            box-shadow: inset -1px 0 0 rgba(132, 120, 190, .08);
+            overflow-y: auto;
+            max-height: calc(100vh - 52px);
+            position: sticky;
+            top: 0;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(124, 92, 255, .22) transparent;
+        }
+
+        .side-nav::-webkit-scrollbar {
+            width: 6px
+        }
+
+        .side-nav::-webkit-scrollbar-thumb {
+            background: rgba(124, 92, 255, .22);
+            border-radius: 99px
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 0 8px 18px
+        }
+
+        .brand-dot {
+            width: 42px;
+            height: 42px;
+            border-radius: 14px;
+            flex: 0 0 42px;
+            background: linear-gradient(145deg, #231b47, #17112f);
+            color: #fff;
+            display: grid;
+            place-items: center;
+            font-family: var(--font-display);
+            font-size: 16px;
+            font-weight: 800;
+            box-shadow: 0 10px 22px rgba(35, 27, 71, .28), inset 0 1px 0 rgba(255, 255, 255, .2);
+        }
+
+        .brand strong {
+            display: block;
+            font-family: var(--font-display);
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--ink);
+            line-height: 1.1
+        }
+
+        .brand span {
+            display: block;
+            font-size: 9.5px;
+            font-weight: 700;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-top: 2px
+        }
+
+        .nav-list {
+            display: flex;
+            flex-direction: column;
+            gap: 2px
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 8px 11px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ink-soft);
+            transition: background .16s, color .16s;
+            cursor: pointer;
+        }
+
+        .nav-item .n {
+            width: 19px;
+            height: 19px;
+            border-radius: 6px;
+            flex: 0 0 19px;
+            display: grid;
+            place-items: center;
+            background: var(--violet-soft);
+            color: var(--violet-deep);
+            font-size: 9px;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .nav-item:hover {
+            background: rgba(255, 255, 255, .7)
+        }
+
+        .nav-item.active {
+            background: var(--violet-deep);
+            color: #fff;
+            box-shadow: 0 6px 14px rgba(46, 33, 104, .22);
+        }
+
+        .nav-item.active .n {
+            background: rgba(255, 255, 255, .2);
+            color: #fff
+        }
+
+        /* ---------- Main content ---------- */
+        .content {
+            position: relative;
+            z-index: 2;
+            padding: 26px 30px 60px;
+            min-width: 0;
+        }
+
+        .masthead {
+            margin-bottom: 24px
+        }
+
+        .masthead .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: .17em;
+            text-transform: uppercase;
+            color: var(--violet);
+        }
+
+        .masthead .eyebrow::before {
+            content: "";
+            width: 18px;
+            height: 1px;
+            background: var(--violet)
+        }
+
+        .masthead h1 {
+            font-family: var(--font-display);
+            font-size: clamp(28px, 3.4vw, 38px);
+            font-weight: 800;
+            letter-spacing: -.02em;
+            color: var(--ink);
+            margin: 8px 0 8px;
+            line-height: 1.05;
+        }
+
+        .masthead p {
+            max-width: 620px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--muted);
+            line-height: 1.55
+        }
+
+        /* ---------- Section panel ---------- */
+        .section {
+            border-radius: 28px;
+            background: rgba(255, 255, 255, .72);
+            border: 1.5px solid #fff;
+            box-shadow: 0 16px 36px rgba(110, 96, 180, .1), inset 0 1px 0 #fff;
+            padding: 20px 22px 22px;
+            margin-bottom: 18px;
+            scroll-margin-top: 20px;
+        }
+
+        .sec-head {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 14px
+        }
+
+        .sec-head .idx {
+            font-family: var(--font-display);
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--violet);
+            background: var(--violet-soft);
+            padding: 3px 9px;
+            border-radius: 999px;
+            letter-spacing: .04em;
+        }
+
+        .sec-head h2 {
+            font-family: var(--font-display);
+            font-size: 19px;
+            font-weight: 800;
+            color: var(--ink);
+        }
+
+        .sec-head p {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-left: 4px
+        }
+
+        .sec-body {
+            display: flex;
+            flex-direction: column;
+            gap: 14px
+        }
+
+        /* Utility demo helpers */
+        .demo-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+            padding: 14px;
+            border-radius: 18px;
+            background: rgba(246, 244, 255, .6);
+            border: 1px solid #fff;
+        }
+
+        .demo-label {
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: -4px;
+        }
+
+        /* ============================================================
+   1. BUTTONS
+   ============================================================ */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            height: 40px;
+            padding: 0 18px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: 700;
+            white-space: nowrap;
+            transition: transform .15s, box-shadow .2s, background .2s, border-color .2s;
+            border: 1px solid transparent;
+        }
+
+        .btn:active {
+            transform: scale(.97)
+        }
+
+        .btn i[data-lucide] {
+            width: 14px;
+            height: 14px
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #8b6dff, #6c4cf5);
+            color: #fff;
+            box-shadow: 0 10px 22px rgba(124, 92, 255, .34), inset 0 1px 0 rgba(255, 255, 255, .35);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 14px 28px rgba(124, 92, 255, .42)
+        }
+
+        .btn-gold {
+            background: linear-gradient(135deg, #ffd37a, #e8a23c);
+            color: #2e1b04;
+            box-shadow: 0 10px 22px rgba(232, 162, 60, .34);
+        }
+
+        .btn-gold:hover {
+            transform: translateY(-1px)
+        }
+
+        .btn-mint {
+            background: linear-gradient(135deg, #4fd8b2, #2fa581);
+            color: #fff;
+            box-shadow: 0 10px 22px rgba(47, 165, 129, .3);
+        }
+
+        .btn-rose {
+            background: linear-gradient(135deg, #ff8f9f, #e4647a);
+            color: #fff;
+            box-shadow: 0 10px 22px rgba(228, 100, 122, .34);
+        }
+
+        .btn-ghost {
+            background: #fff;
+            color: var(--ink);
+            border: 1px solid var(--line-strong);
+            box-shadow: 0 4px 10px rgba(92, 78, 160, .06);
+        }
+
+        .btn-ghost:hover {
+            background: var(--violet-soft);
+            border-color: var(--violet)
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: var(--violet-deep);
+            border: 1.5px solid rgba(124, 92, 255, .35);
+        }
+
+        .btn-outline:hover {
+            background: var(--violet-soft)
+        }
+
+        .btn-sm {
+            height: 32px;
+            padding: 0 13px;
+            font-size: 11px
+        }
+
+        .btn-sm i[data-lucide] {
+            width: 12px;
+            height: 12px
+        }
+
+        .btn-lg {
+            height: 48px;
+            padding: 0 24px;
+            font-size: 13.5px
+        }
+
+        .btn-icon {
+            width: 40px;
+            height: 40px;
+            padding: 0;
+            border-radius: 50%;
+            background: #fff;
+            border: 1px solid var(--line-strong);
+            display: grid;
+            place-items: center;
+            color: var(--ink-soft);
+            box-shadow: 0 4px 10px rgba(92, 78, 160, .06);
+            transition: transform .15s, background .18s;
+        }
+
+        .btn-icon:hover {
+            background: var(--violet-soft);
+            color: var(--violet-deep)
+        }
+
+        .btn-icon:active {
+            transform: scale(.94)
+        }
+
+        .btn-icon i[data-lucide] {
+            width: 17px;
+            height: 17px
+        }
+
+        .btn[disabled] {
+            opacity: .45;
+            pointer-events: none
+        }
+
+        .btn.loading {
+            pointer-events: none
+        }
+
+        .btn.loading i[data-lucide] {
+            animation: spin 1s linear infinite
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg)
+            }
+        }
+
+        .btn-block {
+            width: 100%
+        }
+
+        /* ============================================================
+   2. PILLS & BADGES
+   ============================================================ */
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            height: 22px;
+            padding: 0 9px;
+            border-radius: 999px;
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: .05em;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .pill i[data-lucide] {
+            width: 10px;
+            height: 10px
+        }
+
+        .pill.ok {
+            background: #e9fbf3;
+            color: #1f8a64
+        }
+
+        .pill.warn {
+            background: #fff4df;
+            color: #b57318
+        }
+
+        .pill.err {
+            background: #ffeaf0;
+            color: #c84b66
+        }
+
+        .pill.violet {
+            background: var(--violet-soft);
+            color: var(--violet-deep)
+        }
+
+        .pill.gold {
+            background: #fff1d4;
+            color: #9a6210
+        }
+
+        .pill.dim {
+            background: #f3f2fb;
+            color: var(--muted)
+        }
+
+        .pill-lg {
+            height: 28px;
+            padding: 0 13px;
+            font-size: 10px
+        }
+
+        .badge-dot {
+            position: relative;
+            display: inline-grid;
+            place-items: center;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: #fff;
+            border: 1px solid var(--line);
+            color: var(--ink-soft);
+        }
+
+        .badge-dot .num {
+            position: absolute;
+            top: -3px;
+            right: -4px;
+            min-width: 18px;
+            height: 18px;
+            padding: 0 5px;
+            border-radius: 999px;
+            background: var(--crimson);
+            color: #fff;
+            font-size: 9px;
+            font-weight: 800;
+            display: grid;
+            place-items: center;
+            border: 1.5px solid #fff;
+        }
+
+        .badge-dot .dot {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: var(--emerald);
+            border: 1.5px solid #fff;
+        }
+
+        /* ============================================================
+   3. CARDS
+   ============================================================ */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px
+        }
+
+        .glass-card {
+            position: relative;
+            border-radius: 22px;
+            padding: 16px;
+            background: rgba(255, 255, 255, .88);
+            border: 1.5px solid #fff;
+            box-shadow: 0 10px 24px rgba(110, 96, 180, .09);
+            transition: transform .18s var(--ease), box-shadow .2s;
+        }
+
+        .glass-card.hoverable {
+            cursor: pointer
+        }
+
+        .glass-card.hoverable:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 16px 32px rgba(110, 96, 180, .16)
+        }
+
+        .stat-card {
+            border-radius: 24px;
+            padding: 15px 17px;
+            color: #fff;
+            border: 1.5px solid rgba(255, 255, 255, .78);
+            box-shadow: 0 14px 28px rgba(100, 86, 170, .18);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: "";
+            position: absolute;
+            inset: -32% -18% auto auto;
+            width: 130px;
+            height: 130px;
+            background: radial-gradient(circle, rgba(255, 255, 255, .45), transparent 68%);
+            pointer-events: none;
+        }
+
+        .stat-card.k1 {
+            background: linear-gradient(150deg, #b79dff 0%, #8a70ff 48%, #6c8cff 100%)
+        }
+
+        .stat-card.k2 {
+            background: linear-gradient(150deg, #73dcff 0%, #57d0f0 48%, #5be0b6 100%)
+        }
+
+        .stat-card.k3 {
+            background: linear-gradient(150deg, #ffc48a 0%, #ff9f8f 50%, #ff8fb8 100%)
+        }
+
+        .stat-card.k4 {
+            background: linear-gradient(150deg, #ffa8d8 0%, #e69bff 50%, #b59bff 100%)
+        }
+
+        .stat-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between
+        }
+
+        .stat-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, .26);
+            display: grid;
+            place-items: center;
+            backdrop-filter: blur(6px);
+        }
+
+        .stat-icon i[data-lucide] {
+            width: 17px;
+            height: 17px
+        }
+
+        .stat-num {
+            font-family: var(--font-display);
+            font-size: 30px;
+            font-weight: 800;
+            line-height: 1;
+            margin-top: 10px;
+            letter-spacing: -.02em;
+            font-variant-numeric: tabular-nums;
+            text-shadow: 0 2px 10px rgba(38, 24, 90, .16);
+        }
+
+        .stat-label {
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            opacity: .95;
+            margin-top: 4px
+        }
+
+        .stat-sub {
+            font-size: 10.5px;
+            font-weight: 600;
+            opacity: .84;
+            margin-top: 2px
+        }
+
+        /* ============================================================
+   4. INPUTS & CONTROLS
+   ============================================================ */
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            flex: 1;
+            min-width: 180px
+        }
+
+        .field label {
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: .09em;
+            text-transform: uppercase;
+            color: var(--muted)
+        }
+
+        .field input,
+        .field select,
+        .field textarea {
+            width: 100%;
+            border-radius: 14px;
+            border: 1.5px solid rgba(132, 120, 190, .16);
+            background: #fff;
+            padding: 0 12px;
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--ink);
+            outline: none;
+            transition: border-color .16s, box-shadow .16s;
+        }
+
+        .field input,
+        .field select {
+            height: 42px
+        }
+
+        .field textarea {
+            min-height: 88px;
+            padding: 10px 12px;
+            resize: vertical;
+            line-height: 1.45
+        }
+
+        .field input:focus,
+        .field select:focus,
+        .field textarea:focus {
+            border-color: var(--violet);
+            box-shadow: 0 0 0 3px rgba(124, 92, 255, .12);
+        }
+
+        .field input::placeholder,
+        .field textarea::placeholder {
+            color: var(--faint);
+            font-weight: 500
+        }
+
+        .field.invalid input {
+            border-color: var(--crimson);
+            box-shadow: 0 0 0 3px rgba(228, 100, 122, .14)
+        }
+
+        .field .hint {
+            font-size: 10.5px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 1px
+        }
+
+        .field.invalid .hint {
+            color: var(--crimson)
+        }
+
+        .search-input {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            height: 40px;
+            padding: 0 14px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .85);
+            border: 1px solid #fff;
+            box-shadow: 0 6px 16px rgba(120, 108, 185, .08);
+            min-width: 220px;
+        }
+
+        .search-input i[data-lucide] {
+            width: 15px;
+            height: 15px;
+            color: var(--muted);
+            flex: 0 0 15px
+        }
+
+        .search-input input {
+            border: 0;
+            outline: 0;
+            background: transparent;
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 500;
+            color: var(--ink);
+            width: 100%;
+        }
+
+        .search-input input::placeholder {
+            color: var(--faint)
+        }
+
+        /* Toggle */
+        .switch {
+            width: 42px;
+            height: 24px;
+            border-radius: 999px;
+            background: rgba(124, 92, 255, .2);
+            position: relative;
+            transition: background .2s;
+            flex: 0 0 42px;
+            cursor: pointer;
+        }
+
+        .switch::after {
+            content: "";
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #fff;
+            box-shadow: 0 2px 6px rgba(46, 33, 104, .2);
+            transition: transform .2s;
+        }
+
+        .switch.on {
+            background: var(--violet)
+        }
+
+        .switch.on::after {
+            transform: translateX(18px)
+        }
+
+        .switch.sm {
+            width: 34px;
+            height: 20px
+        }
+
+        .switch.sm::after {
+            width: 14px;
+            height: 14px;
+            top: 3px;
+            left: 3px
+        }
+
+        .switch.sm.on::after {
+            transform: translateX(14px)
+        }
+
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 0;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ink)
+        }
+
+        .toggle-row .txt {
+            flex: 1
+        }
+
+        /* Checkbox & Radio */
+        .checkbox {
+            width: 20px;
+            height: 20px;
+            border-radius: 6px;
+            flex: 0 0 20px;
+            border: 1.5px solid rgba(124, 92, 255, .35);
+            background: #fff;
+            display: grid;
+            place-items: center;
+            color: #fff;
+            cursor: pointer;
+            transition: background .15s, border-color .15s;
+        }
+
+        .checkbox.on {
+            background: var(--violet);
+            border-color: var(--violet)
+        }
+
+        .checkbox i[data-lucide] {
+            width: 12px;
+            height: 12px;
+            opacity: 0
+        }
+
+        .checkbox.on i[data-lucide] {
+            opacity: 1
+        }
+
+        .radio {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            flex: 0 0 20px;
+            border: 1.5px solid rgba(124, 92, 255, .35);
+            background: #fff;
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+            transition: border-color .15s;
+        }
+
+        .radio::after {
+            content: "";
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--violet);
+            transform: scale(0);
+            transition: transform .15s
+        }
+
+        .radio.on {
+            border-color: var(--violet)
+        }
+
+        .radio.on::after {
+            transform: scale(1)
+        }
+
+        /* Chips */
+        .chip-row {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap
+        }
+
+        .chip {
+            height: 30px;
+            padding: 0 12px;
+            border-radius: 999px;
+            background: #fff;
+            border: 1px solid rgba(132, 120, 190, .18);
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--ink-soft);
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all .15s;
+        }
+
+        .chip:hover {
+            border-color: var(--violet);
+            color: var(--violet-deep)
+        }
+
+        .chip.active {
+            background: var(--violet-deep);
+            color: #fff;
+            border-color: var(--violet-deep);
+            box-shadow: 0 5px 12px rgba(46, 33, 104, .2)
+        }
+
+        .chip i[data-lucide] {
+            width: 12px;
+            height: 12px
+        }
+
+        /* Dropzone */
+        .dropzone {
+            border-radius: 22px;
+            padding: 24px;
+            border: 2px dashed rgba(124, 92, 255, .35);
+            background: rgba(246, 244, 255, .6);
+            text-align: center;
+            transition: all .2s;
+            cursor: pointer;
+        }
+
+        .dropzone:hover,
+        .dropzone.dragover {
+            border-color: var(--violet);
+            background: var(--violet-soft);
+        }
+
+        .dropzone .orb {
+            width: 48px;
+            height: 48px;
+            border-radius: 16px;
+            margin: 0 auto 10px;
+            background: linear-gradient(145deg, #b79dff, #5fd4ff);
+            color: #fff;
+            display: grid;
+            place-items: center;
+            box-shadow: 0 10px 22px rgba(124, 92, 255, .24);
+        }
+
+        .dropzone .orb i[data-lucide] {
+            width: 22px;
+            height: 22px
+        }
+
+        .dropzone strong {
+            display: block;
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--ink)
+        }
+
+        .dropzone span {
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 3px
+        }
+
+        /* ============================================================
+   5. TABS & SEGMENTED
+   ============================================================ */
+        .tabs {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap
+        }
+
+        .tab {
+            height: 32px;
+            padding: 0 13px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .72);
+            border: 1px solid rgba(255, 255, 255, .95);
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--muted);
+            transition: all .16s;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .tab:hover {
+            color: var(--ink);
+            background: #fff
+        }
+
+        .tab.active {
+            background: var(--violet-deep);
+            color: #fff;
+            border-color: var(--violet-deep);
+            box-shadow: 0 6px 14px rgba(46, 33, 104, .2);
+        }
+
+        .tab i[data-lucide] {
+            width: 13px;
+            height: 13px
+        }
+
+        .segmented {
+            display: inline-flex;
+            padding: 4px;
+            border-radius: 999px;
+            background: rgba(246, 244, 255, .9);
+            border: 1px solid #fff;
+        }
+
+        .segmented button {
+            height: 30px;
+            padding: 0 14px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 800;
+            color: var(--muted);
+            transition: all .15s;
+        }
+
+        .segmented button.active {
+            background: #fff;
+            color: var(--violet-deep);
+            box-shadow: 0 4px 10px rgba(92, 78, 160, .14)
+        }
+
+        /* ============================================================
+   6. TABLES
+   ============================================================ */
+        .table {
+            border-radius: 20px;
+            overflow: hidden;
+            background: rgba(255, 255, 255, .88);
+            border: 1.5px solid #fff;
+            box-shadow: 0 10px 24px rgba(110, 96, 180, .08);
+        }
+
+        .table-head,
+        .table-row {
+            display: grid;
+            grid-template-columns: 36px minmax(0, 1.5fr) minmax(0, 1fr) 90px 100px 40px;
+            gap: 12px;
+            align-items: center;
+            padding: 11px 16px;
+        }
+
+        .table-head {
+            background: rgba(246, 244, 255, .7);
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            color: var(--muted);
+            border-bottom: 1px solid var(--line);
+        }
+
+        .table-head .sortable {
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            user-select: none
+        }
+
+        .table-head .sortable i[data-lucide] {
+            width: 11px;
+            height: 11px;
+            opacity: .5
+        }
+
+        .table-head .sortable.active {
+            color: var(--violet-deep)
+        }
+
+        .table-head .sortable.active i {
+            opacity: 1
+        }
+
+        .table-row {
+            border-bottom: 1px solid var(--line);
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--ink);
+            transition: background .14s;
+            cursor: pointer;
+        }
+
+        .table-row:last-child {
+            border-bottom: 0
+        }
+
+        .table-row:hover {
+            background: rgba(246, 244, 255, .6)
+        }
+
+        .table-row.selected {
+            background: var(--violet-soft)
+        }
+
+        .t-name {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0
+        }
+
+        .t-name img {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 1.5px solid #fff
+        }
+
+        .t-name strong {
+            font-weight: 800;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis
+        }
+
+        .t-score {
+            font-family: var(--font-display);
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--violet-deep);
+            font-variant-numeric: tabular-nums
+        }
+
+        .table-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding: 11px 16px;
+            border-top: 1px solid var(--line);
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--muted);
+        }
+
+        .table-foot .pager {
+            display: flex;
+            gap: 6px;
+            align-items: center
+        }
+
+        .pager-btn {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            background: #fff;
+            border: 1px solid var(--line);
+            display: grid;
+            place-items: center;
+            color: var(--ink-soft);
+        }
+
+        .pager-btn:hover {
+            background: var(--violet-soft)
+        }
+
+        .pager-btn i[data-lucide] {
+            width: 13px;
+            height: 13px
+        }
+
+        /* ============================================================
+   7. LIST VIEW
+   ============================================================ */
+        .list-view {
+            display: flex;
+            flex-direction: column;
+            gap: 8px
+        }
+
+        .list-row {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 11px 14px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, .88);
+            border: 1.5px solid #fff;
+            box-shadow: 0 6px 14px rgba(110, 96, 180, .06);
+            transition: transform .15s, box-shadow .18s;
+            cursor: pointer;
+        }
+
+        .list-row:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 20px rgba(110, 96, 180, .12)
+        }
+
+        .list-row img {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 1.5px solid #fff;
+            flex: 0 0 38px
+        }
+
+        .list-body {
+            flex: 1;
+            min-width: 0
+        }
+
+        .list-body strong {
+            display: block;
+            font-size: 12.5px;
+            font-weight: 800;
+            color: var(--ink)
+        }
+
+        .list-body span {
+            display: block;
+            font-size: 10.5px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 2px
+        }
+
+        .list-meta {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: var(--muted);
+            white-space: nowrap
+        }
+
+        /* ============================================================
+   8. CALENDAR
+   ============================================================ */
+        .cal-card {
+            border-radius: 24px;
+            background: rgba(255, 255, 255, .88);
+            border: 1.5px solid #fff;
+            box-shadow: 0 10px 24px rgba(110, 96, 180, .08);
+            padding: 18px;
+            max-width: 380px;
+        }
+
+        .cal-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px
+        }
+
+        .cal-head strong {
+            font-family: var(--font-display);
+            font-size: 17px;
+            font-weight: 800;
+            color: var(--ink)
+        }
+
+        .cal-nav {
+            display: flex;
+            gap: 5px
+        }
+
+        .cal-nav button {
+            width: 28px;
+            height: 28px;
+            border-radius: 9px;
+            background: #fff;
+            border: 1px solid var(--line);
+            display: grid;
+            place-items: center;
+            color: var(--ink-soft);
+        }
+
+        .cal-nav button:hover {
+            background: var(--violet-soft)
+        }
+
+        .cal-nav button i[data-lucide] {
+            width: 13px;
+            height: 13px
+        }
+
+        .cal-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+            text-align: center
+        }
+
+        .cal-dow {
+            font-size: 9px;
+            font-weight: 800;
+            color: var(--faint);
+            text-transform: uppercase;
+            padding: 4px 0 6px
+        }
+
+        .cal-day {
+            position: relative;
+            height: 34px;
+            border-radius: 11px;
+            display: grid;
+            place-items: center;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--ink-soft);
+            transition: background .14s, transform .14s;
+            cursor: pointer;
+        }
+
+        .cal-day:hover {
+            background: var(--violet-soft)
+        }
+
+        .cal-day.dim {
+            color: var(--faint);
+            font-weight: 600
+        }
+
+        .cal-day.today {
+            background: var(--violet-deep);
+            color: #fff;
+            box-shadow: 0 6px 14px rgba(46, 33, 104, .24)
+        }
+
+        .cal-day.selected {
+            background: var(--violet-soft);
+            color: var(--violet-deep);
+            box-shadow: inset 0 0 0 2px var(--violet)
+        }
+
+        .cal-day.has-event::after {
+            content: "";
+            position: absolute;
+            bottom: 4px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: var(--violet);
+        }
+
+        .cal-day.today.has-event::after {
+            background: #ffdf9e
+        }
+
+        /* ============================================================
+   9. TIMERS
+   ============================================================ */
+        .timer-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px
+        }
+
+        .timer-card {
+            border-radius: 22px;
+            padding: 16px;
+            background: linear-gradient(145deg, #271d54, #3a2a78);
+            color: #fff;
+            border: 1.5px solid rgba(255, 255, 255, .2);
+            box-shadow: 0 14px 28px rgba(46, 33, 104, .22);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .timer-card::before {
+            content: "";
+            position: absolute;
+            inset: -40% -20% auto auto;
+            width: 180px;
+            height: 180px;
+            background: radial-gradient(circle, rgba(124, 92, 255, .4), transparent 65%);
+            pointer-events: none;
+        }
+
+        .timer-card .k {
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: .14em;
+            text-transform: uppercase;
+            color: #ffdf9e;
+            position: relative;
+            z-index: 1
+        }
+
+        .timer-val {
+            font-family: var(--font-display);
+            font-size: 36px;
+            font-weight: 800;
+            letter-spacing: -.02em;
+            margin-top: 8px;
+            font-variant-numeric: tabular-nums;
+            position: relative;
+            z-index: 1;
+            line-height: 1;
+        }
+
+        .timer-sub {
+            font-size: 10.5px;
+            font-weight: 600;
+            color: rgba(255, 255, 255, .72);
+            margin-top: 6px;
+            position: relative;
+            z-index: 1
+        }
+
+        .timer-actions {
+            display: flex;
+            gap: 6px;
+            margin-top: 12px;
+            position: relative;
+            z-index: 1
+        }
+
+        .timer-btn {
+            height: 30px;
+            padding: 0 12px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .16);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, .25);
+            font-size: 10.5px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .timer-btn:hover {
+            background: rgba(255, 255, 255, .26)
+        }
+
+        .timer-btn i[data-lucide] {
+            width: 12px;
+            height: 12px
+        }
+
+        .sla-timer {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 10px;
+            border-radius: 999px;
+            background: #fff4df;
+            color: #9a6210;
+            border: 1px solid rgba(232, 162, 60, .3);
+            font-size: 10px;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .sla-timer i[data-lucide] {
+            width: 12px;
+            height: 12px
+        }
+
+        .sla-timer.breach {
+            background: #ffeaf0;
+            color: #c84b66;
+            border-color: rgba(228, 100, 122, .3)
+        }
+
+        /* ============================================================
+   10. PROGRESS & RINGS
+   ============================================================ */
+        .progress-bar {
+            height: 8px;
+            border-radius: 99px;
+            background: rgba(124, 92, 255, .12);
+            overflow: hidden
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 99px;
+            background: linear-gradient(90deg, #7c5cff, #5fd4ff);
+            transition: width .6s var(--ease)
+        }
+
+        .progress-fill.gold {
+            background: linear-gradient(90deg, #ffd37a, #e8a23c)
+        }
+
+        .progress-fill.mint {
+            background: linear-gradient(90deg, #5eead4, #34b38a)
+        }
+
+        .progress-row {
+            display: flex;
+            align-items: center;
+            gap: 12px
+        }
+
+        .progress-row .label {
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--ink);
+            min-width: 120px
+        }
+
+        .progress-row .pct {
+            font-family: var(--font-display);
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--violet-deep);
+            min-width: 44px;
+            text-align: right
+        }
+
+        .ring-row {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap
+        }
+
+        .ring-card {
+            display: flex;
+            align-items: center;
+            gap: 12px
+        }
+
+        .ring {
+            position: relative;
+            width: 74px;
+            height: 74px;
+            flex: 0 0 74px
+        }
+
+        .ring svg {
+            transform: rotate(-90deg)
+        }
+
+        .ring .val {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            font-family: var(--font-display);
+            font-size: 19px;
+            font-weight: 800;
+            color: var(--violet-deep);
+        }
+
+        .ring-copy strong {
+            display: block;
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--ink)
+        }
+
+        .ring-copy span {
+            display: block;
+            font-size: 10.5px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 2px
+        }
+
+        .stepper {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-wrap: wrap
+        }
+
+        .step {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--muted)
+        }
+
+        .step .b {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            font-size: 9.5px;
+            font-weight: 800;
+            background: rgba(124, 92, 255, .12);
+            color: var(--violet-deep)
+        }
+
+        .step.done .b {
+            background: var(--emerald);
+            color: #fff
+        }
+
+        .step.done {
+            color: var(--emerald)
+        }
+
+        .step.active .b {
+            background: var(--violet-deep);
+            color: #fff
+        }
+
+        .step.active {
+            color: var(--violet-deep)
+        }
+
+        .step-line {
+            width: 16px;
+            height: 1.5px;
+            background: var(--line-strong)
+        }
+
+        /* ============================================================
+   11. DRAG & DROP
+   ============================================================ */
+        .dd-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px
+        }
+
+        .dd-item {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 12px 14px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, .9);
+            border: 1.5px solid #fff;
+            box-shadow: 0 6px 14px rgba(110, 96, 180, .07);
+            cursor: grab;
+            transition: transform .18s var(--ease), box-shadow .18s, opacity .18s;
+            user-select: none;
+        }
+
+        .dd-item:active {
+            cursor: grabbing
+        }
+
+        .dd-item.dragging {
+            opacity: .4;
+            transform: scale(.98)
+        }
+
+        .dd-item.over {
+            border-color: var(--violet);
+            box-shadow: 0 0 0 3px rgba(124, 92, 255, .16)
+        }
+
+        .dd-handle {
+            color: var(--faint);
+            display: grid;
+            place-items: center;
+            flex: 0 0 16px;
+            cursor: grab
+        }
+
+        .dd-handle i[data-lucide] {
+            width: 16px;
+            height: 16px
+        }
+
+        .dd-item img {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 1.5px solid #fff;
+            flex: 0 0 36px
+        }
+
+        .dd-body {
+            flex: 1;
+            min-width: 0
+        }
+
+        .dd-body strong {
+            display: block;
+            font-size: 12.5px;
+            font-weight: 800;
+            color: var(--ink)
+        }
+
+        .dd-body span {
+            display: block;
+            font-size: 10.5px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 2px
+        }
+
+        .dd-rank {
+            font-family: var(--font-display);
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--violet-deep);
+            font-variant-numeric: tabular-nums;
+            width: 24px;
+            text-align: right;
+        }
+
+        /* ============================================================
+   12. NOTIFICATIONS (toasts)
+   ============================================================ */
+        .toast-stack {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 200;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            align-items: flex-end;
+            pointer-events: none;
+            max-width: 360px;
+        }
+
+        .toast {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 11px 15px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, .95);
+            backdrop-filter: blur(16px);
+            border: 1.5px solid #fff;
+            box-shadow: 0 16px 36px rgba(46, 33, 104, .26);
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ink);
+            pointer-events: auto;
+            transform: translateX(30px);
+            opacity: 0;
+            transition: all .35s var(--ease);
+            max-width: 100%;
+        }
+
+        .toast.show {
+            transform: translateX(0);
+            opacity: 1
+        }
+
+        .toast .orb {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            flex: 0 0 30px;
+            display: grid;
+            place-items: center;
+            color: #fff;
+        }
+
+        .toast .orb i[data-lucide] {
+            width: 14px;
+            height: 14px
+        }
+
+        .toast.success .orb {
+            background: linear-gradient(145deg, #4fd8b2, #2fa581)
+        }
+
+        .toast.error .orb {
+            background: linear-gradient(145deg, #ff8f9f, #e4647a)
+        }
+
+        .toast.warning .orb {
+            background: linear-gradient(145deg, #ffd37a, #e8a23c)
+        }
+
+        .toast.info .orb {
+            background: linear-gradient(145deg, #8b6dff, #5fd4ff)
+        }
+
+        .toast .msg {
+            flex: 1;
+            line-height: 1.35
+        }
+
+        .toast .x {
+            color: var(--faint);
+            display: grid;
+            place-items: center
+        }
+
+        .toast .x i[data-lucide] {
+            width: 14px;
+            height: 14px
+        }
+
+        /* ============================================================
+   13. POPUPS & MODALS
+   ============================================================ */
+        .modal-scrim {
+            position: fixed;
+            inset: 0;
+            z-index: 150;
+            display: grid;
+            place-items: center;
+            padding: 20px;
+            background: rgba(46, 33, 104, .32);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .24s ease;
+        }
+
+        .modal-scrim.open {
+            opacity: 1;
+            pointer-events: auto
+        }
+
+        .modal {
+            width: min(440px, 100%);
+            border-radius: 30px;
+            padding: 24px;
+            background: rgba(255, 255, 255, .95);
+            border: 1.5px solid #fff;
+            box-shadow: 0 30px 80px rgba(46, 33, 104, .32);
+            transform: scale(.93);
+            opacity: 0;
+            transition: transform .34s var(--ease), opacity .22s ease;
+            text-align: center;
+        }
+
+        .modal-scrim.open .modal {
+            transform: scale(1);
+            opacity: 1
+        }
+
+        .modal-orb {
+            width: 66px;
+            height: 66px;
+            border-radius: 50%;
+            margin: 0 auto 14px;
+            display: grid;
+            place-items: center;
+            color: #fff;
+            background: linear-gradient(145deg, #7c5cff, #5fd4ff);
+            box-shadow: 0 14px 30px rgba(124, 92, 255, .32);
+        }
+
+        .modal-orb.success {
+            background: linear-gradient(145deg, #4fd8b2, #2fa581);
+            box-shadow: 0 14px 30px rgba(47, 165, 129, .32)
+        }
+
+        .modal-orb.warning {
+            background: linear-gradient(145deg, #ffd37a, #e8a23c);
+            color: #2e1b04;
+            box-shadow: 0 14px 30px rgba(232, 162, 60, .32)
+        }
+
+        .modal-orb.danger {
+            background: linear-gradient(145deg, #ff8f9f, #e4647a);
+            box-shadow: 0 14px 30px rgba(228, 100, 122, .32)
+        }
+
+        .modal-orb.info {
+            background: linear-gradient(145deg, #8b6dff, #5fd4ff)
+        }
+
+        .modal-orb i[data-lucide] {
+            width: 30px;
+            height: 30px;
+            stroke-width: 2.3
+        }
+
+        .modal h3 {
+            font-family: var(--font-display);
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--ink);
+            line-height: 1.15
+        }
+
+        .modal p {
+            font-size: 12.5px;
+            line-height: 1.55;
+            color: var(--muted);
+            margin: 8px 0 18px
+        }
+
+        .modal .field {
+            text-align: left;
+            margin-bottom: 12px
+        }
+
+        .modal-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 9px
+        }
+
+        .modal-actions.single {
+            grid-template-columns: 1fr
+        }
+
+        /* Bottom sheet */
+        .sheet {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 160;
+            border-radius: 32px 32px 0 0;
+            background: rgba(255, 255, 255, .96);
+            backdrop-filter: blur(24px);
+            border: 1.5px solid #fff;
+            border-bottom: 0;
+            box-shadow: 0 -20px 60px rgba(46, 33, 104, .28);
+            padding: 14px 22px 26px;
+            transform: translateY(100%);
+            transition: transform .38s var(--ease);
+            max-height: 82vh;
+            overflow-y: auto;
+            pointer-events: none;
+        }
+
+        .sheet.open {
+            transform: translateY(0);
+            pointer-events: auto
+        }
+
+        .sheet-handle {
+            width: 42px;
+            height: 4px;
+            border-radius: 99px;
+            background: var(--line-strong);
+            margin: 0 auto 14px;
+        }
+
+        .sheet h3 {
+            font-family: var(--font-display);
+            font-size: 21px;
+            font-weight: 800;
+            color: var(--ink);
+            margin-bottom: 6px
+        }
+
+        .sheet p {
+            font-size: 12px;
+            color: var(--muted);
+            line-height: 1.55;
+            margin-bottom: 14px
+        }
+
+        /* ============================================================
+   14. BANNERS / CALLOUTS
+   ============================================================ */
+        .banner {
+            display: flex;
+            align-items: flex-start;
+            gap: 11px;
+            padding: 13px 15px;
+            border-radius: 16px;
+            border: 1.5px solid #fff;
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 1.45;
+        }
+
+        .banner .b-orb {
+            width: 30px;
+            height: 30px;
+            border-radius: 10px;
+            flex: 0 0 30px;
+            display: grid;
+            place-items: center;
+            color: #fff;
+        }
+
+        .banner .b-orb i[data-lucide] {
+            width: 15px;
+            height: 15px
+        }
+
+        .banner strong {
+            display: block;
+            font-size: 12.5px;
+            font-weight: 800;
+            margin-bottom: 2px
+        }
+
+        .banner.info {
+            background: #f0ebff;
+            color: #3c2a8a
+        }
+
+        .banner.info .b-orb {
+            background: var(--violet)
+        }
+
+        .banner.success {
+            background: #e9fbf3;
+            color: #1f6a4d
+        }
+
+        .banner.success .b-orb {
+            background: var(--emerald)
+        }
+
+        .banner.warning {
+            background: #fff4df;
+            color: #7a561c
+        }
+
+        .banner.warning .b-orb {
+            background: var(--amber)
+        }
+
+        .banner.danger {
+            background: #ffeef1;
+            color: #8a3346
+        }
+
+        .banner.danger .b-orb {
+            background: var(--crimson)
+        }
+
+        /* ============================================================
+   15. AVATARS
+   ============================================================ */
+        .avatar-single {
+            position: relative;
+            display: inline-block
+        }
+
+        .avatar-single img {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2.5px solid #fff;
+            box-shadow: 0 6px 14px rgba(92, 78, 160, .18);
+        }
+
+        .avatar-single .status {
+            position: absolute;
+            right: 0;
+            bottom: 0;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--emerald);
+            border: 2px solid #fff;
+        }
+
+        .avatar-single .status.away {
+            background: var(--amber)
+        }
+
+        .avatar-single .status.offline {
+            background: var(--faint)
+        }
+
+        .avatar-group {
+            display: flex;
+            align-items: center
+        }
+
+        .avatar-group img {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #fff;
+            margin-left: -10px;
+            box-shadow: 0 4px 10px rgba(92, 78, 160, .14);
+        }
+
+        .avatar-group img:first-child {
+            margin-left: 0
+        }
+
+        .avatar-group .more {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            margin-left: -10px;
+            background: var(--violet-deep);
+            color: #fff;
+            display: grid;
+            place-items: center;
+            font-size: 10px;
+            font-weight: 800;
+            border: 2px solid #fff;
+        }
+
+        /* ============================================================
+   16. ACCORDION
+   ============================================================ */
+        .accordion {
+            border-radius: 20px;
+            overflow: hidden;
+            background: rgba(255, 255, 255, .88);
+            border: 1.5px solid #fff;
+            box-shadow: 0 8px 20px rgba(110, 96, 180, .07);
+        }
+
+        .acc-item {
+            border-bottom: 1px solid var(--line)
+        }
+
+        .acc-item:last-child {
+            border-bottom: 0
+        }
+
+        .acc-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 13px 16px;
+            cursor: pointer;
+            font-size: 12.5px;
+            font-weight: 800;
+            color: var(--ink);
+        }
+
+        .acc-head i[data-lucide] {
+            width: 16px;
+            height: 16px;
+            color: var(--muted);
+            transition: transform .25s
+        }
+
+        .acc-item.open .acc-head i[data-lucide] {
+            transform: rotate(180deg);
+            color: var(--violet-deep)
+        }
+
+        .acc-body {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height .35s var(--ease), padding .25s;
+            padding: 0 16px;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--muted);
+            line-height: 1.55;
+        }
+
+        .acc-item.open .acc-body {
+            max-height: 220px;
+            padding: 0 16px 14px
+        }
+
+        /* ============================================================
+   17. EMPTY & SKELETON
+   ============================================================ */
+        .empty {
+            padding: 34px 24px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .empty-orb {
+            width: 62px;
+            height: 62px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #d9d2ff, #bfe9ff);
+            display: grid;
+            place-items: center;
+            color: var(--violet-deep);
+            box-shadow: 0 14px 28px rgba(124, 92, 255, .2);
+        }
+
+        .empty-orb i[data-lucide] {
+            width: 28px;
+            height: 28px
+        }
+
+        .empty h4 {
+            font-family: var(--font-display);
+            font-size: 17px;
+            font-weight: 800;
+            color: var(--ink)
+        }
+
+        .empty p {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--muted);
+            max-width: 280px;
+            line-height: 1.5
+        }
+
+        .skeleton-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 9px
+        }
+
+        .sk {
+            border-radius: 12px;
+            background: linear-gradient(90deg, rgba(236, 233, 252, .6) 0%, rgba(255, 255, 255, .95) 45%, rgba(236, 233, 252, .6) 90%);
+            background-size: 220% 100%;
+            animation: shimmer 1.6s linear infinite;
+        }
+
+        @keyframes shimmer {
+            0% {
+                background-position: 100% 0
+            }
+
+            100% {
+                background-position: -120% 0
+            }
+        }
+
+        .sk-row {
+            display: flex;
+            align-items: center;
+            gap: 10px
+        }
+
+        .sk-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            flex: 0 0 40px
+        }
+
+        .sk-line {
+            height: 10px;
+            border-radius: 99px
+        }
+
+        .sk-line.w60 {
+            width: 60%
+        }
+
+        .sk-line.w40 {
+            width: 40%
+        }
+
+        .sk-line.w80 {
+            width: 80%
+        }
+
+        /* ============================================================
+   18. MOTION LAB
+   ============================================================ */
+        .motion-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px
+        }
+
+        .motion-item {
+            padding: 14px;
+            border-radius: 16px;
+            text-align: center;
+            background: rgba(255, 255, 255, .88);
+            border: 1.5px solid #fff;
+            box-shadow: 0 6px 16px rgba(110, 96, 180, .06);
+            font-size: 11px;
+            font-weight: 800;
+            color: var(--ink-soft);
+            cursor: pointer;
+            transition: transform .15s;
+        }
+
+        .motion-item:hover {
+            transform: translateY(-2px)
+        }
+
+        .motion-dot {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            margin: 0 auto 8px;
+            background: linear-gradient(145deg, #b79dff, #5fd4ff);
+            box-shadow: 0 6px 14px rgba(124, 92, 255, .28);
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(12px)
+            }
+
+            to {
+                opacity: 1;
+                transform: none
+            }
+        }
+
+        @keyframes scaleIn {
+            from {
+                opacity: 0;
+                transform: scale(.85)
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1)
+            }
+        }
+
+        @keyframes slideLeft {
+            from {
+                opacity: 0;
+                transform: translateX(20px)
+            }
+
+            to {
+                opacity: 1;
+                transform: none
+            }
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+                opacity: 1
+            }
+
+            50% {
+                transform: scale(1.2);
+                opacity: .65
+            }
+        }
+
+        @keyframes bounce {
+
+            0%,
+            100% {
+                transform: translateY(0)
+            }
+
+            50% {
+                transform: translateY(-10px)
+            }
+        }
+
+        @keyframes wiggle {
+
+            0%,
+            100% {
+                transform: rotate(-6deg)
+            }
+
+            50% {
+                transform: rotate(6deg)
+            }
+        }
+
+        .m-fadeup {
+            animation: fadeUp .6s var(--ease) both
+        }
+
+        .m-scalein {
+            animation: scaleIn .5s var(--ease) both
+        }
+
+        .m-slideleft {
+            animation: slideLeft .55s var(--ease) both
+        }
+
+        .m-pulse {
+            animation: pulse 1.5s infinite
+        }
+
+        .m-bounce {
+            animation: bounce 1s infinite
+        }
+
+        .m-wiggle {
+            animation: wiggle .7s infinite
+        }
+
+        /* ============================================================
+   TOOLTIP
+   ============================================================ */
+        .tip-wrap {
+            position: relative;
+            display: inline-block
+        }
+
+        .tip {
+            position: absolute;
+            left: 50%;
+            bottom: calc(100% + 8px);
+            transform: translate(-50%, 4px);
+            padding: 6px 10px;
+            border-radius: 10px;
+            background: var(--violet-deep);
+            color: #fff;
+            font-size: 10.5px;
+            font-weight: 700;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: all .18s;
+            box-shadow: 0 8px 18px rgba(46, 33, 104, .28);
+            z-index: 5;
+        }
+
+        .tip::after {
+            content: "";
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            border: 5px solid transparent;
+            border-top-color: var(--violet-deep);
+        }
+
+        .tip-wrap:hover .tip,
+        .tip-wrap:focus-within .tip {
+            opacity: 1;
+            transform: translate(-50%, 0)
+        }
+
+        /* ============================================================
+   UTILITY CHIPS
+   ============================================================ */
+        .util-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px
+        }
+
+        .util-chip {
+            padding: 5px 10px;
+            border-radius: 9px;
+            background: rgba(246, 244, 255, .9);
+            border: 1px solid #fff;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 10.5px;
+            font-weight: 700;
+            color: var(--violet-deep);
+        }
+
+        /* ============================================================
+   RESPONSIVE
+   ============================================================ */
+        @media (max-width:1000px) {
+            .app-frame {
+                grid-template-columns: 1fr
+            }
+
+            .side-nav {
+                position: static;
+                max-height: none;
+                display: flex;
+                flex-direction: row;
+                flex-wrap: wrap;
+                border-right: 0;
+                border-bottom: 1px solid rgba(255, 255, 255, .85);
+                padding: 14px 16px;
+                gap: 6px;
+            }
+
+            .brand {
+                width: 100%;
+                padding-bottom: 10px
+            }
+
+            .nav-list {
+                flex-direction: row;
+                flex-wrap: wrap;
+                gap: 6px
+            }
+
+            .nav-item {
+                padding: 7px 11px
+            }
+
+            .nav-item .n {
+                display: none
+            }
+
+            .content {
+                padding: 18px
+            }
+
+            .card-grid {
+                grid-template-columns: 1fr
+            }
+
+            .table-head,
+            .table-row {
+                grid-template-columns: 34px minmax(0, 1.4fr) 82px 84px 36px
+            }
+
+            .table-head .col-status,
+            .table-row .col-status {
+                display: none
+            }
+
+            .timer-grid {
+                grid-template-columns: 1fr
+            }
+
+            .motion-grid {
+                grid-template-columns: repeat(2, 1fr)
+            }
+        }
+
+        @media (max-width:620px) {
+            body {
+                padding: 12px
+            }
+
+            .app-frame {
+                border-radius: 28px
+            }
+
+            .table-head,
+            .table-row {
+                grid-template-columns: 34px minmax(0, 1fr) 70px 34px
+            }
+
+            .table-head .col-role,
+            .table-row .col-role {
+                display: none
+            }
+        }
+
+        @media (prefers-reduced-motion:reduce) {
+
+            *,
+            *::before,
+            *::after {
+                animation-duration: .001ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: .001ms !important
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Toast stack -->
+    <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+    <div class="app-frame">
+        <!-- ============ SIDE NAV ============ -->
+        <aside class="side-nav" aria-label="Kit sections">
+            <div class="brand">
+                <div class="brand-dot">MK</div>
+                <div>
+                    <strong>Pastel Couture</strong>
+                    <span>Component Kit</span>
+                </div>
+            </div>
+            <div class="nav-list" id="navList">
+                <a class="nav-item active" data-target="s-buttons"><span class="n">01</span> Buttons</a>
+                <a class="nav-item" data-target="s-pills"><span class="n">02</span> Pills & Badges</a>
+                <a class="nav-item" data-target="s-cards"><span class="n">03</span> Cards</a>
+                <a class="nav-item" data-target="s-inputs"><span class="n">04</span> Inputs & Controls</a>
+                <a class="nav-item" data-target="s-tabs"><span class="n">05</span> Tabs & Segmented</a>
+                <a class="nav-item" data-target="s-table"><span class="n">06</span> Table</a>
+                <a class="nav-item" data-target="s-list"><span class="n">07</span> List View</a>
+                <a class="nav-item" data-target="s-calendar"><span class="n">08</span> Calendar</a>
+                <a class="nav-item" data-target="s-timers"><span class="n">09</span> Timers</a>
+                <a class="nav-item" data-target="s-progress"><span class="n">10</span> Progress & Rings</a>
+                <a class="nav-item" data-target="s-drag"><span class="n">11</span> Drag & Drop</a>
+                <a class="nav-item" data-target="s-notifications"><span class="n">12</span> Notifications</a>
+                <a class="nav-item" data-target="s-popups"><span class="n">13</span> Popups & Modals</a>
+                <a class="nav-item" data-target="s-banners"><span class="n">14</span> Banners</a>
+                <a class="nav-item" data-target="s-avatars"><span class="n">15</span> Avatars</a>
+                <a class="nav-item" data-target="s-accordion"><span class="n">16</span> Accordion</a>
+                <a class="nav-item" data-target="s-empty"><span class="n">17</span> Empty & Skeleton</a>
+                <a class="nav-item" data-target="s-motion"><span class="n">18</span> Motion Lab</a>
+                <a class="nav-item" data-target="s-utils"><span class="n">19</span> Utility Classes</a>
+            </div>
+        </aside>
+
+        <!-- ============ CONTENT ============ -->
+        <main class="content">
+            <div class="masthead">
+                <span class="eyebrow">Miss Karnataka · Organizer Portal</span>
+                <h1>Component & Utility Kit</h1>
+                <p>Every reusable primitive of the Pastel Couture system — glass cards, pastel bento tiles, motion,
+                    feedback, and data patterns. Click, drag, toggle, and explore.</p>
+            </div>
+
+            <!-- 1. BUTTONS -->
+            <section class="section" id="s-buttons">
+                <div class="sec-head"><span class="idx">01</span>
+                    <h2>Buttons</h2>
+                    <p>Pill-first interactive primitives</p>
+                </div>
+                <div class="sec-body">
+                    <div class="demo-label">Variants</div>
+                    <div class="demo-row">
+                        <button class="btn btn-primary" onclick="toast('Primary action triggered','success')"><i
+                                data-lucide="sparkles"></i> Primary</button>
+                        <button class="btn btn-gold" onclick="toast('Gold action triggered','info')"><i
+                                data-lucide="star"></i> Gold</button>
+                        <button class="btn btn-mint" onclick="toast('Approved successfully','success')"><i
+                                data-lucide="check"></i> Mint</button>
+                        <button class="btn btn-rose" onclick="toast('Action blocked','error')"><i data-lucide="x"></i>
+                            Rose</button>
+                        <button class="btn btn-ghost" onclick="toast('Ghost action','info')">Ghost</button>
+                        <button class="btn btn-outline">Outline</button>
+                    </div>
+                    <div class="demo-label">Sizes & icons</div>
+                    <div class="demo-row">
+                        <button class="btn btn-primary btn-sm">Small</button>
+                        <button class="btn btn-primary">Default</button>
+                        <button class="btn btn-primary btn-lg">Large</button>
+                        <button class="btn btn-primary loading"><i data-lucide="loader-2"></i> Saving…</button>
+                        <button class="btn btn-primary" disabled>Disabled</button>
+                        <span class="tip-wrap">
+                            <button class="btn-icon" aria-label="Help"><i data-lucide="help-circle"></i></button>
+                            <span class="tip">Icon-only button with tooltip</span>
+                        </span>
+                        <button class="btn-icon" aria-label="Notifications"><i data-lucide="bell"></i></button>
+                        <span class="badge-dot"><i data-lucide="bell"></i><span class="num">4</span></span>
+                        <span class="badge-dot"><i data-lucide="activity"></i><span class="dot"></span></span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. PILLS -->
+            <section class="section" id="s-pills">
+                <div class="sec-head"><span class="idx">02</span>
+                    <h2>Pills & Badges</h2>
+                    <p>Status, priority, and metadata</p>
+                </div>
+                <div class="sec-body">
+                    <div class="demo-row">
+                        <span class="pill ok"><i data-lucide="check"></i> Verified</span>
+                        <span class="pill warn"><i data-lucide="alert-triangle"></i> Pending</span>
+                        <span class="pill err"><i data-lucide="x"></i> Rejected</span>
+                        <span class="pill violet"><i data-lucide="sparkles"></i> Draft</span>
+                        <span class="pill gold"><i data-lucide="crown"></i> Title</span>
+                        <span class="pill dim">Archived</span>
+                        <span class="pill ok pill-lg">Large · 28px</span>
+                        <span class="pill warn pill-lg">Awaiting KYC</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. CARDS -->
+            <section class="section" id="s-cards">
+                <div class="sec-head"><span class="idx">03</span>
+                    <h2>Cards</h2>
+                    <p>Glass, bento, and iridescent stat tiles</p>
+                </div>
+                <div class="sec-body">
+                    <div class="demo-label">Iridescent stat cards</div>
+                    <div class="card-grid">
+                        <div class="stat-card k1">
+                            <div class="stat-top"><span class="stat-icon"><i data-lucide="users"></i></span><i
+                                    data-lucide="trending-up" style="width:16px;height:16px;opacity:.7"></i></div>
+                            <div class="stat-num">248</div>
+                            <div class="stat-label">Total applicants</div>
+                            <div class="stat-sub">+18 this week</div>
+                        </div>
+                        <div class="stat-card k2">
+                            <div class="stat-top"><span class="stat-icon"><i data-lucide="badge-check"></i></span><i
+                                    data-lucide="check" style="width:16px;height:16px;opacity:.7"></i></div>
+                            <div class="stat-num">75%</div>
+                            <div class="stat-label">Verification rate</div>
+                            <div class="stat-sub">186 fully verified</div>
+                        </div>
+                    </div>
+                    <div class="demo-label">Glass surface cards</div>
+                    <div class="card-grid">
+                        <div class="glass-card">
+                            <div class="sec-head" style="margin:0 0 8px">
+                                <h2 style="font-size:15px">Standard card</h2>
+                            </div>
+                            <p style="font-size:12px;color:var(--muted);line-height:1.5">Neutral surface for containing
+                                content, forms, or tables.</p>
+                        </div>
+                        <div class="glass-card hoverable" onclick="toast('Interactive card clicked','info')">
+                            <div class="sec-head" style="margin:0 0 8px">
+                                <h2 style="font-size:15px">Hoverable card</h2>
+                            </div>
+                            <p style="font-size:12px;color:var(--muted);line-height:1.5">Lifts on hover. Use for
+                                navigation or selection.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. INPUTS -->
+            <section class="section" id="s-inputs">
+                <div class="sec-head"><span class="idx">04</span>
+                    <h2>Inputs & Controls</h2>
+                    <p>Fields, search, toggles, checks, uploads</p>
+                </div>
+                <div class="sec-body">
+                    <div class="demo-row" style="align-items:flex-start">
+                        <div class="field">
+                            <label>Full name</label>
+                            <input type="text" placeholder="Ananya Sharma" />
+                            <span class="hint">As per government ID</span>
+                        </div>
+                        <div class="field invalid">
+                            <label>Email</label>
+                            <input type="email" value="not-an-email" />
+                            <span class="hint">Enter a valid email address</span>
+                        </div>
+                    </div>
+                    <div class="demo-row">
+                        <div class="search-input" style="flex:1">
+                            <i data-lucide="search"></i>
+                            <input type="text" placeholder="Search contestants, codes, actions…" />
+                        </div>
+                        <div class="field" style="min-width:150px;flex:0 0 auto">
+                            <select>
+                                <option>Room A · Panel 1</option>
+                                <option>Room B · Panel 2</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="demo-label">Toggles, checks & chips</div>
+                    <div class="demo-row">
+                        <div class="toggle-row"><span class="txt">Free entry waiver</span><span class="switch on"
+                                onclick="this.classList.toggle('on')"></span></div>
+                        <div class="toggle-row"><span class="txt">Small switch</span><span class="switch sm"
+                                onclick="this.classList.toggle('on')"></span></div>
+                        <span class="checkbox on" onclick="this.classList.toggle('on')"><i
+                                data-lucide="check"></i></span>
+                        <span class="radio on" onclick="toggleRadio(this)"></span>
+                        <span class="radio" onclick="toggleRadio(this)"></span>
+                    </div>
+                    <div class="chip-row">
+                        <button class="chip active">All <span style="opacity:.7">248</span></button>
+                        <button class="chip">Verified</button>
+                        <button class="chip">Needs action</button>
+                        <button class="chip"><i data-lucide="sparkles"></i> Featured</button>
+                    </div>
+                    <div class="dropzone" onclick="toast('File picker opened','info')">
+                        <div class="orb"><i data-lucide="upload-cloud"></i></div>
+                        <strong>Drop files or click to upload</strong>
+                        <span>Accepted: PDF, JPG, PNG · Max 10 MB</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. TABS -->
+            <section class="section" id="s-tabs">
+                <div class="sec-head"><span class="idx">05</span>
+                    <h2>Tabs & Segmented</h2>
+                    <p>Pill tabs and inline segmented control</p>
+                </div>
+                <div class="sec-body">
+                    <div class="tabs">
+                        <button class="tab active" onclick="selectTab(this)"><i data-lucide="layout-grid"></i>
+                            Overview</button>
+                        <button class="tab" onclick="selectTab(this)"><i data-lucide="users"></i> Contestants</button>
+                        <button class="tab" onclick="selectTab(this)"><i data-lucide="wallet"></i> Finance</button>
+                        <button class="tab" onclick="selectTab(this)"><i data-lucide="settings"></i> Settings</button>
+                    </div>
+                    <div class="segmented">
+                        <button class="active" onclick="selectSeg(this)">Day</button>
+                        <button onclick="selectSeg(this)">Week</button>
+                        <button onclick="selectSeg(this)">Month</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 6. TABLE -->
+            <section class="section" id="s-table">
+                <div class="sec-head"><span class="idx">06</span>
+                    <h2>Data Table</h2>
+                    <p>Sortable, selectable, with footer</p>
+                </div>
+                <div class="sec-body">
+                    <div class="table">
+                        <div class="table-head">
+                            <span></span>
+                            <span class="sortable active" data-sort="name">Name <i
+                                    data-lucide="arrow-up-down"></i></span>
+                            <span class="sortable" data-sort="role">Role <i data-lucide="arrow-up-down"></i></span>
+                            <span class="sortable col-status" data-sort="status">Status <i
+                                    data-lucide="arrow-up-down"></i></span>
+                            <span class="sortable" data-sort="score">Score <i data-lucide="arrow-up-down"></i></span>
+                            <span></span>
+                        </div>
+                        <div id="tableBody"></div>
+                        <div class="table-foot">
+                            <span id="tableCount">0 selected · 6 rows</span>
+                            <div class="pager">
+                                <button class="pager-btn" aria-label="Previous"><i
+                                        data-lucide="chevron-left"></i></button>
+                                <span>Page 1 of 1</span>
+                                <button class="pager-btn" aria-label="Next"><i data-lucide="chevron-right"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 7. LIST VIEW -->
+            <section class="section" id="s-list">
+                <div class="sec-head"><span class="idx">07</span>
+                    <h2>List View</h2>
+                    <p>Compact vertical rows for mobile or side panels</p>
+                </div>
+                <div class="sec-body">
+                    <div class="list-view">
+                        <div class="list-row" onclick="toast('Opened thread · Ananya Sharma','info')">
+                            <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=120&auto=format&fit=crop"
+                                alt="" />
+                            <div class="list-body"><strong>Ananya Sharma</strong><span>KYC · Re-upload requested</span>
+                            </div>
+                            <span class="list-meta">41m</span>
+                        </div>
+                        <div class="list-row" onclick="toast('Opened thread · Priya Desai','info')">
+                            <img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=120&auto=format&fit=crop"
+                                alt="" />
+                            <div class="list-body"><strong>Priya Desai</strong><span>Payment pending · ₹1,500</span>
+                            </div>
+                            <span class="list-meta">1d</span>
+                        </div>
+                        <div class="list-row" onclick="toast('Opened thread · Sneha Kulkarni','info')">
+                            <img src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=120&auto=format&fit=crop"
+                                alt="" />
+                            <div class="list-body"><strong>Sneha Kulkarni</strong><span>Portfolio · Frame 2
+                                    flagged</span></div>
+                            <span class="list-meta">2h</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 8. CALENDAR -->
+            <section class="section" id="s-calendar">
+                <div class="sec-head"><span class="idx">08</span>
+                    <h2>Calendar</h2>
+                    <p>Month grid with today, selection, and event markers</p>
+                </div>
+                <div class="sec-body">
+                    <div class="cal-card">
+                        <div class="cal-head">
+                            <strong id="calMonth">December 2026</strong>
+                            <div class="cal-nav">
+                                <button id="calPrev" aria-label="Previous month"><i
+                                        data-lucide="chevron-left"></i></button>
+                                <button id="calNext" aria-label="Next month"><i
+                                        data-lucide="chevron-right"></i></button>
+                            </div>
+                        </div>
+                        <div class="cal-grid" id="calGrid"></div>
+                    </div>
+                    <div style="font-size:11.5px;font-weight:600;color:var(--muted)">Selected date: <strong id="calSel"
+                            style="color:var(--violet-deep)">16 Dec 2026</strong></div>
+                </div>
+            </section>
+
+            <!-- 9. TIMERS -->
+            <section class="section" id="s-timers">
+                <div class="sec-head"><span class="idx">09</span>
+                    <h2>Timers</h2>
+                    <p>Countdown, stopwatch, and inline SLA chips</p>
+                </div>
+                <div class="sec-body">
+                    <div class="timer-grid">
+                        <div class="timer-card">
+                            <div class="k">Submission closes in</div>
+                            <div class="timer-val" id="countdown">14 : 06 : 42</div>
+                            <div class="timer-sub">Days · Hours · Minutes · Deadline 30 Dec 2026</div>
+                        </div>
+                        <div class="timer-card">
+                            <div class="k">Session stopwatch</div>
+                            <div class="timer-val" id="stopwatch">00:00:00</div>
+                            <div class="timer-sub">Track review session time</div>
+                            <div class="timer-actions">
+                                <button class="timer-btn" id="swStart"><i data-lucide="play"></i> Start</button>
+                                <button class="timer-btn" id="swReset"><i data-lucide="rotate-ccw"></i> Reset</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="demo-row">
+                        <span class="sla-timer"><i data-lucide="clock"></i> 47h 12m remaining</span>
+                        <span class="sla-timer"><i data-lucide="clock"></i> 06h 20m remaining</span>
+                        <span class="sla-timer breach"><i data-lucide="alert-triangle"></i> Breached · 2h ago</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 10. PROGRESS -->
+            <section class="section" id="s-progress">
+                <div class="sec-head"><span class="idx">10</span>
+                    <h2>Progress & Rings</h2>
+                    <p>Bars, circular rings, and stepper</p>
+                </div>
+                <div class="sec-body">
+                    <div class="progress-row"><span class="label">Violet gradient</span>
+                        <div class="progress-bar" style="flex:1">
+                            <div class="progress-fill" style="width:72%"></div>
+                        </div><span class="pct">72%</span>
+                    </div>
+                    <div class="progress-row"><span class="label">Gold gradient</span>
+                        <div class="progress-bar" style="flex:1">
+                            <div class="progress-fill gold" style="width:48%"></div>
+                        </div><span class="pct">48%</span>
+                    </div>
+                    <div class="progress-row"><span class="label">Mint gradient</span>
+                        <div class="progress-bar" style="flex:1">
+                            <div class="progress-fill mint" style="width:91%"></div>
+                        </div><span class="pct">91%</span>
+                    </div>
+
+                    <div class="ring-row">
+                        <div class="ring-card">
+                            <div class="ring">
+                                <svg width="74" height="74" viewBox="0 0 74 74">
+                                    <defs>
+                                        <linearGradient id="rg1" x1="0" y1="0" x2="1" y2="1">
+                                            <stop offset="0%" stop-color="#7c5cff" />
+                                            <stop offset="100%" stop-color="#5fd4ff" />
+                                        </linearGradient>
+                                    </defs>
+                                    <circle cx="37" cy="37" r="30" fill="none" stroke="rgba(124,92,255,.12)"
+                                        stroke-width="7" />
+                                    <circle cx="37" cy="37" r="30" fill="none" stroke="url(#rg1)" stroke-width="7"
+                                        stroke-linecap="round" stroke-dasharray="188.5" stroke-dashoffset="47"
+                                        transform="rotate(-90 37 37)" />
+                                </svg>
+                                <div class="val">75%</div>
+                            </div>
+                            <div class="ring-copy"><strong>Verification</strong><span>186 of 248</span></div>
+                        </div>
+                        <div class="ring-card">
+                            <div class="ring">
+                                <svg width="74" height="74" viewBox="0 0 74 74">
+                                    <defs>
+                                        <linearGradient id="rg2" x1="0" y1="0" x2="1" y2="1">
+                                            <stop offset="0%" stop-color="#4fd8b2" />
+                                            <stop offset="100%" stop-color="#5eead4" />
+                                        </linearGradient>
+                                    </defs>
+                                    <circle cx="37" cy="37" r="30" fill="none" stroke="rgba(124,92,255,.12)"
+                                        stroke-width="7" />
+                                    <circle cx="37" cy="37" r="30" fill="none" stroke="url(#rg2)" stroke-width="7"
+                                        stroke-linecap="round" stroke-dasharray="188.5" stroke-dashoffset="17"
+                                        transform="rotate(-90 37 37)" />
+                                </svg>
+                                <div class="val">91%</div>
+                            </div>
+                            <div class="ring-copy"><strong>SLA met</strong><span>within 48h</span></div>
+                        </div>
+                    </div>
+
+                    <div class="stepper">
+                        <span class="step done"><span class="b"><i data-lucide="check"
+                                    style="width:11px;height:11px"></i></span> Eligibility</span>
+                        <span class="step-line"></span>
+                        <span class="step done"><span class="b"><i data-lucide="check"
+                                    style="width:11px;height:11px"></i></span> Registration</span>
+                        <span class="step-line"></span>
+                        <span class="step active"><span class="b">3</span> Portfolio</span>
+                        <span class="step-line"></span>
+                        <span class="step"><span class="b">4</span> ID & Docs</span>
+                        <span class="step-line"></span>
+                        <span class="step"><span class="b">5</span> Submit</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 11. DRAG & DROP -->
+            <section class="section" id="s-drag">
+                <div class="sec-head"><span class="idx">11</span>
+                    <h2>Drag & Drop</h2>
+                    <p>Reorderable list with rank indicator</p>
+                </div>
+                <div class="sec-body">
+                    <div class="dd-list" id="ddList"></div>
+                    <div style="font-size:11px;font-weight:600;color:var(--muted)">Drag any row to reorder the
+                        shortlist.</div>
+                </div>
+            </section>
+
+            <!-- 12. NOTIFICATIONS -->
+            <section class="section" id="s-notifications">
+                <div class="sec-head"><span class="idx">12</span>
+                    <h2>Notifications</h2>
+                    <p>Slide-in toasts with semantic tones</p>
+                </div>
+                <div class="sec-body">
+                    <div class="demo-row">
+                        <button class="btn btn-mint btn-sm"
+                            onclick="toast('Application saved successfully','success')">Success toast</button>
+                        <button class="btn btn-rose btn-sm" onclick="toast('Payment verification failed','error')">Error
+                            toast</button>
+                        <button class="btn btn-gold btn-sm" onclick="toast('KYC re-upload required','warning')">Warning
+                            toast</button>
+                        <button class="btn btn-primary btn-sm"
+                            onclick="toast('Dispatch scheduled for 6 PM','info')">Info toast</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 13. POPUPS -->
+            <section class="section" id="s-popups">
+                <div class="sec-head"><span class="idx">13</span>
+                    <h2>Popups & Modals</h2>
+                    <p>Success, warning, confirm, prompt, and bottom sheet</p>
+                </div>
+                <div class="sec-body">
+                    <div class="demo-row">
+                        <button class="btn btn-mint btn-sm" onclick="openModal('success')"><i data-lucide="check"></i>
+                            Success</button>
+                        <button class="btn btn-gold btn-sm" onclick="openModal('warning')"><i
+                                data-lucide="alert-triangle"></i> Warning</button>
+                        <button class="btn btn-rose btn-sm" onclick="openModal('danger')"><i data-lucide="trash-2"></i>
+                            Confirm delete</button>
+                        <button class="btn btn-primary btn-sm" onclick="openModal('prompt')"><i
+                                data-lucide="message-square"></i> Prompt</button>
+                        <button class="btn btn-ghost btn-sm" onclick="openSheet()"><i data-lucide="layers"></i> Bottom
+                            sheet</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 14. BANNERS -->
+            <section class="section" id="s-banners">
+                <div class="sec-head"><span class="idx">14</span>
+                    <h2>Banners & Callouts</h2>
+                    <p>Inline contextual feedback</p>
+                </div>
+                <div class="sec-body">
+                    <div class="banner info"><span class="b-orb"><i data-lucide="info"></i></span>
+                        <div><strong>New edition ready</strong>Miss Karnataka 2028 draft is available for configuration.
+                        </div>
+                    </div>
+                    <div class="banner success"><span class="b-orb"><i data-lucide="check"></i></span>
+                        <div><strong>Identity verified</strong>Ananya Sharma has been cleared for the next stage.</div>
+                    </div>
+                    <div class="banner warning"><span class="b-orb"><i data-lucide="alert-triangle"></i></span>
+                        <div><strong>5 SLA items breaching</strong>KYC items over 48h in queue need organizer attention.
+                        </div>
+                    </div>
+                    <div class="banner danger"><span class="b-orb"><i data-lucide="x"></i></span>
+                        <div><strong>Payment failed</strong>Priya Desai's ₹1,500 entry fee could not be reconciled.
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 15. AVATARS -->
+            <section class="section" id="s-avatars">
+                <div class="sec-head"><span class="idx">15</span>
+                    <h2>Avatars</h2>
+                    <p>Single with status, and stacked groups</p>
+                </div>
+                <div class="sec-body">
+                    <div class="demo-row">
+                        <span class="avatar-single"><img
+                                src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=120&auto=format&fit=crop"
+                                alt="" /><span class="status"></span></span>
+                        <span class="avatar-single"><img
+                                src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=120&auto=format&fit=crop"
+                                alt="" /><span class="status away"></span></span>
+                        <span class="avatar-single"><img
+                                src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?q=80&w=120&auto=format&fit=crop"
+                                alt="" /><span class="status offline"></span></span>
+                        <span style="flex:1"></span>
+                        <div class="avatar-group">
+                            <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=120&auto=format&fit=crop"
+                                alt="" />
+                            <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=120&auto=format&fit=crop"
+                                alt="" />
+                            <img src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?q=80&w=120&auto=format&fit=crop"
+                                alt="" />
+                            <span class="more">+4</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 16. ACCORDION -->
+            <section class="section" id="s-accordion">
+                <div class="sec-head"><span class="idx">16</span>
+                    <h2>Accordion</h2>
+                    <p>Expandable sections for FAQs and details</p>
+                </div>
+                <div class="sec-body">
+                    <div class="accordion" id="accordion">
+                        <div class="acc-item open">
+                            <div class="acc-head" onclick="toggleAcc(this)">How are KYC documents stored?<i
+                                    data-lucide="chevron-down"></i></div>
+                            <div class="acc-body">Documents are encrypted at rest in the S3 vault, accessed only via
+                                short-lived signed tickets, and automatically purged after 365 days.</div>
+                        </div>
+                        <div class="acc-item">
+                            <div class="acc-head" onclick="toggleAcc(this)">What happens if a judge misses a score?<i
+                                    data-lucide="chevron-down"></i></div>
+                            <div class="acc-body">The scoring system auto-reminds the judge after 24h. If still missing
+                                before lock, the contestant's average is calculated from the remaining panel sheets.
+                            </div>
+                        </div>
+                        <div class="acc-item">
+                            <div class="acc-head" onclick="toggleAcc(this)">Can contestants change their audition
+                                slot?<i data-lucide="chevron-down"></i></div>
+                            <div class="acc-body">Yes — organizers can move contestants between slots from the Arrivals
+                                Desk as long as capacity allows and the room schedule isn't locked.</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 17. EMPTY & SKELETON -->
+            <section class="section" id="s-empty">
+                <div class="sec-head"><span class="idx">17</span>
+                    <h2>Empty & Skeleton</h2>
+                    <p>Zero-state messaging and loading placeholders</p>
+                </div>
+                <div class="sec-body">
+                    <div class="card-grid">
+                        <div class="glass-card">
+                            <div class="empty">
+                                <div class="empty-orb"><i data-lucide="inbox"></i></div>
+                                <h4>All caught up</h4>
+                                <p>No contestants are waiting in this queue right now.</p>
+                                <button class="btn btn-ghost btn-sm" onclick="toast('Refreshed queue','info')"><i
+                                        data-lucide="refresh-cw"></i> Refresh</button>
+                            </div>
+                        </div>
+                        <div class="glass-card">
+                            <div class="skeleton-grid">
+                                <div class="sk-row">
+                                    <div class="sk sk-avatar"></div>
+                                    <div style="flex:1;display:flex;flex-direction:column;gap:6px">
+                                        <div class="sk sk-line w60"></div>
+                                        <div class="sk sk-line w40"></div>
+                                    </div>
+                                </div>
+                                <div class="sk sk-line w80"></div>
+                                <div class="sk sk-line w60"></div>
+                                <div class="sk-row" style="margin-top:6px">
+                                    <div class="sk sk-avatar"></div>
+                                    <div style="flex:1;display:flex;flex-direction:column;gap:6px">
+                                        <div class="sk sk-line w60"></div>
+                                        <div class="sk sk-line w40"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 18. MOTION LAB -->
+            <section class="section" id="s-motion">
+                <div class="sec-head"><span class="idx">18</span>
+                    <h2>Motion Lab</h2>
+                    <p>Click any tile to replay its animation</p>
+                </div>
+                <div class="sec-body">
+                    <div class="motion-grid">
+                        <div class="motion-item" onclick="replay(this,'m-fadeup')">
+                            <div class="motion-dot"></div>Fade Up
+                        </div>
+                        <div class="motion-item" onclick="replay(this,'m-scalein')">
+                            <div class="motion-dot"></div>Scale In
+                        </div>
+                        <div class="motion-item" onclick="replay(this,'m-slideleft')">
+                            <div class="motion-dot"></div>Slide Left
+                        </div>
+                        <div class="motion-item" onclick="toast('Pulse toggled','info')">
+                            <div class="motion-dot m-pulse"></div>Pulse
+                        </div>
+                        <div class="motion-item" onclick="toast('Bounce toggled','info')">
+                            <div class="motion-dot m-bounce"></div>Bounce
+                        </div>
+                        <div class="motion-item" onclick="toast('Wiggle toggled','info')">
+                            <div class="motion-dot m-wiggle"></div>Wiggle
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 19. UTILITIES -->
+            <section class="section" id="s-utils">
+                <div class="sec-head"><span class="idx">19</span>
+                    <h2>Utility Classes</h2>
+                    <p>Design tokens as composable class names</p>
+                </div>
+                <div class="sec-body">
+                    <div class="util-grid">
+                        <span class="util-chip">.btn-primary</span>
+                        <span class="util-chip">.btn-gold</span>
+                        <span class="util-chip">.btn-mint</span>
+                        <span class="util-chip">.btn-rose</span>
+                        <span class="util-chip">.btn-ghost</span>
+                        <span class="util-chip">.btn-outline</span>
+                        <span class="util-chip">.pill.ok</span>
+                        <span class="util-chip">.pill.warn</span>
+                        <span class="util-chip">.pill.err</span>
+                        <span class="util-chip">.pill.violet</span>
+                        <span class="util-chip">.pill.gold</span>
+                        <span class="util-chip">.glass-card</span>
+                        <span class="util-chip">.stat-card.k1</span>
+                        <span class="util-chip">.switch.on</span>
+                        <span class="util-chip">.checkbox.on</span>
+                        <span class="util-chip">.radio.on</span>
+                        <span class="util-chip">.toast.success</span>
+                        <span class="util-chip">.banner.warning</span>
+                        <span class="util-chip">.timer-card</span>
+                        <span class="util-chip">.progress-fill</span>
+                        <span class="util-chip">.sla-timer.breach</span>
+                        <span class="util-chip">.empty-orb</span>
+                        <span class="util-chip">.sk</span>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- ============================================================
+     MODAL SHELL
+     ============================================================ -->
+    <div class="modal-scrim" id="modalScrim" role="dialog" aria-modal="true">
+        <div class="modal" id="modalBody"></div>
+    </div>
+
+    <!-- ============================================================
+     BOTTOM SHEET
+     ============================================================ -->
+    <div class="modal-scrim" id="sheetScrim" role="dialog" aria-modal="true"></div>
+    <div class="sheet" id="sheet">
+        <div class="sheet-handle"></div>
+        <h3>Announcement preview</h3>
+        <p>This is how contestants will see the dispatch inside the app. Swipe down or tap the scrim to dismiss.</p>
+        <div class="glass-card" style="margin-bottom:14px">
+            <span class="pill violet" style="margin-bottom:8px">OFFICIAL DISPATCH</span>
+            <strong style="display:block;font-size:14px;font-weight:800;margin-bottom:4px">Bengaluru Auditions · 15
+                Mar</strong>
+            <p style="font-size:12px;color:var(--muted);line-height:1.5">Your city audition slot is confirmed for 15 Mar
+                at 9:30 AM, Palace Grounds. Please arrive 20 minutes early with a valid ID.</p>
+        </div>
+        <div class="modal-actions">
+            <button class="btn btn-ghost btn-block" onclick="closeSheet()">Close</button>
+            <button class="btn btn-primary btn-block" onclick="closeSheet();toast('Dispatch sent','success')">Send
+                now</button>
+        </div>
+    </div>
+
+    <script>
+        /* ============================================================
+           UTILITIES
+           ============================================================ */
+        const $ = s => document.querySelector(s);
+        const $$ = s => Array.from(document.querySelectorAll(s));
+
+        /* ---------- TOASTS ---------- */
+        const ICONS = { success: 'check', error: 'x', warning: 'alert-triangle', info: 'info' };
+        function toast(msg, tone = 'info') {
+            const stack = $('#toastStack');
+            const el = document.createElement('div');
+            el.className = `toast ${tone}`;
+            el.innerHTML = `
+    <span class="orb"><i data-lucide="${ICONS[tone] || 'info'}"></i></span>
+    <span class="msg">${msg}</span>
+    <button class="x" aria-label="Dismiss"><i data-lucide="x"></i></button>
+  `;
+            stack.appendChild(el);
+            lucide.createIcons();
+            requestAnimationFrame(() => el.classList.add('show'));
+            const remove = () => {
+                el.classList.remove('show');
+                setTimeout(() => el.remove(), 350);
+            };
+            el.querySelector('.x').addEventListener('click', remove);
+            setTimeout(remove, 3200);
+        }
+
+        /* ---------- SIDE NAV ---------- */
+        $$('.nav-item').forEach(item => {
+            item.addEventListener('click', () => {
+                $$('.nav-item').forEach(i => i.classList.remove('active'));
+                item.classList.add('active');
+                const target = document.getElementById(item.dataset.target);
+                if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+        });
+
+        /* ---------- TAB / SEGMENTED / RADIO ---------- */
+        function selectTab(btn) {
+            const parent = btn.closest('.tabs');
+            parent.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            btn.classList.add('active');
+        }
+        function selectSeg(btn) {
+            const parent = btn.closest('.segmented');
+            parent.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        }
+        function toggleRadio(el) {
+            const parent = el.parentElement;
+            parent.querySelectorAll('.radio').forEach(r => r.classList.remove('on'));
+            el.classList.add('on');
+        }
+
+        /* ---------- TABLE ---------- */
+        const TABLE = [
+            { name: 'Ananya Sharma', code: 'MK27-811FFB', role: 'Bengaluru', status: 'Verified', tone: 'ok', score: 92, avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=80&auto=format&fit=crop' },
+            { name: 'Tara Shetty', code: 'MK27-8A09C5', role: 'Mangaluru', status: 'Finalist', tone: 'gold', score: 96, avatar: 'https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=80&auto=format&fit=crop' },
+            { name: 'Priya Desai', code: 'MK27-4C21A9', role: 'Mysuru', status: 'Pending', tone: 'warn', score: 87, avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=80&auto=format&fit=crop' },
+            { name: 'Meera Nair', code: 'MK27-2B45F1', role: 'Bengaluru', status: 'Action', tone: 'err', score: 84, avatar: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?q=80&w=80&auto=format&fit=crop' },
+            { name: 'Sneha Kulkarni', code: 'MK27-9E77D0', role: 'Hubballi', status: 'Verified', tone: 'ok', score: 85, avatar: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=80&auto=format&fit=crop' },
+            { name: 'Kavya Reddy', code: 'MK27-7A10C3', role: 'Mysuru', status: 'Verified', tone: 'ok', score: 81, avatar: 'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?q=80&w=80&auto=format&fit=crop' }
+        ];
+
+        let tableState = { sortBy: 'name', sortDir: 1, selected: new Set() };
+
+        function renderTable() {
+            const sorted = [...TABLE].sort((a, b) => {
+                const key = tableState.sortBy === 'status' ? 'status' : tableState.sortBy;
+                const av = a[key], bv = b[key];
+                if (typeof av === 'number') return (av - bv) * tableState.sortDir;
+                return String(av).localeCompare(String(bv)) * tableState.sortDir;
+            });
+
+            $('#tableBody').innerHTML = sorted.map(r => `
+    <div class="table-row ${tableState.selected.has(r.code) ? 'selected' : ''}" data-code="${r.code}">
+      <span class="checkbox ${tableState.selected.has(r.code) ? 'on' : ''}" data-check="${r.code}">
+        <i data-lucide="check"></i>
+      </span>
+      <span class="t-name">
+        <img src="${r.avatar}" alt="" />
+        <strong>${r.name}</strong>
+      </span>
+      <span class="col-role" style="font-size:11px;font-weight:600;color:var(--muted)">${r.role}</span>
+      <span class="col-status"><span class="pill ${r.tone}">${r.status}</span></span>
+      <span class="t-score">${r.score}</span>
+      <button class="btn-icon" style="width:28px;height:28px" aria-label="Open ${r.name}">
+        <i data-lucide="chevron-right"></i>
+      </button>
+    </div>
+  `).join('');
+
+            lucide.createIcons();
+
+            $$('#tableBody .table-row').forEach(row => {
+                row.addEventListener('click', e => {
+                    const check = e.target.closest('[data-check]');
+                    if (check) {
+                        const code = check.dataset.check;
+                        if (tableState.selected.has(code)) tableState.selected.delete(code);
+                        else tableState.selected.add(code);
+                        renderTable();
+                        return;
+                    }
+                    toast(`Opened ${row.querySelector('strong').textContent}`, 'info');
+                });
+            });
+
+            $('#tableCount').textContent = `${tableState.selected.size} selected · ${TABLE.length} rows`;
+        }
+
+        $$('.table-head .sortable').forEach(th => {
+            th.addEventListener('click', () => {
+                const key = th.dataset.sort;
+                if (tableState.sortBy === key) {
+                    tableState.sortDir *= -1;
+                } else {
+                    tableState.sortBy = key;
+                    tableState.sortDir = 1;
+                }
+                $$('.table-head .sortable').forEach(t => t.classList.remove('active'));
+                th.classList.add('active');
+                renderTable();
+            });
+        });
+
+        /* ---------- CALENDAR ---------- */
+        let calState = { year: 2026, month: 11, selected: 16 }; // December 2026 (0-indexed month)
+        const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+        function renderCalendar() {
+            const { year, month, selected } = calState;
+            $('#calMonth').textContent = `${MONTHS[month]} ${year}`;
+
+            const firstDow = new Date(year, month, 1).getDay(); // 0=Sun
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const prevDays = new Date(year, month, 0).getDate();
+            const today = { d: 16, m: 11, y: 2026 };
+            const events = { 15: 1, 22: 1, 28: 1, 30: 1 };
+
+            const dows = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+            let html = dows.map(d => `<div class="cal-dow">${d}</div>`).join('');
+
+            // Leading prev-month days
+            const lead = firstDow; // start Sunday
+            for (let i = lead - 1; i >= 0; i--) {
+                html += `<div class="cal-day dim">${prevDays - i}</div>`;
+            }
+            for (let d = 1; d <= daysInMonth; d++) {
+                const isToday = (d === today.d && month === today.m && year === today.y);
+                const isSel = (d === selected);
+                const hasEvent = !!events[d];
+                html += `<div class="cal-day ${isToday ? 'today' : ''} ${isSel && !isToday ? 'selected' : ''} ${hasEvent ? 'has-event' : ''}" data-day="${d}">${d}</div>`;
+            }
+            // Trailing next-month days to fill grid
+            const totalCells = lead + daysInMonth;
+            const trailing = (7 - totalCells % 7) % 7;
+            for (let i = 1; i <= trailing; i++) {
+                html += `<div class="cal-day dim">${i}</div>`;
+            }
+
+            $('#calGrid').innerHTML = html;
+            $('#calSel').textContent = `${calState.selected} ${MONTHS[calState.month].slice(0, 3)} ${calState.year}`;
+
+            $$('#calGrid .cal-day[data-day]').forEach(day => {
+                day.addEventListener('click', () => {
+                    calState.selected = Number(day.dataset.day);
+                    renderCalendar();
+                });
+            });
+        }
+
+        $('#calPrev').addEventListener('click', () => {
+            calState.month -= 1;
+            if (calState.month < 0) { calState.month = 11; calState.year -= 1; }
+            renderCalendar();
+        });
+        $('#calNext').addEventListener('click', () => {
+            calState.month += 1;
+            if (calState.month > 11) { calState.month = 0; calState.year += 1; }
+            renderCalendar();
+        });
+
+        /* ---------- TIMERS ---------- */
+        let countdownSecs = 14 * 86400 + 6 * 3600 + 42 * 60;
+        function tickCountdown() {
+            countdownSecs = Math.max(0, countdownSecs - 1);
+            const d = Math.floor(countdownSecs / 86400);
+            const h = Math.floor((countdownSecs % 86400) / 3600);
+            const m = Math.floor((countdownSecs % 3600) / 60);
+            const s = countdownSecs % 60;
+            $('#countdown').textContent = `${String(d).padStart(2, '0')} : ${String(h).padStart(2, '0')} : ${String(m).padStart(2, '0')}`;
+        }
+
+        let swRunning = false, swSecs = 0;
+        $('#swStart').addEventListener('click', () => {
+            swRunning = !swRunning;
+            $('#swStart').innerHTML = swRunning
+                ? '<i data-lucide="pause"></i> Pause'
+                : '<i data-lucide="play"></i> Start';
+            lucide.createIcons();
+        });
+        $('#swReset').addEventListener('click', () => {
+            swRunning = false;
+            swSecs = 0;
+            $('#stopwatch').textContent = '00:00:00';
+            $('#swStart').innerHTML = '<i data-lucide="play"></i> Start';
+            lucide.createIcons();
+        });
+
+        setInterval(() => {
+            if (swRunning) {
+                swSecs += 1;
+                const h = String(Math.floor(swSecs / 3600)).padStart(2, '0');
+                const m = String(Math.floor((swSecs % 3600) / 60)).padStart(2, '0');
+                const s = String(swSecs % 60).padStart(2, '0');
+                $('#stopwatch').textContent = `${h}:${m}:${s}`;
+            }
+        }, 1000);
+
+        /* ---------- DRAG & DROP ---------- */
+        const DD = [
+            { id: 'd1', name: 'Tara Shetty', code: 'MK27-8A09C5', avatar: 'https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=120&auto=format&fit=crop' },
+            { id: 'd2', name: 'Ananya Sharma', code: 'MK27-811FFB', avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=120&auto=format&fit=crop' },
+            { id: 'd3', name: 'Priya Desai', code: 'MK27-4C21A9', avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=120&auto=format&fit=crop' },
+            { id: 'd4', name: 'Sneha Kulkarni', code: 'MK27-9E77D0', avatar: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=120&auto=format&fit=crop' }
+        ];
+        let ddState = [...DD];
+        let dragIndex = null;
+
+        function renderDD() {
+            $('#ddList').innerHTML = ddState.map((r, i) => `
+    <div class="dd-item" draggable="true" data-idx="${i}">
+      <span class="dd-handle"><i data-lucide="grip-vertical"></i></span>
+      <img src="${r.avatar}" alt="" />
+      <div class="dd-body">
+        <strong>${r.name}</strong>
+        <span>${r.code}</span>
+      </div>
+      <span class="dd-rank">${String(i + 1).padStart(2, '0')}</span>
+    </div>
+  `).join('');
+            lucide.createIcons();
+
+            $$('#ddList .dd-item').forEach(item => {
+                item.addEventListener('dragstart', () => {
+                    dragIndex = Number(item.dataset.idx);
+                    item.classList.add('dragging');
+                });
+                item.addEventListener('dragend', () => {
+                    item.classList.remove('dragging');
+                    $$('#ddList .dd-item').forEach(i => i.classList.remove('over'));
+                });
+                item.addEventListener('dragover', e => {
+                    e.preventDefault();
+                    item.classList.add('over');
+                });
+                item.addEventListener('dragleave', () => item.classList.remove('over'));
+                item.addEventListener('drop', e => {
+                    e.preventDefault();
+                    const target = Number(item.dataset.idx);
+                    if (dragIndex === null || dragIndex === target) return;
+                    const [moved] = ddState.splice(dragIndex, 1);
+                    ddState.splice(target, 0, moved);
+                    dragIndex = null;
+                    renderDD();
+                    toast(`Moved ${moved.name} to position ${target + 1}`, 'success');
+                });
+            });
+        }
+
+        /* ---------- ACCORDION ---------- */
+        function toggleAcc(head) {
+            const item = head.parentElement;
+            item.classList.toggle('open');
+            // Close others within same accordion (optional single-open behavior)
+            const parent = item.parentElement;
+            parent.querySelectorAll('.acc-item').forEach(i => {
+                if (i !== item) i.classList.remove('open');
+            });
+        }
+
+        /* ---------- MODALS ---------- */
+        const MODAL_CONTENT = {
+            success: {
+                orb: 'success', icon: 'check',
+                title: 'Saved successfully',
+                text: 'Your changes have been stored and synced across the organizer portal.',
+                actions: '<button class="btn btn-ghost btn-block" onclick="closeModal()">Close</button>'
+            },
+            warning: {
+                orb: 'warning', icon: 'alert-triangle',
+                title: 'Heads up',
+                text: 'KYC verification is paused for 5 contestants until documents are re-uploaded.',
+                actions: '<button class="btn btn-ghost btn-block" onclick="closeModal()">Cancel</button><button class="btn btn-gold btn-block" onclick="closeModal();toast(\'Continue pressed\',\'info\')">Continue anyway</button>'
+            },
+            danger: {
+                orb: 'danger', icon: 'trash-2',
+                title: 'Delete this record?',
+                text: 'This action cannot be undone. All associated media will be permanently removed.',
+                actions: '<button class="btn btn-ghost btn-block" onclick="closeModal()">Cancel</button><button class="btn btn-rose btn-block" onclick="closeModal();toast(\'Record deleted\',\'success\')">Delete</button>'
+            },
+            prompt: {
+                orb: 'info', icon: 'message-square',
+                title: 'Add a note',
+                text: 'Write a short note that will be visible to the review team.',
+                body: '<div class="field"><label>Note</label><input type="text" placeholder="e.g., Verified via phone call" /></div>',
+                actions: '<button class="btn btn-ghost btn-block" onclick="closeModal()">Cancel</button><button class="btn btn-primary btn-block" onclick="closeModal();toast(\'Note saved\',\'success\')">Save note</button>'
+            }
+        };
+
+        function openModal(key) {
+            const c = MODAL_CONTENT[key];
+            if (!c) return;
+            $('#modalBody').innerHTML = `
+    <div class="modal-orb ${c.orb}"><i data-lucide="${c.icon}"></i></div>
+    <h3>${c.title}</h3>
+    <p>${c.text}</p>
+    ${c.body || ''}
+    <div class="modal-actions">${c.actions}</div>
+  `;
+            lucide.createIcons();
+            $('#modalScrim').classList.add('open');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            $('#modalScrim').classList.remove('open');
+            if (!$('#sheet').classList.contains('open')) document.body.style.overflow = '';
+        }
+
+        $('#modalScrim').addEventListener('click', e => {
+            if (e.target === $('#modalScrim')) closeModal();
+        });
+
+        /* ---------- BOTTOM SHEET ---------- */
+        function openSheet() {
+            $('#sheet').classList.add('open');
+            $('#sheetScrim').classList.add('open');
+            document.body.style.overflow = 'hidden';
+        }
+        function closeSheet() {
+            $('#sheet').classList.remove('open');
+            $('#sheetScrim').classList.remove('open');
+            if (!$('#modalScrim').classList.contains('open')) document.body.style.overflow = '';
+        }
+        $('#sheetScrim').addEventListener('click', closeSheet);
+
+        /* ---------- MOTION REPLAY ---------- */
+        function replay(el, cls) {
+            el.classList.remove(cls);
+            void el.offsetWidth; // reflow
+            el.classList.add(cls);
+        }
+
+        /* ---------- KEYBOARD ---------- */
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') {
+                closeModal();
+                closeSheet();
+            }
+        });
+
+        /* ---------- BOOT ---------- */
+        renderTable();
+        renderCalendar();
+        renderDD();
+        lucide.createIcons();
+
+        setInterval(tickCountdown, 1000);
+    </script>
+</body>
+
+</html>
