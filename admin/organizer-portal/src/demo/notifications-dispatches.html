@@ -1,0 +1,2187 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Miss Karnataka · Notifications & Dispatches Studio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <style>
+        :root {
+            --ink: #1e1836;
+            --ink-soft: #4a4268;
+            --muted: #8a84a6;
+            --faint: #b3aecb;
+
+            --line: rgba(132, 120, 190, .14);
+            --line-strong: rgba(132, 120, 190, .24);
+
+            --violet: #7c5cff;
+            --violet-soft: #eee9ff;
+            --violet-deep: #2e2168;
+            --cyan: #5fd4ff;
+            --mint: #5eead4;
+            --blush: #ffb8d9;
+            --amber: #e8a23c;
+            --crimson: #e4647a;
+            --emerald: #34b38a;
+
+            --font-display: 'Outfit', sans-serif;
+            --font-body: 'Plus Jakarta Sans', sans-serif;
+            --ease: cubic-bezier(.22, 1, .36, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        html,
+        body {
+            min-height: 100%
+        }
+
+        body {
+            font-family: var(--font-body);
+            font-size: 13px;
+            color: var(--ink);
+            background:
+                radial-gradient(900px 520px at 8% 4%, #c9ecff 0%, transparent 58%),
+                radial-gradient(820px 540px at 92% 12%, #ffd9ec 0%, transparent 58%),
+                radial-gradient(900px 620px at 52% 96%, #e1d8ff 0%, transparent 62%),
+                linear-gradient(135deg, #d9f1ff 0%, #ece4ff 48%, #ffe6f2 100%);
+            min-height: 100vh;
+            padding: 26px;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+
+        button {
+            font-family: inherit;
+            border: 0;
+            background: none;
+            color: inherit;
+            cursor: pointer
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--violet);
+            outline-offset: 2px;
+            border-radius: 12px
+        }
+
+        /* ============================================================
+   APP FRAME + RAIL
+   ============================================================ */
+        .app-frame {
+            max-width: 1440px;
+            margin: 0 auto;
+            min-height: calc(100vh - 52px);
+            border-radius: 42px;
+            background: rgba(255, 255, 255, .56);
+            backdrop-filter: blur(28px);
+            -webkit-backdrop-filter: blur(28px);
+            border: 1.5px solid rgba(255, 255, 255, .9);
+            box-shadow:
+                0 40px 90px rgba(92, 78, 160, .18),
+                0 8px 24px rgba(92, 78, 160, .08),
+                inset 0 2px 0 rgba(255, 255, 255, .95);
+            display: grid;
+            grid-template-columns: 86px minmax(0, 1fr);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .app-frame::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(500px 300px at 82% 0%, rgba(255, 184, 217, .22), transparent 65%),
+                radial-gradient(420px 260px at 24% 100%, rgba(95, 212, 255, .18), transparent 65%);
+            pointer-events: none;
+        }
+
+        .rail {
+            position: relative;
+            z-index: 2;
+            padding: 20px 14px 18px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, .58);
+            border-right: 1px solid rgba(255, 255, 255, .85);
+            box-shadow: inset -1px 0 0 rgba(132, 120, 190, .08);
+        }
+
+        .brand-dot {
+            width: 48px;
+            height: 48px;
+            border-radius: 16px;
+            background: linear-gradient(145deg, #231b47, #17112f);
+            color: #fff;
+            display: grid;
+            place-items: center;
+            font-family: var(--font-display);
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: .02em;
+            box-shadow: 0 10px 22px rgba(35, 27, 71, .28), inset 0 1px 0 rgba(255, 255, 255, .2);
+            margin-bottom: 14px;
+        }
+
+        .rail-btn {
+            position: relative;
+            width: 48px;
+            height: 48px;
+            border-radius: 16px;
+            display: grid;
+            place-items: center;
+            color: var(--ink-soft);
+            background: rgba(255, 255, 255, .5);
+            border: 1px solid rgba(255, 255, 255, .8);
+            box-shadow: 0 6px 14px rgba(120, 108, 185, .08);
+            transition: transform .18s var(--ease), background .18s, color .18s, box-shadow .18s;
+        }
+
+        .rail-btn i[data-lucide] {
+            width: 20px;
+            height: 20px;
+            stroke-width: 1.9
+        }
+
+        .rail-btn:hover {
+            transform: translateY(-2px);
+            background: #fff;
+            color: var(--violet-deep)
+        }
+
+        .rail-btn.active {
+            background: linear-gradient(145deg, #ffffff, #f1ecff);
+            color: var(--violet-deep);
+            border-color: #fff;
+            box-shadow: 0 10px 22px rgba(124, 92, 255, .22), inset 0 1px 0 #fff;
+        }
+
+        .rail-btn.active::after {
+            content: "";
+            position: absolute;
+            right: -15px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 4px;
+            height: 22px;
+            border-radius: 99px;
+            background: var(--violet);
+            box-shadow: 0 0 12px rgba(124, 92, 255, .6);
+        }
+
+        .rail-btn .dot {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--blush);
+            border: 1.5px solid #fff;
+        }
+
+        .rail-spacer {
+            flex: 1
+        }
+
+        .rail-avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            box-shadow: 0 8px 18px rgba(92, 78, 160, .2);
+            object-fit: cover;
+        }
+
+        /* ============================================================
+   MAIN + TOPBAR
+   ============================================================ */
+        .main {
+            position: relative;
+            z-index: 2;
+            padding: 20px 26px 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            min-width: 0;
+        }
+
+        .topbar {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .top-title {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+            flex-wrap: wrap
+        }
+
+        .top-title h1 {
+            font-family: var(--font-display);
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: -.02em;
+            color: var(--ink);
+        }
+
+        .top-title span {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--muted)
+        }
+
+        .top-search {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            height: 40px;
+            padding: 0 14px;
+            width: min(290px, 100%);
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .78);
+            border: 1px solid rgba(255, 255, 255, .95);
+            box-shadow: 0 6px 16px rgba(120, 108, 185, .08);
+        }
+
+        .top-search i[data-lucide] {
+            width: 15px;
+            height: 15px;
+            color: var(--muted)
+        }
+
+        .top-search input {
+            border: 0;
+            outline: 0;
+            background: transparent;
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 500;
+            color: var(--ink);
+            width: 100%;
+        }
+
+        .top-search input::placeholder {
+            color: var(--faint)
+        }
+
+        .pill-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            height: 40px;
+            padding: 0 18px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #8b6dff, #6c4cf5);
+            color: #fff;
+            font-size: 12.5px;
+            font-weight: 700;
+            box-shadow: 0 10px 22px rgba(124, 92, 255, .34), inset 0 1px 0 rgba(255, 255, 255, .35);
+            transition: transform .16s, box-shadow .2s;
+            white-space: nowrap;
+        }
+
+        .pill-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 14px 28px rgba(124, 92, 255, .42)
+        }
+
+        .pill-btn:active {
+            transform: scale(.97)
+        }
+
+        .pill-btn i[data-lucide] {
+            width: 15px;
+            height: 15px
+        }
+
+        .pill-btn.rose {
+            background: linear-gradient(135deg, #ff8f9f, #e4647a);
+            box-shadow: 0 10px 22px rgba(228, 100, 122, .34);
+        }
+
+        .pill-btn.mint {
+            background: linear-gradient(135deg, #4fd8b2, #2fa581);
+            box-shadow: 0 10px 22px rgba(47, 165, 129, .3);
+        }
+
+        /* ============================================================
+   KPI BENTO ROW
+   ============================================================ */
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .kpi-card {
+            position: relative;
+            border-radius: 24px;
+            padding: 15px 17px 14px;
+            color: #fff;
+            border: 1.5px solid rgba(255, 255, 255, .78);
+            box-shadow: 0 14px 28px rgba(100, 86, 170, .18);
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform .2s var(--ease), box-shadow .2s;
+            text-align: left;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 20px 36px rgba(100, 86, 170, .24)
+        }
+
+        .kpi-card::before {
+            content: "";
+            position: absolute;
+            inset: -32% -18% auto auto;
+            width: 130px;
+            height: 130px;
+            background: radial-gradient(circle, rgba(255, 255, 255, .45), transparent 68%);
+            pointer-events: none;
+        }
+
+        .kpi-card.k1 {
+            background: linear-gradient(150deg, #b79dff 0%, #8a70ff 48%, #6c8cff 100%)
+        }
+
+        .kpi-card.k2 {
+            background: linear-gradient(150deg, #73dcff 0%, #57d0f0 48%, #5be0b6 100%)
+        }
+
+        .kpi-card.k3 {
+            background: linear-gradient(150deg, #ffc48a 0%, #ff9f8f 50%, #ff8fb8 100%)
+        }
+
+        .kpi-card.k4 {
+            background: linear-gradient(150deg, #ffa8d8 0%, #e69bff 50%, #b59bff 100%)
+        }
+
+        .kpi-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between
+        }
+
+        .kpi-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, .26);
+            display: grid;
+            place-items: center;
+            backdrop-filter: blur(6px);
+        }
+
+        .kpi-icon i[data-lucide] {
+            width: 17px;
+            height: 17px
+        }
+
+        .kpi-num {
+            font-family: var(--font-display);
+            font-size: 32px;
+            font-weight: 800;
+            line-height: 1;
+            margin-top: 10px;
+            letter-spacing: -.02em;
+            font-variant-numeric: tabular-nums;
+            text-shadow: 0 2px 10px rgba(38, 24, 90, .16);
+        }
+
+        .kpi-label {
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            opacity: .95;
+            margin-top: 4px;
+        }
+
+        .kpi-sub {
+            font-size: 10.5px;
+            font-weight: 600;
+            opacity: .84;
+            margin-top: 2px
+        }
+
+        /* ============================================================
+   WORKSPACE GRID
+   ============================================================ */
+        .workspace {
+            display: grid;
+            grid-template-columns: 310px minmax(0, 1fr);
+            gap: 16px;
+            align-items: start;
+        }
+
+        /* ---------- Left Column ---------- */
+        .side-col {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            position: sticky;
+            top: 16px;
+        }
+
+        .pulse-card {
+            border-radius: 28px;
+            background: rgba(255, 255, 255, .76);
+            border: 1.5px solid #fff;
+            box-shadow: 0 16px 36px rgba(110, 96, 180, .1), inset 0 1px 0 #fff;
+            padding: 18px;
+        }
+
+        .pulse-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px
+        }
+
+        .pulse-head h3 {
+            font-family: var(--font-display);
+            font-size: 17px;
+            font-weight: 800;
+            color: var(--ink)
+        }
+
+        .pulse-body {
+            display: flex;
+            align-items: center;
+            gap: 14px
+        }
+
+        .ring {
+            position: relative;
+            width: 82px;
+            height: 82px;
+            flex: 0 0 82px
+        }
+
+        .ring svg {
+            transform: rotate(-90deg)
+        }
+
+        .ring .val {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            font-family: var(--font-display);
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--violet-deep);
+        }
+
+        .pulse-copy strong {
+            display: block;
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--ink)
+        }
+
+        .pulse-copy span {
+            display: block;
+            font-size: 10.5px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 3px;
+            line-height: 1.4
+        }
+
+        .pulse-tags {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-top: 12px
+        }
+
+        .mini-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 8px;
+            border-radius: 999px;
+            font-size: 9.5px;
+            font-weight: 800;
+        }
+
+        .mini-pill.ok {
+            background: #e9fbf3;
+            color: #1f8a64
+        }
+
+        .mini-pill.warn {
+            background: #fff4df;
+            color: #b57318
+        }
+
+        .mini-pill.violet {
+            background: var(--violet-soft);
+            color: var(--violet-deep)
+        }
+
+        .seg-card {
+            border-radius: 28px;
+            background: rgba(255, 255, 255, .76);
+            border: 1.5px solid #fff;
+            box-shadow: 0 16px 36px rgba(110, 96, 180, .1), inset 0 1px 0 #fff;
+            padding: 18px;
+        }
+
+        .seg-card h3 {
+            font-family: var(--font-display);
+            font-size: 17px;
+            font-weight: 800;
+            color: var(--ink);
+            margin-bottom: 10px
+        }
+
+        .seg-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 0;
+            border-bottom: 1px dashed var(--line);
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--muted);
+            cursor: pointer;
+        }
+
+        .seg-row:last-of-type {
+            border-bottom: 0
+        }
+
+        .seg-row strong {
+            color: var(--ink);
+            font-weight: 800;
+            font-variant-numeric: tabular-nums
+        }
+
+        .seg-row:hover {
+            color: var(--violet-deep)
+        }
+
+        .seg-note {
+            margin-top: 10px;
+            padding: 9px 11px;
+            border-radius: 13px;
+            background: var(--violet-soft);
+            border: 1px solid #fff;
+            font-size: 10.5px;
+            font-weight: 600;
+            color: var(--violet-deep);
+            line-height: 1.4;
+        }
+
+        .channel-strip {
+            border-radius: 24px;
+            padding: 14px 16px;
+            background: linear-gradient(125deg, rgba(124, 92, 255, .12), rgba(95, 212, 255, .14));
+            border: 1.5px solid #fff;
+            box-shadow: 0 10px 22px rgba(110, 96, 180, .08);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .ch-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--ink-soft)
+        }
+
+        .ch-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 10px;
+            font-weight: 800;
+            color: #1f8a64
+        }
+
+        .ch-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--emerald)
+        }
+
+        /* ---------- Right Studio ---------- */
+        .studio-panel {
+            border-radius: 30px;
+            background: rgba(255, 255, 255, .74);
+            border: 1.5px solid #fff;
+            box-shadow: 0 18px 40px rgba(110, 96, 180, .12), inset 0 1px 0 #fff;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .studio-panel::before {
+            content: "";
+            position: absolute;
+            inset: -70px -50px auto auto;
+            width: 240px;
+            height: 240px;
+            background: radial-gradient(circle, rgba(124, 92, 255, .1), transparent 65%);
+            pointer-events: none;
+        }
+
+        .studio-head {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+            padding: 20px 22px 14px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .studio-kicker {
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: .15em;
+            text-transform: uppercase;
+            color: var(--violet);
+        }
+
+        .studio-head h2 {
+            font-family: var(--font-display);
+            font-size: 26px;
+            font-weight: 800;
+            letter-spacing: -.02em;
+            color: var(--ink);
+            margin-top: 4px;
+            line-height: 1.05;
+        }
+
+        .studio-sub {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 3px
+        }
+
+        .studio-tabs {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            align-items: center
+        }
+
+        .tab {
+            height: 31px;
+            padding: 0 13px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .72);
+            border: 1px solid rgba(255, 255, 255, .95);
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--muted);
+            transition: all .16s;
+        }
+
+        .tab:hover {
+            color: var(--ink);
+            background: #fff
+        }
+
+        .tab.active {
+            background: var(--violet-deep);
+            color: #fff;
+            border-color: var(--violet-deep);
+            box-shadow: 0 6px 14px rgba(46, 33, 104, .2);
+        }
+
+        .dispatch-list {
+            padding: 16px 20px 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .d-card {
+            display: grid;
+            grid-template-columns: 46px minmax(0, 1fr) auto;
+            gap: 14px;
+            align-items: center;
+            padding: 14px 16px;
+            border-radius: 22px;
+            background: rgba(255, 255, 255, .86);
+            border: 1.5px solid #fff;
+            box-shadow: 0 8px 20px rgba(110, 96, 180, .08);
+            cursor: pointer;
+            transition: transform .16s var(--ease), box-shadow .18s, border-color .18s;
+            text-align: left;
+            width: 100%;
+        }
+
+        .d-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 28px rgba(110, 96, 180, .15)
+        }
+
+        .d-card.selected {
+            border-color: rgba(124, 92, 255, .55);
+            box-shadow: 0 10px 22px rgba(124, 92, 255, .2), 0 0 0 3px rgba(124, 92, 255, .12);
+        }
+
+        .d-icon {
+            width: 46px;
+            height: 46px;
+            border-radius: 15px;
+            flex: 0 0 46px;
+            display: grid;
+            place-items: center;
+            color: #fff;
+            box-shadow: 0 8px 16px rgba(92, 78, 160, .16);
+        }
+
+        .d-icon.i1 {
+            background: linear-gradient(145deg, #b79dff, #7c5cff)
+        }
+
+        .d-icon.i2 {
+            background: linear-gradient(145deg, #73dcff, #44b8f0)
+        }
+
+        .d-icon.i3 {
+            background: linear-gradient(145deg, #ffc48a, #e8a23c)
+        }
+
+        .d-icon.i4 {
+            background: linear-gradient(145deg, #ffa8d8, #e4647a)
+        }
+
+        .d-icon i[data-lucide] {
+            width: 20px;
+            height: 20px
+        }
+
+        .d-main {
+            min-width: 0
+        }
+
+        .d-top {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            flex-wrap: wrap
+        }
+
+        .d-title {
+            font-family: var(--font-display);
+            font-size: 15.5px;
+            font-weight: 800;
+            color: var(--ink)
+        }
+
+        .d-aud {
+            font-size: 10px;
+            font-weight: 800;
+            color: var(--violet-deep);
+            background: var(--violet-soft);
+            padding: 3px 8px;
+            border-radius: 999px
+        }
+
+        .d-text {
+            font-size: 11.5px;
+            font-weight: 500;
+            color: var(--muted);
+            margin-top: 4px;
+            line-height: 1.4;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .d-stripe {
+            margin-top: 7px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 8px;
+            border-radius: 9px;
+            background: repeating-linear-gradient(-45deg, rgba(255, 255, 255, .85) 0 5px, rgba(235, 232, 252, .68) 5px 10px);
+            border: 1px solid rgba(255, 255, 255, .95);
+            font-size: 9.5px;
+            font-weight: 700;
+            color: var(--ink-soft);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .d-stripe i[data-lucide] {
+            width: 11px;
+            height: 11px;
+            color: var(--violet);
+            flex: 0 0 11px
+        }
+
+        .d-side {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 6px
+        }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            height: 22px;
+            padding: 0 9px;
+            border-radius: 999px;
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .pill.ok {
+            background: #e9fbf3;
+            color: #1f8a64
+        }
+
+        .pill.warn {
+            background: #fff4df;
+            color: #b57318
+        }
+
+        .pill.violet {
+            background: var(--violet-soft);
+            color: var(--violet-deep)
+        }
+
+        .pill.err {
+            background: #ffeaf0;
+            color: #c84b66
+        }
+
+        .pill.dim {
+            background: #f3f2fb;
+            color: var(--muted)
+        }
+
+        .d-metric {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: var(--muted);
+            font-variant-numeric: tabular-nums
+        }
+
+        .empty-state {
+            padding: 40px 20px;
+            text-align: center;
+            color: var(--muted);
+            font-weight: 600;
+        }
+
+        /* ============================================================
+   MODALS
+   ============================================================ */
+        .modal-scrim {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: grid;
+            place-items: center;
+            padding: 20px;
+            background: rgba(46, 33, 104, .32);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .24s ease;
+        }
+
+        .modal-scrim.open {
+            opacity: 1;
+            pointer-events: auto
+        }
+
+        .modal-card {
+            width: min(480px, 100%);
+            max-height: 90vh;
+            overflow-y: auto;
+            border-radius: 30px;
+            background: rgba(255, 255, 255, .95);
+            border: 1.5px solid #fff;
+            box-shadow: 0 30px 80px rgba(46, 33, 104, .32);
+            padding: 22px;
+            transform: scale(.94);
+            opacity: 0;
+            transition: transform .32s var(--ease), opacity .22s ease;
+        }
+
+        .modal-scrim.open .modal-card {
+            transform: scale(1);
+            opacity: 1
+        }
+
+        .composer-card {
+            width: min(760px, 100%);
+            max-height: 92vh;
+            overflow-y: auto;
+            border-radius: 30px;
+            background: rgba(255, 255, 255, .95);
+            border: 1.5px solid #fff;
+            box-shadow: 0 30px 80px rgba(46, 33, 104, .32);
+            padding: 22px;
+            transform: scale(.94);
+            opacity: 0;
+            transition: transform .32s var(--ease), opacity .22s ease;
+        }
+
+        .modal-scrim.open .composer-card {
+            transform: scale(1);
+            opacity: 1
+        }
+
+        .composer-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.15fr) minmax(260px, .85fr);
+            gap: 18px;
+            margin-top: 12px;
+        }
+
+        .form-grid {
+            display: grid;
+            gap: 10px
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 4px
+        }
+
+        .field label {
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            color: var(--muted)
+        }
+
+        .field input,
+        .field select,
+        .field textarea {
+            width: 100%;
+            border-radius: 14px;
+            border: 1.5px solid rgba(132, 120, 190, .16);
+            background: #fff;
+            padding: 0 12px;
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--ink);
+            outline: none;
+        }
+
+        .field input,
+        .field select {
+            height: 40px
+        }
+
+        .field textarea {
+            padding: 10px 12px;
+            min-height: 88px;
+            resize: vertical;
+            line-height: 1.45
+        }
+
+        .field input:focus,
+        .field select:focus,
+        .field textarea:focus {
+            border-color: var(--violet);
+            box-shadow: 0 0 0 3px rgba(124, 92, 255, .12)
+        }
+
+        .field-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px
+        }
+
+        .template-row {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-bottom: 2px
+        }
+
+        .t-chip {
+            height: 28px;
+            padding: 0 10px;
+            border-radius: 999px;
+            background: #fff;
+            border: 1px solid rgba(132, 120, 190, .18);
+            font-size: 10.5px;
+            font-weight: 700;
+            color: var(--ink-soft);
+        }
+
+        .t-chip:hover,
+        .t-chip.active {
+            background: var(--violet-deep);
+            color: #fff;
+            border-color: var(--violet-deep)
+        }
+
+        .channel-toggles {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap
+        }
+
+        .ch-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            height: 30px;
+            padding: 0 10px;
+            border-radius: 999px;
+            background: #f6f4ff;
+            border: 1px solid #fff;
+            font-size: 10.5px;
+            font-weight: 800;
+            color: var(--muted);
+        }
+
+        .ch-toggle.on {
+            background: var(--violet-soft);
+            color: var(--violet-deep);
+            border-color: rgba(124, 92, 255, .25)
+        }
+
+        .ch-toggle i[data-lucide] {
+            width: 12px;
+            height: 12px
+        }
+
+        /* Live phone preview */
+        .phone-preview {
+            border-radius: 26px;
+            padding: 16px;
+            background: linear-gradient(150deg, #d9f1ff, #f1e7ff 55%, #ffe6f2);
+            border: 1.5px solid #fff;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .phone-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 10px;
+            font-weight: 800;
+            color: var(--ink-soft)
+        }
+
+        .phone-card {
+            border-radius: 20px;
+            padding: 14px;
+            background: rgba(255, 255, 255, .86);
+            backdrop-filter: blur(14px);
+            border: 1.5px solid #fff;
+            box-shadow: 0 12px 26px rgba(92, 78, 160, .16);
+        }
+
+        .phone-app {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px
+        }
+
+        .phone-app .mk {
+            width: 24px;
+            height: 24px;
+            border-radius: 8px;
+            background: linear-gradient(145deg, #231b47, #17112f);
+            color: #fff;
+            font-family: var(--font-display);
+            font-size: 9px;
+            font-weight: 800;
+            display: grid;
+            place-items: center;
+        }
+
+        .phone-app strong {
+            font-size: 10.5px;
+            font-weight: 800;
+            color: var(--ink)
+        }
+
+        .phone-app span {
+            margin-left: auto;
+            font-size: 9.5px;
+            font-weight: 700;
+            color: var(--muted)
+        }
+
+        .phone-title {
+            font-size: 12.5px;
+            font-weight: 800;
+            color: var(--ink)
+        }
+
+        .phone-body {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--muted);
+            line-height: 1.45;
+            margin-top: 3px
+        }
+
+        .phone-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            margin-top: 8px;
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: var(--violet-soft);
+            font-size: 9px;
+            font-weight: 800;
+            color: var(--violet-deep);
+            text-transform: uppercase
+        }
+
+        .modal-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 9px;
+            margin-top: 16px
+        }
+
+        .btn-outline {
+            height: 42px;
+            border-radius: 999px;
+            background: #fff;
+            border: 1px solid var(--line-strong);
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ink);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn-outline:hover {
+            background: var(--violet-soft)
+        }
+
+        .btn-outline i[data-lucide] {
+            width: 14px;
+            height: 14px
+        }
+
+        .metric-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin: 12px 0
+        }
+
+        .metric-box {
+            padding: 11px 10px;
+            border-radius: 14px;
+            background: #f6f4ff;
+            border: 1px solid #fff;
+            text-align: center;
+        }
+
+        .metric-box span {
+            display: block;
+            font-size: 8.5px;
+            font-weight: 800;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            color: var(--muted)
+        }
+
+        .metric-box strong {
+            display: block;
+            font-family: var(--font-display);
+            font-size: 19px;
+            font-weight: 800;
+            color: var(--violet-deep);
+            margin-top: 2px
+        }
+
+        .detail-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 12px
+        }
+
+        .detail-head h3 {
+            font-family: var(--font-display);
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--ink);
+            line-height: 1.12
+        }
+
+        .detail-head p {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 3px
+        }
+
+        .circle-arrow {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            flex: 0 0 34px;
+            background: #fff;
+            border: 1px solid var(--line);
+            display: grid;
+            place-items: center;
+            color: var(--ink-soft);
+        }
+
+        .circle-arrow:hover {
+            background: var(--violet-soft);
+            color: var(--violet-deep)
+        }
+
+        .circle-arrow i[data-lucide] {
+            width: 15px;
+            height: 15px
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 28px;
+            transform: translate(-50%, 16px);
+            z-index: 120;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 11px 18px;
+            border-radius: 999px;
+            background: var(--violet-deep);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 700;
+            box-shadow: 0 16px 36px rgba(46, 33, 104, .32);
+            opacity: 0;
+            pointer-events: none;
+            transition: all .3s var(--ease);
+        }
+
+        .toast.show {
+            transform: translate(-50%, 0);
+            opacity: 1
+        }
+
+        .toast i[data-lucide] {
+            width: 14px;
+            height: 14px;
+            color: #9be7c4
+        }
+
+        .rise {
+            opacity: 0;
+            transform: translateY(10px);
+            animation: rise .65s var(--ease) forwards;
+            animation-delay: var(--d, 0s)
+        }
+
+        @keyframes rise {
+            to {
+                opacity: 1;
+                transform: none
+            }
+        }
+
+        /* Responsive */
+        @media (max-width:1120px) {
+            .workspace {
+                grid-template-columns: 1fr
+            }
+
+            .side-col {
+                position: static;
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 12px
+            }
+        }
+
+        @media (max-width:1040px) {
+            .kpi-row {
+                grid-template-columns: repeat(2, minmax(0, 1fr))
+            }
+        }
+
+        @media (max-width:860px) {
+            body {
+                padding: 12px
+            }
+
+            .app-frame {
+                grid-template-columns: 1fr;
+                border-radius: 30px
+            }
+
+            .rail {
+                flex-direction: row;
+                border-right: 0;
+                border-bottom: 1px solid rgba(255, 255, 255, .85);
+                padding: 12px 16px;
+                overflow-x: auto;
+            }
+
+            .brand-dot {
+                margin-bottom: 0;
+                margin-right: 6px
+            }
+
+            .rail-btn.active::after {
+                display: none
+            }
+
+            .main {
+                padding: 16px
+            }
+
+            .top-search {
+                order: 3;
+                width: 100%;
+                margin-left: 0
+            }
+
+            .side-col {
+                grid-template-columns: 1fr
+            }
+
+            .composer-grid {
+                grid-template-columns: 1fr
+            }
+        }
+
+        @media (max-width:560px) {
+            .field-row {
+                grid-template-columns: 1fr
+            }
+
+            .modal-actions {
+                grid-template-columns: 1fr
+            }
+
+            .d-card {
+                grid-template-columns: 40px minmax(0, 1fr)
+            }
+
+            .d-side {
+                grid-column: 1 / -1;
+                flex-direction: row;
+                justify-content: space-between;
+                align-items: center
+            }
+        }
+
+        @media (prefers-reduced-motion:reduce) {
+
+            *,
+            *::before,
+            *::after {
+                animation-duration: .001ms !important;
+                transition-duration: .001ms !important
+            }
+
+            .rise {
+                opacity: 1;
+                transform: none
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="app-frame">
+        <!-- ============ RAIL ============ -->
+        <aside class="rail" aria-label="Primary navigation">
+            <div class="brand-dot">MK</div>
+
+            <button class="rail-btn" title="Overview" onclick="toast('Overview · switch tab in full app')"><i
+                    data-lucide="layout-grid"></i></button>
+            <button class="rail-btn" title="Identity verification" onclick="toast('Identity verification')"><i
+                    data-lucide="scan-face"></i></button>
+            <button class="rail-btn" title="Portfolio review" onclick="toast('Portfolio review')"><i
+                    data-lucide="images"></i></button>
+            <button class="rail-btn" title="Selection & Outcome" onclick="toast('Selection & Outcome')"><i
+                    data-lucide="trophy"></i></button>
+            <button class="rail-btn" title="Events & Live" onclick="toast('Events & Run-of-Show')"><i
+                    data-lucide="calendar-days"></i></button>
+            <button class="rail-btn" title="Finance & Payments" onclick="toast('Finance & Payments')"><i
+                    data-lucide="wallet"></i></button>
+            <button class="rail-btn active" title="Notifications & Dispatches">
+                <i data-lucide="bell-ring"></i><span class="dot"></span>
+            </button>
+            <button class="rail-btn" title="Settings" onclick="toast('Portal settings')"><i
+                    data-lucide="settings"></i></button>
+
+            <div class="rail-spacer"></div>
+            <img class="rail-avatar"
+                src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=160&auto=format&fit=crop"
+                alt="Aishwarya Rao" />
+        </aside>
+
+        <!-- ============ MAIN ============ -->
+        <main class="main">
+
+            <!-- TOPBAR -->
+            <header class="topbar rise" style="--d:.02s">
+                <div class="top-title">
+                    <h1>Notifications & Dispatches</h1>
+                    <span>Miss Karnataka 2027 · Broadcast Desk</span>
+                </div>
+
+                <div class="top-search">
+                    <i data-lucide="search"></i>
+                    <input id="searchInput" type="text" placeholder="Search dispatch title, audience, or channel…" />
+                </div>
+
+                <button class="pill-btn" id="newDispatchBtn">
+                    <i data-lucide="send"></i> New dispatch
+                </button>
+            </header>
+
+            <!-- KPI BENTO -->
+            <section class="kpi-row rise" style="--d:.06s" aria-label="Notification metrics">
+                <button class="kpi-card k1" data-jump="sent">
+                    <div class="kpi-top">
+                        <span class="kpi-icon"><i data-lucide="send"></i></span>
+                        <i data-lucide="chevron-right" style="width:16px;height:16px;opacity:.7"></i>
+                    </div>
+                    <div class="kpi-num" id="kpiDelivered">1,842</div>
+                    <div class="kpi-label">Delivered</div>
+                    <div class="kpi-sub">last 14 days</div>
+                </button>
+
+                <button class="kpi-card k2" data-jump="sent">
+                    <div class="kpi-top">
+                        <span class="kpi-icon"><i data-lucide="eye"></i></span>
+                        <i data-lucide="chevron-right" style="width:16px;height:16px;opacity:.7"></i>
+                    </div>
+                    <div class="kpi-num" id="kpiOpen">74%</div>
+                    <div class="kpi-label">Open rate</div>
+                    <div class="kpi-sub">push + in-app</div>
+                </button>
+
+                <button class="kpi-card k3" data-jump="scheduled">
+                    <div class="kpi-top">
+                        <span class="kpi-icon"><i data-lucide="clock"></i></span>
+                        <i data-lucide="chevron-right" style="width:16px;height:16px;opacity:.7"></i>
+                    </div>
+                    <div class="kpi-num" id="kpiScheduled">3</div>
+                    <div class="kpi-label">Scheduled</div>
+                    <div class="kpi-sub">upcoming sends</div>
+                </button>
+
+                <button class="kpi-card k4" data-jump="drafts">
+                    <div class="kpi-top">
+                        <span class="kpi-icon"><i data-lucide="file-edit"></i></span>
+                        <i data-lucide="chevron-right" style="width:16px;height:16px;opacity:.7"></i>
+                    </div>
+                    <div class="kpi-num" id="kpiDrafts">2</div>
+                    <div class="kpi-label">Drafts</div>
+                    <div class="kpi-sub">awaiting approval</div>
+                </button>
+            </section>
+
+            <!-- WORKSPACE -->
+            <section class="workspace rise" style="--d:.1s">
+
+                <!-- LEFT COLUMN -->
+                <aside class="side-col">
+                    <!-- Delivery Pulse -->
+                    <div class="pulse-card">
+                        <div class="pulse-head">
+                            <h3>Delivery pulse</h3>
+                            <span class="mini-pill ok"><i data-lucide="check" style="width:11px;height:11px"></i>
+                                Healthy</span>
+                        </div>
+                        <div class="pulse-body">
+                            <div class="ring">
+                                <svg width="82" height="82" viewBox="0 0 82 82">
+                                    <defs>
+                                        <linearGradient id="delivRing" x1="0" y1="0" x2="1" y2="1">
+                                            <stop offset="0%" stop-color="#7c5cff" />
+                                            <stop offset="100%" stop-color="#5fd4ff" />
+                                        </linearGradient>
+                                    </defs>
+                                    <circle cx="41" cy="41" r="33" fill="none" stroke="rgba(124,92,255,.12)"
+                                        stroke-width="7" />
+                                    <circle id="delivCircle" cx="41" cy="41" r="33" fill="none" stroke="url(#delivRing)"
+                                        stroke-width="7" stroke-linecap="round" stroke-dasharray="207.35"
+                                        stroke-dashoffset="207.35" />
+                                </svg>
+                                <div class="val">91%</div>
+                            </div>
+                            <div class="pulse-copy">
+                                <strong>Push & In-App 91%</strong>
+                                <span>12 failed deliveries queued for retry.</span>
+                                <div class="pulse-tags">
+                                    <span class="mini-pill ok">APNs live</span>
+                                    <span class="mini-pill violet">In-app 99%</span>
+                                    <span class="mini-pill warn">Email 88%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Audience Segments -->
+                    <div class="seg-card">
+                        <h3>Audience segments</h3>
+                        <div class="seg-row" onclick="quickCompose('All Contestants')">
+                            <span>All applicants</span><strong>248</strong>
+                        </div>
+                        <div class="seg-row" onclick="quickCompose('Verified Pool')">
+                            <span>Verified pool</span><strong>186</strong>
+                        </div>
+                        <div class="seg-row" onclick="quickCompose('Shortlist & Finalists')">
+                            <span>Shortlist & finalists</span><strong>64</strong>
+                        </div>
+                        <div class="seg-row" onclick="quickCompose('Action Required')">
+                            <span>Action required</span><strong>12</strong>
+                        </div>
+                        <div class="seg-note">
+                            <i data-lucide="sparkles" style="width:12px;height:12px;vertical-align:-2px"></i>
+                            Tap a segment to start a targeted dispatch with that audience preselected.
+                        </div>
+                    </div>
+
+                    <!-- Channel Health -->
+                    <div class="channel-strip">
+                        <div class="ch-row">
+                            <span>Push (iOS & Android)</span>
+                            <span class="ch-status"><span class="ch-dot"></span> Operational</span>
+                        </div>
+                        <div class="ch-row">
+                            <span>In-App Alerts Center</span>
+                            <span class="ch-status"><span class="ch-dot"></span> Operational</span>
+                        </div>
+                        <div class="ch-row">
+                            <span>Transactional Email (SES)</span>
+                            <span class="ch-status"><span class="ch-dot"></span> Operational</span>
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- RIGHT DISPATCH STUDIO -->
+                <section class="studio-panel" aria-live="polite">
+                    <div class="studio-head">
+                        <div>
+                            <div class="studio-kicker">Broadcast History & Queue</div>
+                            <h2>Dispatches</h2>
+                            <div class="studio-sub" id="studioSub">Showing all dispatches · synced 1m ago</div>
+                        </div>
+                        <div class="studio-tabs" role="tablist">
+                            <button class="tab active" data-tab="all">All</button>
+                            <button class="tab" data-tab="sent">Sent</button>
+                            <button class="tab" data-tab="scheduled">Scheduled</button>
+                            <button class="tab" data-tab="drafts">Drafts</button>
+                        </div>
+                    </div>
+
+                    <div class="dispatch-list" id="dispatchList"></div>
+                </section>
+            </section>
+        </main>
+    </div>
+
+    <!-- ============================================================
+     COMPOSER MODAL (with live contestant phone preview)
+     ============================================================ -->
+    <div class="modal-scrim" id="composerScrim" role="dialog" aria-modal="true" aria-labelledby="composerTitle">
+        <div class="composer-card">
+            <div class="detail-head" style="margin-bottom:6px">
+                <div>
+                    <div class="studio-kicker">Announcement Composer</div>
+                    <h3 id="composerTitle">New dispatch</h3>
+                    <p>Send push, in-app alert, and email to a selected contestant segment.</p>
+                </div>
+                <button class="circle-arrow" id="composerClose" aria-label="Close composer"><i
+                        data-lucide="x"></i></button>
+            </div>
+
+            <div class="composer-grid">
+                <!-- Left: form -->
+                <div class="form-grid">
+                    <div class="field">
+                        <label>Quick templates</label>
+                        <div class="template-row" id="templateRow">
+                            <button class="t-chip" data-tpl="audition">Audition Reminder</button>
+                            <button class="t-chip" data-tpl="outcome">Outcome Published</button>
+                            <button class="t-chip" data-tpl="kyc">KYC Action Required</button>
+                            <button class="t-chip" data-tpl="live">Live Stage Soon</button>
+                        </div>
+                    </div>
+
+                    <div class="field-row">
+                        <div class="field">
+                            <label for="audienceSel">Audience</label>
+                            <select id="audienceSel">
+                                <option>All Contestants · 248</option>
+                                <option>Verified Pool · 186</option>
+                                <option>Shortlist & Finalists · 64</option>
+                                <option>Action Required · 12</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="whenSel">When</label>
+                            <select id="whenSel">
+                                <option value="now">Send immediately</option>
+                                <option value="scheduled">Schedule for 6:00 PM today</option>
+                                <option value="draft">Save as draft</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label for="titleInput">Title</label>
+                        <input id="titleInput" type="text" value="Bengaluru Auditions — 15 Mar" />
+                    </div>
+
+                    <div class="field">
+                        <label for="bodyInput">Message</label>
+                        <textarea
+                            id="bodyInput">Your city audition slot is confirmed for 15 Mar at 9:30 AM, Palace Grounds. Please arrive 20 minutes early with a valid ID.</textarea>
+                    </div>
+
+                    <div class="field">
+                        <label>Channels</label>
+                        <div class="channel-toggles">
+                            <button class="ch-toggle on" data-ch="push"><i data-lucide="bell"></i> Push</button>
+                            <button class="ch-toggle on" data-ch="inapp"><i data-lucide="sparkles"></i> In-app</button>
+                            <button class="ch-toggle on" data-ch="email"><i data-lucide="mail"></i> Email</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: live phone preview -->
+                <div class="phone-preview">
+                    <div class="phone-top">
+                        <span>Contestant Device</span>
+                        <span>9:41 AM</span>
+                    </div>
+                    <div class="phone-card">
+                        <div class="phone-app">
+                            <span class="mk">MK</span>
+                            <strong>Miss Karnataka</strong>
+                            <span>now</span>
+                        </div>
+                        <div class="phone-title" id="phoneTitle">Bengaluru Auditions — 15 Mar</div>
+                        <div class="phone-body" id="phoneBody">Your city audition slot is confirmed for 15 Mar at 9:30
+                            AM, Palace Grounds. Please arrive 20 minutes early with a valid ID.</div>
+                        <span class="phone-tag" id="phoneAudience">ALL CONTESTANTS · 248</span>
+                    </div>
+                    <span style="font-size:10px;font-weight:600;color:var(--muted);text-align:center">Live preview ·
+                        updates as you type</span>
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <button class="btn-outline" id="composerCancel">Cancel</button>
+                <button class="pill-btn" id="composerSend" style="justify-content:center">
+                    <i data-lucide="send"></i> Send dispatch
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+     DISPATCH INSPECTOR MODAL
+     ============================================================ -->
+    <div class="modal-scrim" id="inspectorScrim" role="dialog" aria-modal="true" aria-labelledby="inspTitle">
+        <div class="modal-card" id="inspectorBody"></div>
+    </div>
+
+    <!-- ============================================================
+     TOAST
+     ============================================================ -->
+    <div class="toast" id="toast"><i data-lucide="check-circle-2"></i><span id="toastText">Done</span></div>
+
+    <script>
+        /* ============================================================
+           DATA
+           ============================================================ */
+        const TEMPLATES = {
+            audition: {
+                title: 'Bengaluru Auditions — 15 Mar',
+                body: 'Your city audition slot is confirmed for 15 Mar at 9:30 AM, Palace Grounds. Please arrive 20 minutes early with a valid ID.',
+                audience: 'Shortlist & Finalists · 64',
+                icon: 'calendar', iconClass: 'i3'
+            },
+            outcome: {
+                title: 'Final Court Announced',
+                body: 'The Miss Karnataka 2027 final court has been published. Open your journey tab to view your outcome and next steps.',
+                audience: 'All Contestants · 248',
+                icon: 'trophy', iconClass: 'i1'
+            },
+            kyc: {
+                title: 'Action Required · KYC',
+                body: 'Your identity document needs a quick re-upload. Please open Identity Verification in the app before 30 Dec.',
+                audience: 'Action Required · 12',
+                icon: 'shield-alert', iconClass: 'i4'
+            },
+            live: {
+                title: 'Live Stage Starting Soon',
+                body: 'Orientation & Q&A begins in 15 minutes. Tap to watch on the Live Stage.',
+                audience: 'Verified Pool · 186',
+                icon: 'radio', iconClass: 'i2'
+            }
+        };
+
+        const DISPATCHES = [
+            {
+                id: 'd1', icon: 'radio', iconClass: 'i2', title: 'Live Stage Starting Soon',
+                audience: 'Verified Pool · 186', status: 'sent', statusLabel: 'SENT',
+                body: 'Orientation & Q&A begins in 15 minutes. Tap to watch on the Live Stage.',
+                channels: ['Push', 'In-app', 'Email'],
+                delivered: 184, opened: 141, failed: 2, time: 'Today · 3:45 PM',
+                note: 'Automated pre-live alert triggered 15m before Stage A.'
+            },
+            {
+                id: 'd2', icon: 'shield-alert', iconClass: 'i4', title: 'Action Required · KYC',
+                audience: 'Action Required · 12', status: 'sent', statusLabel: 'SENT',
+                body: 'Your identity document needs a quick re-upload. Please open Identity Verification in the app before 30 Dec.',
+                channels: ['Push', 'In-app', 'Email'],
+                delivered: 12, opened: 10, failed: 0, time: 'Today · 1:10 PM',
+                note: 'Targeted reminder for contestants with flagged Aadhaar back side.'
+            },
+            {
+                id: 'd3', icon: 'calendar', iconClass: 'i3', title: 'Bengaluru Auditions — 15 Mar',
+                audience: 'Shortlist & Finalists · 64', status: 'scheduled', statusLabel: 'SCHEDULED',
+                body: 'Your city audition slot is confirmed for 15 Mar at 9:30 AM, Palace Grounds. Please arrive 20 minutes early with a valid ID.',
+                channels: ['Push', 'In-app', 'Email'],
+                delivered: 0, opened: 0, failed: 0, time: 'Scheduled · Today 6:00 PM',
+                note: 'Queued to go out after selection board locks.'
+            },
+            {
+                id: 'd4', icon: 'sparkles', iconClass: 'i1', title: 'Portfolio Review Reminder',
+                audience: 'All Contestants · 248', status: 'scheduled', statusLabel: 'SCHEDULED',
+                body: 'Reminder: portfolio frame approvals close on 22 Mar. Ensure all 4 editorial frames are approved.',
+                channels: ['Push', 'In-app'],
+                delivered: 0, opened: 0, failed: 0, time: 'Scheduled · Tomorrow 10:00 AM',
+                note: 'Scheduled weekly digest.'
+            },
+            {
+                id: 'd5', icon: 'trophy', iconClass: 'i1', title: 'Final Court Announced',
+                audience: 'All Contestants · 248', status: 'draft', statusLabel: 'DRAFT',
+                body: 'The Miss Karnataka 2027 final court has been published. Open your journey tab to view your outcome and next steps.',
+                channels: ['Push', 'In-app', 'Email'],
+                delivered: 0, opened: 0, failed: 0, time: 'Last edited · 20m ago',
+                note: 'Awaiting outcome publish from Selection Studio.'
+            }
+        ];
+
+        const state = {
+            activeTab: 'all',
+            search: '',
+            dispatches: DISPATCHES.map(d => ({ ...d, channels: [...d.channels] })),
+            deliveredTotal: 1842,
+            openRate: 74,
+            scheduledCount: 3,
+            draftsCount: 2,
+            activeChannels: new Set(['push', 'inapp', 'email'])
+        };
+
+        const $ = s => document.querySelector(s);
+        const dispatchList = $('#dispatchList');
+        const studioSub = $('#studioSub');
+
+        /* ============================================================
+           HELPERS
+           ============================================================ */
+        function statusMeta(status) {
+            switch (status) {
+                case 'sent': return { label: 'SENT', tone: 'ok' };
+                case 'scheduled': return { label: 'SCHEDULED', tone: 'violet' };
+                case 'draft': return { label: 'DRAFT', tone: 'warn' };
+                default: return { label: 'OPEN', tone: 'dim' };
+            }
+        }
+
+        function filteredDispatches() {
+            const q = state.search.trim().toLowerCase();
+            return state.dispatches.filter(d => {
+                const tabOk = state.activeTab === 'all' || d.status === state.activeTab;
+                const searchOk = !q || `${d.title} ${d.audience} ${d.body} ${d.channels.join(' ')}`.toLowerCase().includes(q);
+                return tabOk && searchOk;
+            });
+        }
+
+        /* ============================================================
+           RENDER DISPATCH LIST
+           ============================================================ */
+        function renderDispatches() {
+            const list = filteredDispatches();
+            studioSub.textContent = `${list.length} dispatch${list.length === 1 ? '' : 'es'} in view · synced 1m ago`;
+
+            if (!list.length) {
+                dispatchList.innerHTML = `<div class="empty-state">No dispatches match this view.</div>`;
+                return;
+            }
+
+            dispatchList.innerHTML = list.map(d => {
+                const sm = statusMeta(d.status);
+                const pct = d.delivered ? Math.round(d.opened / d.delivered * 100) : 0;
+                const metric = d.status === 'sent'
+                    ? `${pct}% opened · ${d.delivered}/${d.delivered + d.failed}`
+                    : (d.status === 'scheduled' ? 'Queued' : 'Unsent');
+                return `
+      <button class="d-card" data-dispatch="${d.id}" type="button">
+        <div class="d-icon ${d.iconClass}"><i data-lucide="${d.icon}"></i></div>
+        <div class="d-main">
+          <div class="d-top">
+            <span class="d-title">${d.title}</span>
+            <span class="d-aud">${d.audience}</span>
+          </div>
+          <div class="d-text">${d.body}</div>
+          <div class="d-stripe">
+            <i data-lucide="send"></i> ${d.channels.join(' · ')} · ${d.time}
+          </div>
+        </div>
+        <div class="d-side">
+          <span class="pill ${sm.tone}">${sm.label}</span>
+          <span class="d-metric">${metric}</span>
+        </div>
+      </button>
+    `;
+            }).join('');
+
+            dispatchList.querySelectorAll('.d-card').forEach(btn => {
+                btn.addEventListener('click', () => openInspector(btn.dataset.dispatch));
+            });
+
+            lucide.createIcons();
+        }
+
+        /* ============================================================
+           INSPECTOR MODAL
+           ============================================================ */
+        function openInspector(id) {
+            const d = state.dispatches.find(x => x.id === id);
+            if (!d) return;
+
+            const sm = statusMeta(d.status);
+            const openPct = d.delivered ? Math.round(d.opened / d.delivered * 100) : 0;
+            const body = $('#inspectorBody');
+
+            body.innerHTML = `
+    <div class="detail-head">
+      <div>
+        <div class="studio-kicker">Dispatch Inspector</div>
+        <h3 id="inspTitle">${d.title}</h3>
+        <p>${d.audience} · ${d.time}</p>
+      </div>
+      <button class="circle-arrow" id="inspClose" aria-label="Close"><i data-lucide="x"></i></button>
+    </div>
+
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+      <span class="pill ${sm.tone}">${sm.label}</span>
+      ${d.channels.map(c => `<span class="pill violet">${c}</span>`).join('')}
+    </div>
+
+    <div style="padding:12px 13px;border-radius:15px;background:#f6f4ff;border:1px solid #fff;font-size:12px;line-height:1.5;color:var(--ink-soft);margin-bottom:12px">
+      ${d.body}
+    </div>
+
+    <div class="metric-grid">
+      <div class="metric-box"><span>Delivered</span><strong>${d.delivered}</strong></div>
+      <div class="metric-box"><span>Opened</span><strong>${d.opened}</strong></div>
+      <div class="metric-box"><span>Failed</span><strong>${d.failed}</strong></div>
+    </div>
+
+    <div style="font-size:11.5px;font-weight:600;color:var(--muted);line-height:1.45;margin-bottom:12px">
+      Open rate: <strong style="color:var(--violet-deep)">${openPct}%</strong> · ${d.note}
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-outline" id="duplicateBtn"><i data-lucide="copy"></i> Duplicate</button>
+      <button class="pill-btn" id="resendBtn" style="justify-content:center"><i data-lucide="send"></i> ${d.status === 'sent' ? 'Resend' : 'Send now'}</button>
+    </div>
+  `;
+
+            lucide.createIcons();
+            openScrim('#inspectorScrim');
+
+            $('#inspClose').addEventListener('click', () => closeScrim('#inspectorScrim'));
+
+            $('#duplicateBtn').addEventListener('click', () => {
+                const copy = { ...d, id: 'd-' + Date.now(), status: 'draft', statusLabel: 'DRAFT', delivered: 0, opened: 0, failed: 0, time: 'Draft · just now' };
+                state.dispatches.unshift(copy);
+                recomputeKpis();
+                renderDispatches();
+                closeScrim('#inspectorScrim');
+                toast(`Duplicated as draft · ${d.title}`);
+            });
+
+            $('#resendBtn').addEventListener('click', () => {
+                d.status = 'sent';
+                d.delivered = Math.max(d.delivered, 64);
+                d.opened = Math.max(d.opened, Math.round(d.delivered * 0.72));
+                d.failed = 0;
+                d.time = 'Today · just now';
+                recomputeKpis();
+                renderDispatches();
+                closeScrim('#inspectorScrim');
+                toast(`Dispatch sent · ${d.title}`);
+            });
+        }
+
+        /* ============================================================
+           COMPOSER MODAL + LIVE PHONE PREVIEW
+           ============================================================ */
+        function updatePreview() {
+            const title = $('#titleInput').value.trim() || 'Announcement title';
+            const text = $('#bodyInput').value.trim() || 'Your message preview appears here…';
+            const aud = $('#audienceSel').value.split('·')[0].trim().toUpperCase();
+            const count = $('#audienceSel').value.split('·')[1]?.trim() || '';
+            $('#phoneTitle').textContent = title;
+            $('#phoneBody').textContent = text;
+            $('#phoneAudience').textContent = `${aud}${count ? ' · ' + count : ''}`;
+        }
+
+        function openComposer(prefillAudience) {
+            if (prefillAudience) {
+                const opt = Array.from($('#audienceSel').options).find(o => o.textContent.includes(prefillAudience));
+                if (opt) $('#audienceSel').value = opt.value;
+            }
+            updatePreview();
+            openScrim('#composerScrim');
+        }
+
+        function quickCompose(aud) {
+            openComposer(aud);
+        }
+
+        $('#newDispatchBtn').addEventListener('click', () => openComposer());
+        $('#composerClose').addEventListener('click', () => closeScrim('#composerScrim'));
+        $('#composerCancel').addEventListener('click', () => closeScrim('#composerScrim'));
+
+        ['#titleInput', '#bodyInput', '#audienceSel'].forEach(sel => {
+            $(sel).addEventListener('input', updatePreview);
+            $(sel).addEventListener('change', updatePreview);
+        });
+
+        document.querySelectorAll('#templateRow .t-chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                const t = TEMPLATES[chip.dataset.tpl];
+                if (!t) return;
+                document.querySelectorAll('#templateRow .t-chip').forEach(c => c.classList.remove('active'));
+                chip.classList.add('active');
+                $('#titleInput').value = t.title;
+                $('#bodyInput').value = t.body;
+                const opt = Array.from($('#audienceSel').options).find(o => o.textContent.includes(t.audience.split('·')[0].trim()));
+                if (opt) $('#audienceSel').value = opt.value;
+                updatePreview();
+            });
+        });
+
+        document.querySelectorAll('.ch-toggle').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const key = btn.dataset.ch;
+                if (state.activeChannels.has(key)) {
+                    state.activeChannels.delete(key);
+                    btn.classList.remove('on');
+                } else {
+                    state.activeChannels.add(key);
+                    btn.classList.add('on');
+                }
+            });
+        });
+
+        $('#composerSend').addEventListener('click', () => {
+            const title = $('#titleInput').value.trim() || 'Untitled Dispatch';
+            const bodyText = $('#bodyInput').value.trim() || 'No message body.';
+            const audText = $('#audienceSel').value;
+            const when = $('#whenSel').value;
+
+            const channels = [];
+            if (state.activeChannels.has('push')) channels.push('Push');
+            if (state.activeChannels.has('inapp')) channels.push('In-app');
+            if (state.activeChannels.has('email')) channels.push('Email');
+            if (!channels.length) { toast('Select at least one channel'); return; }
+
+            const count = Number((audText.split('·')[1] || '100').trim()) || 100;
+            const isDraft = when === 'draft';
+            const isScheduled = when === 'scheduled';
+
+            const newDispatch = {
+                id: 'd-' + Date.now(),
+                icon: isScheduled ? 'clock' : 'send',
+                iconClass: isScheduled ? 'i3' : 'i1',
+                title,
+                audience: audText,
+                status: isDraft ? 'draft' : isScheduled ? 'scheduled' : 'sent',
+                statusLabel: isDraft ? 'DRAFT' : isScheduled ? 'SCHEDULED' : 'SENT',
+                body: bodyText,
+                channels,
+                delivered: isDraft || isScheduled ? 0 : count,
+                opened: isDraft || isScheduled ? 0 : Math.round(count * 0.74),
+                failed: 0,
+                time: isDraft ? 'Draft · just now' : isScheduled ? 'Scheduled · Today 6:00 PM' : 'Today · just now',
+                note: isDraft ? 'Saved as draft by organizer.' : isScheduled ? 'Queued for scheduled delivery.' : 'Delivered to selected audience.'
+            };
+
+            state.dispatches.unshift(newDispatch);
+            if (!isDraft && !isScheduled) {
+                state.deliveredTotal += count;
+            }
+            recomputeKpis();
+            closeScrim('#composerScrim');
+            renderDispatches();
+            toast(isDraft ? 'Saved as draft' : isScheduled ? 'Dispatch scheduled' : `Dispatch sent to ${count} contestants`);
+        });
+
+        /* ============================================================
+           KPI + RING + FILTERS
+           ============================================================ */
+        function recomputeKpis() {
+            const sent = state.dispatches.filter(d => d.status === 'sent');
+            const scheduled = state.dispatches.filter(d => d.status === 'scheduled');
+            const drafts = state.dispatches.filter(d => d.status === 'draft');
+            const totalOpened = sent.reduce((a, b) => a + b.opened, 0);
+            const totalDeliv = sent.reduce((a, b) => a + b.delivered, 0) || 1;
+            const openPct = Math.min(99, Math.round(totalOpened / totalDeliv * 100));
+
+            $('#kpiDelivered').textContent = state.deliveredTotal.toLocaleString();
+            $('#kpiOpen').textContent = `${openPct || 74}%`;
+            $('#kpiScheduled').textContent = scheduled.length;
+            $('#kpiDrafts').textContent = drafts.length;
+        }
+
+        function animateRing() {
+            const c = $('#delivCircle');
+            if (!c) return;
+            const total = 2 * Math.PI * 33;
+            c.style.transition = 'stroke-dashoffset 1.1s cubic-bezier(.22,1,.36,1)';
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+                c.style.strokeDashoffset = String(total * (1 - 0.91));
+            }));
+        }
+
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                state.activeTab = tab.dataset.tab;
+                renderDispatches();
+            });
+        });
+
+        document.querySelectorAll('[data-jump]').forEach(card => {
+            card.addEventListener('click', () => {
+                const jump = card.dataset.jump;
+                const tab = document.querySelector(`.tab[data-tab="${jump}"]`);
+                if (tab) tab.click();
+                document.querySelector('.studio-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+        });
+
+        $('#searchInput').addEventListener('input', e => {
+            state.search = e.target.value;
+            renderDispatches();
+        });
+
+        /* ============================================================
+           SCRIM + KEYBOARD + TOAST
+           ============================================================ */
+        function openScrim(sel) {
+            $(sel).classList.add('open');
+            document.body.style.overflow = 'hidden';
+        }
+        function closeScrim(sel) {
+            $(sel).classList.remove('open');
+            if (!document.querySelector('.modal-scrim.open')) document.body.style.overflow = '';
+        }
+        ['#composerScrim', '#inspectorScrim'].forEach(sel => {
+            $(sel).addEventListener('click', e => {
+                if (e.target === $(sel)) closeScrim(sel);
+            });
+        });
+
+        document.addEventListener('keydown', e => {
+            const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName);
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal-scrim.open').forEach(sc => closeScrim('#' + sc.id));
+                if (typing) e.target.blur();
+                return;
+            }
+            if (e.key === '/' && !typing) {
+                e.preventDefault();
+                $('#searchInput').focus();
+            }
+        });
+
+        let toastTimer;
+        function toast(msg) {
+            const el = $('#toast');
+            $('#toastText').textContent = msg;
+            el.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+        }
+
+        /* Boot */
+        recomputeKpis();
+        renderDispatches();
+        animateRing();
+        lucide.createIcons();
+    </script>
+</body>
+
+</html>
