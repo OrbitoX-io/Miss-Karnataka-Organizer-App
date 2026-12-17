@@ -110,18 +110,18 @@ describe('Admin Portal Automated Validation Failure UI', () => {
     render(
       <QueryClientProvider client={qc}>
         <ToastProvider>
-          <IdentityDecisionPanel
-            editionId="ev-1"
-            app={appDetail}
-            identityAsset={rejectedIdAsset}
-          />
+          <IdentityDecisionPanel editionId="ev-1" app={appDetail} identityAsset={rejectedIdAsset} />
         </ToastProvider>
       </QueryClientProvider>,
     );
 
     expect(
-      await screen.findByText(/KYC upload rejected by automated validation \(SECURITY_SCAN_TIMEOUT\)/i),
+      await screen.findByText(
+        /KYC upload rejected by automated validation \(SECURITY_SCAN_TIMEOUT\)/i,
+      ),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Security scan timed out while inspecting this file/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Security scan timed out while inspecting this file/i),
+    ).toBeInTheDocument();
   });
 });

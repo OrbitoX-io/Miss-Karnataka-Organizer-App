@@ -1,0 +1,3213 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Miss Karnataka · Identity Verification Studio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <style>
+        :root {
+            --ink: #1e1836;
+            --ink-soft: #4a4268;
+            --muted: #8a84a6;
+            --faint: #b3aecb;
+
+            --line: rgba(132, 120, 190, .14);
+            --line-strong: rgba(132, 120, 190, .24);
+
+            --violet: #7c5cff;
+            --violet-soft: #eee9ff;
+            --violet-deep: #2e2168;
+            --cyan: #5fd4ff;
+            --mint: #5eead4;
+            --blush: #ffb8d9;
+            --amber: #e8a23c;
+            --crimson: #e4647a;
+            --emerald: #34b38a;
+
+            --font-display: 'Outfit', sans-serif;
+            --font-body: 'Plus Jakarta Sans', sans-serif;
+            --ease: cubic-bezier(.22, 1, .36, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        html,
+        body {
+            min-height: 100%
+        }
+
+        body {
+            font-family: var(--font-body);
+            font-size: 13px;
+            color: var(--ink);
+            background:
+                radial-gradient(900px 520px at 8% 4%, #c9ecff 0%, transparent 58%),
+                radial-gradient(820px 540px at 92% 12%, #ffd9ec 0%, transparent 58%),
+                radial-gradient(900px 620px at 52% 96%, #e1d8ff 0%, transparent 62%),
+                linear-gradient(135deg, #d9f1ff 0%, #ece4ff 48%, #ffe6f2 100%);
+            min-height: 100vh;
+            padding: 26px;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+
+        button {
+            font-family: inherit;
+            border: 0;
+            background: none;
+            color: inherit;
+            cursor: pointer
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--violet);
+            outline-offset: 2px;
+            border-radius: 12px
+        }
+
+        /* ============================================================
+   APP FRAME + RAIL (shared with Overview)
+   ============================================================ */
+        .app-frame {
+            max-width: 1440px;
+            margin: 0 auto;
+            min-height: calc(100vh - 52px);
+            border-radius: 42px;
+            background: rgba(255, 255, 255, .56);
+            backdrop-filter: blur(28px);
+            -webkit-backdrop-filter: blur(28px);
+            border: 1.5px solid rgba(255, 255, 255, .9);
+            box-shadow:
+                0 40px 90px rgba(92, 78, 160, .18),
+                0 8px 24px rgba(92, 78, 160, .08),
+                inset 0 2px 0 rgba(255, 255, 255, .95);
+            display: grid;
+            grid-template-columns: 86px minmax(0, 1fr);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .app-frame::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(500px 300px at 82% 0%, rgba(255, 184, 217, .22), transparent 65%),
+                radial-gradient(420px 260px at 24% 100%, rgba(95, 212, 255, .18), transparent 65%);
+            pointer-events: none;
+        }
+
+        .rail {
+            position: relative;
+            z-index: 2;
+            padding: 20px 14px 18px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, .58);
+            border-right: 1px solid rgba(255, 255, 255, .85);
+            box-shadow: inset -1px 0 0 rgba(132, 120, 190, .08);
+        }
+
+        .brand-dot {
+            width: 48px;
+            height: 48px;
+            border-radius: 16px;
+            background: linear-gradient(145deg, #231b47, #17112f);
+            color: #fff;
+            display: grid;
+            place-items: center;
+            font-family: var(--font-display);
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: .02em;
+            box-shadow: 0 10px 22px rgba(35, 27, 71, .28), inset 0 1px 0 rgba(255, 255, 255, .2);
+            margin-bottom: 14px;
+        }
+
+        .rail-btn {
+            position: relative;
+            width: 48px;
+            height: 48px;
+            border-radius: 16px;
+            display: grid;
+            place-items: center;
+            color: var(--ink-soft);
+            background: rgba(255, 255, 255, .5);
+            border: 1px solid rgba(255, 255, 255, .8);
+            box-shadow: 0 6px 14px rgba(120, 108, 185, .08);
+            transition: transform .18s var(--ease), background .18s, color .18s, box-shadow .18s;
+        }
+
+        .rail-btn i[data-lucide] {
+            width: 20px;
+            height: 20px;
+            stroke-width: 1.9
+        }
+
+        .rail-btn:hover {
+            transform: translateY(-2px);
+            background: #fff;
+            color: var(--violet-deep)
+        }
+
+        .rail-btn.active {
+            background: linear-gradient(145deg, #ffffff, #f1ecff);
+            color: var(--violet-deep);
+            border-color: #fff;
+            box-shadow: 0 10px 22px rgba(124, 92, 255, .22), inset 0 1px 0 #fff;
+        }
+
+        .rail-btn.active::after {
+            content: "";
+            position: absolute;
+            right: -15px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 4px;
+            height: 22px;
+            border-radius: 99px;
+            background: var(--violet);
+            box-shadow: 0 0 12px rgba(124, 92, 255, .6);
+        }
+
+        .rail-btn .dot {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--blush);
+            border: 1.5px solid #fff;
+        }
+
+        .rail-spacer {
+            flex: 1
+        }
+
+        .rail-avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            box-shadow: 0 8px 18px rgba(92, 78, 160, .2);
+            object-fit: cover;
+        }
+
+        /* ============================================================
+   MAIN + TOPBAR
+   ============================================================ */
+        .main {
+            position: relative;
+            z-index: 2;
+            padding: 20px 26px 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            min-width: 0;
+        }
+
+        .topbar {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .top-title {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+            flex-wrap: wrap
+        }
+
+        .top-title h1 {
+            font-family: var(--font-display);
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: -.02em;
+            color: var(--ink);
+        }
+
+        .top-title span {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--muted)
+        }
+
+        .top-search {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            height: 40px;
+            padding: 0 14px;
+            width: min(300px, 100%);
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .78);
+            border: 1px solid rgba(255, 255, 255, .95);
+            box-shadow: 0 6px 16px rgba(120, 108, 185, .08);
+        }
+
+        .top-search i[data-lucide] {
+            width: 15px;
+            height: 15px;
+            color: var(--muted)
+        }
+
+        .top-search input {
+            border: 0;
+            outline: 0;
+            background: transparent;
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 500;
+            color: var(--ink);
+            width: 100%;
+        }
+
+        .top-search input::placeholder {
+            color: var(--faint)
+        }
+
+        .avatar-stack {
+            display: flex;
+            align-items: center
+        }
+
+        .avatar-stack img {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            object-fit: cover;
+            margin-left: -9px;
+            box-shadow: 0 4px 10px rgba(92, 78, 160, .18);
+        }
+
+        .avatar-stack img:first-child {
+            margin-left: 0
+        }
+
+        .avatar-stack .more {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: var(--violet-deep);
+            color: #fff;
+            display: grid;
+            place-items: center;
+            font-size: 10px;
+            font-weight: 800;
+            border: 2px solid #fff;
+            margin-left: -9px;
+        }
+
+        .top-icon {
+            position: relative;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, .8);
+            border: 1px solid #fff;
+            display: grid;
+            place-items: center;
+            color: var(--ink-soft);
+            box-shadow: 0 6px 16px rgba(120, 108, 185, .1);
+        }
+
+        .top-icon i[data-lucide] {
+            width: 17px;
+            height: 17px
+        }
+
+        .top-icon .ping {
+            position: absolute;
+            top: 9px;
+            right: 10px;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--crimson);
+            border: 1.5px solid #fff;
+        }
+
+        .pill-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            height: 40px;
+            padding: 0 18px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #8b6dff, #6c4cf5);
+            color: #fff;
+            font-size: 12.5px;
+            font-weight: 700;
+            box-shadow: 0 10px 22px rgba(124, 92, 255, .34), inset 0 1px 0 rgba(255, 255, 255, .35);
+            transition: transform .16s, box-shadow .2s;
+            white-space: nowrap;
+        }
+
+        .pill-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 14px 28px rgba(124, 92, 255, .42)
+        }
+
+        .pill-btn:active {
+            transform: scale(.97)
+        }
+
+        .pill-btn i[data-lucide] {
+            width: 15px;
+            height: 15px
+        }
+
+        .pill-btn.rose {
+            background: linear-gradient(135deg, #ff8f9f, #e4647a);
+            box-shadow: 0 10px 22px rgba(228, 100, 122, .34);
+        }
+
+        /* ============================================================
+   KPI BENTO ROW
+   ============================================================ */
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .kpi-card {
+            position: relative;
+            border-radius: 24px;
+            padding: 15px 17px 14px;
+            color: #fff;
+            border: 1.5px solid rgba(255, 255, 255, .78);
+            box-shadow: 0 14px 28px rgba(100, 86, 170, .18);
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform .2s var(--ease), box-shadow .2s;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 20px 36px rgba(100, 86, 170, .24)
+        }
+
+        .kpi-card::before {
+            content: "";
+            position: absolute;
+            inset: -32% -18% auto auto;
+            width: 130px;
+            height: 130px;
+            background: radial-gradient(circle, rgba(255, 255, 255, .45), transparent 68%);
+            pointer-events: none;
+        }
+
+        .kpi-card.k1 {
+            background: linear-gradient(150deg, #b79dff 0%, #8a70ff 48%, #6c8cff 100%)
+        }
+
+        .kpi-card.k2 {
+            background: linear-gradient(150deg, #ffc48a 0%, #ff9f8f 50%, #ff8fb8 100%)
+        }
+
+        .kpi-card.k3 {
+            background: linear-gradient(150deg, #ffa8d8 0%, #e69bff 50%, #b59bff 100%)
+        }
+
+        .kpi-card.k4 {
+            background: linear-gradient(150deg, #73dcff 0%, #57d0f0 48%, #5be0b6 100%)
+        }
+
+        .kpi-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between
+        }
+
+        .kpi-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, .26);
+            display: grid;
+            place-items: center;
+            backdrop-filter: blur(6px);
+        }
+
+        .kpi-icon i[data-lucide] {
+            width: 17px;
+            height: 17px
+        }
+
+        .kpi-num {
+            font-family: var(--font-display);
+            font-size: 34px;
+            font-weight: 800;
+            line-height: 1;
+            margin-top: 10px;
+            letter-spacing: -.02em;
+            font-variant-numeric: tabular-nums;
+            text-shadow: 0 2px 10px rgba(38, 24, 90, .16);
+        }
+
+        .kpi-label {
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            opacity: .95;
+            margin-top: 4px;
+        }
+
+        .kpi-sub {
+            font-size: 10.5px;
+            font-weight: 600;
+            opacity: .84;
+            margin-top: 2px
+        }
+
+        /* ============================================================
+   WORKSPACE GRID
+   ============================================================ */
+        .workspace {
+            display: grid;
+            grid-template-columns: 350px minmax(0, 1fr);
+            gap: 16px;
+            align-items: start;
+        }
+
+        /* ---------- Queue panel ---------- */
+        .queue-panel {
+            border-radius: 30px;
+            background: rgba(255, 255, 255, .72);
+            border: 1.5px solid #fff;
+            box-shadow: 0 18px 40px rgba(110, 96, 180, .11), inset 0 1px 0 #fff;
+            padding: 18px 16px 14px;
+            position: sticky;
+            top: 16px;
+        }
+
+        .queue-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 0 4px 10px;
+        }
+
+        .queue-head h2 {
+            font-family: var(--font-display);
+            font-size: 19px;
+            font-weight: 800;
+            color: var(--ink);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .queue-head h2 span {
+            font-family: var(--font-body);
+            font-size: 10px;
+            font-weight: 800;
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: var(--violet-soft);
+            color: var(--violet);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .q-tabs {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            padding: 0 4px 10px
+        }
+
+        .q-tab {
+            height: 29px;
+            padding: 0 11px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .68);
+            border: 1px solid rgba(255, 255, 255, .95);
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--muted);
+            transition: all .16s;
+        }
+
+        .q-tab:hover {
+            color: var(--ink);
+            background: #fff
+        }
+
+        .q-tab.active {
+            background: var(--violet-deep);
+            color: #fff;
+            border-color: var(--violet-deep);
+            box-shadow: 0 6px 14px rgba(46, 33, 104, .2);
+        }
+
+        .queue-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 690px;
+            overflow-y: auto;
+            padding: 2px 4px 4px;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(124, 92, 255, .25) transparent;
+        }
+
+        .queue-list::-webkit-scrollbar {
+            width: 6px
+        }
+
+        .queue-list::-webkit-scrollbar-thumb {
+            background: rgba(124, 92, 255, .22);
+            border-radius: 99px
+        }
+
+        .q-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 11px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, .84);
+            border: 1.5px solid #fff;
+            box-shadow: 0 6px 14px rgba(110, 96, 180, .07);
+            cursor: pointer;
+            transition: transform .16s var(--ease), box-shadow .18s, border-color .18s;
+            text-align: left;
+            width: 100%;
+        }
+
+        .q-item:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 20px rgba(110, 96, 180, .12)
+        }
+
+        .q-item.selected {
+            border-color: rgba(124, 92, 255, .55);
+            box-shadow: 0 10px 22px rgba(124, 92, 255, .2), 0 0 0 3px rgba(124, 92, 255, .12);
+            background: #fff;
+        }
+
+        .q-item.dim {
+            opacity: .72
+        }
+
+        .q-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            flex: 0 0 40px;
+            object-fit: cover;
+            border: 2px solid #fff;
+            box-shadow: 0 5px 12px rgba(92, 78, 160, .16);
+        }
+
+        .q-body {
+            flex: 1;
+            min-width: 0
+        }
+
+        .q-name {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+            flex-wrap: wrap;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--ink);
+        }
+
+        .q-code {
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--faint);
+            font-variant-numeric: tabular-nums
+        }
+
+        .q-tags {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+            margin-top: 4px
+        }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            height: 20px;
+            padding: 0 8px;
+            border-radius: 999px;
+            font-size: 8.5px;
+            font-weight: 800;
+            letter-spacing: .05em;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .pill i[data-lucide] {
+            width: 9px;
+            height: 9px
+        }
+
+        .pill.warn {
+            background: #fff4df;
+            color: #b57318
+        }
+
+        .pill.err {
+            background: #ffeaf0;
+            color: #c84b66
+        }
+
+        .pill.violet {
+            background: var(--violet-soft);
+            color: var(--violet-deep)
+        }
+
+        .pill.dim {
+            background: #f3f2fb;
+            color: var(--muted)
+        }
+
+        .pill.ok {
+            background: #e9fbf3;
+            color: #1f8a64
+        }
+
+        .stripe-row {
+            margin-top: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 7px;
+            border-radius: 9px;
+            background:
+                repeating-linear-gradient(-45deg,
+                    rgba(255, 255, 255, .85) 0 5px,
+                    rgba(235, 232, 252, .68) 5px 10px);
+            border: 1px solid rgba(255, 255, 255, .95);
+            font-size: 9.5px;
+            font-weight: 700;
+            color: var(--ink-soft);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .stripe-row i[data-lucide] {
+            width: 11px;
+            height: 11px;
+            color: var(--violet);
+            flex: 0 0 11px
+        }
+
+        .q-chev {
+            color: var(--faint);
+            flex: 0 0 auto
+        }
+
+        .q-chev i[data-lucide] {
+            width: 15px;
+            height: 15px
+        }
+
+        .queue-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 6px 2px;
+            font-size: 10.5px;
+            font-weight: 600;
+            color: var(--muted);
+        }
+
+        .queue-empty {
+            padding: 26px 12px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        /* ---------- Studio panel ---------- */
+        .studio-panel {
+            border-radius: 30px;
+            background: rgba(255, 255, 255, .74);
+            border: 1.5px solid #fff;
+            box-shadow: 0 18px 40px rgba(110, 96, 180, .12), inset 0 1px 0 #fff;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .studio-panel::before {
+            content: "";
+            position: absolute;
+            inset: -70px -50px auto auto;
+            width: 240px;
+            height: 240px;
+            background: radial-gradient(circle, rgba(124, 92, 255, .1), transparent 65%);
+            pointer-events: none;
+        }
+
+        .studio-head {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+            padding: 20px 22px 14px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .studio-kicker {
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: .15em;
+            text-transform: uppercase;
+            color: var(--violet);
+        }
+
+        .studio-head h2 {
+            font-family: var(--font-display);
+            font-size: 27px;
+            font-weight: 800;
+            letter-spacing: -.02em;
+            color: var(--ink);
+            margin-top: 4px;
+            line-height: 1.05;
+        }
+
+        .studio-code {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 3px
+        }
+
+        .studio-head-right {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            flex-wrap: wrap
+        }
+
+        .circle-arrow {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: #fff;
+            border: 1px solid rgba(132, 120, 190, .16);
+            display: grid;
+            place-items: center;
+            color: var(--ink-soft);
+            box-shadow: 0 4px 10px rgba(120, 108, 185, .08);
+            transition: transform .15s, background .18s;
+        }
+
+        .circle-arrow:hover {
+            background: var(--violet-soft);
+            color: var(--violet-deep)
+        }
+
+        .circle-arrow:active {
+            transform: scale(.94)
+        }
+
+        .circle-arrow i[data-lucide] {
+            width: 15px;
+            height: 15px
+        }
+
+        /* Ticket banner */
+        .ticket-banner {
+            position: relative;
+            z-index: 1;
+            margin: 14px 22px 0;
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            flex-wrap: wrap;
+            padding: 11px 13px;
+            border-radius: 16px;
+            background: linear-gradient(120deg, rgba(124, 92, 255, .12), rgba(95, 212, 255, .14));
+            border: 1.5px solid rgba(255, 255, 255, .95);
+            box-shadow: 0 8px 18px rgba(110, 96, 180, .08);
+            transition: background .2s;
+        }
+
+        .ticket-banner.expired {
+            background: linear-gradient(120deg, rgba(255, 184, 217, .22), rgba(255, 159, 199, .16));
+        }
+
+        .ticket-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 11px;
+            flex: 0 0 34px;
+            background: #fff;
+            display: grid;
+            place-items: center;
+            color: var(--violet);
+            box-shadow: 0 4px 10px rgba(110, 96, 180, .12);
+        }
+
+        .ticket-icon i[data-lucide] {
+            width: 16px;
+            height: 16px
+        }
+
+        .ticket-copy {
+            flex: 1;
+            min-width: 170px
+        }
+
+        .ticket-copy strong {
+            display: block;
+            font-size: 11px;
+            font-weight: 800;
+            color: var(--violet-deep);
+            letter-spacing: .01em;
+        }
+
+        .ticket-copy span {
+            display: block;
+            font-size: 10px;
+            color: var(--muted);
+            margin-top: 1px;
+            line-height: 1.35
+        }
+
+        .ticket-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 10px;
+            border-radius: 999px;
+            background: #fff;
+            border: 1px solid rgba(124, 92, 255, .18);
+            font-size: 10px;
+            font-weight: 800;
+            color: var(--violet-deep);
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        .ticket-chip i[data-lucide] {
+            width: 12px;
+            height: 12px;
+            color: var(--violet)
+        }
+
+        .ticket-chip.warn {
+            color: #b57318;
+            border-color: rgba(232, 162, 60, .3)
+        }
+
+        .ticket-chip.warn i {
+            color: #b57318
+        }
+
+        .refresh-ticket {
+            display: none;
+            align-items: center;
+            gap: 5px;
+            height: 28px;
+            padding: 0 10px;
+            border-radius: 999px;
+            background: var(--violet-deep);
+            color: #fff;
+            font-size: 10px;
+            font-weight: 800;
+        }
+
+        .ticket-banner.expired .refresh-ticket {
+            display: inline-flex
+        }
+
+        .studio-body {
+            padding: 16px 22px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .sec-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 2px;
+        }
+
+        .sec-head>span:first-child {
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: .14em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .sec-note {
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--faint)
+        }
+
+        /* Evidence docs */
+        .evidence-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .doc-col {
+            display: flex;
+            flex-direction: column;
+            gap: 6px
+        }
+
+        .doc-card {
+            position: relative;
+            height: 164px;
+            border-radius: 18px;
+            overflow: hidden;
+            border: 1.5px solid #fff;
+            box-shadow: 0 10px 22px rgba(110, 96, 180, .12);
+            background:
+                radial-gradient(220px 120px at 85% 10%, rgba(255, 255, 255, .85), transparent 65%),
+                repeating-linear-gradient(45deg, rgba(124, 92, 255, .045) 0 8px, transparent 8px 16px),
+                linear-gradient(135deg, #eef1ff, #fdf0ff 55%, #e8faff);
+            cursor: pointer;
+            transition: transform .18s var(--ease), box-shadow .2s;
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .doc-card.back {
+            background:
+                radial-gradient(220px 120px at 15% 90%, rgba(255, 255, 255, .85), transparent 65%),
+                repeating-linear-gradient(-45deg, rgba(95, 212, 255, .055) 0 8px, transparent 8px 16px),
+                linear-gradient(135deg, #fff2f7, #f0f4ff 55%, #eafcf9);
+        }
+
+        .doc-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 28px rgba(110, 96, 180, .18)
+        }
+
+        .doc-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px
+        }
+
+        .doc-type {
+            font-size: 8.5px;
+            font-weight: 800;
+            letter-spacing: .11em;
+            text-transform: uppercase;
+            color: var(--violet-deep);
+            background: rgba(255, 255, 255, .78);
+            padding: 3px 8px;
+            border-radius: 999px;
+            border: 1px solid #fff;
+            white-space: nowrap;
+        }
+
+        .doc-mask {
+            font-size: 8px;
+            font-weight: 800;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            color: var(--muted);
+            background: rgba(255, 255, 255, .7);
+            padding: 3px 7px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        .doc-main {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 2px
+        }
+
+        .doc-avatar {
+            width: 38px;
+            height: 46px;
+            border-radius: 10px;
+            flex: 0 0 38px;
+            background: linear-gradient(150deg, #d9d2ff, #b7a6ff);
+            display: grid;
+            place-items: center;
+            color: #fff;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55);
+        }
+
+        .doc-avatar i[data-lucide] {
+            width: 18px;
+            height: 18px
+        }
+
+        .doc-lines {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 5px
+        }
+
+        .line {
+            height: 6px;
+            border-radius: 99px;
+            background: rgba(74, 66, 104, .14);
+            display: block
+        }
+
+        .line.w80 {
+            width: 82%
+        }
+
+        .line.w70 {
+            width: 68%
+        }
+
+        .line.w60 {
+            width: 58%
+        }
+
+        .line.w45 {
+            width: 44%
+        }
+
+        .line.w35 {
+            width: 34%
+        }
+
+        .doc-qr {
+            width: 36px;
+            height: 36px;
+            border-radius: 9px;
+            flex: 0 0 36px;
+            background: rgba(74, 66, 104, .11);
+            display: grid;
+            place-items: center;
+            color: var(--ink-soft);
+        }
+
+        .doc-qr i[data-lucide] {
+            width: 18px;
+            height: 18px
+        }
+
+        .doc-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px
+        }
+
+        .doc-num {
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: .08em;
+            color: var(--ink);
+            font-variant-numeric: tabular-nums;
+            background: rgba(255, 255, 255, .78);
+            padding: 3px 8px;
+            border-radius: 8px;
+            border: 1px solid #fff;
+        }
+
+        .barcode {
+            height: 16px;
+            width: 64px;
+            border-radius: 3px;
+            background: repeating-linear-gradient(90deg, rgba(46, 33, 104, .55) 0 2px, transparent 2px 4px, rgba(46, 33, 104, .55) 4px 5px, transparent 5px 8px);
+            opacity: .7;
+        }
+
+        .doc-inspect {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 9px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            color: var(--violet);
+        }
+
+        .doc-inspect i[data-lucide] {
+            width: 12px;
+            height: 12px
+        }
+
+        .doc-meta {
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--muted);
+            padding-left: 4px
+        }
+
+        /* Info grid */
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 9px;
+        }
+
+        .info-box {
+            padding: 11px 12px;
+            border-radius: 15px;
+            background: rgba(246, 244, 255, .85);
+            border: 1.5px solid #fff;
+            box-shadow: 0 4px 10px rgba(110, 96, 180, .05);
+        }
+
+        .info-box span {
+            display: block;
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: .09em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .info-box strong {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ink);
+            margin-top: 3px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Decision card */
+        .decision-card {
+            border-radius: 22px;
+            padding: 16px;
+            background: rgba(255, 255, 255, .76);
+            border: 1.5px solid #fff;
+            box-shadow: 0 10px 24px rgba(110, 96, 180, .08);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .decision-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap
+        }
+
+        .decision-head h3 {
+            font-family: var(--font-display);
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--ink)
+        }
+
+        .audit-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 9.5px;
+            font-weight: 700;
+            color: var(--violet-deep);
+            background: var(--violet-soft);
+            padding: 4px 9px;
+            border-radius: 999px;
+        }
+
+        .audit-chip i[data-lucide] {
+            width: 11px;
+            height: 11px
+        }
+
+        .issue-box {
+            padding: 11px 12px;
+            border-radius: 14px;
+            background: #fff6e6;
+            border: 1px solid rgba(232, 162, 60, .25);
+        }
+
+        .issue-box.ok {
+            background: #e9fbf3;
+            border-color: rgba(52, 179, 138, .25)
+        }
+
+        .issue-box.err {
+            background: #ffeef1;
+            border-color: rgba(228, 100, 122, .25)
+        }
+
+        .issue-box.violet {
+            background: #f1ecff;
+            border-color: rgba(124, 92, 255, .22)
+        }
+
+        .issue-title {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: .08em;
+            color: #b57318;
+            margin-bottom: 4px;
+        }
+
+        .issue-box.ok .issue-title {
+            color: #1f8a64
+        }
+
+        .issue-box.err .issue-title {
+            color: #c84b66
+        }
+
+        .issue-box.violet .issue-title {
+            color: var(--violet-deep)
+        }
+
+        .issue-title i[data-lucide] {
+            width: 12px;
+            height: 12px
+        }
+
+        .issue-box p {
+            font-size: 11.5px;
+            line-height: 1.5;
+            color: #6e5326
+        }
+
+        .issue-box.ok p {
+            color: #246a52
+        }
+
+        .issue-box.err p {
+            color: #8a3346
+        }
+
+        .issue-box.violet p {
+            color: #40307a
+        }
+
+        .reason-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px
+        }
+
+        .reason-chip {
+            height: 29px;
+            padding: 0 11px;
+            border-radius: 999px;
+            background: #fff;
+            border: 1px solid rgba(132, 120, 190, .18);
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--ink-soft);
+            transition: all .16s;
+        }
+
+        .reason-chip:hover {
+            border-color: var(--violet);
+            color: var(--violet-deep)
+        }
+
+        .reason-chip.active {
+            background: var(--violet-deep);
+            color: #fff;
+            border-color: var(--violet-deep);
+            box-shadow: 0 6px 12px rgba(46, 33, 104, .2);
+        }
+
+        .note-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 5px
+        }
+
+        .note-wrap textarea {
+            width: 100%;
+            min-height: 86px;
+            resize: vertical;
+            border-radius: 16px;
+            border: 1.5px solid rgba(132, 120, 190, .16);
+            background: #fff;
+            padding: 12px 13px;
+            font-family: inherit;
+            font-size: 12px;
+            line-height: 1.5;
+            color: var(--ink);
+            outline: none;
+            transition: border-color .18s, box-shadow .18s;
+        }
+
+        .note-wrap textarea:focus {
+            border-color: var(--violet);
+            box-shadow: 0 0 0 3px rgba(124, 92, 255, .12)
+        }
+
+        .note-wrap textarea.invalid {
+            border-color: var(--crimson);
+            box-shadow: 0 0 0 3px rgba(228, 100, 122, .14);
+            animation: shake .35s;
+        }
+
+        @keyframes shake {
+
+            0%,
+            100% {
+                transform: translateX(0)
+            }
+
+            25% {
+                transform: translateX(-4px)
+            }
+
+            75% {
+                transform: translateX(4px)
+            }
+        }
+
+        .note-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 9.5px;
+            font-weight: 600;
+            color: var(--faint)
+        }
+
+        .action-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap
+        }
+
+        .btn-approve {
+            flex: 1.4;
+            min-width: 170px;
+            height: 44px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #231b47, #17112f);
+            color: #fff;
+            font-size: 12.5px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            box-shadow: 0 10px 22px rgba(35, 27, 71, .26);
+            transition: transform .16s, box-shadow .2s;
+        }
+
+        .btn-approve:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 14px 28px rgba(35, 27, 71, .34)
+        }
+
+        .btn-approve i[data-lucide] {
+            width: 15px;
+            height: 15px
+        }
+
+        .btn-reupload {
+            flex: 1;
+            min-width: 140px;
+            height: 44px;
+            border-radius: 999px;
+            background: #fff8ec;
+            border: 1px solid rgba(232, 162, 60, .35);
+            color: #a56a14;
+            font-size: 12px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: background .16s;
+        }
+
+        .btn-reupload:hover {
+            background: #fff1d6
+        }
+
+        .btn-reupload i[data-lucide] {
+            width: 14px;
+            height: 14px
+        }
+
+        .btn-reject {
+            height: 44px;
+            padding: 0 16px;
+            border-radius: 999px;
+            background: #fff;
+            border: 1px solid rgba(228, 100, 122, .3);
+            color: #c84b66;
+            font-size: 12px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: background .16s;
+        }
+
+        .btn-reject:hover {
+            background: #ffeef1
+        }
+
+        .btn-reject i[data-lucide] {
+            width: 14px;
+            height: 14px
+        }
+
+        .final-state {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 13px 14px;
+            border-radius: 16px;
+            background: #e9fbf3;
+            border: 1.5px solid rgba(52, 179, 138, .22);
+        }
+
+        .final-state.rejected {
+            background: #ffeef1;
+            border-color: rgba(228, 100, 122, .24)
+        }
+
+        .final-orb {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            flex: 0 0 36px;
+            display: grid;
+            place-items: center;
+            color: #fff;
+            background: linear-gradient(145deg, #34b38a, #5be0b6);
+            box-shadow: 0 8px 16px rgba(52, 179, 138, .28);
+        }
+
+        .final-state.rejected .final-orb {
+            background: linear-gradient(145deg, #e4647a, #ff9fb0);
+            box-shadow: 0 8px 16px rgba(228, 100, 122, .28);
+        }
+
+        .final-orb i[data-lucide] {
+            width: 17px;
+            height: 17px
+        }
+
+        .final-copy strong {
+            display: block;
+            font-size: 12.5px;
+            font-weight: 800;
+            color: var(--ink)
+        }
+
+        .final-copy span {
+            display: block;
+            font-size: 10.5px;
+            color: var(--muted);
+            margin-top: 2px
+        }
+
+        /* Timeline */
+        .timeline {
+            display: flex;
+            flex-direction: column;
+            gap: 9px
+        }
+
+        .tl-item {
+            display: flex;
+            gap: 10px;
+            align-items: flex-start
+        }
+
+        .tl-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-top: 5px;
+            flex: 0 0 8px;
+            background: var(--violet);
+            box-shadow: 0 0 0 3px rgba(124, 92, 255, .14);
+        }
+
+        .tl-copy {
+            flex: 1;
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--ink-soft);
+            line-height: 1.4
+        }
+
+        .tl-time {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--faint);
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums
+        }
+
+        /* Empty studio */
+        .empty-studio {
+            padding: 64px 24px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .empty-orb {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #d9d2ff, #bfe9ff);
+            display: grid;
+            place-items: center;
+            color: var(--violet-deep);
+            box-shadow: 0 14px 28px rgba(124, 92, 255, .2);
+        }
+
+        .empty-orb i[data-lucide] {
+            width: 28px;
+            height: 28px
+        }
+
+        .empty-studio h3 {
+            font-family: var(--font-display);
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--ink)
+        }
+
+        .empty-studio p {
+            font-size: 12px;
+            color: var(--muted);
+            max-width: 320px;
+            line-height: 1.5
+        }
+
+        .btn-soft {
+            height: 38px;
+            padding: 0 16px;
+            border-radius: 999px;
+            background: #fff;
+            border: 1px solid var(--line-strong);
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ink);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-soft:hover {
+            background: var(--violet-soft)
+        }
+
+        /* ============================================================
+   MODALS
+   ============================================================ */
+        .modal-scrim {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: grid;
+            place-items: center;
+            padding: 20px;
+            background: rgba(46, 33, 104, .28);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .24s ease;
+        }
+
+        .modal-scrim.open {
+            opacity: 1;
+            pointer-events: auto
+        }
+
+        .success-modal,
+        .confirm-modal {
+            width: min(390px, 100%);
+            border-radius: 30px;
+            background: rgba(255, 255, 255, .93);
+            border: 1.5px solid #fff;
+            box-shadow: 0 30px 70px rgba(46, 33, 104, .3);
+            padding: 26px 24px;
+            text-align: center;
+            transform: scale(.92);
+            opacity: 0;
+            transition: transform .34s var(--ease), opacity .22s ease;
+        }
+
+        .modal-scrim.open .success-modal,
+        .modal-scrim.open .confirm-modal {
+            transform: scale(1);
+            opacity: 1
+        }
+
+        .success-orb,
+        .confirm-orb {
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            margin: 0 auto 16px;
+            display: grid;
+            place-items: center;
+            color: #fff;
+            background: linear-gradient(145deg, #7c5cff, #5fd4ff);
+            box-shadow: 0 14px 30px rgba(124, 92, 255, .34);
+        }
+
+        .confirm-orb.rose {
+            background: linear-gradient(145deg, #ff8fa5, #e4647a);
+            box-shadow: 0 14px 30px rgba(228, 100, 122, .3);
+        }
+
+        .success-orb i[data-lucide],
+        .confirm-orb i[data-lucide] {
+            width: 32px;
+            height: 32px;
+            stroke-width: 2.3
+        }
+
+        .success-modal h3,
+        .confirm-modal h3 {
+            font-family: var(--font-display);
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--ink);
+        }
+
+        .success-modal p,
+        .confirm-modal p {
+            font-size: 12.5px;
+            line-height: 1.55;
+            color: var(--muted);
+            margin: 8px 0 18px;
+        }
+
+        .success-modal .pill-btn {
+            width: 100%;
+            justify-content: center
+        }
+
+        .note-preview {
+            text-align: left;
+            padding: 10px 12px;
+            border-radius: 14px;
+            background: #f6f4ff;
+            border: 1px solid #fff;
+            font-size: 11.5px;
+            line-height: 1.45;
+            color: var(--ink-soft);
+            margin-bottom: 16px;
+        }
+
+        .confirm-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 9px
+        }
+
+        .btn-outline {
+            height: 42px;
+            border-radius: 999px;
+            background: #fff;
+            border: 1px solid var(--line-strong);
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ink);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn-outline:hover {
+            background: var(--violet-soft)
+        }
+
+        /* ---------- Viewer modal ---------- */
+        .viewer-modal {
+            width: min(760px, 100%);
+            border-radius: 30px;
+            background: rgba(255, 255, 255, .94);
+            border: 1.5px solid #fff;
+            box-shadow: 0 30px 80px rgba(46, 33, 104, .35);
+            padding: 18px;
+            transform: scale(.95);
+            opacity: 0;
+            transition: transform .32s var(--ease), opacity .22s ease;
+        }
+
+        .modal-scrim.open .viewer-modal {
+            transform: scale(1);
+            opacity: 1
+        }
+
+        .viewer-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px
+        }
+
+        .viewer-title strong {
+            display: block;
+            font-family: var(--font-display);
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--ink)
+        }
+
+        .viewer-title span {
+            display: block;
+            font-size: 10.5px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 2px
+        }
+
+        .viewer-stage {
+            position: relative;
+            overflow: hidden;
+            border-radius: 22px;
+            padding: 18px;
+            min-height: 370px;
+            background: linear-gradient(135deg, #f4f2ff, #eef9ff);
+            border: 1px solid #fff;
+            display: grid;
+            place-items: center;
+        }
+
+        .viewer-zoom {
+            width: 100%;
+            transition: transform .24s var(--ease);
+            transform-origin: center center;
+        }
+
+        .viewer-watermark {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            pointer-events: none;
+            opacity: .11;
+            font-family: var(--font-display);
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: .18em;
+            text-transform: uppercase;
+            color: var(--violet-deep);
+            transform: rotate(-22deg);
+            text-align: center;
+            padding: 20px;
+        }
+
+        .doc-card.large {
+            height: 340px;
+            padding: 22px 24px;
+            border-radius: 22px;
+            box-shadow: 0 18px 40px rgba(110, 96, 180, .16);
+            cursor: default;
+        }
+
+        .doc-card.large:hover {
+            transform: none
+        }
+
+        .doc-card.large .doc-type {
+            font-size: 11px;
+            padding: 5px 12px
+        }
+
+        .doc-card.large .doc-mask {
+            font-size: 9.5px;
+            padding: 5px 10px
+        }
+
+        .doc-card.large .doc-avatar {
+            width: 64px;
+            height: 80px;
+            border-radius: 14px;
+            flex-basis: 64px
+        }
+
+        .doc-card.large .doc-avatar i[data-lucide] {
+            width: 30px;
+            height: 30px
+        }
+
+        .doc-card.large .doc-lines {
+            gap: 9px
+        }
+
+        .doc-card.large .line {
+            height: 9px
+        }
+
+        .doc-card.large .doc-qr {
+            width: 58px;
+            height: 58px;
+            flex-basis: 58px;
+            border-radius: 12px
+        }
+
+        .doc-card.large .doc-qr i[data-lucide] {
+            width: 28px;
+            height: 28px
+        }
+
+        .doc-card.large .doc-num {
+            font-size: 16px;
+            padding: 6px 12px;
+            border-radius: 10px
+        }
+
+        .doc-card.large .doc-inspect {
+            display: none
+        }
+
+        .doc-card.large .barcode {
+            height: 26px;
+            width: 110px
+        }
+
+        .viewer-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+
+        .tool-group {
+            display: flex;
+            gap: 6px;
+            align-items: center
+        }
+
+        .tool-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 12px;
+            background: #fff;
+            border: 1px solid var(--line);
+            display: grid;
+            place-items: center;
+            color: var(--ink-soft);
+            transition: background .16s, color .16s;
+        }
+
+        .tool-btn:hover {
+            background: var(--violet-soft);
+            color: var(--violet-deep)
+        }
+
+        .tool-btn i[data-lucide] {
+            width: 16px;
+            height: 16px
+        }
+
+        .zoom-readout {
+            font-size: 10.5px;
+            font-weight: 800;
+            color: var(--muted);
+            min-width: 42px;
+            text-align: center;
+            font-variant-numeric: tabular-nums
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 28px;
+            transform: translate(-50%, 16px);
+            z-index: 120;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 11px 18px;
+            border-radius: 999px;
+            background: var(--violet-deep);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 700;
+            box-shadow: 0 16px 36px rgba(46, 33, 104, .32);
+            opacity: 0;
+            pointer-events: none;
+            transition: all .3s var(--ease);
+            max-width: calc(100vw - 32px);
+        }
+
+        .toast.show {
+            transform: translate(-50%, 0);
+            opacity: 1
+        }
+
+        .toast i[data-lucide] {
+            width: 14px;
+            height: 14px;
+            color: #9be7c4
+        }
+
+        .rise {
+            opacity: 0;
+            transform: translateY(10px);
+            animation: rise .65s var(--ease) forwards;
+            animation-delay: var(--d, 0s)
+        }
+
+        @keyframes rise {
+            to {
+                opacity: 1;
+                transform: none
+            }
+        }
+
+        /* ============================================================
+   RESPONSIVE
+   ============================================================ */
+        @media (max-width:1200px) {
+            .workspace {
+                grid-template-columns: 310px minmax(0, 1fr)
+            }
+        }
+
+        @media (max-width:1040px) {
+            .kpi-row {
+                grid-template-columns: repeat(2, minmax(0, 1fr))
+            }
+
+            .workspace {
+                grid-template-columns: 1fr
+            }
+
+            .queue-panel {
+                position: static
+            }
+
+            .queue-list {
+                max-height: 320px
+            }
+        }
+
+        @media (max-width:860px) {
+            body {
+                padding: 12px
+            }
+
+            .app-frame {
+                grid-template-columns: 1fr;
+                border-radius: 30px
+            }
+
+            .rail {
+                flex-direction: row;
+                border-right: 0;
+                border-bottom: 1px solid rgba(255, 255, 255, .85);
+                padding: 12px 16px;
+                overflow-x: auto;
+            }
+
+            .brand-dot {
+                margin-bottom: 0;
+                margin-right: 6px
+            }
+
+            .rail-btn.active::after {
+                display: none
+            }
+
+            .main {
+                padding: 16px
+            }
+
+            .top-search {
+                order: 3;
+                width: 100%;
+                margin-left: 0
+            }
+
+            .info-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr))
+            }
+
+            .doc-card.large {
+                height: 280px
+            }
+        }
+
+        @media (max-width:560px) {
+            .kpi-row {
+                grid-template-columns: 1fr 1fr;
+                gap: 9px
+            }
+
+            .kpi-num {
+                font-size: 28px
+            }
+
+            .evidence-grid {
+                grid-template-columns: 1fr
+            }
+
+            .info-grid {
+                grid-template-columns: 1fr 1fr
+            }
+
+            .action-row {
+                flex-direction: column
+            }
+
+            .btn-approve,
+            .btn-reupload,
+            .btn-reject {
+                width: 100%;
+                flex: none
+            }
+
+            .studio-head h2 {
+                font-size: 23px
+            }
+
+            .doc-card.large {
+                height: 240px;
+                padding: 14px
+            }
+
+            .avatar-stack {
+                display: none
+            }
+        }
+
+        @media (prefers-reduced-motion:reduce) {
+
+            *,
+            *::before,
+            *::after {
+                animation-duration: .001ms !important;
+                transition-duration: .001ms !important
+            }
+
+            .rise {
+                opacity: 1;
+                transform: none
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="app-frame">
+        <!-- ============ ICON RAIL ============ -->
+        <aside class="rail" aria-label="Primary navigation">
+            <div class="brand-dot">MK</div>
+
+            <button class="rail-btn" title="Overview" onclick="toast('Overview · switch tab in full app')"><i
+                    data-lucide="layout-grid"></i></button>
+            <button class="rail-btn active" title="Identity verification">
+                <i data-lucide="scan-face"></i><span class="dot"></span>
+            </button>
+            <button class="rail-btn" title="Portfolio review" onclick="toast('Portfolio review · next module')"><i
+                    data-lucide="images"></i></button>
+            <button class="rail-btn" title="Contestants" onclick="toast('Contestants directory')"><i
+                    data-lucide="users"></i></button>
+            <button class="rail-btn" title="Events & Live" onclick="toast('Events & Live stage')"><i
+                    data-lucide="calendar-days"></i></button>
+            <button class="rail-btn" title="Reports" onclick="toast('Reports & exports')"><i
+                    data-lucide="bar-chart-3"></i></button>
+            <button class="rail-btn" title="Settings" onclick="toast('Portal settings')"><i
+                    data-lucide="settings"></i></button>
+
+            <div class="rail-spacer"></div>
+            <img class="rail-avatar"
+                src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=160&auto=format&fit=crop"
+                alt="Aishwarya Rao" />
+        </aside>
+
+        <!-- ============ MAIN ============ -->
+        <main class="main">
+
+            <!-- TOPBAR -->
+            <header class="topbar rise" style="--d:.02s">
+                <div class="top-title">
+                    <h1>Identity Verification</h1>
+                    <span>Miss Karnataka 2027 · <b id="headerPending">37</b> pending review</span>
+                </div>
+
+                <div class="top-search">
+                    <i data-lucide="search"></i>
+                    <input id="searchInput" type="text" placeholder="Search contestant, code, or blocker…" />
+                </div>
+
+                <div class="avatar-stack" title="Review team">
+                    <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=120&auto=format&fit=crop"
+                        alt="" />
+                    <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=120&auto=format&fit=crop"
+                        alt="" />
+                    <img src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?q=80&w=120&auto=format&fit=crop"
+                        alt="" />
+                    <span class="more">+4</span>
+                </div>
+
+                <button class="top-icon" aria-label="Notifications"><i data-lucide="bell"></i><span
+                        class="ping"></span></button>
+                <button class="pill-btn" id="nextInQueueBtn">
+                    Next in queue <i data-lucide="arrow-right"></i>
+                </button>
+            </header>
+
+            <!-- KPI BENTO -->
+            <section class="kpi-row rise" style="--d:.06s" aria-label="KYC metrics">
+                <button class="kpi-card k1" data-jump="pending">
+                    <div class="kpi-top">
+                        <span class="kpi-icon"><i data-lucide="shield-alert"></i></span>
+                        <i data-lucide="chevron-right" style="width:16px;height:16px;opacity:.7"></i>
+                    </div>
+                    <div class="kpi-num" id="kpiPending">37</div>
+                    <div class="kpi-label">Awaiting review</div>
+                    <div class="kpi-sub">across KYC queue</div>
+                </button>
+
+                <button class="kpi-card k2" data-jump="breached">
+                    <div class="kpi-top">
+                        <span class="kpi-icon"><i data-lucide="clock"></i></span>
+                        <i data-lucide="chevron-right" style="width:16px;height:16px;opacity:.7"></i>
+                    </div>
+                    <div class="kpi-num" id="kpiBreach">5</div>
+                    <div class="kpi-label">Breaching SLA</div>
+                    <div class="kpi-sub">over 48h in queue</div>
+                </button>
+
+                <button class="kpi-card k3" data-jump="reupload">
+                    <div class="kpi-top">
+                        <span class="kpi-icon"><i data-lucide="rotate-ccw"></i></span>
+                        <i data-lucide="chevron-right" style="width:16px;height:16px;opacity:.7"></i>
+                    </div>
+                    <div class="kpi-num" id="kpiReupload">3</div>
+                    <div class="kpi-label">Re-upload requested</div>
+                    <div class="kpi-sub">waiting on contestant</div>
+                </button>
+
+                <button class="kpi-card k4" data-jump="verified">
+                    <div class="kpi-top">
+                        <span class="kpi-icon"><i data-lucide="badge-check"></i></span>
+                        <i data-lucide="chevron-right" style="width:16px;height:16px;opacity:.7"></i>
+                    </div>
+                    <div class="kpi-num" id="kpiVerified">14</div>
+                    <div class="kpi-label">Verified today</div>
+                    <div class="kpi-sub">+6 vs yesterday</div>
+                </button>
+            </section>
+
+            <!-- WORKSPACE -->
+            <section class="workspace rise" style="--d:.1s">
+
+                <!-- QUEUE -->
+                <aside class="queue-panel" aria-label="KYC queue">
+                    <div class="queue-head">
+                        <h2>KYC queue <span id="viewCount">8</span></h2>
+                    </div>
+
+                    <div class="q-tabs" role="tablist">
+                        <button class="q-tab active" data-tab="all">All</button>
+                        <button class="q-tab" data-tab="pending">Awaiting</button>
+                        <button class="q-tab" data-tab="reupload">Re-upload</button>
+                        <button class="q-tab" data-tab="breached">Breached</button>
+                    </div>
+
+                    <div class="queue-list" id="queueList"></div>
+
+                    <div class="queue-foot">
+                        <span>Priority sample · synced 2m ago</span>
+                        <span id="queueFootRight">J / K to move</span>
+                    </div>
+                </aside>
+
+                <!-- STUDIO -->
+                <section class="studio-panel" id="studioPanel" aria-live="polite"></section>
+
+            </section>
+        </main>
+    </div>
+
+    <!-- ============================================================
+     SUCCESS MODAL
+     ============================================================ -->
+    <div class="modal-scrim" id="successScrim" role="dialog" aria-modal="true" aria-labelledby="successTitle">
+        <div class="success-modal">
+            <div class="success-orb"><i data-lucide="check"></i></div>
+            <h3 id="successTitle">Identity verified</h3>
+            <p id="successText">Ananya Sharma is now verified.</p>
+            <button class="pill-btn" id="successNextBtn">
+                Next in queue <i data-lucide="arrow-right"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- ============================================================
+     REJECT CONFIRM MODAL
+     ============================================================ -->
+    <div class="modal-scrim" id="rejectScrim" role="dialog" aria-modal="true" aria-labelledby="rejectTitle">
+        <div class="confirm-modal">
+            <div class="confirm-orb rose"><i data-lucide="alert-triangle"></i></div>
+            <h3 id="rejectTitle">Reject identity?</h3>
+            <p>This will mark <strong id="rejectName">Ananya Sharma</strong> as rejected and notify the contestant.</p>
+            <div class="note-preview" id="rejectNotePreview"></div>
+            <div class="confirm-actions">
+                <button class="btn-outline" id="rejectCancel">Cancel</button>
+                <button class="pill-btn rose" id="rejectConfirm" style="justify-content:center">Reject identity</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+     SECURE DOCUMENT VIEWER
+     ============================================================ -->
+    <div class="modal-scrim" id="viewerScrim" role="dialog" aria-modal="true" aria-label="Secure document viewer">
+        <div class="viewer-modal">
+            <div class="viewer-top">
+                <div class="viewer-title">
+                    <strong id="viewerTitle">Aadhaar · Front side</strong>
+                    <span id="viewerSub">Ananya Sharma · MK27-811FFB · Ticket #KYC-4821</span>
+                </div>
+                <button class="circle-arrow" id="viewerClose" aria-label="Close viewer"><i data-lucide="x"></i></button>
+            </div>
+
+            <div class="viewer-stage">
+                <div class="viewer-watermark">MISS KARNATAKA · KYC · TICKET #KYC-4821 · AISHWARYA RAO</div>
+                <div class="viewer-zoom" id="viewerZoom"></div>
+            </div>
+
+            <div class="viewer-toolbar">
+                <div class="tool-group">
+                    <button class="tool-btn" id="zoomOut" aria-label="Zoom out"><i data-lucide="zoom-out"></i></button>
+                    <span class="zoom-readout" id="zoomReadout">100%</span>
+                    <button class="tool-btn" id="zoomIn" aria-label="Zoom in"><i data-lucide="zoom-in"></i></button>
+                    <button class="tool-btn" id="rotateBtn" aria-label="Rotate"><i data-lucide="rotate-cw"></i></button>
+                </div>
+                <button class="btn-soft" id="viewerReset"><i data-lucide="refresh-cw"
+                        style="width:14px;height:14px"></i> Reset view</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+     TOAST
+     ============================================================ -->
+    <div class="toast" id="toast"><i data-lucide="check-circle-2"></i><span id="toastText">Done</span></div>
+
+    <script>
+        /* ============================================================
+           DATA
+           ============================================================ */
+        const REASONS = [
+            { key: 'blurry', label: 'Blurry image', text: 'The uploaded document image is blurry or unreadable. Please re-upload a sharper, flat-lay photo with all four corners visible.' },
+            { key: 'mismatch', label: 'Name mismatch', text: 'The name on the document does not match the application details. Please upload a corrected document or a valid supporting affidavit.' },
+            { key: 'expired', label: 'Expired ID', text: 'The document appears to be expired. Please upload a valid, unexpired government-issued ID.' },
+            { key: 'missing', label: 'Back side missing', text: 'The back side of the document is missing or incomplete. Please upload both front and back sides.' },
+            { key: 'masked', label: 'Number mismatch', text: 'The masked ID number does not match the submitted application details. Please verify the digits and re-upload.' }
+        ];
+
+        const PEOPLE = [
+            {
+                id: 'ananya', name: 'Ananya Sharma', code: 'MK27-811FFB', time: '09:30',
+                status: 'pending', breached: true, sla: '2d 4h in queue', slaClass: 'breach',
+                flag: 'Aadhaar · Back side blurry', flagTone: 'warn', flagIcon: 'alert-triangle',
+                photo: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=700&auto=format&fit=crop',
+                docType: 'Aadhaar Card', masked: 'XXXX XXXX 4821', nameOnId: 'Ananya Sharma', dob: '15 Aug 2002',
+                submitted: '14 Dec 2026 · 11:06 AM',
+                frontFile: 'aadhaar_front_v2.jpg', backFile: 'aadhaar_back_v2.jpg',
+                issueTitle: 'Blurred back side', issueTone: 'warn',
+                issueText: 'The uploaded Aadhaar back side is blurry and the corners are cut off. Request a flat-lay photo with all four corners visible.',
+                timeline: [
+                    { t: 'Address side flagged as blurry', time: '15 Dec · 9:20 AM' },
+                    { t: 'KYC submitted · v2', time: '14 Dec · 11:06 AM' },
+                    { t: 'Application submitted (Free Entry)', time: '12 Dec · 8:15 PM' }
+                ]
+            },
+            {
+                id: 'meera', name: 'Meera Nair', code: 'MK27-2B45F1', time: '10:15',
+                status: 'pending', breached: true, sla: '3d 1h in queue', slaClass: 'breach',
+                flag: 'Name mismatch on Aadhaar', flagTone: 'err', flagIcon: 'alert-triangle',
+                photo: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?q=80&w=700&auto=format&fit=crop',
+                docType: 'Aadhaar Card', masked: 'XXXX XXXX 9042', nameOnId: 'Meera S. Nair', dob: '22 Mar 2001',
+                submitted: '13 Dec 2026 · 7:12 PM',
+                frontFile: 'aadhaar_front_v1.jpg', backFile: 'aadhaar_back_v1.jpg',
+                issueTitle: 'Name mismatch', issueTone: 'err',
+                issueText: 'The name on Aadhaar (“Meera S. Nair”) differs from the application name (“Meera Nair”). Verify spelling or request a corrected ID / affidavit.',
+                timeline: [
+                    { t: 'Name mismatch flagged', time: '14 Dec · 10:05 AM' },
+                    { t: 'KYC submitted', time: '13 Dec · 7:12 PM' },
+                    { t: 'Application submitted', time: '11 Dec · 2:02 PM' }
+                ]
+            },
+            {
+                id: 'divya', name: 'Divya Hegde', code: 'MK27-5F90E8', time: '11:00',
+                status: 'pending', breached: false, sla: '1d 2h in queue', slaClass: 'warn',
+                flag: 'ID document expired', flagTone: 'warn', flagIcon: 'alert-triangle',
+                photo: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=700&auto=format&fit=crop',
+                docType: 'Aadhaar Card', masked: 'XXXX XXXX 3310', nameOnId: 'Divya Hegde', dob: '04 Jan 2000',
+                submitted: '14 Dec 2026 · 3:30 PM',
+                frontFile: 'aadhaar_front.jpg', backFile: 'aadhaar_back.jpg',
+                issueTitle: 'Document appears expired', issueTone: 'warn',
+                issueText: 'The uploaded ID is an older edition / expired document. Request a valid, unexpired government ID.',
+                timeline: [
+                    { t: 'Expiry flagged', time: '14 Dec · 4:10 PM' },
+                    { t: 'KYC submitted', time: '14 Dec · 3:30 PM' },
+                    { t: 'Application submitted', time: '12 Dec · 9:40 AM' }
+                ]
+            },
+            {
+                id: 'riya', name: 'Riya Menon', code: 'MK27-6C18D4', time: '11:45',
+                status: 'pending', breached: false, sla: '18h in queue', slaClass: 'ok',
+                flag: 'Back side missing', flagTone: 'warn', flagIcon: 'alert-triangle',
+                photo: 'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?q=80&w=700&auto=format&fit=crop',
+                docType: 'PAN Card', masked: 'XXXXX 4420 X', nameOnId: 'Riya Menon', dob: '09 Sep 2003',
+                submitted: '15 Dec 2026 · 10:02 AM',
+                frontFile: 'pan_front.jpg', backFile: '— not uploaded —',
+                issueTitle: 'Back side not uploaded', issueTone: 'warn',
+                issueText: 'Only the front side of the PAN card was uploaded. Request the back side to complete verification.',
+                timeline: [
+                    { t: 'KYC submitted · front only', time: '15 Dec · 10:02 AM' },
+                    { t: 'Application submitted', time: '14 Dec · 6:25 PM' }
+                ]
+            },
+            {
+                id: 'nandini', name: 'Nandini Rao', code: 'MK27-1F77A2', time: '12:20',
+                status: 'pending', breached: false, sla: '6h in queue', slaClass: 'ok',
+                flag: 'Masked number mismatch', flagTone: 'violet', flagIcon: 'hash',
+                photo: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=700&auto=format&fit=crop',
+                docType: 'Aadhaar Card', masked: 'XXXX XXXX 7781', nameOnId: 'Nandini Rao', dob: '17 Jun 2002',
+                submitted: '15 Dec 2026 · 12:18 PM',
+                frontFile: 'aadhaar_front.jpg', backFile: 'aadhaar_back.jpg',
+                issueTitle: 'Masked number mismatch', issueTone: 'violet',
+                issueText: 'The masked Aadhaar number on the document does not match the number entered in the application. Ask the contestant to confirm the last four digits.',
+                timeline: [
+                    { t: 'Masked number mismatch detected', time: '15 Dec · 12:40 PM' },
+                    { t: 'KYC submitted', time: '15 Dec · 12:18 PM' }
+                ]
+            },
+            {
+                id: 'tara', name: 'Tara Shetty', code: 'MK27-8A09C5', time: '13:05',
+                status: 'pending', breached: false, sla: '2h in queue', slaClass: 'ok',
+                flag: 'Ready for verification', flagTone: 'ok', flagIcon: 'shield-check',
+                photo: 'https://images.unsplash.com/photo-1524250502761-1ac6f2e30d43?q=80&w=700&auto=format&fit=crop',
+                docType: 'Aadhaar Card', masked: 'XXXX XXXX 6624', nameOnId: 'Tara Shetty', dob: '30 Nov 2001',
+                submitted: '15 Dec 2026 · 1:01 PM',
+                frontFile: 'aadhaar_front.jpg', backFile: 'aadhaar_back.jpg',
+                issueTitle: 'No blocking issues', issueTone: 'ok',
+                issueText: 'Document, name, and masked number all match the application. Ready for final verification.',
+                timeline: [
+                    { t: 'Automated checks passed', time: '15 Dec · 1:04 PM' },
+                    { t: 'KYC submitted', time: '15 Dec · 1:01 PM' }
+                ]
+            },
+            {
+                id: 'shreya', name: 'Shreya Iyer', code: 'MK27-4E55B9', time: '13:40',
+                status: 'reupload', breached: false, sla: '4h in queue', slaClass: 'ok',
+                flag: 'Re-upload received · v3', flagTone: 'violet', flagIcon: 'rotate-ccw',
+                photo: 'https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=700&auto=format&fit=crop',
+                docType: 'Aadhaar Card', masked: 'XXXX XXXX 2187', nameOnId: 'Shreya Iyer', dob: '11 Feb 2002',
+                submitted: '15 Dec 2026 · 3:22 PM (v3)',
+                frontFile: 'aadhaar_front_v3.jpg', backFile: 'aadhaar_back_v3.jpg',
+                issueTitle: 'New re-upload ready', issueTone: 'violet',
+                issueText: 'Contestant re-uploaded a sharper Aadhaar back side (v3). Compare with v2 if needed and approve if clear.',
+                timeline: [
+                    { t: 'Re-upload received · v3', time: '15 Dec · 3:22 PM' },
+                    { t: 'Re-upload requested · blurred back', time: '14 Dec · 2:10 PM' },
+                    { t: 'KYC submitted · v1', time: '13 Dec · 9:00 AM' }
+                ]
+            },
+            {
+                id: 'pooja', name: 'Pooja Nayak', code: 'MK27-9D31E6', time: '14:10',
+                status: 'verified', breached: false, sla: 'Done', slaClass: 'ok',
+                flag: 'Verified · 15 Dec', flagTone: 'ok', flagIcon: 'badge-check',
+                photo: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=700&auto=format&fit=crop',
+                docType: 'Aadhaar Card', masked: 'XXXX XXXX 5509', nameOnId: 'Pooja Nayak', dob: '27 Jul 2001',
+                submitted: '13 Dec 2026 · 5:40 PM',
+                frontFile: 'aadhaar_front.jpg', backFile: 'aadhaar_back.jpg',
+                issueTitle: 'Verified', issueTone: 'ok',
+                issueText: 'Identity verified by Aishwarya Rao on 15 Dec · 4:12 PM. No open actions.',
+                timeline: [
+                    { t: 'Identity verified · Aishwarya Rao', time: '15 Dec · 4:12 PM' },
+                    { t: 'KYC submitted', time: '13 Dec · 5:40 PM' }
+                ]
+            }
+        ];
+
+        const state = {
+            activeTab: 'all',
+            search: '',
+            selectedId: 'ananya',
+            activeReason: null,
+            pendingCount: 37,
+            breachCount: 5,
+            reuploadCount: 3,
+            verifiedToday: 14,
+            ticketSecs: 14 * 60 + 59,
+            ticketExpired: false,
+            pendingNextId: null,
+            rejectTargetId: null,
+            viewerSide: 'front',
+            zoom: 1,
+            rotate: 0
+        };
+
+        const $ = s => document.querySelector(s);
+        const queueList = $('#queueList');
+        const studioPanel = $('#studioPanel');
+        const viewCount = $('#viewCount');
+
+        /* ============================================================
+           STATUS HELPERS
+           ============================================================ */
+        function statusMeta(p) {
+            switch (p.status) {
+                case 'pending': return { label: 'PENDING REVIEW', tone: 'warn' };
+                case 'reupload': return { label: 'RE-UPLOAD RECEIVED', tone: 'violet' };
+                case 'reupload_requested': return { label: 'RE-UPLOAD REQUESTED', tone: 'warn' };
+                case 'verified': return { label: 'VERIFIED', tone: 'ok' };
+                case 'rejected': return { label: 'REJECTED', tone: 'err' };
+                default: return { label: 'IN REVIEW', tone: 'dim' };
+            }
+        }
+        function isReviewable(p) { return p.status === 'pending' || p.status === 'reupload'; }
+
+        function visiblePeople() {
+            return PEOPLE.filter(p => {
+                const q = state.search.trim().toLowerCase();
+                const searchOk = !q || `${p.name} ${p.code} ${p.flag} ${p.docType}`.toLowerCase().includes(q);
+                let tabOk = true;
+                if (state.activeTab === 'pending') tabOk = isReviewable(p);
+                if (state.activeTab === 'reupload') tabOk = p.status === 'reupload' || p.status === 'reupload_requested';
+                if (state.activeTab === 'breached') tabOk = p.breached;
+                return searchOk && tabOk;
+            });
+        }
+
+        /* ============================================================
+           RENDER QUEUE
+           ============================================================ */
+        function renderQueue() {
+            const list = visiblePeople();
+            viewCount.textContent = list.length;
+
+            if (!list.length) {
+                queueList.innerHTML = `<div class="queue-empty">No contestants match this view.<br><br>
+      <button class="btn-soft" onclick="resetFilters()">Reset filters</button></div>`;
+                return;
+            }
+
+            queueList.innerHTML = list.map(p => {
+                const sm = statusMeta(p);
+                const dim = p.status === 'verified' || p.status === 'rejected';
+                return `
+      <button class="q-item ${p.id === state.selectedId ? 'selected' : ''} ${dim ? 'dim' : ''}" data-id="${p.id}" type="button">
+        <img class="q-avatar" src="${p.photo}" alt="${p.name}" />
+        <div class="q-body">
+          <div class="q-name">${p.name} <span class="q-code">${p.code}</span></div>
+          <div class="q-tags">
+            <span class="pill ${sm.tone}">${sm.label}</span>
+            <span class="pill dim">${p.sla}</span>
+          </div>
+          <div class="stripe-row"><i data-lucide="${p.flagIcon}"></i> ${p.flag}</div>
+        </div>
+        <span class="q-chev"><i data-lucide="chevron-right"></i></span>
+      </button>
+    `;
+            }).join('');
+
+            queueList.querySelectorAll('.q-item').forEach(btn => {
+                btn.addEventListener('click', () => selectPerson(btn.dataset.id));
+            });
+
+            lucide.createIcons();
+        }
+
+        function resetFilters() {
+            state.activeTab = 'all';
+            state.search = '';
+            $('#searchInput').value = '';
+            document.querySelectorAll('.q-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === 'all'));
+            renderAll();
+        }
+
+        /* ============================================================
+           DOCUMENT MOCKUP HTML
+           ============================================================ */
+        function docHTML(side, p, large = false) {
+            const isFront = side === 'front';
+            const typeLabel = `${p.docType} · ${isFront ? 'FRONT' : 'BACK'}`;
+            if (isFront) {
+                return `
+      <div class="doc-card ${large ? 'large' : ''}" ${large ? '' : `data-doc="front"`} title="Click to inspect securely">
+        <div class="doc-top">
+          <span class="doc-type">${typeLabel}</span>
+          <span class="doc-mask">Masked</span>
+        </div>
+        <div class="doc-main">
+          <div class="doc-avatar"><i data-lucide="user"></i></div>
+          <div class="doc-lines">
+            <span class="line w80"></span>
+            <span class="line w60"></span>
+            <span class="line w45"></span>
+          </div>
+          <div class="doc-qr"><i data-lucide="qr-code"></i></div>
+        </div>
+        <div class="doc-bottom">
+          <span class="doc-num">${p.masked}</span>
+          <span class="doc-inspect"><i data-lucide="scan-eye"></i> Inspect</span>
+        </div>
+      </div>
+    `;
+            }
+            return `
+    <div class="doc-card back ${large ? 'large' : ''}" ${large ? '' : `data-doc="back"`} title="Click to inspect securely">
+      <div class="doc-top">
+        <span class="doc-type">${typeLabel}</span>
+        <span class="doc-mask">Masked</span>
+      </div>
+      <div class="doc-main">
+        <div class="doc-lines">
+          <span class="line w80"></span>
+          <span class="line w70"></span>
+          <span class="line w60"></span>
+          <span class="line w35"></span>
+        </div>
+        <div class="doc-qr"><i data-lucide="qr-code"></i></div>
+      </div>
+      <div class="doc-bottom">
+        <span class="barcode" aria-hidden="true"></span>
+        <span class="doc-inspect"><i data-lucide="scan-eye"></i> Inspect</span>
+      </div>
+    </div>
+  `;
+        }
+
+        /* ============================================================
+           RENDER STUDIO
+           ============================================================ */
+        function renderStudio() {
+            const p = PEOPLE.find(x => x.id === state.selectedId);
+            if (!p) {
+                studioPanel.innerHTML = `
+      <div class="empty-studio">
+        <div class="empty-orb"><i data-lucide="sparkles"></i></div>
+        <h3>Queue clear in this view</h3>
+        <p>No contestants are waiting in this filter. Switch the filter or reset to see the full KYC queue.</p>
+        <button class="btn-soft" onclick="resetFilters()"><i data-lucide="refresh-cw" style="width:14px;height:14px"></i> Reset filters</button>
+      </div>
+    `;
+                lucide.createIcons();
+                return;
+            }
+
+            const sm = statusMeta(p);
+            const reviewable = isReviewable(p);
+            const toneClass = p.issueTone === 'err' ? 'err' : p.issueTone === 'ok' ? 'ok' : p.issueTone === 'violet' ? 'violet' : '';
+            const ticketMM = String(Math.floor(state.ticketSecs / 60)).padStart(2, '0');
+            const ticketSS = String(state.ticketSecs % 60).padStart(2, '0');
+
+            studioPanel.innerHTML = `
+    <div class="studio-head">
+      <div>
+        <div class="studio-kicker">Verification Studio</div>
+        <h2>${p.name}</h2>
+        <div class="studio-code">${p.code} · Miss Karnataka 2027</div>
+      </div>
+      <div class="studio-head-right">
+        <span class="pill ${sm.tone}" style="height:26px;padding:0 11px;font-size:9.5px">${sm.label}</span>
+        <button class="circle-arrow" data-nav="-1" aria-label="Previous contestant"><i data-lucide="chevron-left"></i></button>
+        <button class="circle-arrow" data-nav="1" aria-label="Next contestant"><i data-lucide="chevron-right"></i></button>
+      </div>
+    </div>
+
+    <div class="ticket-banner ${state.ticketExpired ? 'expired' : ''}">
+      <span class="ticket-icon"><i data-lucide="lock"></i></span>
+      <div class="ticket-copy">
+        <strong>${state.ticketExpired ? 'Access ticket expired' : 'Access ticket active'}</strong>
+        <span>Purpose: Official KYC verification review · watermarked to Aishwarya Rao</span>
+      </div>
+      <span class="ticket-chip ${state.ticketExpired ? 'warn' : ''}">
+        <i data-lucide="${state.ticketExpired ? 'alert-triangle' : 'clock'}"></i>
+        ${state.ticketExpired ? 'Expired' : `#KYC-4821 · ${ticketMM}:${ticketSS}`}
+      </span>
+      <button class="refresh-ticket" id="refreshTicket"><i data-lucide="refresh-cw" style="width:12px;height:12px"></i> Re-issue</button>
+    </div>
+
+    <div class="studio-body">
+      <div class="sec-head">
+        <span>Evidence</span>
+        <span class="sec-note">Masked preview · click either side to inspect securely</span>
+      </div>
+
+      <div class="evidence-grid">
+        <div class="doc-col">
+          ${docHTML('front', p)}
+          <div class="doc-meta">Front · ${p.frontFile} · 2.4 MB</div>
+        </div>
+        <div class="doc-col">
+          ${docHTML('back', p)}
+          <div class="doc-meta">Back · ${p.backFile} · 1.9 MB</div>
+        </div>
+      </div>
+
+      <div class="info-grid">
+        <div class="info-box"><span>Document</span><strong>${p.docType}</strong></div>
+        <div class="info-box"><span>Masked number</span><strong>${p.masked}</strong></div>
+        <div class="info-box"><span>Name on ID</span><strong>${p.nameOnId}</strong></div>
+        <div class="info-box"><span>Date of birth</span><strong>${p.dob}</strong></div>
+        <div class="info-box"><span>Submitted</span><strong>${p.submitted}</strong></div>
+        <div class="info-box"><span>Queue time</span><strong>${p.sla}</strong></div>
+      </div>
+
+      <div class="decision-card">
+        <div class="decision-head">
+          <h3>Decision</h3>
+          <span class="audit-chip"><i data-lucide="lock"></i> Every outcome is audited</span>
+        </div>
+
+        <div class="issue-box ${toneClass}">
+          <div class="issue-title"><i data-lucide="${p.flagIcon}"></i> ${p.issueTitle}</div>
+          <p>${p.issueText}</p>
+        </div>
+
+        ${reviewable ? `
+          <div>
+            <div class="sec-head" style="margin-bottom:8px">
+              <span style="font-size:9.5px">Quick reason templates</span>
+              <span class="sec-note">Prefills the note below</span>
+            </div>
+            <div class="reason-chips" id="reasonChips">
+              ${REASONS.map(r => `<button class="reason-chip ${state.activeReason === r.key ? 'active' : ''}" data-reason="${r.key}">${r.label}</button>`).join('')}
+            </div>
+          </div>
+
+          <div class="note-wrap">
+            <textarea id="noteInput" placeholder="Add a clear note for the contestant or audit trail…" aria-label="Review note"></textarea>
+            <div class="note-meta">
+              <span>Required for re-upload or rejection</span>
+              <span id="noteCount">0 chars</span>
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button class="btn-approve" id="approveBtn"><i data-lucide="badge-check"></i> Approve & verify</button>
+            <button class="btn-reupload" id="reuploadBtn"><i data-lucide="rotate-ccw"></i> Request re-upload</button>
+            <button class="btn-reject" id="rejectBtn"><i data-lucide="x-circle"></i> Reject</button>
+          </div>
+        ` : `
+          <div class="final-state ${p.status === 'rejected' ? 'rejected' : ''}">
+            <span class="final-orb"><i data-lucide="${p.status === 'rejected' ? 'x-circle' : 'badge-check'}"></i></span>
+            <div class="final-copy">
+              <strong>${p.status === 'rejected' ? 'Identity rejected' : 'Identity verified'}</strong>
+              <span>${p.status === 'rejected' ? 'Contestant has been notified with the recorded reason.' : 'No further KYC actions are required for this contestant.'}</span>
+            </div>
+          </div>
+          <div class="action-row">
+            <button class="btn-soft" onclick="toast('Opening KYC audit log')"><i data-lucide="scroll-text" style="width:14px;height:14px"></i> View audit log</button>
+            <button class="btn-soft" onclick="toast('Opening full contestant dossier')"><i data-lucide="folder-open" style="width:14px;height:14px"></i> Open dossier</button>
+          </div>
+        `}
+      </div>
+
+      <div class="sec-head">
+        <span>Activity</span>
+        <span class="sec-note">Audit trail · latest events</span>
+      </div>
+      <div class="timeline">
+        ${p.timeline.map(item => `
+          <div class="tl-item">
+            <span class="tl-dot"></span>
+            <div class="tl-copy">${item.t}</div>
+            <div class="tl-time">${item.time}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+
+            lucide.createIcons();
+            bindStudioEvents(p);
+        }
+
+        function bindStudioEvents(p) {
+            // doc inspect
+            studioPanel.querySelectorAll('[data-doc]').forEach(el => {
+                el.addEventListener('click', () => openViewer(el.dataset.doc));
+            });
+            // nav arrows
+            studioPanel.querySelectorAll('[data-nav]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const list = visiblePeople();
+                    if (!list.length) return;
+                    const idx = list.findIndex(x => x.id === state.selectedId);
+                    const next = (idx + Number(btn.dataset.nav) + list.length) % list.length;
+                    selectPerson(list[next].id);
+                });
+            });
+
+            // refresh ticket
+            const refreshBtn = $('#refreshTicket');
+            if (refreshBtn) {
+                refreshBtn.addEventListener('click', () => {
+                    state.ticketSecs = 15 * 60;
+                    state.ticketExpired = false;
+                    renderStudio();
+                    toast('New access ticket issued · expires in 15:00');
+                });
+            }
+
+            if (!isReviewable(p)) return;
+
+            const noteInput = $('#noteInput');
+            const noteCount = $('#noteCount');
+            noteInput.addEventListener('input', () => {
+                noteCount.textContent = `${noteInput.value.length} chars`;
+                noteInput.classList.remove('invalid');
+                if (state.activeReason) {
+                    const activeTemplate = REASONS.find(r => r.key === state.activeReason)?.text;
+                    if (noteInput.value !== activeTemplate) {
+                        state.activeReason = null;
+                        studioPanel.querySelectorAll('.reason-chip').forEach(c => c.classList.remove('active'));
+                    }
+                }
+            });
+
+            studioPanel.querySelectorAll('.reason-chip').forEach(chip => {
+                chip.addEventListener('click', () => {
+                    const r = REASONS.find(x => x.key === chip.dataset.reason);
+                    if (!r) return;
+                    state.activeReason = r.key;
+                    noteInput.value = r.text;
+                    noteCount.textContent = `${r.text.length} chars`;
+                    noteInput.classList.remove('invalid');
+                    studioPanel.querySelectorAll('.reason-chip').forEach(c => c.classList.toggle('active', c === chip));
+                    noteInput.focus();
+                });
+            });
+
+            $('#approveBtn').addEventListener('click', () => approveCurrent(p));
+            $('#reuploadBtn').addEventListener('click', () => requestReupload(p));
+            $('#rejectBtn').addEventListener('click', () => openRejectModal(p));
+        }
+
+        /* ============================================================
+           ACTIONS
+           ============================================================ */
+        function nextReviewableId(excludeId) {
+            const list = visiblePeople();
+            if (!list.length) return null;
+            const idx = list.findIndex(x => x.id === excludeId);
+            for (let step = 1; step <= list.length; step++) {
+                const cand = list[(idx + step + list.length) % list.length];
+                if (cand && cand.id !== excludeId && isReviewable(cand)) return cand.id;
+            }
+            return null;
+        }
+
+        function advanceOrKeep(excludeId) {
+            const nextId = nextReviewableId(excludeId);
+            if (nextId) {
+                state.selectedId = nextId;
+            } else {
+                const list = visiblePeople();
+                if (list.length && !list.some(x => x.id === state.selectedId)) {
+                    state.selectedId = list[0].id;
+                }
+            }
+            renderAll();
+        }
+
+        function approveCurrent(p) {
+            if (!isReviewable(p)) return;
+
+            const note = $('#noteInput')?.value.trim() || '';
+            p.status = 'verified';
+            p.breached = false;
+            p.sla = 'Done';
+            p.flag = 'Verified · just now';
+            p.flagTone = 'ok';
+            p.flagIcon = 'badge-check';
+            p.issueTitle = 'Verified';
+            p.issueTone = 'ok';
+            p.issueText = `Identity verified by Aishwarya Rao · ${note || 'No additional note'}.`;
+
+            p.timeline.unshift({ t: `Identity verified · Aishwarya Rao${note ? ' · ' + snippet(note) : ''}`, time: 'just now' });
+
+            state.pendingCount = Math.max(0, state.pendingCount - 1);
+            state.verifiedToday += 1;
+
+            const nextId = nextReviewableId(p.id);
+            state.pendingNextId = nextId;
+
+            updateKpis();
+            renderQueue();
+            // keep current rendered if still visible, or show empty; modal covers it
+            if (visiblePeople().some(x => x.id === p.id)) {
+                renderStudio();
+            } else if (nextId) {
+                state.selectedId = nextId;
+                renderStudio();
+            } else {
+                renderStudio();
+            }
+
+            $('#successText').textContent = `${p.name} is now verified. ${state.pendingCount} contestants remain awaiting review.`;
+            $('#successNextBtn').innerHTML = nextId
+                ? `Next in queue <i data-lucide="arrow-right"></i>`
+                : `Close`;
+            openScrim('#successScrim');
+        }
+
+        function requestReupload(p) {
+            const noteInput = $('#noteInput');
+            const note = noteInput.value.trim();
+            if (!note) {
+                noteInput.classList.add('invalid');
+                noteInput.focus();
+                toast('Add a note or pick a reason template first');
+                return;
+            }
+
+            p.status = 'reupload_requested';
+            p.breached = false;
+            p.sla = 'Waiting on contestant';
+            p.flag = 'Re-upload requested · just now';
+            p.flagTone = 'warn';
+            p.flagIcon = 'rotate-ccw';
+            p.issueTitle = 'Re-upload requested';
+            p.issueTone = 'warn';
+            p.issueText = note;
+            p.timeline.unshift({ t: `Re-upload requested · ${snippet(note)}`, time: 'just now' });
+
+            state.pendingCount = Math.max(0, state.pendingCount - 1);
+            state.reuploadCount += 1;
+            state.activeReason = null;
+
+            updateKpis();
+            toast(`Re-upload request sent to ${p.name}`);
+            advanceOrKeep(p.id);
+        }
+
+        function openRejectModal(p) {
+            const noteInput = $('#noteInput');
+            const note = noteInput.value.trim();
+            if (!note) {
+                noteInput.classList.add('invalid');
+                noteInput.focus();
+                toast('Add a note or pick a reason template first');
+                return;
+            }
+            state.rejectTargetId = p.id;
+            $('#rejectName').textContent = p.name;
+            $('#rejectNotePreview').textContent = note;
+            openScrim('#rejectScrim');
+        }
+
+        function confirmReject() {
+            const p = PEOPLE.find(x => x.id === state.rejectTargetId);
+            if (!p) return;
+            const note = $('#rejectNotePreview').textContent;
+
+            p.status = 'rejected';
+            p.breached = false;
+            p.sla = 'Closed';
+            p.flag = 'Rejected · just now';
+            p.flagTone = 'err';
+            p.flagIcon = 'x-circle';
+            p.issueTitle = 'Identity rejected';
+            p.issueTone = 'err';
+            p.issueText = note;
+            p.timeline.unshift({ t: `Identity rejected · ${snippet(note)}`, time: 'just now' });
+
+            state.pendingCount = Math.max(0, state.pendingCount - 1);
+            state.activeReason = null;
+
+            closeScrim('#rejectScrim');
+            state.rejectTargetId = null;
+            updateKpis();
+            toast(`Identity rejected · ${p.name}`);
+            advanceOrKeep(p.id);
+        }
+
+        /* ============================================================
+           DOCUMENT VIEWER
+           ============================================================ */
+        function openViewer(side) {
+            const p = PEOPLE.find(x => x.id === state.selectedId);
+            if (!p) return;
+            state.viewerSide = side;
+            state.zoom = 1;
+            state.rotate = 0;
+
+            $('#viewerTitle').textContent = `${p.docType} · ${side === 'front' ? 'Front side' : 'Back side'}`;
+            $('#viewerSub').textContent = `${p.name} · ${p.code} · Ticket #KYC-4821`;
+            $('#viewerZoom').innerHTML = docHTML(side, p, true);
+            applyViewerTransform();
+            openScrim('#viewerScrim');
+            lucide.createIcons();
+        }
+
+        function applyViewerTransform() {
+            const el = $('#viewerZoom');
+            el.style.transform = `scale(${state.zoom}) rotate(${state.rotate}deg)`;
+            $('#zoomReadout').textContent = `${Math.round(state.zoom * 100)}%`;
+        }
+
+        /* ============================================================
+           MODAL & SCRIM HELPERS
+           ============================================================ */
+        function openScrim(sel) {
+            $(sel).classList.add('open');
+            document.body.style.overflow = 'hidden';
+        }
+        function closeScrim(sel) {
+            $(sel).classList.remove('open');
+            if (!document.querySelector('.modal-scrim.open')) document.body.style.overflow = '';
+        }
+
+        /* ============================================================
+           KPI + SELECTION
+           ============================================================ */
+        function updateKpis() {
+            $('#kpiPending').textContent = state.pendingCount;
+            $('#headerPending').textContent = state.pendingCount;
+            $('#kpiBreach').textContent = state.breachCount;
+            $('#kpiReupload').textContent = state.reuploadCount;
+            $('#kpiVerified').textContent = state.verifiedToday;
+        }
+
+        function selectPerson(id) {
+            const p = PEOPLE.find(x => x.id === id);
+            if (!p) return;
+            state.selectedId = id;
+            state.activeReason = null;
+            renderQueue();
+            renderStudio();
+
+            if (window.innerWidth < 1040) {
+                studioPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        function renderAll() {
+            const list = visiblePeople();
+            if (!list.some(p => p.id === state.selectedId)) {
+                const reviewable = list.find(isReviewable) || list[0];
+                state.selectedId = reviewable ? reviewable.id : null;
+            }
+            renderQueue();
+            renderStudio();
+        }
+
+        /* ============================================================
+           EVENTS / BINDINGS
+           ============================================================ */
+        document.querySelectorAll('.q-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.q-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                state.activeTab = tab.dataset.tab;
+                renderAll();
+            });
+        });
+
+        document.querySelectorAll('[data-jump]').forEach(card => {
+            card.addEventListener('click', () => {
+                const jump = card.dataset.jump;
+                if (jump === 'verified') {
+                    toast(`${state.verifiedToday} identities verified today`);
+                    return;
+                }
+                const tab = document.querySelector(`.q-tab[data-tab="${jump}"]`);
+                if (tab) tab.click();
+                document.querySelector('.queue-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+        });
+
+        $('#searchInput').addEventListener('input', e => {
+            state.search = e.target.value;
+            renderAll();
+        });
+
+        $('#nextInQueueBtn').addEventListener('click', () => {
+            const list = visiblePeople().filter(isReviewable);
+            if (!list.length) { toast('No reviewable contestants in this view'); return; }
+            const idx = list.findIndex(p => p.id === state.selectedId);
+            const next = list[(idx + 1 + list.length) % list.length];
+            selectPerson(next.id);
+        });
+
+        /* Success modal buttons */
+        $('#successNextBtn').addEventListener('click', () => {
+            closeScrim('#successScrim');
+            if (state.pendingNextId) {
+                const nextId = state.pendingNextId;
+                state.pendingNextId = null;
+                selectPerson(nextId);
+            } else {
+                renderAll();
+            }
+        });
+
+        /* Reject modal */
+        $('#rejectCancel').addEventListener('click', () => {
+            closeScrim('#rejectScrim');
+            state.rejectTargetId = null;
+        });
+        $('#rejectConfirm').addEventListener('click', confirmReject);
+
+        /* Viewer modal controls */
+        $('#viewerClose').addEventListener('click', () => closeScrim('#viewerScrim'));
+        $('#zoomIn').addEventListener('click', () => {
+            state.zoom = Math.min(2.1, +(state.zoom + 0.15).toFixed(2));
+            applyViewerTransform();
+        });
+        $('#zoomOut').addEventListener('click', () => {
+            state.zoom = Math.max(0.75, +(state.zoom - 0.15).toFixed(2));
+            applyViewerTransform();
+        });
+        $('#rotateBtn').addEventListener('click', () => {
+            state.rotate = (state.rotate + 90) % 360;
+            applyViewerTransform();
+        });
+        $('#viewerReset').addEventListener('click', () => {
+            state.zoom = 1;
+            state.rotate = 0;
+            applyViewerTransform();
+        });
+
+        /* Click scrim backgrounds to close */
+        ['#successScrim', '#rejectScrim', '#viewerScrim'].forEach(sel => {
+            $(sel).addEventListener('click', e => {
+                if (e.target === $(sel)) closeScrim(sel);
+            });
+        });
+
+        /* Keyboard */
+        document.addEventListener('keydown', e => {
+            const typing = ['INPUT', 'TEXTAREA'].includes(e.target.tagName) || e.target.isContentEditable;
+
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal-scrim.open').forEach(sc => closeScrim('#' + sc.id));
+                if (typing) e.target.blur();
+                return;
+            }
+            if (e.key === '/' && !typing) {
+                e.preventDefault();
+                $('#searchInput').focus();
+                return;
+            }
+            if (!typing && (e.key === 'j' || e.key === 'J')) {
+                const list = visiblePeople();
+                if (!list.length) return;
+                e.preventDefault();
+                const idx = list.findIndex(p => p.id === state.selectedId);
+                selectPerson(list[(idx + 1) % list.length].id);
+            }
+            if (!typing && (e.key === 'k' || e.key === 'K')) {
+                const list = visiblePeople();
+                if (!list.length) return;
+                e.preventDefault();
+                const idx = list.findIndex(p => p.id === state.selectedId);
+                selectPerson(list[(idx - 1 + list.length) % list.length].id);
+            }
+        });
+
+        /* ============================================================
+           TICKET COUNTDOWN + TOAST + UTILS
+           ============================================================ */
+        setInterval(() => {
+            if (state.ticketExpired) return;
+            state.ticketSecs = Math.max(0, state.ticketSecs - 1);
+            if (state.ticketSecs === 0) {
+                state.ticketExpired = true;
+                renderStudio();
+                return;
+            }
+            const el = document.querySelector('.ticket-chip');
+            if (el) {
+                const mm = String(Math.floor(state.ticketSecs / 60)).padStart(2, '0');
+                const ss = String(state.ticketSecs % 60).padStart(2, '0');
+                el.innerHTML = `<i data-lucide="clock" style="width:12px;height:12px"></i> #KYC-4821 · ${mm}:${ss}`;
+                lucide.createIcons();
+            }
+        }, 1000);
+
+        let toastTimer;
+        function toast(msg) {
+            const el = $('#toast');
+            $('#toastText').textContent = msg;
+            el.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+        }
+
+        function snippet(str) {
+            return str.length > 42 ? str.slice(0, 42).trim() + '…' : str;
+        }
+
+        /* ============================================================
+           BOOT
+           ============================================================ */
+        updateKpis();
+        renderAll();
+        lucide.createIcons();
+    </script>
+</body>
+
+</html>

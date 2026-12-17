@@ -291,7 +291,7 @@ class _MyJourneyScreenState extends ConsumerState<MyJourneyScreen> {
                     editionName: editionTitle,
                     editionSubtitle: editionSubtitle,
                     unreadAlertsCount: unreadAlertsCount,
-                    onAlertsTap: () => context.go(RoutePaths.notifications),
+                    onAlertsTap: () => context.push(RoutePaths.notifications),
                     onWithdrawTap: canWithdraw
                         ? () => _confirmAndOpenWithdrawal(
                               context,
@@ -375,7 +375,7 @@ class _MyJourneyScreenState extends ConsumerState<MyJourneyScreen> {
                     JourneyLatestUpdateCard(
                       timeline: journey.timeline,
                       onViewAllUpdates: () =>
-                          context.go(RoutePaths.notifications),
+                          context.push(RoutePaths.notifications),
                     ),
                   ],
                 ],

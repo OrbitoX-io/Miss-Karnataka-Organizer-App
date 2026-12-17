@@ -25,6 +25,7 @@ dependencies:
   firebase_core: ^3.10.1
   firebase_auth: ^5.4.1
   firebase_messaging: ^15.2.1
+  flutter_local_notifications: ^18.0.1
 
   # Security & local persistence
   flutter_secure_storage: ^9.2.4
@@ -48,6 +49,7 @@ dependencies:
   flutter_staggered_animations: ^1.1.1
   url_launcher: ^6.3.1
   cupertino_icons: ^1.0.8
+  youtube_player_iframe: ^6.0.2
 
 dev_dependencies:
   flutter_test:

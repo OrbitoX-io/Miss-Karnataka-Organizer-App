@@ -25,13 +25,13 @@ import '../../features/identity_profile/presentation/screens/identity_profile_fo
 import '../../features/identity_profile/presentation/screens/kyc_flow_screens.dart';
 import '../../features/live/presentation/screens/live_experience_screen.dart';
 import '../../features/notifications/presentation/screens/notifications_screen.dart';
-import '../../features/notifications/presentation/view_models/notifications_view_model.dart';
 import '../../features/onboarding/presentation/screens/onboarding_screen.dart';
 import '../../features/onboarding/presentation/screens/splash_screen.dart';
 import '../../features/payments/presentation/screens/payments_screen.dart';
 import '../../features/portfolio/presentation/screens/portfolio_studio_screen.dart';
 import '../../features/profile/presentation/screens/profile_actions_screens.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
+import '../../features/videos/presentation/screens/video_explore_screen.dart';
 import 'route_paths.dart';
 
 class _RouterRefreshNotifier extends ChangeNotifier {
@@ -142,6 +142,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) => MkPageTransitions.modalSheet(
           key: state.pageKey,
           child: const IssuesDiagnosticsScreen(),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.notifications,
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => MkPageTransitions.sharedAxisHorizontal(
+          key: state.pageKey,
+          child: const NotificationsScreen(),
         ),
       ),
       StatefulShellRoute.indexedStack(
@@ -272,8 +280,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: RoutePaths.notifications,
-                builder: (context, state) => const NotificationsScreen(),
+                path: RoutePaths.videos,
+                builder: (context, state) => const VideoExploreScreen(),
               ),
             ],
           ),
@@ -376,9 +384,6 @@ class _ContestantShellScaffold extends ConsumerWidget {
     final showBottomNav =
         navigationShell.currentIndex != 0 || homeHasLoadedContent;
     final strings = ref.watch(appStringsProvider);
-    final unreadCount = ref.watch(
-      notificationsViewModelProvider.select((s) => s.unreadCount),
-    );
 
     return PopScope(
       canPop: navigationShell.currentIndex == 0,
@@ -423,10 +428,9 @@ class _ContestantShellScaffold extends ConsumerWidget {
                       selectedIcon: Icons.calendar_month_rounded,
                     ),
                     MkNavDestination(
-                      label: strings.navAlerts,
-                      icon: Icons.notifications_none_rounded,
-                      selectedIcon: Icons.notifications_rounded,
-                      badgeCount: unreadCount,
+                      label: strings.navVideos,
+                      icon: Icons.smart_display_outlined,
+                      selectedIcon: Icons.smart_display_rounded,
                     ),
                     MkNavDestination(
                       label: strings.navProfile,

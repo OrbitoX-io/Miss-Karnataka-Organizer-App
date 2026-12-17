@@ -794,21 +794,29 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
                     }
                   : null,
             ),
-            const SizedBox(height: MkSpacing.xs),
-            MkSecondaryButton(
-              label: 'Update KYC in Profile Settings',
-              icon: Icons.edit_outlined,
-              onPressed: () async {
-                final updated =
-                    await context.push<bool>(RoutePaths.governmentIdProfile);
-                if (updated == true && mounted) {
-                  setState(() => _reuseConfirmed = false);
-                  await ref
-                      .read(identityProfileViewModelProvider.notifier)
-                      .load(silent: true);
-                }
-              },
-            ),
+            if (kycCanUpdate(
+              parseCanonicalKycStatus(
+                idProfile.effectiveKycStatus,
+                exists: idProfile.exists,
+                hasIncompleteDetails: idProfile.isIncomplete,
+              ),
+            )) ...[
+              const SizedBox(height: MkSpacing.xs),
+              MkSecondaryButton(
+                label: 'Update KYC in Profile Settings',
+                icon: Icons.edit_outlined,
+                onPressed: () async {
+                  final updated =
+                      await context.push<bool>(RoutePaths.governmentIdProfile);
+                  if (updated == true && mounted) {
+                    setState(() => _reuseConfirmed = false);
+                    await ref
+                        .read(identityProfileViewModelProvider.notifier)
+                        .load(silent: true);
+                  }
+                },
+              ),
+            ],
           ],
         ],
       ),

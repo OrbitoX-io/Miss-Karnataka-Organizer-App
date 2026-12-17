@@ -138,6 +138,23 @@ KycStatusPresentation kycPresentationFor(CanonicalKycStatus status) {
   };
 }
 
+/// Whether KYC documents can be uploaded or updated in the form.
+/// Once submitted (`pendingReview`, `underReview`, or `verified`), editing is
+/// locked and Update KYC actions remain hidden unless rejected/action-required.
+bool kycCanUpdate(CanonicalKycStatus status) {
+  return switch (status) {
+    CanonicalKycStatus.notStarted ||
+    CanonicalKycStatus.incomplete ||
+    CanonicalKycStatus.actionRequired ||
+    CanonicalKycStatus.rejected =>
+      true,
+    CanonicalKycStatus.pendingReview ||
+    CanonicalKycStatus.underReview ||
+    CanonicalKycStatus.verified =>
+      false,
+  };
+}
+
 /// Canonical pill badge rendering matching icon semantics + readable status text.
 class KycStatusBadge extends StatelessWidget {
   const KycStatusBadge({

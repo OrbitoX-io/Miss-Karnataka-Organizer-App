@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/errors/api_error.dart';
 import '../../../../core/errors/error_mapper.dart';
 import '../../../../core/state/async_state.dart';
 import '../../../../core/storage/secure_storage_service.dart';
@@ -117,6 +118,57 @@ class HomeViewModel extends StateNotifier<ViewState<HomeDashboardData>> {
   Future<void> selectEdition(String eventId) async {
     await _storage.saveSelectedEventId(eventId);
     await load(preferredEventId: eventId);
+  }
+
+  /// Refreshes Stage Academy videos & broadcast live from the backend APIs.
+  Future<void> refreshVideos({bool silent = false}) async {
+    final current = state.dataOrNull;
+    if (current == null) {
+      if (!silent) {
+        await load();
+      }
+      return;
+    }
+
+    try {
+      List<StageVideoItem> videos;
+      try {
+        videos = await _repo.listVideos(current.selectedEdition.id);
+      } catch (err) {
+        final mapped = ErrorMapper.fromObject(err);
+        if (mapped.code == ApiErrorCode.notFound) {
+          videos = current.homeFeed.videos;
+        } else {
+          rethrow;
+        }
+      }
+      final broadcast = await _repo.getBroadcast(current.selectedEdition.id);
+      if (!mounted) return;
+
+      state = LoadedState(
+        HomeDashboardData(
+          bootstrap: current.bootstrap,
+          editions: current.editions,
+          selectedEdition: current.selectedEdition,
+          homeFeed: EventHomeData(
+            event: current.homeFeed.event,
+            sponsors: current.homeFeed.sponsors,
+            upcomingSchedules: current.homeFeed.upcomingSchedules,
+            announcements: current.homeFeed.announcements,
+            broadcast: broadcast,
+            videos: videos,
+          ),
+          winners: current.winners,
+          faqs: current.faqs,
+          districts: current.districts,
+        ),
+      );
+    } catch (err) {
+      if (!mounted) return;
+      if (silent) return;
+      final apiError = ErrorMapper.fromObject(err);
+      state = RecoverableErrorState(apiError, previousData: current);
+    }
   }
 }
 

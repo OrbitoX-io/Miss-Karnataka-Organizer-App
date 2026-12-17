@@ -319,25 +319,42 @@ class _KycStatusScreenState extends ConsumerState<KycStatusScreen> {
                   ),
                   const SizedBox(height: 16),
                 ],
-                MkSecondaryButton(
-                  label: profile.exists ? 'Update KYC Document' : 'Upload KYC Document',
-                  icon: Icons.upload_file_outlined,
-                  expanded: false,
-                  onPressed: () {
-                    final router = GoRouter.maybeOf(context);
-                    if (router != null) {
-                      if (router.canPop()) {
-                        router.pop();
+                if (kycCanUpdate(canonical))
+                  MkSecondaryButton(
+                    label: profile.exists
+                        ? 'Update KYC Document'
+                        : 'Upload KYC Document',
+                    icon: Icons.upload_file_outlined,
+                    expanded: false,
+                    onPressed: () {
+                      final router = GoRouter.maybeOf(context);
+                      if (router != null) {
+                        if (router.canPop()) {
+                          router.pop();
+                        } else {
+                          router.push<void>(RoutePaths.governmentIdProfile);
+                        }
+                      } else if (Navigator.of(context).canPop()) {
+                        Navigator.of(context).pop();
                       } else {
-                        router.push<void>(RoutePaths.governmentIdProfile);
+                        context.push(RoutePaths.governmentIdProfile);
                       }
-                    } else if (Navigator.of(context).canPop()) {
-                      Navigator.of(context).pop();
-                    } else {
-                      context.push(RoutePaths.governmentIdProfile);
-                    }
-                  },
-                ),
+                    },
+                  )
+                else
+                  MkSecondaryButton(
+                    label: 'Back to Home',
+                    icon: Icons.home_outlined,
+                    expanded: false,
+                    onPressed: () {
+                      final router = GoRouter.maybeOf(context);
+                      if (router != null) {
+                        router.go(RoutePaths.home);
+                      } else {
+                        Navigator.of(context).maybePop();
+                      }
+                    },
+                  ),
               ],
             ),
           ),
@@ -454,6 +471,7 @@ class _KycViewScreenState extends ConsumerState<KycViewScreen> {
     );
     final presentation = kycPresentationFor(canonical);
     final dateFmt = DateFormat('dd MMM yyyy');
+    final canUpdate = kycCanUpdate(canonical);
 
     return MkScaffold(
       safeTop: false,
@@ -461,20 +479,22 @@ class _KycViewScreenState extends ConsumerState<KycViewScreen> {
         title: 'KYC Details',
         subtitle: 'ENCRYPTED RECORD',
       ),
-      bottomBar: MkFrostedBottomBar(
-        child: MkPrimaryButton(
-          label: profile.exists ? 'Update KYC Document' : 'Complete KYC',
-          icon: Icons.edit_outlined,
-          onPressed: () {
-            final router = GoRouter.maybeOf(context);
-            if (router != null) {
-              router.push<void>(RoutePaths.governmentIdProfile);
-            } else {
-              Navigator.of(context).pop();
-            }
-          },
-        ),
-      ),
+      bottomBar: canUpdate
+          ? MkFrostedBottomBar(
+              child: MkPrimaryButton(
+                label: profile.exists ? 'Update KYC Document' : 'Complete KYC',
+                icon: Icons.edit_outlined,
+                onPressed: () {
+                  final router = GoRouter.maybeOf(context);
+                  if (router != null) {
+                    router.push<void>(RoutePaths.governmentIdProfile);
+                  } else {
+                    Navigator.of(context).pop();
+                  }
+                },
+              ),
+            )
+          : null,
       body: current == null
           ? Center(
               child: Padding(

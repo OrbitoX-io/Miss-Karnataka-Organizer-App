@@ -661,6 +661,9 @@ export interface NotificationCampaignRecord {
   eventId: string;
   title: string;
   body: string;
+  channels?: Array<'FCM' | 'EMAIL'>;
+  imageUrl?: string | null;
+  imageAssetId?: string | null;
   audienceSpecJson: {
     segment: 'ALL_APPLICANTS' | 'SUBMITTED_APPLICANTS' | 'ACTION_REQUIRED' | 'STAGE_RESULT';
     stageId?: string;
@@ -689,6 +692,58 @@ export interface NotificationCampaignRecord {
     sent: number;
     failed: number;
   };
+}
+
+export interface QueueCountsSnapshot {
+  waiting: number;
+  active: number;
+  delayed: number;
+  completed: number;
+  failed: number;
+  paused: number;
+}
+
+export interface QueuedJobSummary {
+  id: string;
+  name: string;
+  state: 'delayed' | 'failed' | 'waiting' | 'active';
+  timestamp: number;
+  delayMs?: number;
+  processAt?: string;
+  attemptsMade: number;
+  failedReason?: string;
+  campaignId?: string;
+  eventId?: string;
+  title?: string;
+  to?: string;
+  templateKey?: string;
+}
+
+export interface SingleQueueInspectorSnapshot {
+  counts: QueueCountsSnapshot;
+  delayedJobs: QueuedJobSummary[];
+  failedJobs: QueuedJobSummary[];
+  activeJobs: QueuedJobSummary[];
+}
+
+export interface NotificationQueuesOverview {
+  redisAvailable: boolean;
+  notifications: SingleQueueInspectorSnapshot;
+  emailDelivery: SingleQueueInspectorSnapshot;
+  outboxPending: {
+    notifications: number;
+    emailDelivery: number;
+  };
+  scheduledCampaigns: Array<{
+    id: string;
+    title: string;
+    channels?: Array<'FCM' | 'EMAIL'>;
+    imageUrl?: string | null;
+    state: string;
+    scheduledFor?: string | null;
+    resolvedCount: number | null;
+    createdAt: string;
+  }>;
 }
 
 export interface ExportJobRecord {
@@ -748,3 +803,66 @@ export interface PrivacyRequestRecord {
     email: string | null;
   } | null;
 }
+
+export interface StageVideoChapter {
+  title: string;
+  startSeconds: number;
+  endSeconds: number;
+}
+
+export interface StageVideoRecord {
+  id: string;
+  eventId: string | null;
+  slug: string;
+  title: string;
+  published: boolean;
+  sortOrder: number;
+  youtubeVideoId: string;
+  sourceUrl: string;
+  category: string;
+  instructor: string;
+  durationLabel: string;
+  totalSeconds: number;
+  viewsLabel: string;
+  description: string;
+  isFeatured: boolean;
+  isLiveStream: boolean;
+  startAtSeconds: number;
+  tags: string[];
+  chapters: StageVideoChapter[];
+  watchUrl: string;
+  embedUrl: string;
+  thumbnailUrl: string;
+  updatedAt: string;
+}
+
+export interface StageVideoSummary {
+  totalCount: number;
+  publishedCount: number;
+  draftCount: number;
+  featuredVideoId: string | null;
+  totalChapters: number;
+  categories: string[];
+}
+
+export interface StageVideoListResponse {
+  items: StageVideoRecord[];
+  summary: StageVideoSummary;
+}
+
+export interface ResolvedYouTubePreview {
+  youtubeVideoId: string;
+  startAtSeconds: number;
+  watchUrl: string;
+  embedUrl: string;
+  thumbnailUrl: string;
+  isShortsHint: boolean;
+  isLiveHint: boolean;
+  resolvedFromOembed: boolean;
+  suggestedTitle: string | null;
+  suggestedInstructor: string | null;
+  oembedThumbnailUrl: string;
+}
+
+export type CreateStageVideoDto = ApiSchemas['CreateStageVideoDto'];
+export type UpdateStageVideoDto = ApiSchemas['UpdateStageVideoDto'];

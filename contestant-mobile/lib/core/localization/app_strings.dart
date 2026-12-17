@@ -16,6 +16,7 @@ class AppStrings {
   String get navHome => isKannada ? 'ಮುಖಪುಟ' : 'Home';
   String get navJourney => isKannada ? 'ನನ್ನ ಪಯಣ' : 'My Journey';
   String get navEvents => isKannada ? 'ಕಾರ್ಯಕ್ರಮಗಳು' : 'Events';
+  String get navVideos => isKannada ? 'ವೀಡಿಯೊಗಳು' : 'Videos';
   String get navAlerts => isKannada ? 'ಸೂಚನೆಗಳು' : 'Alerts';
   String get navProfile => isKannada ? 'ಪ್ರೊಫೈಲ್' : 'Profile';
 

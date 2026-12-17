@@ -300,6 +300,8 @@ void main() {
       expect(find.text('KYC Verified'), findsOneWidget);
       expect(find.text('Under Review'), findsOneWidget);
       expect(find.text('Action Required'), findsOneWidget);
+      // Only ACTION_REQUIRED shows Update KYC; VERIFIED and UNDER_REVIEW hide it.
+      expect(find.text('Update KYC'), findsOneWidget);
       expect(find.textContaining('Version v2'), findsOneWidget);
       expect(find.textContaining('Glare across date of birth'), findsOneWidget);
       expect(find.text('1 of 2 steps completed'), findsOneWidget);
@@ -401,16 +403,43 @@ void main() {
         verificationState: 'VERIFIED',
         versionNumber: 2,
       );
+      final editableProfile = _buildProfile(
+        verificationState: 'ACTION_REQUIRED',
+        versionNumber: 2,
+        reviewNotes: 'Blurry corner',
+      );
 
-      // 1. Upload Screen renders chips & organic upload slots
+      // 1a. Submitted/Verified profile locks IdentityProfileFormScreen from editing.
       await tester.pumpWidget(
         MediaQuery(
           data: const MediaQueryData(disableAnimations: true),
           child: ProviderScope(
+            key: const ValueKey('locked-verified-kyc'),
             overrides: [
               identityProfileRepositoryProvider.overrideWithValue(idRepo),
               identityProfileViewModelProvider.overrideWith(
                 (ref) => _FixedIdentityViewModel(idRepo, verifiedProfile),
+              ),
+            ],
+            child: const MaterialApp(home: IdentityProfileFormScreen()),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('KYC Verified'), findsOneWidget);
+      expect(find.text('Back to Home'), findsOneWidget);
+      expect(find.text('Submit New KYC Version'), findsNothing);
+
+      // 1b. Editable Action-Required profile renders chips & organic upload slots.
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: ProviderScope(
+            key: const ValueKey('editable-kyc'),
+            overrides: [
+              identityProfileRepositoryProvider.overrideWithValue(idRepo),
+              identityProfileViewModelProvider.overrideWith(
+                (ref) => _FixedIdentityViewModel(idRepo, editableProfile),
               ),
             ],
             child: const MaterialApp(home: IdentityProfileFormScreen()),
@@ -430,6 +459,7 @@ void main() {
         MediaQuery(
           data: const MediaQueryData(disableAnimations: true),
           child: ProviderScope(
+            key: const ValueKey('status-verified-kyc'),
             overrides: [
               identityProfileRepositoryProvider.overrideWithValue(idRepo),
               identityProfileViewModelProvider.overrideWith(
@@ -442,6 +472,8 @@ void main() {
       );
       await tester.pump();
       expect(find.text('Verification Complete'), findsOneWidget);
+      expect(find.text('Update KYC Document'), findsNothing);
+      expect(find.text('Back to Home'), findsOneWidget);
 
       // Tapping the verified emblem celebrates milestone completion.
       await tester.tap(find.byIcon(Icons.verified_rounded));
@@ -455,6 +487,7 @@ void main() {
       await tester.tap(find.text('View Submitted Documents'));
       await tester.pumpAndSettle();
       expect(find.text('KYC Details'), findsOneWidget);
+      expect(find.text('Update KYC Document'), findsNothing);
       expect(find.text('Uploaded Images'), findsOneWidget);
       expect(find.text('Front Side'), findsOneWidget);
       expect(find.text('Back Side'), findsOneWidget);

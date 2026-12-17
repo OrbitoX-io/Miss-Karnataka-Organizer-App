@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +9,7 @@ import '../core/authentication/auth_service.dart';
 import '../core/config/app_environment.dart';
 import '../core/config/firebase_config.dart';
 import '../core/network/api_client.dart';
+import '../core/notifications/fcm_push_service.dart';
 import '../firebase_options.dart';
 import 'app.dart';
 
@@ -25,6 +27,11 @@ Future<void> bootstrap({AppEnvName? environmentOverride}) async {
           DefaultFirebaseOptions.currentPlatform;
       if (Firebase.apps.isEmpty) {
         await Firebase.initializeApp(options: options);
+      }
+      if (!kIsWeb && Firebase.apps.isNotEmpty) {
+        FirebaseMessaging.onBackgroundMessage(
+          firebaseMessagingBackgroundHandler,
+        );
       }
       if (fbConfig.useAuthEmulator && Firebase.apps.isNotEmpty) {
         await FirebaseAuth.instance.useAuthEmulator(

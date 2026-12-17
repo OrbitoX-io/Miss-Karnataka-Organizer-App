@@ -226,6 +226,8 @@ void main() {
         .thenAnswer((_) async => schedule);
     when(() => publicRepo.getBroadcast(edition.id))
         .thenAnswer((_) async => null);
+    when(() => publicRepo.listVideos(edition.id))
+        .thenAnswer((_) async => const []);
 
     when(() => appRepo.getEligibilityRules(edition.id))
         .thenAnswer((_) async => rules);
@@ -425,9 +427,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('About this session'), findsNothing);
 
-    await tester.tap(find.byTooltip('Alerts').last);
+    await tester.tap(find.byTooltip('Videos').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Explore Videos'), findsOneWidget);
+    // Alerts bell / NotificationsScreen pushes cleanly over rootNavigator with Back support.
+    router.push(RoutePaths.notifications);
     await tester.pumpAndSettle();
     expect(find.text('Alerts & Updates'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Explore Videos'), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.textContaining('Ananya'), findsWidgets);
@@ -452,22 +461,25 @@ void main() {
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
 
-    // 5. Open KYC Status sheet -> View Submitted Documents sheet -> Update KYC Document form ON TOP.
+    // 5. Open KYC Status sheet -> View Submitted Documents sheet; verified KYC hides Update KYC.
     router.push(RoutePaths.kycStatus);
     await tester.pumpAndSettle();
     expect(find.text('Verification Complete'), findsOneWidget);
+    expect(find.text('Update KYC Document'), findsNothing);
+    expect(find.text('Back to Home'), findsOneWidget);
 
     await tester.tap(find.text('View Submitted Documents'));
     await tester.pumpAndSettle();
     expect(find.text('KYC Details'), findsOneWidget);
+    expect(find.text('Update KYC Document'), findsNothing);
 
-    // Must push IdentityProfileFormScreen visibly on top of KycViewScreen sheet.
-    await tester.tap(find.text('Update KYC Document').last);
+    // Direct navigation to IdentityProfileFormScreen when Verified shows locked view.
+    router.push(RoutePaths.governmentIdProfile);
     await tester.pumpAndSettle();
-    expect(find.text('Verify Your Identity'), findsOneWidget);
-    expect(find.text('KYC Verification'), findsOneWidget);
+    expect(find.text('KYC Verified'), findsOneWidget);
+    expect(find.text('Submit New KYC Version'), findsNothing);
 
-    // Pop back from IdentityProfileFormScreen -> KycViewScreen sheet -> KycStatusScreen sheet -> Profile.
+    // Pop back from locked IdentityProfileFormScreen -> KycViewScreen sheet -> KycStatusScreen sheet -> Profile.
     await tester.tap(find.byTooltip('Back').last);
     await tester.pumpAndSettle();
     expect(find.text('KYC Details'), findsOneWidget);
@@ -560,5 +572,74 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Events & Auditions'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'Profile and Settings load cleanly after guest creates account without getting stuck in loading',
+      (tester) async {
+    final storage = SecureStorageService(_MemStorage());
+    await storage.setOnboardingSeen();
+    final gateway = _MockAuthGateway();
+    final accountRepo = _MockAccountRepo();
+    final container = createContainer(
+      storage: storage,
+      publicRepo: _MockPublicRepo(),
+      appRepo: _MockAppRepo(),
+      accountRepo: accountRepo,
+      idRepo: _MockIdentityRepo(),
+      gateway: gateway,
+      bio: _MockBio(),
+    );
+    addTearDown(container.dispose);
+
+    when(
+      () => gateway.signInWithEmailPassword(
+        email: 'ananya@example.com',
+        password: 'password123',
+        createAccount: true,
+        displayName: 'Ananya Rao',
+      ),
+    ).thenAnswer(
+      (_) async => const AuthResult(
+        token: 'new-jwt-token',
+        provider: 'FIREBASE',
+        displayName: 'Ananya Rao',
+        email: 'ananya@example.com',
+      ),
+    );
+
+    final router = container.read(appRouterProvider);
+    await tester.pumpWidget(buildApp(container));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    // Visit Profile while unauthenticated (already mounted in IndexedStack).
+    router.go(RoutePaths.profile);
+    await tester.pumpAndSettle();
+    expect(find.text('Sign In / Register'), findsOneWidget);
+
+    // User creates a new account while app shell stays alive.
+    await container.read(authProvider.notifier).signInWithEmail(
+          email: 'ananya@example.com',
+          password: 'password123',
+          createAccount: true,
+          displayName: 'Ananya Rao',
+        );
+    await tester.pump();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ananya Rao'), findsOneWidget);
+
+    // Open App Settings & Personal Details cleanly without loading lockup.
+    await tester.tap(find.byTooltip('App Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('App Language'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Personal Details'));
+    await tester.pumpAndSettle();
+    expect(find.text('Save Changes'), findsOneWidget);
   });
 }

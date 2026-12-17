@@ -5,6 +5,7 @@ import 'package:miss_karnataka_contestant/core/authentication/auth_service.dart'
 import 'package:miss_karnataka_contestant/core/authentication/auth_session.dart';
 import 'package:miss_karnataka_contestant/core/authentication/biometric_service.dart';
 import 'package:miss_karnataka_contestant/core/errors/api_error.dart';
+import 'package:miss_karnataka_contestant/core/notifications/fcm_push_service.dart';
 import 'package:miss_karnataka_contestant/core/state/async_state.dart';
 import 'package:miss_karnataka_contestant/core/storage/secure_storage_service.dart';
 import 'package:miss_karnataka_contestant/features/application/data/models/application_models.dart';
@@ -18,6 +19,7 @@ import 'package:miss_karnataka_contestant/features/payments/presentation/view_mo
 import 'package:miss_karnataka_contestant/features/portfolio/data/models/media_models.dart';
 import 'package:miss_karnataka_contestant/features/portfolio/data/repositories/media_repository.dart';
 import 'package:miss_karnataka_contestant/features/portfolio/presentation/view_models/media_upload_view_model.dart';
+import 'package:miss_karnataka_contestant/features/profile/data/models/account_models.dart';
 import 'package:miss_karnataka_contestant/features/profile/data/repositories/account_repository.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -461,6 +463,84 @@ void main() {
       expect(state.phase, SlotUploadPhase.idle);
       expect(state.previewBytes, isNotNull);
     });
+
+    test('cancelling mid-upload resets slot to idle without marking completed or calling settled',
+        () async {
+      final repo = MockMediaRepo();
+      when(
+        () => repo.createUploadSession(
+          eventId: 'evt-1',
+          applicationId: 'app-1',
+          slot: AssetSlotType.closeUp,
+          expectedBytes: 4,
+          declaredMimeType: 'image/jpeg',
+        ),
+      ).thenAnswer(
+        (_) async => MediaUploadSession(
+          sessionId: 'sess-cancel',
+          slot: AssetSlotType.closeUp,
+          state: 'AUTHORIZED',
+          expectedBytes: 4,
+          expiresAt: DateTime.now().add(const Duration(minutes: 10)),
+        ),
+      );
+      when(
+        () => repo.uploadBinaryContent(
+          sessionId: 'sess-cancel',
+          bytes: any(named: 'bytes'),
+          onProgress: any(named: 'onProgress'),
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).thenAnswer(
+        (_) async => const MediaUploadContentReceipt(
+          sessionId: 'sess-cancel',
+          state: 'RECEIVED',
+          receivedBytes: 4,
+          sha256: 'abc',
+        ),
+      );
+      when(() => repo.completeUploadSession('sess-cancel')).thenAnswer(
+        (_) async => const MediaCompleteResult(
+          assetId: 'asset-cancel',
+          versionId: 'v1',
+          versionNumber: 1,
+          state: 'PENDING_VALIDATION',
+        ),
+      );
+      when(() => repo.getAssetMetadata('asset-cancel')).thenAnswer(
+        (_) async => const AssetMetadataDetail(
+          id: 'asset-cancel',
+          applicationId: 'app-1',
+          eventId: 'evt-1',
+          slot: AssetSlotType.closeUp,
+          state: 'AVAILABLE_FOR_REVIEW',
+          reviewState: 'PENDING_REVIEW',
+        ),
+      );
+
+      final vm = MediaUploadViewModel(repo);
+      var settledCalled = false;
+      final uploadFuture = vm.uploadSlotBytes(
+        eventId: 'evt-1',
+        applicationId: 'app-1',
+        slot: AssetSlotType.closeUp,
+        bytes: Uint8List.fromList([1, 2, 3, 4]),
+        mimeType: 'image/jpeg',
+        pollDelays: const [Duration(milliseconds: 80)],
+        onValidationSettled: () => settledCalled = true,
+      );
+
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      vm.cancelUpload(AssetSlotType.closeUp);
+      final ok = await uploadFuture;
+
+      expect(ok, isFalse);
+      expect(settledCalled, isFalse);
+      verifyNever(() => repo.getAssetMetadata('asset-cancel'));
+      final state = vm.stateFor(AssetSlotType.closeUp);
+      expect(state.phase, SlotUploadPhase.idle);
+      expect(state.previewBytes, isNull);
+    });
   });
 
   group('PaymentsViewModel', () {
@@ -586,6 +666,67 @@ void main() {
 
       vm.setFilter(NotificationFilter.unread);
       expect(vm.state.visibleItems, isEmpty);
+    });
+
+    test('syncFromServer merges server notifications and calls markNotificationRead for UUIDs', () async {
+      final storage = SecureStorageService(_InMemoryStoragePort());
+      final accountRepo = MockAccountRepo();
+      const uuidId = '11111111-1111-4111-8111-111111111111';
+      when(() => accountRepo.listNotifications(limit: 50)).thenAnswer(
+        (_) async => ServerNotificationsPage(
+          unreadCount: 1,
+          items: [
+            ServerUserNotification(
+              id: uuidId,
+              category: 'GREETING',
+              title: 'Welcome to Miss Karnataka!',
+              body: 'Your account is ready.',
+              deepLinkPath: '/home',
+              channel: 'FCM',
+              createdAt: DateTime.utc(2026, 12, 17),
+            ),
+          ],
+        ),
+      );
+      when(() => accountRepo.markNotificationRead(uuidId)).thenAnswer((_) async {});
+
+      final vm = NotificationsViewModel(
+        accountRepository: accountRepo,
+        storage: storage,
+      );
+
+      await vm.syncFromServer();
+      expect(vm.state.items.length, 1);
+      expect(vm.state.items.first.deepLinkPath, '/home');
+      expect(vm.state.unreadCount, 1);
+
+      await vm.markAsRead(uuidId);
+      expect(vm.state.unreadCount, 0);
+      verify(() => accountRepo.markNotificationRead(uuidId)).called(1);
+    });
+
+    test('FcmPushService.resolveDeepLink honors explicit deepLinkPath and category fallbacks', () {
+      expect(
+        FcmPushService.resolveDeepLink(
+          data: {'deepLinkPath': '/journey/portfolio', 'category': 'REVIEW'},
+        ),
+        '/journey/portfolio',
+      );
+      expect(
+        FcmPushService.resolveDeepLink(data: {'category': 'PAYMENT'}),
+        '/journey/payment',
+      );
+      expect(
+        FcmPushService.resolveDeepLink(data: {'category': 'KYC'}),
+        '/profile/kyc-status',
+      );
+      expect(
+        FcmPushService.resolveDeepLink(
+          title: 'Welcome to Miss Karnataka!',
+          body: 'Get started',
+        ),
+        '/home',
+      );
     });
   });
 }

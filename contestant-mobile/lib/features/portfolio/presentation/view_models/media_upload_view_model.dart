@@ -126,6 +126,7 @@ class MediaUploadViewModel
               expectedBytes: bytes.length,
               declaredMimeType: mimeType,
             );
+      if (_disposed || cancelToken.isCancelled) return false;
 
       _updateSlot(
         slot,
@@ -140,6 +141,7 @@ class MediaUploadViewModel
         bytes: bytes,
         cancelToken: cancelToken,
         onProgress: (sent, total) {
+          if (_disposed || cancelToken.isCancelled) return;
           final effectiveTotal = total > 0 ? total : bytes.length;
           final frac = (sent / effectiveTotal).clamp(0.1, 0.92);
           _updateSlot(
@@ -151,6 +153,7 @@ class MediaUploadViewModel
           );
         },
       );
+      if (_disposed || cancelToken.isCancelled) return false;
 
       _updateSlot(
         slot,
@@ -161,6 +164,7 @@ class MediaUploadViewModel
       );
 
       final complete = await _repo.completeUploadSession(session.sessionId);
+      if (_disposed || cancelToken.isCancelled) return false;
 
       // Bounded backoff polling for ClamAV + Sharp + AES-256-GCM worker completion
       final delays = pollDelays ??
@@ -177,8 +181,10 @@ class MediaUploadViewModel
       for (final d in delays) {
         if (_disposed || cancelToken.isCancelled) break;
         await Future<void>.delayed(d);
+        if (_disposed || cancelToken.isCancelled) break;
         try {
           final meta = await _repo.getAssetMetadata(complete.assetId);
+          if (_disposed || cancelToken.isCancelled) break;
           if (meta.state == 'AVAILABLE_FOR_REVIEW') {
             Uint8List? preview;
             if (slot.isPortfolioSlot) {
@@ -187,6 +193,7 @@ class MediaUploadViewModel
                     await _repo.fetchPrivatePreviewBytes(complete.assetId);
               } catch (_) {}
             }
+            if (_disposed || cancelToken.isCancelled) break;
             _updateSlot(
               slot,
               SlotUploadState(
@@ -215,7 +222,12 @@ class MediaUploadViewModel
         } catch (_) {}
       }
 
-      if (!settled && !_disposed && !cancelToken.isCancelled) {
+      if (_disposed || cancelToken.isCancelled) {
+        _updateSlot(slot, const SlotUploadState(phase: SlotUploadPhase.idle));
+        return false;
+      }
+
+      if (!settled) {
         _updateSlot(
           slot,
           SlotUploadState(
@@ -228,6 +240,12 @@ class MediaUploadViewModel
       onValidationSettled?.call();
       return !rejected;
     } catch (err) {
+      if (_disposed ||
+          cancelToken.isCancelled ||
+          (err is DioException && err.type == DioExceptionType.cancel)) {
+        _updateSlot(slot, const SlotUploadState(phase: SlotUploadPhase.idle));
+        return false;
+      }
       final apiErr = ErrorMapper.fromObject(err);
       _updateSlot(
         slot,
