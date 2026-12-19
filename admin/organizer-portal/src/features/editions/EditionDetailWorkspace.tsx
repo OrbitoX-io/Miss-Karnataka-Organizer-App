@@ -46,6 +46,7 @@ import {
   FormActions,
   FormField,
   PrimaryButton,
+  TextAreaField,
   TextInput,
 } from '../../components/forms/FormFields';
 import { OrganizerAppShell } from '../../components/shell/OrganizerAppShell';
@@ -72,6 +73,12 @@ const EDITION_STATES: EditionState[] = [
 const updateSchema = z.object({
   title: z.string().trim().min(3),
   editionLabel: z.string().trim().min(2),
+  publicSlug: z.string().trim().min(3),
+  description: z.string().optional(),
+  tagline: z.string().optional(),
+  publicInformation: z.string().optional(),
+  supportEmail: z.string().optional(),
+  supportPhone: z.string().optional(),
   registrationOpensAt: z.string().optional(),
   registrationClosesAt: z.string().optional(),
 });
@@ -206,9 +213,24 @@ function EditionDetailWorkspaceInner({ eventId }: { eventId: string }) {
   useEffect(() => {
     if (!edition) return;
     setTargetState(edition.state);
+    const supportConfig =
+      edition.supportConfigJson && typeof edition.supportConfigJson === 'object'
+        ? edition.supportConfigJson
+        : {};
     configForm.reset({
       title: edition.title,
       editionLabel: edition.editionLabel,
+      publicSlug: edition.publicSlug,
+      description: typeof supportConfig.description === 'string' ? supportConfig.description : '',
+      tagline: typeof supportConfig.tagline === 'string' ? supportConfig.tagline : '',
+      publicInformation:
+        typeof supportConfig.publicInformation === 'string'
+          ? supportConfig.publicInformation
+          : '',
+      supportEmail:
+        typeof supportConfig.supportEmail === 'string' ? supportConfig.supportEmail : '',
+      supportPhone:
+        typeof supportConfig.supportPhone === 'string' ? supportConfig.supportPhone : '',
       registrationOpensAt: formatIstDateTimeInput(edition.registrationOpensAt),
       registrationClosesAt: formatIstDateTimeInput(edition.registrationClosesAt),
     });
@@ -276,6 +298,12 @@ function EditionDetailWorkspaceInner({ eventId }: { eventId: string }) {
       editionsService.updateEvent(eventId, {
         title: values.title,
         editionLabel: values.editionLabel,
+        publicSlug: values.publicSlug,
+        description: values.description?.trim() ?? '',
+        tagline: values.tagline?.trim() ?? '',
+        publicInformation: values.publicInformation?.trim() ?? '',
+        supportEmail: values.supportEmail?.trim() ?? '',
+        supportPhone: values.supportPhone?.trim() ?? '',
         registrationOpensAt: parseIstDateTimeInput(values.registrationOpensAt),
         registrationClosesAt: parseIstDateTimeInput(values.registrationClosesAt),
       }),
@@ -660,6 +688,33 @@ function EditionDetailWorkspaceInner({ eventId }: { eventId: string }) {
                       <TextInput id="cfg-label" {...configForm.register('editionLabel')} />
                     </FormField>
                   </div>
+                   <FormField label="Public URL slug" htmlFor="cfg-slug" required>
+                     <TextInput id="cfg-slug" {...configForm.register('publicSlug')} />
+                   </FormField>
+                   <FormField label="Tagline" htmlFor="cfg-tagline">
+                     <TextInput id="cfg-tagline" {...configForm.register('tagline')} />
+                   </FormField>
+                   <FormField label="Description" htmlFor="cfg-description">
+                     <TextAreaField id="cfg-description" {...configForm.register('description')} />
+                   </FormField>
+                   <FormField label="Public-facing information" htmlFor="cfg-public-information">
+                     <TextAreaField
+                       id="cfg-public-information"
+                       {...configForm.register('publicInformation')}
+                     />
+                   </FormField>
+                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                     <FormField label="Contact email" htmlFor="cfg-support-email">
+                       <TextInput
+                         id="cfg-support-email"
+                         type="email"
+                         {...configForm.register('supportEmail')}
+                       />
+                     </FormField>
+                     <FormField label="Contact phone" htmlFor="cfg-support-phone">
+                       <TextInput id="cfg-support-phone" {...configForm.register('supportPhone')} />
+                     </FormField>
+                   </div>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <FormField
                       label="Registration opens (IST)"

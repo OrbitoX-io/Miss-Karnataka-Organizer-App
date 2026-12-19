@@ -104,11 +104,19 @@ function buildDefaultIstScheduleRange(): { startsAt: string; endsAt: string } {
 const scheduleSchema = z
   .object({
     title: z.string().trim().min(2, 'Enter an event title (at least 2 characters).'),
+    subtitle: z.string().optional(),
     description: z.string().optional(),
+    category: z.string().optional(),
     scheduleType: z.string().trim().min(2, 'Select a schedule type.'),
     startsAt: z.string().trim().min(10, 'Select a valid start date and time (IST).'),
     endsAt: z.string().trim().min(10, 'Select a valid end date and time (IST).'),
+    venueName: z.string().optional(),
     venueDetails: z.string().optional(),
+    venueAddress: z.string().optional(),
+    instructions: z.string().optional(),
+    additionalDetails: z.string().optional(),
+    registrationInfo: z.string().optional(),
+    relevantLinks: z.string().optional(),
     published: z.boolean().optional(),
   })
   .superRefine((values, ctx) => {
@@ -195,11 +203,19 @@ function EventsScheduleWorkspaceInner() {
     resolver: zodResolver(scheduleSchema),
     defaultValues: {
       title: '',
+      subtitle: '',
       description: '',
+      category: '',
       scheduleType: 'AUDITION',
       startsAt: '',
       endsAt: '',
+      venueName: '',
       venueDetails: '',
+      venueAddress: '',
+      instructions: '',
+      additionalDetails: '',
+      registrationInfo: '',
+      relevantLinks: '',
       published: true,
     },
   });
@@ -221,11 +237,19 @@ function EventsScheduleWorkspaceInner() {
     setEditingSchedule(null);
     form.reset({
       title: '',
+      subtitle: '',
       description: '',
+      category: '',
       scheduleType: 'AUDITION',
       startsAt: defaults.startsAt,
       endsAt: defaults.endsAt,
+      venueName: '',
       venueDetails: '',
+      venueAddress: '',
+      instructions: '',
+      additionalDetails: '',
+      registrationInfo: '',
+      relevantLinks: '',
       published: true,
     });
     setModalOpen(true);
@@ -236,11 +260,19 @@ function EventsScheduleWorkspaceInner() {
     setEditingSchedule(item);
     form.reset({
       title: item.title,
+      subtitle: item.subtitle ?? '',
       description: item.description ?? '',
+      category: item.category ?? '',
       scheduleType: item.scheduleType,
       startsAt: formatIstDateTimeInput(item.startsAt),
       endsAt: formatIstDateTimeInput(item.endsAt),
+      venueName: item.venueName ?? '',
       venueDetails: item.venueDetails ?? '',
+      venueAddress: item.venueAddress ?? '',
+      instructions: item.instructions ?? '',
+      additionalDetails: item.additionalDetails ?? '',
+      registrationInfo: item.registrationInfo ?? '',
+      relevantLinks: item.relevantLinks ? JSON.stringify(item.relevantLinks) : '',
       published: item.published,
     });
     setModalOpen(true);
@@ -293,24 +325,54 @@ function EventsScheduleWorkspaceInner() {
       if (new Date(endsAtIso) < new Date(startsAtIso)) {
         throw new Error('End time must be after or equal to start time.');
       }
+      let relevantLinks: Record<string, string> | undefined;
+      if (v.relevantLinks?.trim()) {
+        try {
+          const parsed = JSON.parse(v.relevantLinks);
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+            throw new Error();
+          }
+          relevantLinks = Object.fromEntries(
+            Object.entries(parsed).filter(([, value]) => typeof value === 'string'),
+          ) as Record<string, string>;
+        } catch {
+          throw new Error('Relevant links must be a valid JSON object of label/URL pairs.');
+        }
+      }
       if (editingSchedule) {
         return eventsService.updateSchedule(selectedEditionId, editingSchedule.id, {
           title: v.title,
+          subtitle: v.subtitle?.trim() ?? '',
           description: v.description?.trim() ?? '',
+          category: v.category?.trim() ?? '',
           scheduleType: v.scheduleType,
           startsAt: startsAtIso,
           endsAt: endsAtIso,
+          venueName: v.venueName?.trim() ?? '',
           venueDetails: v.venueDetails?.trim() ?? '',
+          venueAddress: v.venueAddress?.trim() ?? '',
+          instructions: v.instructions?.trim() ?? '',
+          additionalDetails: v.additionalDetails?.trim() ?? '',
+          registrationInfo: v.registrationInfo?.trim() ?? '',
+          relevantLinks,
           published: Boolean(v.published),
         });
       }
       return eventsService.createSchedule(selectedEditionId, {
         title: v.title,
+        subtitle: v.subtitle?.trim() || undefined,
         description: v.description?.trim() || undefined,
+        category: v.category?.trim() || undefined,
         scheduleType: v.scheduleType,
         startsAt: startsAtIso,
         endsAt: endsAtIso,
+        venueName: v.venueName?.trim() || undefined,
         venueDetails: v.venueDetails?.trim() || undefined,
+        venueAddress: v.venueAddress?.trim() || undefined,
+        instructions: v.instructions?.trim() || undefined,
+        additionalDetails: v.additionalDetails?.trim() || undefined,
+        registrationInfo: v.registrationInfo?.trim() || undefined,
+        relevantLinks,
         published: Boolean(v.published),
       });
     },
@@ -858,6 +920,14 @@ function EventsScheduleWorkspaceInner() {
             />
           </FormField>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <FormField label="Subtitle" htmlFor="ev-subtitle">
+              <TextInput id="ev-subtitle" {...form.register('subtitle')} />
+            </FormField>
+            <FormField label="Category" htmlFor="ev-category">
+              <TextInput id="ev-category" placeholder="Auditions / Training / Finale" {...form.register('category')} />
+            </FormField>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <FormField
               label="Schedule type"
               htmlFor="ev-type"
@@ -914,6 +984,30 @@ function EventsScheduleWorkspaceInner() {
               placeholder="Check-in opens at 9:00 AM IST…"
               {...form.register('description')}
             />
+          </FormField>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <FormField label="Venue name" htmlFor="ev-venue-name">
+              <TextInput id="ev-venue-name" {...form.register('venueName')} />
+            </FormField>
+            <FormField label="Full venue address" htmlFor="ev-venue-address">
+              <TextInput id="ev-venue-address" {...form.register('venueAddress')} />
+            </FormField>
+          </div>
+          <FormField label="Event instructions" htmlFor="ev-instructions">
+            <TextAreaField id="ev-instructions" {...form.register('instructions')} />
+          </FormField>
+          <FormField label="Additional details" htmlFor="ev-additional">
+            <TextAreaField id="ev-additional" {...form.register('additionalDetails')} />
+          </FormField>
+          <FormField label="Registration / check-in information" htmlFor="ev-registration-info">
+            <TextAreaField id="ev-registration-info" {...form.register('registrationInfo')} />
+          </FormField>
+          <FormField
+            label="Relevant links (JSON)"
+            htmlFor="ev-links"
+            hint={'Example: {"Website":"https://...","Register":"https://..."}'}
+          >
+            <TextAreaField id="ev-links" {...form.register('relevantLinks')} />
           </FormField>
           <label className="flex items-center gap-2 text-xs font-medium text-[#211b2b]">
             <input type="checkbox" {...form.register('published')} className="accent-[#6f49b7]" />

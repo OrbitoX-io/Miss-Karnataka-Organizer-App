@@ -47,6 +47,7 @@ import {
   FormField,
   PrimaryButton,
   SecondaryButton,
+  TextAreaField,
   TextInput,
 } from '../../components/forms/FormFields';
 import { OrganizerAppShell } from '../../components/shell/OrganizerAppShell';
@@ -74,6 +75,11 @@ const createEditionSchema = z
       .regex(/^[a-z0-9-]+$/, 'Use lowercase letters, numbers, and hyphens only.'),
     registrationOpensAt: z.string().optional(),
     registrationClosesAt: z.string().optional(),
+    description: z.string().optional(),
+    tagline: z.string().optional(),
+    publicInformation: z.string().optional(),
+    supportEmail: z.string().optional(),
+    supportPhone: z.string().optional(),
     initializeStarterSetup: z.boolean().optional(),
   })
   .superRefine((values, ctx) => {
@@ -162,6 +168,11 @@ export function EditionsDirectory() {
       publicSlug: '',
       registrationOpensAt: '',
       registrationClosesAt: '',
+      description: '',
+      tagline: '',
+      publicInformation: '',
+      supportEmail: '',
+      supportPhone: '',
       initializeStarterSetup: true,
     },
   });
@@ -174,6 +185,11 @@ export function EditionsDirectory() {
         publicSlug: values.publicSlug.trim() || undefined,
         registrationOpensAt: parseIstDateTimeInput(values.registrationOpensAt),
         registrationClosesAt: parseIstDateTimeInput(values.registrationClosesAt),
+        description: values.description?.trim() || undefined,
+        tagline: values.tagline?.trim() || undefined,
+        publicInformation: values.publicInformation?.trim() || undefined,
+        supportEmail: values.supportEmail?.trim() || undefined,
+        supportPhone: values.supportPhone?.trim() || undefined,
         initializeStarterSetup: values.initializeStarterSetup ?? false,
       }),
     onSuccess: async (created) => {
@@ -209,6 +225,11 @@ export function EditionsDirectory() {
         publicSlug: `${source.publicSlug}-copy`,
         registrationOpensAt: '',
         registrationClosesAt: '',
+        description: '',
+        tagline: '',
+        publicInformation: '',
+        supportEmail: '',
+        supportPhone: '',
         initializeStarterSetup: true,
       });
     } else {
@@ -218,6 +239,11 @@ export function EditionsDirectory() {
         publicSlug: '',
         registrationOpensAt: '',
         registrationClosesAt: '',
+        description: '',
+        tagline: '',
+        publicInformation: '',
+        supportEmail: '',
+        supportPhone: '',
         initializeStarterSetup: true,
       });
     }
@@ -666,6 +692,23 @@ export function EditionsDirectory() {
                 })}
               />
             </FormField>
+          </div>
+          <FormField label="Tagline" htmlFor="ed-tagline">
+             <TextInput id="ed-tagline" {...form.register('tagline')} />
+          </FormField>
+          <FormField label="Description" htmlFor="ed-description">
+             <TextAreaField id="ed-description" {...form.register('description')} />
+          </FormField>
+          <FormField label="Public-facing information" htmlFor="ed-public-information">
+             <TextAreaField id="ed-public-information" {...form.register('publicInformation')} />
+          </FormField>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+             <FormField label="Contact email" htmlFor="ed-support-email">
+               <TextInput id="ed-support-email" type="email" {...form.register('supportEmail')} />
+             </FormField>
+             <FormField label="Contact phone" htmlFor="ed-support-phone">
+               <TextInput id="ed-support-phone" {...form.register('supportPhone')} />
+             </FormField>
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <FormField
