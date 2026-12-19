@@ -6,7 +6,6 @@ import 'package:miss_karnataka_contestant/app/router/route_paths.dart';
 import 'package:miss_karnataka_contestant/app/theme/app_theme.dart';
 import 'package:miss_karnataka_contestant/core/authentication/auth_provider.dart';
 import 'package:miss_karnataka_contestant/core/authentication/auth_service.dart';
-import 'package:miss_karnataka_contestant/core/design_system/components/mk_pastel_dialogs.dart';
 import 'package:miss_karnataka_contestant/core/design_system/tokens/mk_typography.dart';
 import 'package:miss_karnataka_contestant/core/errors/api_error.dart';
 import 'package:miss_karnataka_contestant/core/storage/secure_storage_service.dart';
@@ -551,12 +550,6 @@ void main() {
     await tester.tap(find.text('Submit Application (Free)'));
     await tester.pumpAndSettle();
     verify(() => appRepo.submitForPayment('evt-2', 'app-2')).called(1);
-    expect(find.byType(MkCelebrationDialog), findsOneWidget);
-    expect(find.text('Application Submitted!'), findsOneWidget);
-    expect(find.text('ENTRY · MK27-099'), findsOneWidget);
-    await tester.tap(find.text('Track Journey'));
-    await tester.pumpAndSettle();
-    expect(find.byType(MkCelebrationDialog), findsNothing);
     expect(find.text('Application submitted'), findsOneWidget);
     expect(find.text('MK27-099'), findsOneWidget);
     c3.dispose();
@@ -653,38 +646,13 @@ void main() {
     expect(find.text('KYC Verification'), findsOneWidget);
     expect(find.text('Selection & Final Outcome'), findsOneWidget);
 
-    // Submission Details bento grid displays strictly real data for submitted state
-    expect(find.text('Submission Details'), findsOneWidget);
-    expect(find.text('Application & Rules'), findsOneWidget);
-    await tester.ensureVisible(find.text('Application & Rules'));
-    await tester.tap(find.text('Application & Rules'));
-    await tester.pumpAndSettle();
-    expect(find.text('MK27-108'), findsWidgets);
-    expect(find.text('18–27 years'), findsOneWidget);
-    expect(find.text('160 cm'), findsOneWidget);
-    await tester.tap(find.text('Close'));
-    await tester.pumpAndSettle();
-
-    // Tapping a review stage opens the interactive stage detail bottom sheet
-    await tester.ensureVisible(find.text('KYC Verification'));
-    await tester.tap(find.text('KYC Verification'));
-    await tester.pumpAndSettle();
-    expect(find.text('Close'), findsOneWidget);
-    await tester.tap(find.text('Close'));
-    await tester.pumpAndSettle();
-
     // Latest update shows only the most recent event + View all updates
     expect(find.text('LATEST UPDATE'), findsOneWidget);
     expect(find.text('Close-up Portrait Re-Upload Requested'), findsOneWidget);
     expect(find.text('Application submitted to edition.'), findsNothing);
 
-    // Tapping the Latest Update entry opens the Verification Timeline sheet
-    await tester.ensureVisible(find.text('Close-up Portrait Re-Upload Requested'));
-    await tester.tap(find.text('Close-up Portrait Re-Upload Requested'));
-    await tester.pumpAndSettle();
-    expect(find.text('Verification Timeline'), findsOneWidget);
-    expect(find.text('Open Alerts Center'), findsOneWidget);
-    await tester.tap(find.text('Open Alerts Center'));
+    await tester.ensureVisible(find.text('View all updates'));
+    await tester.tap(find.text('View all updates'));
     await tester.pumpAndSettle();
     expect(routes, contains(RoutePaths.notifications));
     c.dispose();

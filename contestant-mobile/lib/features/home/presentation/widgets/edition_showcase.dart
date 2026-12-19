@@ -4,13 +4,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/design_system/animations/mk_animations.dart';
-import '../../../../core/design_system/components/mk_dialogs.dart';
-import '../../../../core/design_system/components/mk_luminous_surfaces.dart';
 import '../../../../core/design_system/components/mk_public_image.dart';
 import '../../../../core/design_system/tokens/mk_colors.dart';
 import '../../../../core/design_system/tokens/mk_shadows.dart';
-import '../../../../core/design_system/tokens/mk_spacing.dart';
-import '../../../../core/design_system/tokens/mk_typography.dart';
+import '../../../../core/theme/mk_context.dart';
+import '../../../../core/theme/mk_overlays.dart';
+import '../../../../core/theme/mk_tokens.dart';
+import '../../../../core/theme/mk_widgets.dart';
 import '../../data/models/public_models.dart';
 import '../../data/repositories/public_discovery_repository.dart';
 
@@ -41,6 +41,7 @@ class EditionCoverHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.mk;
     final canSwitch = editions.length > 1;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final hasRemoteCover = heroBannerAssetId?.trim().isNotEmpty ?? false;
@@ -55,228 +56,245 @@ class EditionCoverHero extends StatelessWidget {
         'Closes ${DateFormat('d MMM').format(edition.registrationClosesAt!.toLocal())}',
     ];
 
-    const pebbleRadius = BorderRadius.only(
-      topLeft: Radius.circular(50),
-      topRight: Radius.circular(20),
-      bottomLeft: Radius.circular(20),
-      bottomRight: Radius.circular(50),
-    );
-
     return MkMaskedReveal(
       child: _HeroScrollDepth(
         scrollOffsetNotifier: scrollOffsetNotifier,
         reduceMotion: reduceMotion,
         child: Container(
           decoration: BoxDecoration(
-            borderRadius: pebbleRadius,
+            borderRadius: MKRadius.pebbleLg,
             border: Border.all(
-              color: MkColors.pureWhite.withValues(alpha: 0.45),
+              color: Colors.white.withValues(alpha: 0.45),
               width: 1.5,
             ),
-            boxShadow: MkShadows.pastelLifted,
+            boxShadow: MKShadow.medium,
           ),
           child: ClipRRect(
-          borderRadius: pebbleRadius,
-          child: Material(
-            color: MkColors.midnightIndigo,
-            child: InkWell(
-              onTap: canSwitch ? () => _openEditionPicker(context) : null,
-              child: SizedBox(
-                width: double.infinity,
-                height: 368,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    // 1. Photography / Luminous Silk & Archway backdrop with parallax
-                    _ParallaxCoverLayer(
-                      scrollOffsetNotifier: scrollOffsetNotifier,
-                      reduceMotion: reduceMotion,
-                      child: hasRemoteCover
-                          ? MkPublicImage(
-                              imageUrl: repo.publicMediaUrl(heroBannerAssetId!),
-                              fit: BoxFit.cover,
-                              alignment: const Alignment(0, -0.2),
-                              placeholder: (_, __) => _LuminousCampaignArt(
+            borderRadius: MKRadius.pebbleLg,
+            child: Material(
+              color: c.violetDeep,
+              child: InkWell(
+                onTap: canSwitch ? () => _openEditionPicker(context) : null,
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 312,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      // 1. Photography / Luminous Silk & Archway backdrop with parallax
+                      _ParallaxCoverLayer(
+                        scrollOffsetNotifier: scrollOffsetNotifier,
+                        reduceMotion: reduceMotion,
+                        child: hasRemoteCover
+                            ? MkPublicImage(
+                                imageUrl:
+                                    repo.publicMediaUrl(heroBannerAssetId!),
+                                fit: BoxFit.cover,
+                                alignment: const Alignment(0, -0.2),
+                                placeholder: (_, __) => _LuminousCampaignArt(
+                                  editionLabel: edition.editionLabel,
+                                ),
+                                errorWidget: (_, __, ___) =>
+                                    _LuminousCampaignArt(
+                                  editionLabel: edition.editionLabel,
+                                ),
+                              )
+                            : _LuminousCampaignArt(
                                 editionLabel: edition.editionLabel,
                               ),
-                              errorWidget: (_, __, ___) => _LuminousCampaignArt(
-                                editionLabel: edition.editionLabel,
-                              ),
-                            )
-                          : _LuminousCampaignArt(
-                              editionLabel: edition.editionLabel,
-                            ),
-                    ),
+                      ),
 
-                    // 2. Luminous contrast veil preserving bright upper-right glow
-                    const Positioned.fill(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            stops: [0.0, 0.45, 0.75, 1.0],
-                            colors: [
-                              Color(0x2811132B),
-                              Colors.transparent,
-                              Color(0x9411132B),
-                              Color(0xEB11132B),
-                            ],
+                      // 2. Pastel Couture dark scrim for crisp foreground legibility
+                      Positioned.fill(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              stops: const [0.0, 0.42, 0.72, 1.0],
+                              colors: [
+                                const Color(0xFF100A28)
+                                    .withValues(alpha: 0.14),
+                                const Color(0xFF100A28)
+                                    .withValues(alpha: 0.28),
+                                const Color(0xFF100A28)
+                                    .withValues(alpha: 0.76),
+                                const Color(0xFF100A28)
+                                    .withValues(alpha: 0.94),
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
 
-                    // 3. Asymmetric Glass Controls & Editorial Title Lockup
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 22, 24, 46),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Flexible(
-                                child: ClipRRect(
-                                  borderRadius: MkRadii.pillAll,
-                                  child: BackdropFilter(
-                                    filter: ImageFilter.blur(
-                                      sigmaX: 10,
-                                      sigmaY: 10,
-                                    ),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 14,
-                                        vertical: 7,
+                      // 3. Asymmetric Glass Controls & Pastel Couture Title Lockup
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 18, 20, 44),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Flexible(
+                                  child: ClipRRect(
+                                    borderRadius: MKRadius.pillAll,
+                                    child: BackdropFilter(
+                                      filter: ImageFilter.blur(
+                                        sigmaX: 10,
+                                        sigmaY: 10,
                                       ),
-                                      decoration: BoxDecoration(
-                                        color: MkColors.pureWhite
-                                            .withValues(alpha: 0.20),
-                                        borderRadius: MkRadii.pillAll,
-                                        border: Border.all(
-                                          color: MkColors.pureWhite
-                                              .withValues(alpha: 0.40),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 11,
+                                          vertical: 6,
                                         ),
-                                      ),
-                                      child: Text(
-                                        stateLabel,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          color: MkColors.pureWhite,
-                                          fontSize: 9.5,
-                                          fontWeight: FontWeight.w700,
-                                          letterSpacing: 1.1,
+                                        decoration: BoxDecoration(
+                                          color: Colors.white
+                                              .withValues(alpha: 0.18),
+                                          borderRadius: MKRadius.pillAll,
+                                          border: Border.all(
+                                            color: Colors.white
+                                                .withValues(alpha: 0.34),
+                                          ),
+                                        ),
+                                        child: Text(
+                                          stateLabel,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: context.mkText.labelSmall!
+                                              .copyWith(
+                                            color: Colors.white,
+                                            fontSize: 8.5,
+                                            letterSpacing: 1.1,
+                                          ),
                                         ),
                                       ),
                                     ),
                                   ),
                                 ),
-                              ),
-                              if (canSwitch) ...[
-                                const SizedBox(width: 8),
-                                MkFloatingPill(
-                                  label: 'Switch',
-                                  icon: Icons.swap_horiz_rounded,
-                                  onDark: true,
-                                  onTap: () => _openEditionPicker(context),
-                                ),
+                                if (canSwitch) ...[
+                                  const SizedBox(width: 8),
+                                  GestureDetector(
+                                    onTap: () => _openEditionPicker(context),
+                                    child: ClipRRect(
+                                      borderRadius: MKRadius.pillAll,
+                                      child: BackdropFilter(
+                                        filter: ImageFilter.blur(
+                                          sigmaX: 10,
+                                          sigmaY: 10,
+                                        ),
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 11,
+                                            vertical: 6,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: Colors.white
+                                                .withValues(alpha: 0.2),
+                                            borderRadius: MKRadius.pillAll,
+                                            border: Border.all(
+                                              color: Colors.white
+                                                  .withValues(alpha: 0.38),
+                                            ),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const Icon(
+                                                Icons.swap_horiz_rounded,
+                                                size: 13,
+                                                color: Colors.white,
+                                              ),
+                                              const SizedBox(width: 4),
+                                              Text(
+                                                'Switch',
+                                                style: context
+                                                    .mkText.labelLarge!
+                                                    .copyWith(
+                                                  color: Colors.white,
+                                                  fontSize: 10.5,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ],
-                            ],
-                          ),
-                          const Spacer(),
-                          Text(
-                            edition.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: MkTypography.serifDisplayFont(
-                              color: MkColors.pureWhite,
-                              fontSize: 34,
-                              height: 1.06,
-                              fontWeight: FontWeight.w500,
-                              letterSpacing: -0.5,
                             ),
-                          ),
-                          if (secondaryMeta.isNotEmpty) ...[
-                            const SizedBox(height: 8),
+                            const Spacer(),
                             Text(
-                              secondaryMeta.join('  ·  '),
+                              'OFFICIAL PAGEANT EDITION',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: MkTypography.caption.copyWith(
-                                color: MkColors.pearlLavender
-                                    .withValues(alpha: 0.94),
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 0.25,
+                              style: context.mkText.labelSmall!.copyWith(
+                                color: c.champagne,
+                                letterSpacing: 1.6,
                               ),
                             ),
-                          ],
-                          if (ctaLabel != null && onCtaTap != null) ...[
-                            const SizedBox(height: 18),
-                            MkPressScale(
-                              onTap: onCtaTap,
-                              pressedScale: 0.96,
-                              child: ClipRRect(
-                                borderRadius: MkRadii.pillAll,
-                                child: BackdropFilter(
-                                  filter: ImageFilter.blur(
-                                    sigmaX: 10,
-                                    sigmaY: 10,
-                                  ),
-                                  child: Container(
-                                    width: double.infinity,
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 16,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: MkColors.pureWhite
-                                          .withValues(alpha: 0.22),
-                                      borderRadius: MkRadii.pillAll,
-                                      border: Border.all(
-                                        color: MkColors.pureWhite
-                                            .withValues(alpha: 0.50),
-                                      ),
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        ctaLabel!,
-                                        style: MkTypography.button.copyWith(
-                                          color: MkColors.pureWhite,
-                                          fontSize: 13,
-                                          letterSpacing: 0.8,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
+                            const SizedBox(height: 5),
+                            Text(
+                              edition.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.mkText.displaySmall!.copyWith(
+                                color: Colors.white,
+                                height: 1.04,
+                              ),
+                            ),
+                            if (secondaryMeta.isNotEmpty) ...[
+                              const SizedBox(height: 7),
+                              Text(
+                                secondaryMeta.join(' · '),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.mkText.bodySmall!.copyWith(
+                                  color: Colors.white.withValues(alpha: 0.8),
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 10.5,
                                 ),
                               ),
-                            ),
+                            ],
+                            if (ctaLabel != null && onCtaTap != null) ...[
+                              const SizedBox(height: 14),
+                              MKGoldButton(
+                                label: ctaLabel!,
+                                icon: Icons.arrow_forward_rounded,
+                                onTap: onCtaTap,
+                              ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
         ),
       ),
-    ),
     );
   }
 
   Future<void> _openEditionPicker(BuildContext context) async {
     if (editions.length < 2) return;
+    final mkTheme = Theme.of(context);
     final selectedId = await showModalBottomSheet<String>(
       context: context,
       useRootNavigator: true,
       backgroundColor: Colors.transparent,
+      barrierColor: context.mk.scrim.withValues(alpha: 0.42),
       isScrollControlled: true,
-      builder: (context) => EditionPickerSheet(
-        editions: editions,
-        selectedEditionId: edition.id,
+      builder: (_) => Theme(
+        data: mkTheme,
+        child: EditionPickerSheet(
+          editions: editions,
+          selectedEditionId: edition.id,
+        ),
       ),
     );
     if (selectedId != null && selectedId != edition.id) {
@@ -562,78 +580,112 @@ class EditionPickerSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MkPastelSheetFrame(
-      eyebrow: 'ACTIVE EDITION',
-      title: 'Choose your edition',
-      scrollable: false,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxHeight: 360),
-        child: ListView.separated(
-          shrinkWrap: true,
-          itemCount: editions.length,
-          separatorBuilder: (_, __) => const SizedBox(height: MkSpacing.xs),
-          itemBuilder: (context, i) {
-            final e = editions[i];
-            final selected = e.id == selectedEditionId;
-            return Material(
-              color: selected ? MkColors.mist : MkColors.pureWhite,
-              shape: RoundedRectangleBorder(
-                borderRadius: MkRadii.lgAll,
-                side: BorderSide(
-                  color: selected ? MkColors.softViolet : MkColors.border,
+    final c = context.mk;
+    return MKSheetScaffold(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('ACTIVE EDITION', style: context.mkEyebrow),
+                    const SizedBox(height: 3),
+                    Text(
+                      'Choose your edition',
+                      style: context.mkText.headlineMedium,
+                    ),
+                  ],
                 ),
               ),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: () => Navigator.of(context).pop(e.id),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 15,
-                    vertical: 13,
+              GestureDetector(
+                onTap: () => Navigator.of(context).pop(),
+                child: Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: c.white,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: c.line),
                   ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              e.title,
-                              style: MkTypography.cardTitle.copyWith(
-                                color: selected
-                                    ? MkColors.softViolet
-                                    : MkColors.primaryInk,
-                              ),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              [
-                                e.state.replaceAll('_', ' '),
-                                if (e.isFreeEntry)
-                                  'Free Entry'
-                                else if (e.formattedFeeLabel != null)
-                                  e.formattedFeeLabel!,
-                              ].join(' · '),
-                              style: MkTypography.caption,
-                            ),
-                          ],
-                        ),
-                      ),
-                      Icon(
-                        selected
-                            ? Icons.check_circle_rounded
-                            : Icons.chevron_right_rounded,
-                        color: selected
-                            ? MkColors.softViolet
-                            : MkColors.secondaryInk,
-                      ),
-                    ],
-                  ),
+                  child: Icon(Icons.close_rounded, size: 15, color: c.ink2),
                 ),
               ),
-            );
-          },
-        ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 360),
+            child: ListView.separated(
+              shrinkWrap: true,
+              itemCount: editions.length,
+              separatorBuilder: (_, __) => const SizedBox(height: MKSpace.sm),
+              itemBuilder: (context, i) {
+                final e = editions[i];
+                final selected = e.id == selectedEditionId;
+                return Material(
+                  color: selected ? c.violetSoft : c.surface,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    side: BorderSide(
+                      color: selected ? c.violet : c.lineStrong,
+                      width: selected ? 1.5 : 1.0,
+                    ),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => Navigator.of(context).pop(e.id),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 15,
+                        vertical: 13,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  e.title,
+                                  style: context.mkText.titleSmall!.copyWith(
+                                    color: selected ? c.violetDeep : c.ink,
+                                    fontSize: 13.5,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  [
+                                    e.state.replaceAll('_', ' '),
+                                    if (e.isFreeEntry)
+                                      'Free Entry'
+                                    else if (e.formattedFeeLabel != null)
+                                      e.formattedFeeLabel!,
+                                  ].join(' · '),
+                                  style: context.mkText.bodySmall,
+                                ),
+                              ],
+                            ),
+                          ),
+                          Icon(
+                            selected
+                                ? Icons.check_circle_rounded
+                                : Icons.chevron_right_rounded,
+                            color: selected ? c.violet : c.muted,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }

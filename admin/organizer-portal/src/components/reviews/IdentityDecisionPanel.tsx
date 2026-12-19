@@ -2,7 +2,16 @@
 
 import React, { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, Eye, Lock, PlayCircle, RotateCcw, ShieldCheck, XCircle } from 'lucide-react';
+import {
+  CheckCircle2,
+  Eye,
+  Info,
+  Lock,
+  PlayCircle,
+  RotateCcw,
+  ShieldCheck,
+  XCircle,
+} from 'lucide-react';
 import { PermissionGate } from '../../permissions/PermissionGate';
 import { identityService } from '../../services/identity.service';
 import { getErrorMessage } from '../../services/api/error-handler';
@@ -13,7 +22,6 @@ import type {
 } from '../../services/api/types';
 import { formatIstDateTime } from '../../lib/format';
 import { useToast } from '../../providers/toast-provider';
-import { PanelCard } from '../cards/Cards';
 import { ModalDialog } from '../dialogs/ConfirmDialog';
 import { KycStatusBadge, toCanonicalKycStatus } from '../kyc/KycStatusBadge';
 import { StatusBadge } from '../feedback/StatusBadge';
@@ -23,24 +31,33 @@ import {
   FormField,
   PrimaryButton,
   SecondaryButton,
-  SelectField,
   TextAreaField,
   TextInput,
 } from '../forms/FormFields';
 import { SecureImageViewer } from '../media/SecureImageViewer';
+import { GlassPanel, StudioDropdown } from '../studio/StudioPrimitives';
+
+const ID_DOCUMENT_OPTIONS = [
+  { value: 'AADHAAR', label: 'Aadhaar' },
+  { value: 'PASSPORT', label: 'Passport' },
+  { value: 'VOTER_ID', label: 'Voter ID' },
+  { value: 'DRIVING_LICENSE', label: 'Driving License' },
+];
 
 export function IdentityDecisionPanel({
   editionId,
   app,
   identityAsset,
-  defaultPurpose = 'Official KYC verification review',
-  title = 'KYC Document Inspection & Decision',
+  defaultPurpose = 'Official KYC verification check',
+  title = 'Identity document',
+  onAccessStateChange,
 }: {
   editionId: string;
   app: AdminApplicationDetail;
   identityAsset: ApplicationAssetSummary | undefined;
   defaultPurpose?: string;
   title?: string;
+  onAccessStateChange?: (unlocked: boolean) => void;
 }) {
   const { notify } = useToast();
   const queryClient = useQueryClient();
@@ -71,6 +88,7 @@ export function IdentityDecisionPanel({
 
   useEffect(() => {
     setIssuedTicket(null);
+    onAccessStateChange?.(false);
     setNotes('');
     setPreviewSide('FRONT');
     setIdDocumentType(app.privateDetails?.idDocumentType || 'AADHAAR');
@@ -80,6 +98,7 @@ export function IdentityDecisionPanel({
     identityAsset?.currentVersionId,
     app.privateDetails?.idDocumentType,
     app.privateDetails?.maskedIdNumber,
+    onAccessStateChange,
   ]);
 
   const idAssetAvailable = identityAsset?.state === 'AVAILABLE_FOR_REVIEW';
@@ -129,6 +148,7 @@ export function IdentityDecisionPanel({
         assetId: res.assetId,
         ticket: res.ticket,
       });
+      onAccessStateChange?.(true);
     } catch (err) {
       notify({
         title: 'Unable to open Government ID',
@@ -210,250 +230,298 @@ export function IdentityDecisionPanel({
     }
   }
 
+  const versionTag =
+    identityAsset?.currentVersionNumber != null
+      ? `VERSION ${String(identityAsset.currentVersionNumber).padStart(2, '0')}`
+      : 'NOT UPLOADED';
+
   return (
-    <PanelCard
-      title={title}
-      subtitle="KYC (identity document verification) via AES-256-GCM encrypted storage. Every view and decision is audit logged."
-      action={<KycStatusBadge status={canonicalKyc} />}
-    >
-      <div className="space-y-4 text-xs">
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--line)] bg-[#FAF7F2] px-3.5 py-2.5">
-          <div className="space-y-0.5">
-            <div>
-              <span className="text-[var(--muted)]">Uploaded KYC document: </span>
-              <strong className="text-[var(--ink)]">
-                {identityAsset ? identityAsset.state.replaceAll('_', ' ') : 'NOT UPLOADED'}
-              </strong>
-              {identityAsset?.currentVersionNumber != null && (
-                <span className="ml-2 rounded bg-[#F1EBF7] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#5E3E82]">
-                  v{identityAsset.currentVersionNumber}
-                </span>
-              )}
-            </div>
-            {(app.privateDetails?.idDocumentType || app.privateDetails?.maskedIdNumber) && (
-              <div className="text-[11px] text-[var(--muted)]">
-                <span>{app.privateDetails?.idDocumentType || 'KYC Document'}</span>
+    <div className="space-y-3.5">
+      {/* Document Vault & Inspection Card */}
+      <GlassPanel
+        title={title}
+        subtitle={`${app.privateDetails?.idDocumentType || 'Identity Proof'}${identityAsset?.updatedAt ? ` · Updated ${formatIstDateTime(identityAsset.updatedAt)}` : ''}`}
+        action={
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="rounded-full bg-[#f3eef9] px-2.5 py-1 font-mono text-[10px] font-bold text-[#7553ad]">
+              {versionTag}
+            </span>
+            <KycStatusBadge status={canonicalKyc} />
+          </div>
+        }
+      >
+        <div className="space-y-3 text-xs">
+          {/* Metadata strip */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-[13px] border border-[var(--lav-line)] bg-[#f8f5fc]/85 px-3 py-2">
+            <div className="min-w-0 space-y-0.5">
+              <div className="text-[11px] text-[#756982]">
+                <span>Uploaded proof: </span>
+                <strong className="font-bold text-[#241d30]">
+                  {identityAsset ? identityAsset.state.replaceAll('_', ' ') : 'NOT UPLOADED'}
+                </strong>
                 {app.privateDetails?.maskedIdNumber && (
-                  <span className="ml-2 font-mono text-[var(--ink)]">
+                  <span className="ml-2 font-mono font-bold text-[#6f49b7]">
                     {app.privateDetails.maskedIdNumber}
                   </span>
                 )}
-                {identityAsset?.updatedAt && (
-                  <span className="ml-2">
-                    · Updated {formatIstDateTime(identityAsset.updatedAt)}
-                  </span>
-                )}
               </div>
-            )}
-          </div>
-          <div className="flex items-center gap-2">
-            <StatusBadge status={identityAsset?.state ?? 'NOT_UPLOADED'} />
-            {identityAsset && identityAsset.state !== 'NOT_UPLOADED' && (
-              <StatusBadge status={identityAsset.reviewState} />
-            )}
-          </div>
-        </div>
-
-        {identityAsset?.reviewFeedback && (
-          <div className="rounded-xl border border-[#ECDABA] bg-[#F8EFDF] px-3.5 py-2.5 text-[11px] text-[#7A5923]">
-            <strong>Latest KYC Note:</strong> {identityAsset.reviewFeedback}
-          </div>
-        )}
-
-        {/* Encrypted ID Inspection */}
-        {activeTicket ? (
-          <div className="space-y-2.5">
-            {identityAsset?.hasBackSide && (
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setPreviewSide('FRONT')}
-                  className={`rounded-lg px-3 py-1.5 text-[11px] font-semibold transition-colors ${
-                    previewSide === 'FRONT'
-                      ? 'bg-[#28192F] text-white'
-                      : 'border border-[var(--line)] bg-white text-[var(--ink)]'
-                  }`}
-                >
-                  Front Side
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPreviewSide('BACK')}
-                  className={`rounded-lg px-3 py-1.5 text-[11px] font-semibold transition-colors ${
-                    previewSide === 'BACK'
-                      ? 'bg-[#28192F] text-white'
-                      : 'border border-[var(--line)] bg-white text-[var(--ink)]'
-                  }`}
-                >
-                  Back Side
-                </button>
-              </div>
-            )}
-            <SecureImageViewer
-              assetId={activeTicket.assetId}
-              alt={`KYC document (${previewSide}) for ${app.fullName || app.id}`}
-              variant="original"
-              side={previewSide}
-              purpose={accessPurpose.trim() || defaultPurpose}
-              preIssuedTicket={previewSide === 'FRONT' ? activeTicket.ticket : null}
-              className="aspect-[4/3] w-full"
-            />
-            <div className="flex items-center justify-between text-[11px] text-[var(--muted)]">
-              <span>Single-use access ticket consumed and logged in AssetAccessLog.</span>
-              <button
-                type="button"
-                onClick={() => setIssuedTicket(null)}
-                className="font-semibold text-[#7955A5] hover:underline"
-              >
-                Hide KYC preview
-              </button>
             </div>
-          </div>
-        ) : (
-          <PermissionGate
-            capability="IDENTITY_DOCUMENT_READ"
-            fallback={
-              <p className="m-0 text-[var(--muted)]">
-                Viewing KYC documents requires <code>IDENTITY_DOCUMENT_READ</code>.
-              </p>
-            }
-          >
-            <div className="space-y-3 rounded-xl border border-dashed border-[#DFD2E6] bg-[#FCFAFC] p-4">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#28192F] text-[#F2DFB8]">
-                  <Lock className="h-4 w-4" />
-                </div>
-                <div>
-                  <p className="m-0 font-semibold text-[var(--ink)]">
-                    {idAssetAvailable
-                      ? 'Encrypted KYC document ready to inspect'
-                      : identityAsset?.state === 'REJECTED'
-                        ? `KYC upload rejected by automated validation${identityAsset.validationFailureCode ? ` (${identityAsset.validationFailureCode})` : ''}`
-                        : identityAsset && identityAsset.state !== 'NOT_UPLOADED'
-                          ? `KYC document validation in progress (${identityAsset.state})`
-                          : 'No KYC document uploaded by contestant yet'}
-                  </p>
-                  <p className="m-0 text-[11px] text-[var(--muted)]">
-                    {idAssetAvailable
-                      ? 'Enter an audit purpose below to decrypt and inspect the KYC proof.'
-                      : identityAsset?.state === 'REJECTED'
-                        ? identityAsset.validationFailureMessage ||
-                          'This upload failed automated security or format validation. The contestant must upload a valid file.'
-                        : 'Once validated by the background worker, the KYC document can be decrypted here.'}
-                  </p>
-                </div>
-              </div>
-
-              {idAssetAvailable && (
-                <div className="space-y-2.5">
-                  <FormField label="Audit access purpose" htmlFor={`id-purpose-${app.id}`} required>
-                    <TextInput
-                      id={`id-purpose-${app.id}`}
-                      value={accessPurpose}
-                      onChange={(e) => setAccessPurpose(e.target.value)}
-                      placeholder="Verify name and DOB against Aadhaar/Passport"
-                    />
-                  </FormField>
-                  <PrimaryButton
-                    type="button"
-                    disabled={accessPurpose.trim().length < 5 || openingDoc}
-                    onClick={() => void handleOpenDocument()}
-                  >
-                    <Eye className="h-4 w-4" />
-                    {openingDoc ? 'Decrypting…' : 'View KYC Document'}
-                  </PrimaryButton>
-                </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <StatusBadge status={identityAsset?.state ?? 'NOT_UPLOADED'} />
+              {identityAsset && identityAsset.state !== 'NOT_UPLOADED' && (
+                <StatusBadge status={identityAsset.reviewState} />
               )}
             </div>
-          </PermissionGate>
-        )}
-
-        {/* State-Driven Verification Section */}
-        {isCurrentVersionVerified ? (
-          <div className="space-y-3 rounded-xl border border-[#BFE0CD] bg-[#E9F3ED] p-4">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-start gap-2.5">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#2E6B4E]" />
-                <div className="space-y-1">
-                  <p className="m-0 text-xs font-semibold text-[#2E6B4E]">
-                    KYC Verified on Current Version
-                    {identityAsset?.currentVersionNumber != null
-                      ? ` (v${identityAsset.currentVersionNumber})`
-                      : ''}
-                  </p>
-                  <p className="m-0 text-[11px] text-[#356F52]">
-                    {app.privateDetails?.idDocumentType || 'KYC Document'}
-                    {app.privateDetails?.maskedIdNumber
-                      ? ` · ${app.privateDetails.maskedIdNumber}`
-                      : ''}
-                    {app.privateDetails?.idVerifiedAt
-                      ? ` · Verified ${formatIstDateTime(app.privateDetails.idVerifiedAt)}`
-                      : ''}
-                  </p>
-                  {app.privateDetails?.idVerificationNotes && (
-                    <p className="m-0 text-[11px] text-[#2E6B4E]">
-                      Note: {app.privateDetails.idVerificationNotes}
-                    </p>
-                  )}
-                  <p className="m-0 pt-0.5 text-[11px] text-[#4E7E66]">
-                    Replacing this document creates a new version that resets to Pending Review for
-                    organizer re-verification.
-                  </p>
-                </div>
-              </div>
-              <PermissionGate capability="IDENTITY_VERIFY">
-                <SecondaryButton
-                  type="button"
-                  disabled={Boolean(submittingOutcome) || !idAssetAvailable}
-                  onClick={() => {
-                    setModalReasonNotes(notes);
-                    setReasonModalOutcome('REUPLOAD_REQUESTED');
-                  }}
-                  className="shrink-0 px-3 py-1.5 text-[11px]"
-                >
-                  <RotateCcw className="h-3 w-3" />
-                  Request Correction
-                </SecondaryButton>
-              </PermissionGate>
-            </div>
           </div>
-        ) : isCurrentVersionRejected ? (
-          <div className="rounded-xl border border-[#EBC7C5] bg-[#F8ECEB] p-4 text-xs text-[#A24B47]">
-            <p className="m-0 font-semibold">KYC Not Approved on Current Version</p>
+
+          {identityAsset?.reviewFeedback && (
+            <div className="rounded-[12px] border border-[#eddcb8] bg-[#fbf4e9] px-3 py-2 text-[11px] text-[#8c612b]">
+              <strong className="font-bold">Latest KYC Note:</strong> {identityAsset.reviewFeedback}
+            </div>
+          )}
+
+          {/* Encrypted ID Access Gate / Unlocked Preview */}
+          {activeTicket ? (
+            <div className="space-y-2.5">
+              {identityAsset?.hasBackSide && (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewSide('FRONT')}
+                    className={`rounded-[9px] border px-3 py-1.5 text-[11px] font-bold transition-colors ${
+                      previewSide === 'FRONT'
+                        ? 'border-[#e3d6f2] bg-[#f1eafa] text-[#6f49b7]'
+                        : 'border-[#ece6f3] bg-white text-[#7e728b] hover:bg-[#faf7fd]'
+                    }`}
+                  >
+                    Front Side
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewSide('BACK')}
+                    className={`rounded-[9px] border px-3 py-1.5 text-[11px] font-bold transition-colors ${
+                      previewSide === 'BACK'
+                        ? 'border-[#e3d6f2] bg-[#f1eafa] text-[#6f49b7]'
+                        : 'border-[#ece6f3] bg-white text-[#7e728b] hover:bg-[#faf7fd]'
+                    }`}
+                  >
+                    Back Side
+                  </button>
+                </div>
+              )}
+
+              <div className="rounded-[16px] border border-white/95 bg-gradient-to-br from-[#e8e1f1] via-[#f2eaf6] to-[#e5e9f8] p-2.5 sm:p-3.5">
+                <SecureImageViewer
+                  assetId={activeTicket.assetId}
+                  alt={`KYC document (${previewSide}) for ${app.fullName || app.id}`}
+                  variant="original"
+                  side={previewSide}
+                  purpose={accessPurpose.trim() || defaultPurpose}
+                  preIssuedTicket={previewSide === 'FRONT' ? activeTicket.ticket : null}
+                  className="aspect-[4/3] w-full rounded-[12px] border-white/90"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[11px] border border-[#dceee4] bg-[#eef8f2] px-3 py-2 text-[11px] text-[#457c60]">
+                <span>Single-use access ticket consumed and logged in AssetAccessLog.</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIssuedTicket(null);
+                    onAccessStateChange?.(false);
+                  }}
+                  className="font-bold text-[#6f49b7] hover:underline"
+                >
+                  Hide KYC preview
+                </button>
+              </div>
+            </div>
+          ) : (
+            <PermissionGate
+              capability="IDENTITY_DOCUMENT_READ"
+              fallback={
+                <p className="m-0 text-[var(--muted)]">
+                  Viewing KYC documents requires <code>IDENTITY_DOCUMENT_READ</code>.
+                </p>
+              }
+            >
+              <div className="flex min-h-[260px] flex-col items-center justify-center rounded-[18px] border border-dashed border-[#dcd0ec] bg-gradient-to-br from-[#fbf9fe] to-[#f4effb] px-5 py-7 text-center">
+                <div className="mx-auto mb-3.5 flex h-14 w-14 items-center justify-center rounded-[18px] border border-white bg-gradient-to-br from-[#f0e8fc] to-white text-[#845ec2] shadow-[0_12px_28px_rgba(124,92,181,0.14)]">
+                  <Lock className="h-6 w-6" aria-hidden="true" />
+                </div>
+
+                <h3 className="m-0 text-[16px] font-bold tracking-[-0.02em] text-[#241d30]">
+                  {idAssetAvailable
+                    ? 'Encrypted KYC document ready to inspect'
+                    : identityAsset?.state === 'REJECTED'
+                      ? `KYC upload rejected by automated validation${identityAsset.validationFailureCode ? ` (${identityAsset.validationFailureCode})` : ''}`
+                      : identityAsset && identityAsset.state !== 'NOT_UPLOADED'
+                        ? `KYC document validation in progress (${identityAsset.state})`
+                        : 'No KYC document uploaded by contestant yet'}
+                </h3>
+
+                <p className="mx-auto mt-1.5 mb-0 max-w-sm text-[11px] leading-relaxed text-[#8d849a]">
+                  {idAssetAvailable
+                    ? 'Confirm the purpose of access before decrypting this proof. Access is recorded in the immutable audit trail.'
+                    : identityAsset?.state === 'REJECTED'
+                      ? identityAsset.validationFailureMessage ||
+                        'This upload failed automated security or format validation. The contestant must upload a valid file.'
+                      : 'Once validated by the background worker, the KYC document can be decrypted here.'}
+                </p>
+
+                {idAssetAvailable && (
+                  <div className="mt-4 w-full max-w-sm space-y-2.5 text-left">
+                    <FormField
+                      label="Audit access purpose"
+                      htmlFor={`id-purpose-${app.id}`}
+                      required
+                    >
+                      <TextInput
+                        id={`id-purpose-${app.id}`}
+                        value={accessPurpose}
+                        onChange={(e) => setAccessPurpose(e.target.value)}
+                        placeholder="Verify name and DOB against Aadhaar/Passport"
+                        className="h-9 rounded-[11px] border-[#e6dcf0] text-xs"
+                      />
+                    </FormField>
+                    <button
+                      type="button"
+                      disabled={accessPurpose.trim().length < 5 || openingDoc}
+                      onClick={() => void handleOpenDocument()}
+                      className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-[11px] bg-[#211a2b] px-4 text-xs font-bold text-white shadow-[0_8px_18px_rgba(33,26,43,0.14)] transition-colors hover:bg-[#342845] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <Eye className="h-4 w-4" aria-hidden="true" />
+                      <span>{openingDoc ? 'Decrypting…' : 'View KYC Document'}</span>
+                    </button>
+                    <p className="m-0 text-center text-[10px] text-[#a097aa]">
+                      Minimum 5 characters · Audit logged · Temporary signed access
+                    </p>
+                  </div>
+                )}
+              </div>
+            </PermissionGate>
+          )}
+        </div>
+      </GlassPanel>
+
+      {/* Review Decision Card */}
+      {isCurrentVersionVerified ? (
+        <GlassPanel
+          title="Review decision"
+          action={
+            <span className="rounded-full bg-[#e9f6f0] px-2.5 py-0.5 text-[10px] font-bold text-[#3f7f64]">
+              Verified
+            </span>
+          }
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3 rounded-[14px] border border-[#cfe7da] bg-[#eef8f2] p-3.5">
+            <div className="flex items-start gap-2.5">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#3f7f64]" />
+              <div className="space-y-1">
+                <p className="m-0 text-xs font-bold text-[#2f6950]">
+                  KYC Verified on Current Version
+                  {identityAsset?.currentVersionNumber != null
+                    ? ` (v${identityAsset.currentVersionNumber})`
+                    : ''}
+                </p>
+                <p className="m-0 text-[11px] text-[#457c60]">
+                  {app.privateDetails?.idDocumentType || 'KYC Document'}
+                  {app.privateDetails?.maskedIdNumber
+                    ? ` · ${app.privateDetails.maskedIdNumber}`
+                    : ''}
+                  {app.privateDetails?.idVerifiedAt
+                    ? ` · Verified ${formatIstDateTime(app.privateDetails.idVerifiedAt)}`
+                    : ''}
+                </p>
+                {app.privateDetails?.idVerificationNotes && (
+                  <p className="m-0 text-[11px] text-[#2f6950]">
+                    Note: {app.privateDetails.idVerificationNotes}
+                  </p>
+                )}
+                <p className="m-0 pt-0.5 text-[10.5px] text-[#558970]">
+                  Replacing this document creates a new version that resets to Pending Review for
+                  organizer re-verification.
+                </p>
+              </div>
+            </div>
+            <PermissionGate capability="IDENTITY_VERIFY">
+              <button
+                type="button"
+                disabled={Boolean(submittingOutcome) || !idAssetAvailable}
+                onClick={() => {
+                  setModalReasonNotes(notes);
+                  setReasonModalOutcome('REUPLOAD_REQUESTED');
+                }}
+                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-[10px] border border-[#d6ebe0] bg-white px-3 text-[11px] font-bold text-[#5a4e6b] transition-colors hover:bg-[#faf7fd] disabled:opacity-45"
+              >
+                <RotateCcw className="h-3.5 w-3.5 text-[#8d63d7]" aria-hidden="true" />
+                Request Correction
+              </button>
+            </PermissionGate>
+          </div>
+        </GlassPanel>
+      ) : isCurrentVersionRejected ? (
+        <GlassPanel
+          title="Review decision"
+          action={
+            <span className="rounded-full bg-[#fbeef4] px-2.5 py-0.5 text-[10px] font-bold text-[#a95674]">
+              Not Approved
+            </span>
+          }
+        >
+          <div className="rounded-[14px] border border-[#f2d6e0] bg-[#fbeef4] p-3.5 text-xs text-[#a35170]">
+            <p className="m-0 font-bold">KYC Not Approved on Current Version</p>
             <p className="mt-1 mb-0 text-[11px]">
               Awaiting a replacement KYC upload from the contestant before another review can occur.
             </p>
           </div>
-        ) : (
-          <PermissionGate capability="IDENTITY_VERIFY">
-            <div className="space-y-3 rounded-xl border border-[var(--line)] bg-white p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="m-0 text-xs font-semibold text-[var(--ink)]">Record KYC Decision</p>
+        </GlassPanel>
+      ) : (
+        <PermissionGate capability="IDENTITY_VERIFY">
+          <GlassPanel
+            className="overflow-visible"
+            title="Review decision"
+            subtitle="Compare the decrypted proof with the contestant profile before deciding."
+            action={
+              <div className="flex items-center gap-2">
                 {canStartReview && (
-                  <SecondaryButton
+                  <button
                     type="button"
                     disabled={startingReview || Boolean(submittingOutcome)}
                     onClick={() => void handleStartReview()}
-                    className="px-3 py-1.5 text-[11px]"
+                    className="inline-flex h-7 items-center gap-1.5 rounded-[9px] border border-[#e7dff1] bg-white px-2.5 text-[10.5px] font-bold text-[#6f49b7] transition-colors hover:border-[#d5c3ee] hover:bg-[#f4effb] disabled:opacity-50"
                   >
-                    <PlayCircle className="h-3.5 w-3.5 text-[#2563EB]" />
+                    <PlayCircle className="h-3.5 w-3.5" aria-hidden="true" />
                     {startingReview ? 'Starting…' : 'Start Review'}
-                  </SecondaryButton>
+                  </button>
                 )}
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                    activeTicket ? 'bg-[#e9f6f0] text-[#3f7f64]' : 'bg-[#f3edff] text-[#7553ad]'
+                  }`}
+                >
+                  {activeTicket ? 'Ready for decision' : 'Inspect before deciding'}
+                </span>
               </div>
+            }
+          >
+            <div className="space-y-3">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <FormField label="Document type" htmlFor={`id-doc-type-${app.id}`}>
-                  <SelectField
-                    id={`id-doc-type-${app.id}`}
-                    value={idDocumentType}
-                    onChange={(e) => setIdDocumentType(e.target.value)}
+                <div className="space-y-1">
+                  <label
+                    htmlFor={`id-doc-type-${app.id}`}
+                    className="block text-[11px] font-bold text-[#5c4e6b]"
                   >
-                    <option value="AADHAAR">Aadhaar</option>
-                    <option value="PASSPORT">Passport</option>
-                    <option value="VOTER_ID">Voter ID</option>
-                    <option value="DRIVING_LICENSE">Driving License</option>
-                  </SelectField>
-                </FormField>
+                    Document type
+                  </label>
+                  <StudioDropdown
+                    id={`id-doc-type-${app.id}`}
+                    ariaLabel="Document type"
+                    value={idDocumentType}
+                    onChange={(val) => setIdDocumentType(val)}
+                    options={ID_DOCUMENT_OPTIONS}
+                  />
+                </div>
                 <FormField
                   label="Masked ID number (last 4 digits only)"
                   htmlFor={`id-masked-${app.id}`}
@@ -463,6 +531,7 @@ export function IdentityDecisionPanel({
                     placeholder="XXXX-XXXX-4321"
                     value={maskedIdNumber}
                     onChange={(e) => setMaskedIdNumber(e.target.value)}
+                    className="h-8 rounded-[10px] border-[#eae3f0] py-1 text-xs"
                   />
                 </FormField>
               </div>
@@ -477,45 +546,57 @@ export function IdentityDecisionPanel({
                   placeholder="DOB and legal full name match official document…"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
+                  className="rounded-[11px] border-[#eae3f0] py-2 text-xs"
                 />
               </FormField>
 
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <PrimaryButton
+              <div className="grid grid-cols-1 gap-2 pt-0.5 sm:grid-cols-3">
+                <button
                   type="button"
                   disabled={Boolean(submittingOutcome) || !idAssetAvailable}
                   onClick={() => void submitDecision('VERIFIED')}
+                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-[11px] bg-[#211a2b] px-3 text-[11px] font-bold text-white shadow-[0_8px_18px_rgba(33,26,43,0.14)] transition-colors hover:bg-[#342845] disabled:cursor-not-allowed disabled:opacity-45"
                 >
-                  <ShieldCheck className="h-4 w-4" />
-                  {submittingOutcome === 'VERIFIED' ? 'Verifying…' : 'Verify KYC'}
-                </PrimaryButton>
-                <SecondaryButton
+                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                  <span>{submittingOutcome === 'VERIFIED' ? 'Verifying…' : 'Verify KYC'}</span>
+                </button>
+                <button
                   type="button"
                   disabled={Boolean(submittingOutcome) || !idAssetAvailable}
                   onClick={() => {
                     setModalReasonNotes(notes);
                     setReasonModalOutcome('REUPLOAD_REQUESTED');
                   }}
+                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-[11px] border border-[#e6dcf0] bg-white px-3 text-[11px] font-bold text-[#625474] transition-colors hover:bg-[#f7f3fc] disabled:cursor-not-allowed disabled:opacity-45"
                 >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  Request Correction
-                </SecondaryButton>
-                <DangerButton
+                  <RotateCcw className="h-3.5 w-3.5 text-[#8d63d7]" aria-hidden="true" />
+                  <span>Request Correction</span>
+                </button>
+                <button
                   type="button"
                   disabled={Boolean(submittingOutcome) || !idAssetAvailable}
                   onClick={() => {
                     setModalReasonNotes(notes);
                     setReasonModalOutcome('REJECTED');
                   }}
+                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-[11px] border border-[#f2dce3] bg-[#fff8fa] px-3 text-[11px] font-bold text-[#b15a74] transition-colors hover:bg-[#fceef2] disabled:cursor-not-allowed disabled:opacity-45"
                 >
-                  <XCircle className="h-3.5 w-3.5" />
-                  Reject KYC
-                </DangerButton>
+                  <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Reject KYC</span>
+                </button>
               </div>
+
+              <p className="m-0 flex items-center gap-1.5 text-[10px] text-[#9b91a6]">
+                <Info className="h-3.5 w-3.5 shrink-0 text-[#8d63d7]" aria-hidden="true" />
+                <span>
+                  Correction and rejection require applicant-facing feedback. Verification note is
+                  optional.
+                </span>
+              </p>
             </div>
-          </PermissionGate>
-        )}
-      </div>
+          </GlassPanel>
+        </PermissionGate>
+      )}
 
       {/* Reason Dialog for Re-upload Request / Rejection */}
       <ModalDialog
@@ -580,6 +661,6 @@ export function IdentityDecisionPanel({
           </FormActions>
         </form>
       </ModalDialog>
-    </PanelCard>
+    </div>
   );
 }

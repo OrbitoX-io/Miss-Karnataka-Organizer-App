@@ -56,6 +56,10 @@ class VideosNotifier extends StateNotifier<VideosState> {
     next[lessonId] = 1.0;
     state = state.copyWith(progressById: next);
   }
+
+  void clear() {
+    state = const VideosState();
+  }
 }
 
 final videosControllerProvider =

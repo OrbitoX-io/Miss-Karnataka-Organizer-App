@@ -1,10 +1,11 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../../app/router/route_paths.dart';
 import '../../../../core/design_system/animations/mk_animations.dart';
 import '../../../../core/design_system/tokens/mk_colors.dart';
-import '../../../../core/design_system/tokens/mk_typography.dart';
+import '../../../../core/theme/mk_context.dart';
+import '../../../../core/theme/mk_tokens.dart';
+import '../../../../core/theme/mk_widgets.dart';
 import '../../../application/data/models/application_models.dart';
 import '../../../application/domain/eligibility_rules_domain.dart';
 import '../../../home/data/models/public_models.dart';
@@ -67,137 +68,121 @@ class ContestantStatusBand extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.mk;
     final vm = resolveSpec();
-    final radius = BorderRadius.circular(32);
+    final accent = _mapAccent(vm.accentColor, context);
 
     return MkPressScale(
       enabled: vm.onPressed != null,
-      pressedScale: 0.96,
-      child: ClipRRect(
-        borderRadius: radius,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: vm.onPressed,
-              borderRadius: radius,
-              child: Container(
-                padding: const EdgeInsets.all(22),
-                decoration: BoxDecoration(
-                  color: MkColors.pureWhite.withValues(alpha: 0.86),
-                  borderRadius: radius,
-                  border: Border.all(color: MkColors.pureWhite, width: 1.5),
-                  boxShadow: [
-                    BoxShadow(
-                      color: MkColors.softViolet.withValues(alpha: 0.08),
-                      blurRadius: 30,
-                      offset: const Offset(0, 15),
+      pressedScale: 0.97,
+      child: MKGlassCard(
+        borderRadius: MKRadius.cardAll,
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
+        onTap: vm.onPressed,
+        child: Row(
+          children: [
+            _CircularStepRing(
+              progress: vm.progressValue ??
+                  (vm.badgeLabel == 'SUBMITTED' ? 1.0 : 0.0),
+              centerLabel: vm.progressValue != null
+                  ? (checklist != null
+                      ? '${checklist!.completedCount}/${checklist!.totalCount}'
+                      : '${(vm.progressValue! * 100).round()}%')
+                  : null,
+              centerIcon: vm.progressValue == null
+                  ? (vm.ctaIcon ?? Icons.auto_awesome_rounded)
+                  : null,
+              accentColor: accent,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          vm.badgeLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.mkEyebrow.copyWith(color: accent),
+                        ),
+                      ),
+                      if (vm.rightMetric != null) ...[
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: accent.withValues(alpha: 0.1),
+                              borderRadius: MKRadius.pillAll,
+                            ),
+                            child: Text(
+                              vm.rightMetric!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.mkText.labelSmall!.copyWith(
+                                color: c.ink,
+                                fontSize: 8.5,
+                                letterSpacing: 0.3,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    vm.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.mkText.headlineSmall,
+                  ),
+                  if (vm.subtitle != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      vm.subtitle!,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.mkText.bodySmall!.copyWith(
+                        fontSize: 10.5,
+                      ),
                     ),
                   ],
-                ),
-              child: Row(
-                children: [
-                  _CircularStepRing(
-                    progress: vm.progressValue ??
-                        (vm.badgeLabel == 'SUBMITTED' ? 1.0 : 0.0),
-                    centerLabel: vm.progressValue != null
-                        ? (checklist != null
-                            ? '${checklist!.completedCount}/${checklist!.totalCount}'
-                            : '${(vm.progressValue! * 100).round()}%')
-                        : null,
-                    centerIcon: vm.progressValue == null
-                        ? (vm.ctaIcon ?? Icons.auto_awesome_rounded)
-                        : null,
-                    accentColor: vm.accentColor,
-                  ),
-                  const SizedBox(width: 18),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                vm.badgeLabel,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: MkTypography.eyebrow.copyWith(
-                                  color: vm.accentColor,
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 1.1,
-                                ),
-                              ),
-                            ),
-                            if (vm.rightMetric != null) ...[
-                              const SizedBox(width: 8),
-                              Flexible(
-                                child: Text(
-                                  vm.rightMetric!,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: MkTypography.caption.copyWith(
-                                    color: MkColors.primaryInk
-                                        .withValues(alpha: 0.65),
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                        const SizedBox(height: 5),
-                        Text(
-                          vm.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: MkTypography.serifDisplayFont(
-                            color: MkColors.primaryInk,
-                            fontSize: 23,
-                            fontWeight: FontWeight.w700,
-                            height: 1.1,
-                          ),
-                        ),
-                        if (vm.subtitle != null) ...[
-                          const SizedBox(height: 5),
-                          Text(
-                            vm.subtitle!,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: MkTypography.body.copyWith(
-                              color: MkColors.primaryInk.withValues(alpha: 0.6),
-                              fontSize: 12,
-                              height: 1.35,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: const BoxDecoration(
-                      color: MkColors.canvas,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.arrow_forward_rounded,
-                      color: vm.accentColor,
-                      size: 20,
-                    ),
-                  ),
                 ],
               ),
             ),
-          ),
+            const SizedBox(width: 10),
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.arrow_forward_rounded,
+                color: accent == c.violet ? c.violetDeep : accent,
+                size: 16,
+              ),
+            ),
+          ],
         ),
       ),
-    ),
     );
+  }
+
+  Color _mapAccent(Color raw, BuildContext context) {
+    final c = context.mk;
+    if (raw == MkColors.success) return c.emerald;
+    if (raw == MkColors.warning) return c.goldText;
+    if (raw == MkColors.liveCoral) return c.crimson;
+    return c.violet;
   }
 
   static HomeStatusSpec _resolveSpecHelper({
@@ -401,34 +386,40 @@ class _CircularStepRing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.mk;
     return SizedBox(
-      width: 68,
-      height: 68,
+      width: 54,
+      height: 54,
       child: Stack(
         alignment: Alignment.center,
         children: [
           SizedBox(
-            width: 68,
-            height: 68,
+            width: 54,
+            height: 54,
             child: CircularProgressIndicator(
               value: progress.clamp(0.0, 1.0),
-              strokeWidth: 7.5,
-              backgroundColor: MkColors.canvas,
+              strokeWidth: 6,
+              backgroundColor: accentColor.withValues(alpha: 0.14),
               valueColor: AlwaysStoppedAnimation<Color>(accentColor),
               strokeCap: StrokeCap.round,
             ),
           ),
           if (centerLabel != null)
-            Text(
-              centerLabel!,
-              style: MkTypography.label.copyWith(
-                color: MkColors.primaryInk,
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
+            Padding(
+              padding: const EdgeInsets.all(6),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  centerLabel!,
+                  style: context.mkText.titleSmall!.copyWith(
+                    color: c.ink,
+                    fontSize: 13.5,
+                  ),
+                ),
               ),
             )
           else if (centerIcon != null)
-            Icon(centerIcon, color: accentColor, size: 24),
+            Icon(centerIcon, color: accentColor, size: 22),
         ],
       ),
     );

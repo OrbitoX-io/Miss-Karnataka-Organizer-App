@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect, useId, useRef, type ReactNode } from 'react';
+import React, { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { MOTION } from '../../design-tokens';
@@ -31,6 +32,11 @@ export function ModalDialog({
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -81,11 +87,15 @@ export function ModalDialog({
     };
   }, [open]);
 
-  return (
+  if (!mounted || typeof document === 'undefined') {
+    return null;
+  }
+
+  return createPortal(
     <AnimatePresence>
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#190E1E]/55 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#211a2b]/45 p-4 backdrop-blur-[4px]"
           role="presentation"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) onClose();
@@ -101,30 +111,30 @@ export function ModalDialog({
             animate={MOTION.dialogPanel.animate}
             exit={MOTION.dialogPanel.exit}
             transition={MOTION.dialogPanel.transition}
-            className={`w-full ${maxWidthClass} max-h-[90vh] overflow-y-auto rounded-[18px] border border-[var(--line)] bg-[var(--white)] p-6 shadow-[var(--shadow-dialog)] outline-none`}
+            className={`my-auto w-full ${maxWidthClass} max-h-[90vh] overflow-y-auto rounded-[22px] border border-white/95 bg-[#fffefd]/98 p-6 shadow-[0_28px_80px_rgba(48,37,62,0.24)] outline-none`}
           >
             <div className="flex items-start justify-between gap-4">
               <div>
                 {eyebrow && (
-                  <p className="mb-1 text-[10px] font-bold tracking-[0.16em] text-[#A2865A] uppercase">
+                  <p className="mb-1 text-[10px] font-bold tracking-[0.16em] text-[#8d63d7] uppercase">
                     {eyebrow}
                   </p>
                 )}
                 <h2
                   id={titleId}
-                  className="font-editorial m-0 text-2xl font-semibold text-[var(--ink)]"
+                  className="m-0 text-[20px] font-bold tracking-[-0.02em] text-[#211b2b]"
                 >
                   {title}
                 </h2>
                 {description && (
-                  <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">{description}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-[#7c718c]">{description}</p>
                 )}
               </div>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Close dialog"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--line)] bg-white text-[#65556E] hover:bg-[#F7F3F9]"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border border-[#eae3f0] bg-white text-[#6f5d85] transition-colors hover:border-[#d7c6ed] hover:bg-[#f6f1fd] hover:text-[#211b2b]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -133,7 +143,8 @@ export function ModalDialog({
           </motion.section>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
 

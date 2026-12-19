@@ -16,6 +16,7 @@ class ApplicationDashboardData {
     this.journey,
     this.lastEligibilityResult,
     this.activeFeeTotalPaise,
+    this.isAuthenticatedSession = false,
   });
 
   final String eventId;
@@ -24,6 +25,7 @@ class ApplicationDashboardData {
   final ApplicationJourney? journey;
   final EligibilityEvaluationResult? lastEligibilityResult;
   final int? activeFeeTotalPaise;
+  final bool isAuthenticatedSession;
 
   ApplicationChecklistSummary get checklist =>
       ApplicationChecklistSummary.build(
@@ -40,6 +42,7 @@ class ApplicationDashboardData {
     ApplicationJourney? journey,
     EligibilityEvaluationResult? lastEligibilityResult,
     int? activeFeeTotalPaise,
+    bool? isAuthenticatedSession,
     bool clearApplication = false,
   }) {
     return ApplicationDashboardData(
@@ -50,6 +53,8 @@ class ApplicationDashboardData {
       lastEligibilityResult:
           lastEligibilityResult ?? this.lastEligibilityResult,
       activeFeeTotalPaise: activeFeeTotalPaise ?? this.activeFeeTotalPaise,
+      isAuthenticatedSession:
+          isAuthenticatedSession ?? this.isAuthenticatedSession,
     );
   }
 }
@@ -59,16 +64,55 @@ class ApplicationViewModel
   ApplicationViewModel(this._repo) : super(const InitialState());
 
   final ApplicationRepository _repo;
+  int _generation = 0;
+  Future<void>? _inFlightLoad;
+  String? _inFlightEventId;
+  bool? _inFlightAuthenticated;
 
   Future<void> loadForEvent(
     String eventId, {
     required bool isAuthenticated,
     int? activeFeeTotalPaise,
   }) async {
+    if (_inFlightLoad != null &&
+        _inFlightEventId == eventId &&
+        _inFlightAuthenticated == isAuthenticated) {
+      return _inFlightLoad!;
+    }
+
+    final gen = _generation;
+    final task = _performLoadForEvent(
+      eventId,
+      isAuthenticated: isAuthenticated,
+      activeFeeTotalPaise: activeFeeTotalPaise,
+      generation: gen,
+    );
+    _inFlightEventId = eventId;
+    _inFlightAuthenticated = isAuthenticated;
+    _inFlightLoad = task;
+    try {
+      await task;
+    } finally {
+      if (identical(_inFlightLoad, task)) {
+        _inFlightLoad = null;
+        _inFlightEventId = null;
+        _inFlightAuthenticated = null;
+      }
+    }
+  }
+
+  Future<void> _performLoadForEvent(
+    String eventId, {
+    required bool isAuthenticated,
+    int? activeFeeTotalPaise,
+    required int generation,
+  }) async {
     final prev = state.dataOrNull;
     final resolvedFeePaise = activeFeeTotalPaise ??
         (prev?.eventId == eventId ? prev?.activeFeeTotalPaise : null);
-    if (prev == null || prev.eventId != eventId) {
+    if (prev == null ||
+        prev.eventId != eventId ||
+        (isAuthenticated && !prev.isAuthenticatedSession)) {
       state = const LoadingState(message: 'Syncing application status...');
     }
 
@@ -76,12 +120,14 @@ class ApplicationViewModel
     try {
       rules = await _repo.getEligibilityRules(eventId);
     } catch (err) {
+      if (!mounted || generation != _generation) return;
       final apiErr = ErrorMapper.fromObject(err);
       if (!apiErr.isNotFound) {
         state = RecoverableErrorState(apiErr, previousData: prev);
         return;
       }
     }
+    if (!mounted || generation != _generation) return;
 
     if (!isAuthenticated) {
       state = LoadedState(
@@ -89,6 +135,7 @@ class ApplicationViewModel
           eventId: eventId,
           rules: rules,
           activeFeeTotalPaise: resolvedFeePaise,
+          isAuthenticatedSession: false,
         ),
       );
       return;
@@ -96,10 +143,12 @@ class ApplicationViewModel
 
     try {
       final app = await _repo.getMyApplication(eventId);
+      if (!mounted || generation != _generation) return;
       ApplicationJourney? journey;
       try {
         journey = await _repo.getJourney(eventId, app.id);
       } catch (_) {}
+      if (!mounted || generation != _generation) return;
       state = LoadedState(
         ApplicationDashboardData(
           eventId: eventId,
@@ -107,9 +156,11 @@ class ApplicationViewModel
           application: app,
           journey: journey,
           activeFeeTotalPaise: resolvedFeePaise,
+          isAuthenticatedSession: true,
         ),
       );
     } catch (err) {
+      if (!mounted || generation != _generation) return;
       final apiErr = ErrorMapper.fromObject(err);
       if (apiErr.code == ApiErrorCode.notFound) {
         state = LoadedState(
@@ -117,6 +168,7 @@ class ApplicationViewModel
             eventId: eventId,
             rules: rules,
             activeFeeTotalPaise: resolvedFeePaise,
+            isAuthenticatedSession: true,
           ),
         );
       } else {
@@ -297,6 +349,10 @@ class ApplicationViewModel
   }
 
   void clear() {
+    _generation++;
+    _inFlightLoad = null;
+    _inFlightEventId = null;
+    _inFlightAuthenticated = null;
     state = const InitialState();
   }
 }

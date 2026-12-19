@@ -24,6 +24,11 @@ export interface DashboardKycCounts {
 }
 
 export type AdminDashboardData = ApiSchemas['AdminDashboardData'] & {
+  verifiedCount?: number;
+  shortlistedCount?: number;
+  actionRequiredCount?: number;
+  pendingSelectionCount?: number;
+  pendingRefundCount?: number;
   kycCounts?: DashboardKycCounts;
 };
 export type PaginatedApplicationsBase = ApiSchemas['PaginatedApplicationsData'];
@@ -447,11 +452,13 @@ export interface AnalyticsTrendsData {
   totals: {
     created: number;
     submitted: number;
+    verified?: number;
   };
   points: Array<{
     date: string;
     createdCount: number;
     submittedCount: number;
+    verifiedCount?: number;
   }>;
 }
 
@@ -866,3 +873,48 @@ export interface ResolvedYouTubePreview {
 
 export type CreateStageVideoDto = ApiSchemas['CreateStageVideoDto'];
 export type UpdateStageVideoDto = ApiSchemas['UpdateStageVideoDto'];
+
+export interface WinnerPhotoAsset {
+  id: string;
+  validationState: 'QUARANTINED' | 'VALIDATING' | 'PASSED' | 'FAILED';
+  published: boolean;
+  detectedMimeType: string;
+  sizeBytes: number;
+}
+
+export interface WinnerRecord {
+  id: string;
+  eventId: string;
+  title: string;
+  fullName: string;
+  placement: number;
+  photoAssetId: string | null;
+  photoAsset?: WinnerPhotoAsset | null;
+  bio: string | null;
+  published: boolean;
+  createdAt: string;
+}
+
+export interface WinnerListResponse {
+  items: WinnerRecord[];
+  total: number;
+  publishedCount: number;
+}
+
+export interface CreateWinnerDto {
+  title: string;
+  fullName: string;
+  placement: number;
+  bio?: string;
+  photoAssetId?: string;
+  published?: boolean;
+}
+
+export interface UpdateWinnerDto {
+  title?: string;
+  fullName?: string;
+  placement?: number;
+  bio?: string | null;
+  photoAssetId?: string | null;
+  published?: boolean;
+}

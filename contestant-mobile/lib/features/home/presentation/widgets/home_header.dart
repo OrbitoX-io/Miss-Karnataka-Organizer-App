@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import '../../../../core/design_system/components/mk_buttons.dart';
 import '../../../../core/design_system/components/mk_luminous_surfaces.dart';
 import '../../../../core/design_system/tokens/mk_colors.dart';
-import '../../../../core/design_system/tokens/mk_shadows.dart';
 import '../../../../core/design_system/tokens/mk_spacing.dart';
 import '../../../../core/design_system/tokens/mk_typography.dart';
+import '../../../../core/theme/mk_context.dart';
+import '../../../../core/theme/mk_widgets.dart';
 
 /// Compact Luminous Royal masthead with MISS KARNATAKA brand eyebrow,
 /// balanced serif greeting, frosted glass notification button, and profile avatar.
@@ -28,6 +28,7 @@ class HomeMastheadHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.mk;
     final trimmed = (contestantName ?? '').trim();
     final firstName =
         trimmed.isNotEmpty ? trimmed.split(RegExp(r'\s+')).first : '';
@@ -51,34 +52,27 @@ class HomeMastheadHeader extends StatelessWidget {
                 'MISS KARNATAKA',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: MkTypography.eyebrow.copyWith(
-                  color: onDark ? MkColors.champagne : MkColors.softViolet,
-                  fontSize: 10,
-                  letterSpacing: 2.0,
-                  fontWeight: FontWeight.w700,
-                ),
+                style: onDark
+                    ? context.mkEyebrow.copyWith(color: c.champagne)
+                    : context.mkEyebrow,
               ),
               const SizedBox(height: 4),
               Text(
                 greeting,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: MkTypography.serifDisplayFont(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w600,
-                  height: 1.1,
-                  letterSpacing: -0.35,
-                  color: onDark ? MkColors.pureWhite : MkColors.primaryInk,
+                style: context.mkText.headlineMedium!.copyWith(
+                  color: onDark ? Colors.white : c.ink,
                 ),
               ),
             ],
           ),
         ),
         const SizedBox(width: 10),
-        Stack(
-          clipBehavior: Clip.none,
-          children: [
-            if (onDark)
+        if (onDark)
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
               Semantics(
                 button: true,
                 label: unreadNotifications > 0
@@ -96,45 +90,44 @@ class HomeMastheadHeader extends StatelessWidget {
                     color: MkColors.pureWhite,
                   ),
                 ),
-              )
-            else
-              Container(
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  boxShadow: MkShadows.pastelSoft,
-                ),
-                child: MkCircleIconButton(
-                  icon: Icons.notifications_none_rounded,
-                  tooltip: unreadNotifications > 0
-                      ? 'Notifications ($unreadNotifications unread)'
-                      : 'Notifications',
-                  onTap: onNotificationsTap,
-                ),
               ),
-            if (unreadNotifications > 0)
-              Positioned(
-                right: 6,
-                top: 6,
-                child: Semantics(
-                  label: '$unreadNotifications unread notifications',
-                  child: Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: MkColors.liveCoral,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: onDark
-                            ? MkColors.midnightIndigo
-                            : MkColors.pureWhite,
-                        width: 1.4,
+              if (unreadNotifications > 0)
+                Positioned(
+                  right: 6,
+                  top: 6,
+                  child: Semantics(
+                    label: '$unreadNotifications unread notifications',
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: c.crimson,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: MkColors.midnightIndigo,
+                          width: 1.4,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-          ],
-        ),
+            ],
+          )
+        else
+          Semantics(
+            button: true,
+            label: unreadNotifications > 0
+                ? 'Notifications ($unreadNotifications unread)'
+                : 'Notifications',
+            child: MKIconButton(
+              icon: Icons.notifications_none_rounded,
+              hasPing: unreadNotifications > 0,
+              tooltip: unreadNotifications > 0
+                  ? 'Notifications ($unreadNotifications unread)'
+                  : 'Notifications',
+              onTap: onNotificationsTap,
+            ),
+          ),
         const SizedBox(width: 8),
         Semantics(
           button: true,
@@ -155,36 +148,36 @@ class HomeMastheadHeader extends StatelessWidget {
                         child: isAuthenticated && initials.isNotEmpty
                             ? Text(
                                 initials,
-                                style: const TextStyle(
-                                  color: MkColors.champagne,
+                                style: context.mkText.labelLarge!.copyWith(
+                                  color: c.champagne,
                                   fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.4,
                                 ),
                               )
-                            : const Icon(
+                            : Icon(
                                 Icons.person_outline_rounded,
-                                color: MkColors.pearlLavender,
+                                color: c.lavender,
                                 size: 18,
                               ),
                       ),
                     ),
                   )
                 : Container(
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      boxShadow: MkShadows.pastelSoft,
+                      boxShadow: [
+                        BoxShadow(
+                          color: c.violet.withValues(alpha: 0.16),
+                          blurRadius: 16,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
                     ),
                     child: Material(
-                      color: isAuthenticated
-                          ? MkColors.deepRoyalPlum
-                          : MkColors.pureWhite,
+                      color: isAuthenticated ? c.violetDeep : c.white,
                       shape: CircleBorder(
                         side: BorderSide(
-                          color: isAuthenticated
-                              ? MkColors.pureWhite
-                              : MkColors.border,
-                          width: isAuthenticated ? 2 : 1,
+                          color: c.white,
+                          width: 1.5,
                         ),
                       ),
                       clipBehavior: Clip.antiAlias,
@@ -192,22 +185,20 @@ class HomeMastheadHeader extends StatelessWidget {
                         onTap: onProfileTap,
                         customBorder: const CircleBorder(),
                         child: SizedBox(
-                          width: 44,
-                          height: 44,
+                          width: 38,
+                          height: 38,
                           child: Center(
                             child: isAuthenticated && initials.isNotEmpty
                                 ? Text(
                                     initials,
-                                    style: const TextStyle(
-                                      color: MkColors.champagne,
+                                    style: context.mkText.labelLarge!.copyWith(
+                                      color: c.champagne,
                                       fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: 0.4,
                                     ),
                                   )
-                                : const Icon(
+                                : Icon(
                                     Icons.person_outline_rounded,
-                                    color: MkColors.royalViolet,
+                                    color: c.violetDeep,
                                     size: 18,
                                   ),
                           ),

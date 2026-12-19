@@ -305,7 +305,7 @@ describe('Contestants directory & profile redesign', () => {
     expect(timeline[1].id).toBe('ev-ev-1');
   });
 
-  it('ApplicationsWorkspace supports quick triage chips, More Filters drawer, and humanized labels', async () => {
+  it('ApplicationsWorkspace supports custom glass dropdown filters, More Filters drawer, and humanized labels', async () => {
     const listSpy = vi.spyOn(applicationsService, 'listApplications').mockResolvedValue({
       items: [
         {
@@ -349,13 +349,19 @@ describe('Contestants directory & profile redesign', () => {
       expect(screen.getByText('Kaveri Rao')).toBeInTheDocument();
     });
 
+    // Quick filters section has been removed cleanly
+    expect(
+      screen.queryByRole('group', { name: /Quick contestant triage filters/i }),
+    ).not.toBeInTheDocument();
+
     // District & humanized draft text appear cleanly
     expect(screen.getByText('Draft (not submitted)')).toBeInTheDocument();
     expect(screen.getByText(/Mysuru/i)).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: /Open Profile/i }).length).toBe(2);
 
-    // Quick KYC triage presets trigger filtered fetch
-    fireEvent.click(screen.getByRole('button', { name: 'KYC Pending' }));
+    // Custom KYC glass dropdown triggers filtered fetch
+    fireEvent.click(screen.getByRole('button', { name: 'Filter by KYC verification state' }));
+    fireEvent.click(screen.getByRole('option', { name: 'KYC Pending' }));
     await waitFor(() => {
       expect(listSpy).toHaveBeenLastCalledWith(
         EDITION.id,
@@ -364,29 +370,11 @@ describe('Contestants directory & profile redesign', () => {
         }),
       );
     });
-    fireEvent.click(screen.getByRole('button', { name: 'KYC Under Review' }));
-    await waitFor(() => {
-      expect(listSpy).toHaveBeenLastCalledWith(
-        EDITION.id,
-        expect.objectContaining({
-          identityVerificationState: 'UNDER_REVIEW',
-        }),
-      );
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'KYC Incomplete' }));
-    await waitFor(() => {
-      expect(listSpy).toHaveBeenLastCalledWith(
-        EDITION.id,
-        expect.objectContaining({
-          identityVerificationState: 'INCOMPLETE',
-        }),
-      );
-    });
 
-    // Toggle More Filters drawer and verify count badge updates when district selected
+    // Toggle More Filters drawer and verify count badge updates when custom District dropdown changes
     fireEvent.click(screen.getByRole('button', { name: /More Filters/i }));
-    const districtSelect = screen.getByLabelText('District');
-    fireEvent.change(districtSelect, { target: { value: 'dist-mys' } });
+    fireEvent.click(screen.getByLabelText('District'));
+    fireEvent.click(screen.getByRole('option', { name: 'Mysuru' }));
     expect(screen.getByRole('button', { name: /More Filters \(1\)/i })).toBeInTheDocument();
   }, 15000);
 

@@ -95,12 +95,12 @@ export function ResponsiveGrid({
 
 export function PageFooter() {
   return (
-    <footer className="mx-auto mt-10 w-full max-w-[1640px] px-4 pb-8 sm:px-7 lg:px-9">
-      <div className="relative overflow-hidden rounded-2xl border border-[var(--line)]/80 bg-[#FAF6EE]/60 px-6 pt-5 pb-4 text-center">
+    <footer className="mx-auto mt-8 w-full max-w-[1640px] pb-4">
+      <div className="relative overflow-hidden rounded-[20px] border border-white/95 bg-white/65 px-6 pt-5 pb-4 text-center shadow-[0_6px_20px_rgba(92,72,130,0.04)]">
         <div className="mx-auto max-w-2xl">
-          <MysorePalaceDecoration opacity={0.28} />
+          <MysorePalaceDecoration opacity={0.22} />
         </div>
-        <p className="mt-2 text-[10px] font-semibold tracking-[0.14em] text-[#9A8E9D] uppercase">
+        <p className="mt-2 text-[10px] font-semibold tracking-[0.14em] text-[#9a8e9d] uppercase">
           Miss Karnataka Organizer Control Center · Official Operations · Timezone: Asia/Kolkata
           (IST)
         </p>

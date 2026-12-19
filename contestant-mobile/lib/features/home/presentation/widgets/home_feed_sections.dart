@@ -1,6 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/design_system/animations/mk_animations.dart';
 import '../../../../core/design_system/components/mk_buttons.dart';
 import '../../../../core/design_system/components/mk_dialogs.dart';
@@ -953,9 +955,178 @@ class _EditorialPortraitFrame extends StatelessWidget {
   }
 }
 
-/// Restrained horizontal brand strip using uniform logo dimensions when
-/// approved logo assets exist, or pure typographic marks without placeholder
-/// icons when absent.
+/// Editorial Home strip showcasing official edition Sponsors & Partners.
+class HomeSponsorsStrip extends StatelessWidget {
+  const HomeSponsorsStrip({
+    super.key,
+    required this.sponsors,
+    required this.repo,
+    required this.onViewAll,
+    required this.onPartnerInquiry,
+  });
+
+  final List<SponsorItem> sponsors;
+  final PublicDiscoveryRepository repo;
+  final VoidCallback onViewAll;
+  final VoidCallback onPartnerInquiry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'PATRONS & PARTNERS',
+                    style: MkTypography.eyebrow.copyWith(
+                      color: MkColors.softViolet,
+                      letterSpacing: 1.8,
+                      fontSize: 10,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Sponsors & Partners',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: MkTypography.serifDisplayFont(
+                      color: MkColors.primaryInk,
+                      fontSize: 25,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            GestureDetector(
+              onTap: sponsors.isEmpty ? onPartnerInquiry : onViewAll,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Text(
+                  sponsors.isEmpty ? 'Partner Inquiry' : 'All Partners',
+                  style: MkTypography.label.copyWith(
+                    color: MkColors.softViolet,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        if (sponsors.isEmpty)
+          MkPressScale(
+            onTap: onPartnerInquiry,
+            child: InkWell(
+              onTap: onPartnerInquiry,
+              borderRadius: BorderRadius.circular(24),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: MkColors.pureWhite,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(
+                    color: MkColors.softViolet.withValues(alpha: 0.14),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: MkColors.softViolet.withValues(alpha: 0.06),
+                      blurRadius: 20,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: MkColors.champagne.withValues(alpha: 0.18),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.handshake_outlined,
+                        color: MkColors.royalViolet,
+                        size: 22,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Official Partners & Patrons',
+                            style: MkTypography.bodyMedium.copyWith(
+                              color: MkColors.primaryInk,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Interested in partnering with Miss Karnataka? Tap to inquire.',
+                            style: MkTypography.caption,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      size: 14,
+                      color: MkColors.softViolet,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          )
+        else
+          SizedBox(
+            height: 144,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              clipBehavior: Clip.none,
+              itemCount: sponsors.length,
+              itemBuilder: (context, index) {
+                final sponsor = sponsors[index];
+                return Padding(
+                  padding: EdgeInsets.only(
+                    right: index == sponsors.length - 1 ? 0 : 14,
+                  ),
+                  child: _SponsorGlassCard(
+                    sponsor: sponsor,
+                    repo: repo,
+                    width: 212,
+                    compact: true,
+                    onTap: () => showSponsorDetailSheet(
+                      context,
+                      sponsor,
+                      repo,
+                      onPartnerInquiry: onPartnerInquiry,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Pastel Couture Sponsors & Partners showcase used inside Season Hub and
+/// full partner directory views.
 class SponsorsSection extends StatelessWidget {
   const SponsorsSection({
     super.key,
@@ -975,214 +1146,381 @@ class SponsorsSection extends StatelessWidget {
       children: [
         HomeSectionHeading(
           eyebrow: 'PATRONS & PARTNERS',
-          title: 'Sponsors',
+          title: 'Sponsors & Partners',
           actionLabel: 'Partner Inquiry',
           onAction: onPartnerInquiry,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
         if (sponsors.isEmpty)
-          InkWell(
+          MkGlassSurface(
+            variant: MkGlassVariant.pastelFrosted,
+            enableBlur: true,
+            borderRadius: BorderRadius.circular(24),
+            padding: const EdgeInsets.all(18),
             onTap: onPartnerInquiry,
-            borderRadius: MkRadii.smAll,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Interested in partnering with Miss Karnataka?',
-                      style: MkTypography.body.copyWith(
-                        color: MkColors.secondaryInk,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Get in touch',
-                    style: MkTypography.caption.copyWith(
-                      color: MkColors.primaryPlum,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12.5,
-                    ),
-                  ),
-                  const SizedBox(width: 2),
-                  const Icon(
-                    Icons.arrow_forward_rounded,
-                    size: 15,
-                    color: MkColors.primaryPlum,
-                  ),
-                ],
-              ),
-            ),
-          )
-        else
-          Wrap(
-            spacing: 20,
-            runSpacing: 14,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              for (final sponsor in sponsors)
-                InkWell(
-                  onTap: () => _showSponsorDetailSheet(context, sponsor, repo),
-                  borderRadius: MkRadii.smAll,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (sponsor.logoAssetId != null &&
-                            sponsor.logoAssetId!.isNotEmpty) ...[
-                          Container(
-                            width: 48,
-                            height: 32,
-                            padding: const EdgeInsets.all(4),
-                            decoration: BoxDecoration(
-                              color: MkColors.surface,
-                              borderRadius: MkRadii.smAll,
-                              border: Border.all(color: MkColors.border),
-                            ),
-                            child: MkPublicImage(
-                              imageUrl:
-                                  repo.publicMediaUrl(sponsor.logoAssetId!),
-                              fit: BoxFit.contain,
-                              errorWidget: (_, __, ___) => Center(
-                                child: Text(
-                                  sponsor.brandName.characters.first
-                                      .toUpperCase(),
-                                  style: MkTypography.serifDisplayFont(
-                                    fontSize: 15,
-                                    color: MkColors.primaryPlum,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                        ],
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              sponsor.brandName,
-                              style: MkTypography.serifDisplayFont(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                                color: MkColors.primaryInk,
-                              ),
-                            ),
-                            if (sponsor.tierName != null &&
-                                sponsor.tierName!.trim().isNotEmpty)
-                              Text(
-                                sponsor.tierName!,
-                                style: MkTypography.caption.copyWith(
-                                  color: MkColors.secondaryInk,
-                                  fontSize: 11,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ],
+            child: Row(
+              children: [
+                const MkIlluminatedIcon(
+                  icon: Icons.handshake_outlined,
+                  size: 38,
+                  iconSize: 18,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Interested in partnering with Miss Karnataka?',
+                    style: MkTypography.body.copyWith(
+                      color: MkColors.secondaryInk,
+                      fontSize: 13,
                     ),
                   ),
                 ),
-            ],
+                const SizedBox(width: 8),
+                Text(
+                  'Get in touch',
+                  style: MkTypography.caption.copyWith(
+                    color: MkColors.primaryPlum,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12.5,
+                  ),
+                ),
+                const SizedBox(width: 2),
+                const Icon(
+                  Icons.arrow_forward_rounded,
+                  size: 15,
+                  color: MkColors.primaryPlum,
+                ),
+              ],
+            ),
+          )
+        else
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final twoCols = constraints.maxWidth >= 340 && sponsors.length > 1;
+              final cardWidth = twoCols
+                  ? (constraints.maxWidth - 12) / 2
+                  : constraints.maxWidth;
+              return Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  for (final sponsor in sponsors)
+                    _SponsorGlassCard(
+                      sponsor: sponsor,
+                      repo: repo,
+                      width: cardWidth,
+                      compact: false,
+                      onTap: () => showSponsorDetailSheet(
+                        context,
+                        sponsor,
+                        repo,
+                        onPartnerInquiry: onPartnerInquiry,
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
       ],
     );
   }
+}
 
-  void _showSponsorDetailSheet(
-    BuildContext context,
-    SponsorItem sponsor,
-    PublicDiscoveryRepository repo,
-  ) {
-    MkDialogs.showSheet<void>(
-      context,
-      eyebrow: (sponsor.tierName ?? 'OFFICIAL PATRON').toUpperCase(),
-      title: sponsor.brandName,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (sponsor.logoAssetId != null && sponsor.logoAssetId!.isNotEmpty)
-            Container(
-              width: 120,
-              height: 64,
-              padding: const EdgeInsets.all(MkSpacing.sm),
-              decoration: BoxDecoration(
-                color: MkColors.canvas,
-                borderRadius: MkRadii.mdAll,
-                border: Border.all(color: MkColors.border),
-              ),
-              child: MkPublicImage(
-                imageUrl: repo.publicMediaUrl(sponsor.logoAssetId!),
-                fit: BoxFit.contain,
-                errorWidget: (_, __, ___) => Center(
-                  child: Text(
-                    sponsor.brandName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: MkTypography.cardTitle,
-                  ),
-                ),
-              ),
-            ),
-          if (sponsor.description != null &&
-              sponsor.description!.trim().isNotEmpty) ...[
-            const SizedBox(height: MkSpacing.md),
-            Text(
-              sponsor.description!,
-              style: MkTypography.body.copyWith(color: MkColors.secondaryInk),
-            ),
-          ],
-          if (sponsor.websiteUrl != null &&
-              sponsor.websiteUrl!.trim().isNotEmpty) ...[
-            const SizedBox(height: MkSpacing.md),
-            Row(
-              children: [
-                const Icon(
-                  Icons.language_rounded,
-                  size: 16,
-                  color: MkColors.primaryPlum,
-                ),
-                const SizedBox(width: MkSpacing.xs),
-                Expanded(
-                  child: Text(
-                    sponsor.websiteUrl!,
-                    style: MkTypography.caption.copyWith(
-                      color: MkColors.primaryPlum,
+class _SponsorGlassCard extends StatelessWidget {
+  const _SponsorGlassCard({
+    required this.sponsor,
+    required this.repo,
+    required this.width,
+    required this.compact,
+    required this.onTap,
+  });
+
+  final SponsorItem sponsor;
+  final PublicDiscoveryRepository repo;
+  final double width;
+  final bool compact;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasLogo =
+        sponsor.logoAssetId != null && sponsor.logoAssetId!.trim().isNotEmpty;
+    final hasTier =
+        sponsor.tierName != null && sponsor.tierName!.trim().isNotEmpty;
+    final subtitleLabel = _resolveSubtitleLabel();
+    final monogram = sponsor.brandName.trim().isNotEmpty
+        ? sponsor.brandName.trim().characters.first.toUpperCase()
+        : 'M';
+
+    return MkPressScale(
+      onTap: onTap,
+      child: SizedBox(
+        width: width,
+        child: MkGlassSurface(
+          variant: MkGlassVariant.pastelFrosted,
+          enableBlur: true,
+          borderRadius: BorderRadius.circular(24),
+          padding: const EdgeInsets.all(16),
+          onTap: onTap,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 48,
+                    height: 36,
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: hasLogo
+                          ? MkColors.pureWhite
+                          : MkColors.pearlLavender.withValues(alpha: 0.35),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: MkColors.softViolet.withValues(alpha: 0.16),
+                      ),
                     ),
+                    child: hasLogo
+                        ? MkPublicImage(
+                            imageUrl: repo.publicMediaUrl(sponsor.logoAssetId!),
+                            fit: BoxFit.contain,
+                            errorWidget: (_, __, ___) => Center(
+                              child: Text(
+                                monogram,
+                                style: MkTypography.serifDisplayFont(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  color: MkColors.royalViolet,
+                                ),
+                              ),
+                            ),
+                          )
+                        : Center(
+                            child: Text(
+                              monogram,
+                              style: MkTypography.serifDisplayFont(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: MkColors.royalViolet,
+                              ),
+                            ),
+                          ),
                   ),
-                ),
-              ],
-            ),
-          ],
-          if (sponsor.instagramUrl != null &&
-              sponsor.instagramUrl!.trim().isNotEmpty) ...[
-            const SizedBox(height: MkSpacing.xs),
-            Row(
-              children: [
-                const Icon(
-                  Icons.camera_alt_outlined,
-                  size: 16,
-                  color: MkColors.primaryPlum,
-                ),
-                const SizedBox(width: MkSpacing.xs),
-                Expanded(
-                  child: Text(
-                    sponsor.instagramUrl!,
-                    style: MkTypography.caption.copyWith(
-                      color: MkColors.primaryPlum,
+                  const Spacer(),
+                  if (hasTier)
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: MkColors.champagne.withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(MkRadii.pill),
+                        ),
+                        child: Text(
+                          sponsor.tierName!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: MkTypography.caption.copyWith(
+                            color: MkColors.royalViolet,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                sponsor.brandName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: MkTypography.serifDisplayFont(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: MkColors.primaryInk,
                 ),
-              ],
-            ),
-          ],
-        ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                subtitleLabel,
+                maxLines: compact ? 1 : 1,
+                overflow: TextOverflow.ellipsis,
+                style: MkTypography.caption.copyWith(
+                  color: MkColors.secondaryInk,
+                  fontSize: 11.5,
+                  height: 1.3,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
+  }
+
+  String _resolveSubtitleLabel() {
+    final site = sponsor.websiteUrl?.trim();
+    if (site != null && site.isNotEmpty) {
+      final normalized =
+          site.startsWith('http://') || site.startsWith('https://')
+              ? site
+              : 'https://$site';
+      final host = Uri.tryParse(normalized)?.host;
+      if (host != null && host.isNotEmpty) {
+        return host.replaceFirst('www.', '');
+      }
+    }
+    return 'Official Partner · View details';
+  }
+}
+
+Future<void> showSponsorDetailSheet(
+  BuildContext context,
+  SponsorItem sponsor,
+  PublicDiscoveryRepository repo, {
+  VoidCallback? onPartnerInquiry,
+}) {
+  return MkDialogs.showSheet<void>(
+    context,
+    eyebrow: (sponsor.tierName ?? 'OFFICIAL PATRON').toUpperCase(),
+    title: sponsor.brandName,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (sponsor.logoAssetId != null && sponsor.logoAssetId!.isNotEmpty)
+          Container(
+            width: 128,
+            height: 68,
+            padding: const EdgeInsets.all(MkSpacing.sm),
+            decoration: BoxDecoration(
+              color: MkColors.pureWhite,
+              borderRadius: MkRadii.mdAll,
+              border: Border.all(color: MkColors.border),
+            ),
+            child: MkPublicImage(
+              imageUrl: repo.publicMediaUrl(sponsor.logoAssetId!),
+              fit: BoxFit.contain,
+              errorWidget: (_, __, ___) => Center(
+                child: Text(
+                  sponsor.brandName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: MkTypography.cardTitle,
+                ),
+              ),
+            ),
+          ),
+        if (sponsor.description != null &&
+            sponsor.description!.trim().isNotEmpty) ...[
+          const SizedBox(height: MkSpacing.md),
+          Text(
+            sponsor.description!,
+            style: MkTypography.body.copyWith(color: MkColors.secondaryInk),
+          ),
+        ],
+        if (sponsor.websiteUrl != null &&
+            sponsor.websiteUrl!.trim().isNotEmpty) ...[
+          const SizedBox(height: MkSpacing.md),
+          _SponsorLinkRow(
+            icon: Icons.language_rounded,
+            label: sponsor.websiteUrl!,
+            onTap: () => _openSponsorLink(context, sponsor.websiteUrl!),
+          ),
+        ],
+        if (sponsor.instagramUrl != null &&
+            sponsor.instagramUrl!.trim().isNotEmpty) ...[
+          const SizedBox(height: MkSpacing.xs),
+          _SponsorLinkRow(
+            icon: Icons.camera_alt_outlined,
+            label: sponsor.instagramUrl!,
+            onTap: () => _openSponsorLink(context, sponsor.instagramUrl!),
+          ),
+        ],
+        if (onPartnerInquiry != null) ...[
+          const SizedBox(height: MkSpacing.lg),
+          MkSecondaryButton(
+            label: 'Become a Partner / Sponsor',
+            icon: Icons.handshake_outlined,
+            onPressed: () {
+              Navigator.of(context).pop();
+              onPartnerInquiry();
+            },
+          ),
+        ],
+      ],
+    ),
+  );
+}
+
+class _SponsorLinkRow extends StatelessWidget {
+  const _SponsorLinkRow({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: MkRadii.smAll,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+        child: Row(
+          children: [
+            Icon(icon, size: 17, color: MkColors.primaryPlum),
+            const SizedBox(width: MkSpacing.xs),
+            Expanded(
+              child: Text(
+                label,
+                style: MkTypography.caption.copyWith(
+                  color: MkColors.primaryPlum,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            const Icon(
+              Icons.open_in_new_rounded,
+              size: 14,
+              color: MkColors.softViolet,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+Future<void> _openSponsorLink(BuildContext context, String rawUrl) async {
+  final trimmed = rawUrl.trim();
+  final normalized =
+      trimmed.startsWith('http://') || trimmed.startsWith('https://')
+          ? trimmed
+          : 'https://$trimmed';
+  final uri = Uri.tryParse(normalized);
+  var opened = false;
+  if (uri != null) {
+    try {
+      opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      opened = false;
+    }
+  }
+  if (!opened && context.mounted) {
+    await Clipboard.setData(ClipboardData(text: trimmed));
+    if (context.mounted) {
+      MkDialogs.showSnackBar(context, 'Link copied to clipboard');
+    }
   }
 }
 
@@ -1285,20 +1623,11 @@ class _PartnerInquiryFormSheetState extends State<PartnerInquiryFormSheet> {
         message: _messageCtrl.text.trim(),
       );
       if (!mounted) return;
-      final rootContext = Navigator.of(context, rootNavigator: true).context;
       Navigator.of(context).pop();
-      if (rootContext.mounted) {
-        await MkDialogs.celebrate(
-          rootContext,
-          title: 'Inquiry Submitted!',
-          badgeLabel: 'OFFICIAL PARTNERSHIPS',
-          message:
-              'Thank you! Your partnership inquiry has been sent to the Miss Karnataka organizing team.',
-          icon: Icons.handshake_rounded,
-          accentColor: MkColors.softViolet,
-          buttonLabel: 'Done',
-        );
-      }
+      MkDialogs.showSnackBar(
+        context,
+        'Partner inquiry submitted. The organizing team will respond shortly.',
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() => _submitting = false);

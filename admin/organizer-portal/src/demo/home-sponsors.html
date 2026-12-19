@@ -1,0 +1,2387 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Miss Karnataka · Home Screen — Sponsors & Partners (Upgraded)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <style>
+        :root {
+            --mist: #F7F4FC;
+            --white: #FFFFFF;
+            --ink: #1A1730;
+            --ink2: #5E5776;
+            --muted: #8A84A6;
+            --faint: #B3AECB;
+            --violet: #7C5CFF;
+            --softViolet: #8874CB;
+            --violetSoft: #EEE9FF;
+            --violetDeep: #2E2168;
+            --lav: #DCCBFF;
+            --champagne: #D7B982;
+            --gold: #E8A23C;
+            --cyan: #5FD4FF;
+            --mint: #5EEAD4;
+            --blush: #FFB8D9;
+            --emerald: #34B38A;
+            --crimson: #E4647A;
+            --line: rgba(132, 120, 190, .14);
+            --lineStrong: rgba(132, 120, 190, .24);
+            --font-serif: 'Cormorant Garamond', Georgia, serif;
+            --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+            --ease: cubic-bezier(.22, 1, .36, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        html,
+        body {
+            min-height: 100%
+        }
+
+        body {
+            font-family: var(--font-sans);
+            font-size: 13px;
+            color: var(--ink);
+            background:
+                radial-gradient(900px 520px at 8% 4%, #c9ecff 0%, transparent 58%),
+                radial-gradient(820px 540px at 92% 12%, #ffd9ec 0%, transparent 58%),
+                radial-gradient(900px 620px at 52% 96%, #e1d8ff 0%, transparent 62%),
+                linear-gradient(135deg, #d9f1ff 0%, #ece4ff 48%, #ffe6f2 100%);
+            min-height: 100vh;
+            padding: 32px 20px;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+
+        button {
+            font-family: inherit;
+            border: 0;
+            background: none;
+            color: inherit;
+            cursor: pointer
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--violet);
+            outline-offset: 2px;
+            border-radius: 12px
+        }
+
+        .serif {
+            font-family: var(--font-serif)
+        }
+
+        /* ============ STAGE LAYOUT ============ */
+        .stage {
+            display: flex;
+            gap: 40px;
+            align-items: flex-start;
+            justify-content: center;
+            max-width: 1180px;
+            margin: 0 auto;
+        }
+
+        .phone-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px
+        }
+
+        .phone-caption {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            color: var(--muted)
+        }
+
+        /* ============ PHONE FRAME ============ */
+        .phone {
+            width: min(392px, calc(100vw - 32px));
+            height: 800px;
+            border-radius: 48px;
+            background: #12101f;
+            padding: 10px;
+            position: relative;
+            box-shadow:
+                0 50px 100px rgba(46, 33, 104, .35),
+                0 14px 32px rgba(46, 33, 104, .2),
+                inset 0 0 0 1.5px rgba(255, 255, 255, .08);
+        }
+
+        .phone-screen {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            border-radius: 39px;
+            overflow: hidden;
+            background: var(--mist);
+            isolation: isolate;
+        }
+
+        /* aurora inside phone */
+        .aurora {
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden
+        }
+
+        .aurora::before,
+        .aurora::after {
+            content: "";
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(4px);
+            animation: drift 9s ease-in-out infinite alternate;
+        }
+
+        .aurora::before {
+            width: 340px;
+            height: 340px;
+            top: -120px;
+            right: -90px;
+            background: radial-gradient(circle, rgba(220, 203, 255, .75), transparent 68%);
+        }
+
+        .aurora::after {
+            width: 380px;
+            height: 380px;
+            bottom: -140px;
+            left: -120px;
+            background: radial-gradient(circle, rgba(215, 185, 130, .28), transparent 68%);
+            animation-delay: -4s;
+        }
+
+        @keyframes drift {
+            0% {
+                transform: translate(0, 0) scale(1)
+            }
+
+            100% {
+                transform: translate(-18px, 16px) scale(1.06)
+            }
+        }
+
+        /* status bar */
+        .statusbar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 6;
+            height: 40px;
+            padding: 0 22px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 11px;
+            font-weight: 800;
+            color: var(--ink);
+            pointer-events: none;
+        }
+
+        .status-icons {
+            display: flex;
+            gap: 5px;
+            align-items: center
+        }
+
+        .status-icons i[data-lucide] {
+            width: 13px;
+            height: 13px
+        }
+
+        /* home scroll */
+        .home-scroll {
+            position: absolute;
+            inset: 0;
+            z-index: 2;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 46px 16px 120px;
+            scrollbar-width: none;
+            -webkit-overflow-scrolling: touch;
+            scroll-behavior: smooth;
+        }
+
+        .home-scroll::-webkit-scrollbar {
+            display: none
+        }
+
+        /* ============ HEADER ============ */
+        .home-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 2px 4px 12px;
+        }
+
+        .hh-left .eyebrow {
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: .16em;
+            text-transform: uppercase;
+            color: var(--violet);
+        }
+
+        .hh-left h1 {
+            font-family: var(--font-serif);
+            font-size: 23px;
+            font-weight: 700;
+            color: var(--ink);
+            line-height: 1.05;
+            margin-top: 3px;
+        }
+
+        .hh-right {
+            display: flex;
+            gap: 8px;
+            align-items: center
+        }
+
+        .glass-btn {
+            position: relative;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, .82);
+            border: 1px solid #fff;
+            box-shadow: 0 8px 18px rgba(120, 108, 185, .14);
+            display: grid;
+            place-items: center;
+            color: var(--ink2);
+            transition: transform .16s var(--ease), background .18s;
+        }
+
+        .glass-btn:active {
+            transform: scale(.94)
+        }
+
+        .glass-btn:hover {
+            background: #fff;
+            color: var(--violetDeep)
+        }
+
+        .glass-btn i[data-lucide] {
+            width: 17px;
+            height: 17px
+        }
+
+        .glass-btn .ping {
+            position: absolute;
+            top: 8px;
+            right: 9px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--crimson);
+            border: 1.5px solid #fff;
+        }
+
+        .avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #fff;
+            box-shadow: 0 8px 18px rgba(92, 78, 160, .2);
+        }
+
+        /* ============ HERO ============ */
+        .hero {
+            position: relative;
+            border-radius: 38px 14px 14px 38px;
+            overflow: hidden;
+            min-height: 228px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 18px;
+            box-shadow: 0 20px 40px rgba(92, 78, 160, .24);
+        }
+
+        .hero img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover
+        }
+
+        .hero-scrim {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(16, 10, 40, .08) 0%, rgba(16, 10, 40, .32) 42%, rgba(16, 10, 40, .93) 100%);
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 1
+        }
+
+        .hero .kicker {
+            font-size: 8.5px;
+            font-weight: 800;
+            letter-spacing: .16em;
+            text-transform: uppercase;
+            color: var(--champagne);
+        }
+
+        .hero h2 {
+            font-family: var(--font-serif);
+            font-size: 31px;
+            font-weight: 700;
+            line-height: 1.04;
+            color: #fff;
+            margin-top: 5px;
+        }
+
+        .hero .meta {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: rgba(255, 255, 255, .78);
+            margin-top: 6px;
+            letter-spacing: .02em;
+        }
+
+        .hero .cta {
+            margin-top: 14px;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            height: 38px;
+            padding: 0 16px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #ffd37a, #e8a23c);
+            color: #2e1b04;
+            font-size: 11.5px;
+            font-weight: 800;
+            box-shadow: 0 10px 22px rgba(232, 162, 60, .4);
+            transition: transform .15s;
+        }
+
+        .hero .cta:active {
+            transform: scale(.97)
+        }
+
+        .hero .cta i[data-lucide] {
+            width: 13px;
+            height: 13px
+        }
+
+        /* ============ JOURNEY CARD ============ */
+        .journey-card {
+            position: relative;
+            z-index: 3;
+            margin: -32px 4px 0;
+            border-radius: 24px;
+            background: rgba(255, 255, 255, .88);
+            backdrop-filter: blur(20px);
+            border: 1.5px solid #fff;
+            box-shadow: 0 16px 34px rgba(110, 96, 180, .16);
+            padding: 14px 15px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .j-ring {
+            position: relative;
+            width: 52px;
+            height: 52px;
+            flex: 0 0 52px
+        }
+
+        .j-ring svg {
+            transform: rotate(-90deg)
+        }
+
+        .j-ring .val {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            font-family: var(--font-serif);
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--violetDeep);
+        }
+
+        .j-copy {
+            flex: 1;
+            min-width: 0
+        }
+
+        .j-copy .k {
+            font-size: 8.5px;
+            font-weight: 800;
+            letter-spacing: .13em;
+            text-transform: uppercase;
+            color: var(--violet)
+        }
+
+        .j-copy strong {
+            display: block;
+            font-family: var(--font-serif);
+            font-size: 19px;
+            font-weight: 700;
+            line-height: 1.1;
+            margin-top: 2px;
+        }
+
+        .j-copy span {
+            display: block;
+            font-size: 10.5px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 2px
+        }
+
+        .j-arrow {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            flex: 0 0 34px;
+            background: var(--violetSoft);
+            color: var(--violetDeep);
+            display: grid;
+            place-items: center;
+        }
+
+        .j-arrow i[data-lucide] {
+            width: 15px;
+            height: 15px
+        }
+
+        /* ============ REIGNING COURT (compact context) ============ */
+        .court-strip {
+            margin: 16px 0 4px
+        }
+
+        .court-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 4px 9px
+        }
+
+        .court-head .eyebrow {
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: .15em;
+            text-transform: uppercase;
+            color: var(--violet)
+        }
+
+        .court-head h3 {
+            font-family: var(--font-serif);
+            font-size: 20px;
+            font-weight: 700;
+            line-height: 1.1;
+            margin-top: 2px
+        }
+
+        .court-scroll {
+            display: flex;
+            gap: 9px;
+            overflow-x: auto;
+            padding: 2px 4px 6px;
+            scrollbar-width: none;
+            scroll-snap-type: x proximity;
+        }
+
+        .court-scroll::-webkit-scrollbar {
+            display: none
+        }
+
+        .court-card {
+            position: relative;
+            flex: 0 0 92px;
+            border-radius: 16px;
+            overflow: hidden;
+            height: 116px;
+            border: 1.5px solid #fff;
+            box-shadow: 0 8px 18px rgba(110, 96, 180, .14);
+            scroll-snap-align: start;
+        }
+
+        .court-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover
+        }
+
+        .court-rank {
+            position: absolute;
+            left: 6px;
+            bottom: 6px;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: rgba(20, 12, 50, .72);
+            color: #ffdf9e;
+            font-size: 8px;
+            font-weight: 800;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+        }
+
+        /* ============ SPONSORS SECTION (UPGRADED) ============ */
+        .sponsors {
+            margin-top: 20px;
+            position: relative
+        }
+
+        .sec-head {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 0 4px 12px;
+        }
+
+        .sec-head .eyebrow {
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: .16em;
+            text-transform: uppercase;
+            color: var(--violet);
+        }
+
+        .sec-title {
+            font-family: var(--font-serif);
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--ink);
+            line-height: 1.08;
+            margin-top: 2px;
+        }
+
+        .inquiry-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 10.5px;
+            font-weight: 800;
+            color: var(--violetDeep);
+            padding: 5px 9px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .75);
+            border: 1px solid #fff;
+            box-shadow: 0 4px 10px rgba(120, 108, 185, .08);
+            transition: background .16s, transform .14s;
+            white-space: nowrap;
+        }
+
+        .inquiry-link:hover {
+            background: #fff
+        }
+
+        .inquiry-link:active {
+            transform: scale(.96)
+        }
+
+        .inquiry-link i[data-lucide] {
+            width: 12px;
+            height: 12px
+        }
+
+        /* Title partner */
+        .title-partner {
+            position: relative;
+            width: 100%;
+            border-radius: 28px 12px 12px 28px;
+            padding: 16px;
+            text-align: left;
+            color: #fff;
+            background: linear-gradient(140deg, #7c5cff 0%, #8f7bff 38%, #5fd4ff 100%);
+            border: 1.5px solid rgba(255, 255, 255, .55);
+            box-shadow: 0 18px 36px rgba(92, 78, 160, .32), inset 0 1px 0 rgba(255, 255, 255, .35);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            transition: transform .18s var(--ease), box-shadow .2s;
+            margin-bottom: 14px;
+        }
+
+        .title-partner:active {
+            transform: scale(.985)
+        }
+
+        .title-partner:hover {
+            box-shadow: 0 22px 42px rgba(92, 78, 160, .4)
+        }
+
+        .title-partner::before {
+            content: "";
+            position: absolute;
+            inset: -40% -20% auto auto;
+            width: 220px;
+            height: 220px;
+            background: radial-gradient(circle, rgba(255, 255, 255, .38), transparent 65%);
+            pointer-events: none;
+        }
+
+        .shimmer {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: -60%;
+            width: 60%;
+            background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, .35) 50%, transparent 80%);
+            transform: skewX(-18deg);
+            animation: shimmerSweep 3.6s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        @keyframes shimmerSweep {
+
+            0%,
+            55% {
+                left: -70%
+            }
+
+            100% {
+                left: 130%
+            }
+        }
+
+        .tp-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            position: relative;
+            z-index: 1
+        }
+
+        .tier-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 9px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .2);
+            border: 1px solid rgba(255, 255, 255, .32);
+            font-size: 8px;
+            font-weight: 800;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            color: #ffdf9e;
+            backdrop-filter: blur(6px);
+        }
+
+        .tier-badge i[data-lucide] {
+            width: 10px;
+            height: 10px
+        }
+
+        .tp-arrow {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, .22);
+            border: 1px solid rgba(255, 255, 255, .3);
+            display: grid;
+            place-items: center;
+            color: #fff;
+            backdrop-filter: blur(6px);
+        }
+
+        .tp-arrow i[data-lucide] {
+            width: 13px;
+            height: 13px
+        }
+
+        .tp-main {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            position: relative;
+            z-index: 1
+        }
+
+        .logo-orb {
+            display: grid;
+            place-items: center;
+            border-radius: 16px;
+            font-family: var(--font-display, var(--font-sans));
+            font-weight: 800;
+            color: #fff;
+            border: 1.5px solid rgba(255, 255, 255, .75);
+            box-shadow: 0 8px 18px rgba(46, 33, 104, .2), inset 0 1px 0 rgba(255, 255, 255, .4);
+            flex: 0 0 auto;
+        }
+
+        .logo-orb.lg {
+            width: 54px;
+            height: 54px;
+            font-size: 18px;
+            border-radius: 18px
+        }
+
+        .logo-orb.xl {
+            width: 64px;
+            height: 64px;
+            font-size: 22px;
+            border-radius: 20px
+        }
+
+        .logo-orb.sm {
+            width: 34px;
+            height: 34px;
+            font-size: 12px;
+            border-radius: 12px
+        }
+
+        .o1 {
+            background: linear-gradient(145deg, #b79dff, #7c5cff)
+        }
+
+        .o2 {
+            background: linear-gradient(145deg, #ffd37a, #e8a23c)
+        }
+
+        .o3 {
+            background: linear-gradient(145deg, #73dcff, #44b8f0)
+        }
+
+        .o4 {
+            background: linear-gradient(145deg, #ffa8d8, #e4647a)
+        }
+
+        .o5 {
+            background: linear-gradient(145deg, #7ee8c8, #34b38a)
+        }
+
+        .tp-text {
+            min-width: 0
+        }
+
+        .tp-name {
+            display: block;
+            font-family: var(--font-serif);
+            font-size: 23px;
+            font-weight: 700;
+            line-height: 1.05;
+            color: #fff
+        }
+
+        .tp-cat {
+            display: block;
+            font-size: 10.5px;
+            font-weight: 700;
+            color: rgba(255, 255, 255, .82);
+            margin-top: 3px
+        }
+
+        .tp-perk {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            padding: 8px 11px;
+            border-radius: 13px;
+            background: rgba(255, 255, 255, .16);
+            border: 1px solid rgba(255, 255, 255, .26);
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #fff;
+            line-height: 1.35;
+            position: relative;
+            z-index: 1;
+            backdrop-filter: blur(6px);
+        }
+
+        .tp-perk i[data-lucide] {
+            width: 13px;
+            height: 13px;
+            color: #ffdf9e;
+            flex: 0 0 13px
+        }
+
+        /* Partner rows */
+        .row-label {
+            font-size: 8.5px;
+            font-weight: 800;
+            letter-spacing: .15em;
+            text-transform: uppercase;
+            color: var(--muted);
+            padding: 2px 4px 7px;
+        }
+
+        .partner-scroll {
+            display: flex;
+            gap: 9px;
+            overflow-x: auto;
+            padding: 2px 4px 12px;
+            scrollbar-width: none;
+            scroll-snap-type: x proximity;
+        }
+
+        .partner-scroll::-webkit-scrollbar {
+            display: none
+        }
+
+        .p-card {
+            position: relative;
+            flex: 0 0 142px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, .86);
+            border: 1.5px solid #fff;
+            box-shadow: 0 8px 20px rgba(110, 96, 180, .09);
+            padding: 12px;
+            text-align: left;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            scroll-snap-align: start;
+            transition: transform .16s var(--ease), box-shadow .18s;
+        }
+
+        .p-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 26px rgba(110, 96, 180, .16)
+        }
+
+        .p-card:active {
+            transform: scale(.98)
+        }
+
+        .p-card.cat {
+            flex: 0 0 118px;
+            padding: 11px
+        }
+
+        .p-orb {
+            width: 40px;
+            height: 40px;
+            border-radius: 13px;
+            display: grid;
+            place-items: center;
+            font-size: 13px;
+            font-weight: 800;
+            color: #fff;
+            border: 1.5px solid #fff;
+            box-shadow: 0 6px 14px rgba(92, 78, 160, .18), inset 0 1px 0 rgba(255, 255, 255, .35);
+        }
+
+        .p-orb.sm {
+            width: 32px;
+            height: 32px;
+            border-radius: 10px;
+            font-size: 11px
+        }
+
+        .p-name {
+            font-size: 11.5px;
+            font-weight: 800;
+            color: var(--ink);
+            line-height: 1.25;
+            display: -webkit-box;
+            -webkit-line-clamp: 1;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .p-cat {
+            font-size: 9.5px;
+            font-weight: 600;
+            color: var(--muted);
+            line-height: 1.3
+        }
+
+        .p-tier {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 2px 6px;
+            border-radius: 999px;
+            background: #fff1d4;
+            color: #9a6210;
+            font-size: 7.5px;
+            font-weight: 800;
+            letter-spacing: .08em;
+        }
+
+        /* Inquiry card */
+        .inquiry-card {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            border-radius: 22px;
+            padding: 14px;
+            background: linear-gradient(125deg, rgba(124, 92, 255, .12), rgba(95, 212, 255, .14) 55%, rgba(255, 184, 217, .16));
+            border: 1.5px solid #fff;
+            box-shadow: 0 10px 24px rgba(110, 96, 180, .1);
+            margin-top: 4px;
+        }
+
+        .iq-orb {
+            width: 40px;
+            height: 40px;
+            border-radius: 14px;
+            flex: 0 0 40px;
+            background: #fff;
+            color: var(--violetDeep);
+            display: grid;
+            place-items: center;
+            box-shadow: 0 6px 14px rgba(110, 96, 180, .12);
+        }
+
+        .iq-orb i[data-lucide] {
+            width: 18px;
+            height: 18px
+        }
+
+        .iq-copy {
+            flex: 1;
+            min-width: 0
+        }
+
+        .iq-copy strong {
+            display: block;
+            font-size: 11.5px;
+            font-weight: 800;
+            color: var(--ink)
+        }
+
+        .iq-copy span {
+            display: block;
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 2px;
+            line-height: 1.35
+        }
+
+        .iq-btn {
+            flex: 0 0 auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            height: 34px;
+            padding: 0 12px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #8b6dff, #6c4cf5);
+            color: #fff;
+            font-size: 10.5px;
+            font-weight: 800;
+            box-shadow: 0 8px 18px rgba(124, 92, 255, .3);
+            transition: transform .14s;
+            white-space: nowrap;
+        }
+
+        .iq-btn:active {
+            transform: scale(.96)
+        }
+
+        .iq-btn i[data-lucide] {
+            width: 12px;
+            height: 12px
+        }
+
+        /* Empty state */
+        .sponsor-empty {
+            border-radius: 24px;
+            background: rgba(255, 255, 255, .82);
+            border: 1.5px solid #fff;
+            box-shadow: 0 12px 28px rgba(110, 96, 180, .1);
+            padding: 26px 20px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .empty-orb {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #d9d2ff, #bfe9ff);
+            display: grid;
+            place-items: center;
+            color: var(--violetDeep);
+            box-shadow: 0 12px 26px rgba(124, 92, 255, .22);
+            margin-bottom: 2px;
+        }
+
+        .empty-orb i[data-lucide] {
+            width: 24px;
+            height: 24px
+        }
+
+        .sponsor-empty strong {
+            font-family: var(--font-serif);
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--ink)
+        }
+
+        .sponsor-empty span {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--muted);
+            line-height: 1.45;
+            max-width: 250px
+        }
+
+        .sponsor-empty .iq-btn {
+            margin-top: 8px;
+            height: 36px;
+            padding: 0 16px;
+            font-size: 11px
+        }
+
+        /* ============ BOTTOM NAV ============ */
+        .bottom-nav {
+            position: absolute;
+            bottom: 14px;
+            left: 16px;
+            right: 16px;
+            z-index: 10;
+            height: 62px;
+            border-radius: 34px;
+            background: rgba(255, 255, 255, .86);
+            backdrop-filter: blur(20px);
+            border: 1.5px solid #fff;
+            box-shadow: 0 16px 36px rgba(92, 78, 160, .2);
+            display: flex;
+            align-items: center;
+            justify-content: space-evenly;
+        }
+
+        .bn-item {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            color: var(--muted);
+            transition: all .18s var(--ease);
+        }
+
+        .bn-item i[data-lucide] {
+            width: 19px;
+            height: 19px
+        }
+
+        .bn-item.active {
+            background: var(--ink);
+            color: #fff;
+            box-shadow: 0 8px 16px rgba(26, 23, 48, .3);
+        }
+
+        .bn-item:not(.active):hover {
+            color: var(--ink)
+        }
+
+        /* ============ OVERLAYS INSIDE PHONE ============ */
+        .scrim {
+            position: absolute;
+            inset: 0;
+            z-index: 20;
+            background: rgba(46, 33, 104, .4);
+            backdrop-filter: blur(3px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .25s ease;
+        }
+
+        .scrim.open {
+            opacity: 1;
+            pointer-events: auto
+        }
+
+        .sheet {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 25;
+            max-height: 86%;
+            border-radius: 30px 30px 0 0;
+            background: rgba(255, 255, 255, .97);
+            backdrop-filter: blur(24px);
+            border: 1.5px solid #fff;
+            border-bottom: 0;
+            box-shadow: 0 -20px 60px rgba(46, 33, 104, .3);
+            padding: 12px 20px 24px;
+            overflow-y: auto;
+            transform: translateY(106%);
+            transition: transform .4s var(--ease);
+            scrollbar-width: none;
+        }
+
+        .sheet::-webkit-scrollbar {
+            display: none
+        }
+
+        .sheet.open {
+            transform: translateY(0)
+        }
+
+        .sheet-handle {
+            width: 40px;
+            height: 4px;
+            border-radius: 99px;
+            background: var(--lineStrong);
+            margin: 0 auto 14px;
+        }
+
+        .sheet-close {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            flex: 0 0 32px;
+            background: #fff;
+            border: 1px solid var(--line);
+            display: grid;
+            place-items: center;
+            color: var(--ink2);
+        }
+
+        .sheet-close:hover {
+            background: var(--violetSoft);
+            color: var(--violetDeep)
+        }
+
+        .sheet-close i[data-lucide] {
+            width: 14px;
+            height: 14px
+        }
+
+        /* Sponsor sheet */
+        .ss-top {
+            display: flex;
+            align-items: flex-start;
+            gap: 13px;
+            margin-bottom: 14px
+        }
+
+        .ss-head {
+            flex: 1;
+            min-width: 0
+        }
+
+        .ss-head .tier-badge {
+            background: var(--violetSoft);
+            color: var(--violetDeep);
+            border-color: rgba(124, 92, 255, .2);
+        }
+
+        .ss-head h3 {
+            font-family: var(--font-serif);
+            font-size: 25px;
+            font-weight: 700;
+            line-height: 1.05;
+            margin-top: 6px;
+            color: var(--ink)
+        }
+
+        .ss-cat {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: var(--muted);
+            margin-top: 3px;
+            display: block
+        }
+
+        .ss-story {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--ink2);
+            line-height: 1.55;
+            margin-bottom: 14px
+        }
+
+        .offer-box {
+            border-radius: 20px;
+            padding: 14px;
+            background: linear-gradient(135deg, rgba(124, 92, 255, .1), rgba(95, 212, 255, .12));
+            border: 1.5px solid #fff;
+            box-shadow: 0 8px 20px rgba(110, 96, 180, .08);
+            margin-bottom: 14px;
+        }
+
+        .offer-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px
+        }
+
+        .offer-top span:first-child {
+            font-size: 8.5px;
+            font-weight: 800;
+            letter-spacing: .13em;
+            text-transform: uppercase;
+            color: var(--violetDeep)
+        }
+
+        .offer-for {
+            font-size: 8.5px;
+            font-weight: 800;
+            color: var(--muted)
+        }
+
+        .offer-text {
+            display: block;
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--ink);
+            line-height: 1.4
+        }
+
+        .offer-code-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 11px
+        }
+
+        .offer-code {
+            flex: 1;
+            padding: 9px 12px;
+            border-radius: 12px;
+            background: #fff;
+            border: 1.5px dashed rgba(124, 92, 255, .35);
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 12.5px;
+            font-weight: 800;
+            letter-spacing: .08em;
+            color: var(--violetDeep);
+            text-align: center;
+        }
+
+        .copy-btn {
+            height: 36px;
+            padding: 0 12px;
+            border-radius: 12px;
+            background: var(--violetDeep);
+            color: #fff;
+            font-size: 10.5px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            box-shadow: 0 6px 14px rgba(46, 33, 104, .22);
+            transition: transform .14s, background .18s;
+            white-space: nowrap;
+        }
+
+        .copy-btn:active {
+            transform: scale(.96)
+        }
+
+        .copy-btn.copied {
+            background: var(--emerald)
+        }
+
+        .copy-btn i[data-lucide] {
+            width: 12px;
+            height: 12px
+        }
+
+        .offer-note {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 9.5px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 10px
+        }
+
+        .offer-note i[data-lucide] {
+            width: 11px;
+            height: 11px;
+            flex: 0 0 11px
+        }
+
+        .sheet-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 9px
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            height: 44px;
+            padding: 0 16px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 800;
+            white-space: nowrap;
+            transition: transform .15s, box-shadow .2s, background .2s;
+        }
+
+        .btn:active {
+            transform: scale(.97)
+        }
+
+        .btn i[data-lucide] {
+            width: 14px;
+            height: 14px
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #8b6dff, #6c4cf5);
+            color: #fff;
+            box-shadow: 0 10px 22px rgba(124, 92, 255, .32)
+        }
+
+        .btn-ghost {
+            background: #fff;
+            color: var(--ink);
+            border: 1px solid var(--lineStrong)
+        }
+
+        .btn-ghost:hover {
+            background: var(--violetSoft)
+        }
+
+        .btn-block {
+            width: 100%
+        }
+
+        /* Inquiry form */
+        .sheet-head-row {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 6px
+        }
+
+        .sheet-desc {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--muted);
+            line-height: 1.45;
+            margin-bottom: 14px
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-bottom: 10px
+        }
+
+        .field label {
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: .09em;
+            text-transform: uppercase;
+            color: var(--muted)
+        }
+
+        .field input,
+        .field select {
+            width: 100%;
+            height: 42px;
+            border-radius: 14px;
+            border: 1.5px solid rgba(132, 120, 190, .2);
+            background: #fff;
+            padding: 0 12px;
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--ink);
+            outline: none;
+            transition: border-color .16s, box-shadow .16s;
+        }
+
+        .field input:focus,
+        .field select:focus {
+            border-color: var(--violet);
+            box-shadow: 0 0 0 3px rgba(124, 92, 255, .12)
+        }
+
+        .field input::placeholder {
+            color: var(--faint);
+            font-weight: 500
+        }
+
+        .field.invalid input {
+            border-color: var(--crimson);
+            box-shadow: 0 0 0 3px rgba(228, 100, 122, .14)
+        }
+
+        .field-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 9px
+        }
+
+        .form-note {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            font-size: 9.5px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 10px
+        }
+
+        .form-note i[data-lucide] {
+            width: 11px;
+            height: 11px
+        }
+
+        /* Success modal */
+        .modal-wrap {
+            position: absolute;
+            inset: 0;
+            z-index: 30;
+            display: grid;
+            place-items: center;
+            padding: 26px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .24s ease;
+        }
+
+        .modal-wrap.open {
+            opacity: 1;
+            pointer-events: auto
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 310px;
+            border-radius: 28px;
+            padding: 24px 20px 20px;
+            background: rgba(255, 255, 255, .97);
+            border: 1.5px solid #fff;
+            box-shadow: 0 24px 60px rgba(46, 33, 104, .34);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            transform: scale(.92);
+            transition: transform .34s var(--ease);
+        }
+
+        .modal-wrap.open .modal-card {
+            transform: scale(1)
+        }
+
+        .success-orb {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            margin: 0 auto 12px;
+            background: linear-gradient(145deg, #4fd8b2, #2fa581);
+            color: #fff;
+            display: grid;
+            place-items: center;
+            box-shadow: 0 12px 26px rgba(47, 165, 129, .34);
+        }
+
+        .success-orb i[data-lucide] {
+            width: 27px;
+            height: 27px;
+            stroke-width: 2.4
+        }
+
+        .modal-card h3 {
+            font-family: var(--font-serif);
+            font-size: 23px;
+            font-weight: 700;
+            color: var(--ink)
+        }
+
+        .modal-card p {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--muted);
+            line-height: 1.5;
+            margin: 7px 0 16px
+        }
+
+        .confetti-piece {
+            position: absolute;
+            width: 6px;
+            height: 10px;
+            border-radius: 2px;
+            top: -14px;
+            opacity: 0;
+            pointer-events: none;
+            animation: confettiFall 1.3s ease-out forwards;
+        }
+
+        @keyframes confettiFall {
+            0% {
+                opacity: 1;
+                transform: translateY(0) rotate(0)
+            }
+
+            100% {
+                opacity: 0;
+                transform: translateY(260px) rotate(540deg)
+            }
+        }
+
+        /* Toast inside phone */
+        .toast {
+            position: absolute;
+            top: 50px;
+            left: 50%;
+            z-index: 40;
+            transform: translate(-50%, -16px);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 14px;
+            border-radius: 999px;
+            background: var(--violetDeep);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 700;
+            box-shadow: 0 14px 30px rgba(46, 33, 104, .34);
+            opacity: 0;
+            pointer-events: none;
+            transition: all .3s var(--ease);
+            max-width: calc(100% - 32px);
+            white-space: nowrap;
+        }
+
+        .toast.show {
+            transform: translate(-50%, 0);
+            opacity: 1
+        }
+
+        .toast i[data-lucide] {
+            width: 13px;
+            height: 13px;
+            color: #9be7c4
+        }
+
+        /* ============ SIDE NOTES PANEL ============ */
+        .notes {
+            width: 360px;
+            flex: 0 0 360px;
+            position: sticky;
+            top: 32px;
+        }
+
+        .note-card {
+            border-radius: 30px;
+            padding: 24px;
+            background: rgba(255, 255, 255, .78);
+            backdrop-filter: blur(24px);
+            border: 1.5px solid #fff;
+            box-shadow: 0 24px 50px rgba(92, 78, 160, .16);
+        }
+
+        .note-card .eyebrow {
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: .16em;
+            text-transform: uppercase;
+            color: var(--violet)
+        }
+
+        .note-card h1 {
+            font-family: var(--font-serif);
+            font-size: 29px;
+            font-weight: 700;
+            line-height: 1.08;
+            margin-top: 8px;
+            color: var(--ink);
+        }
+
+        .note-card .lead {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--ink2);
+            line-height: 1.55;
+            margin-top: 10px
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 16px
+        }
+
+        .controls button {
+            height: 36px;
+            border-radius: 12px;
+            background: #fff;
+            border: 1px solid var(--lineStrong);
+            font-size: 10.5px;
+            font-weight: 800;
+            color: var(--ink2);
+            transition: all .15s;
+        }
+
+        .controls button:hover {
+            background: var(--violetSoft);
+            border-color: var(--violet);
+            color: var(--violetDeep)
+        }
+
+        .controls button.wide {
+            grid-column: 1 / -1
+        }
+
+        .highlights {
+            margin-top: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px
+        }
+
+        .highlights li {
+            list-style: none;
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--ink2);
+            line-height: 1.45;
+        }
+
+        .highlights li .hdot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--violet);
+            margin-top: 4px;
+            flex: 0 0 7px;
+            box-shadow: 0 0 0 3px rgba(124, 92, 255, .16);
+        }
+
+        .note-foot {
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px dashed var(--lineStrong);
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--muted);
+            line-height: 1.5;
+        }
+
+        /* ============ RESPONSIVE ============ */
+        @media (max-width:1020px) {
+            .stage {
+                flex-direction: column;
+                align-items: center;
+                gap: 28px
+            }
+
+            .notes {
+                width: min(392px, 100%);
+                flex: none;
+                position: static
+            }
+        }
+
+        @media (max-width:430px) {
+            body {
+                padding: 16px 8px
+            }
+
+            .phone {
+                height: 760px;
+                border-radius: 42px
+            }
+
+            .phone-screen {
+                border-radius: 34px
+            }
+        }
+
+        @media (prefers-reduced-motion:reduce) {
+
+            *,
+            *::before,
+            *::after {
+                animation-duration: .001ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: .001ms !important
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="stage">
+        <!-- ============ PHONE ============ -->
+        <div class="phone-wrap">
+            <div class="phone">
+                <div class="phone-screen">
+                    <div class="aurora"></div>
+
+                    <!-- status bar -->
+                    <div class="statusbar">
+                        <span>9:41</span>
+                        <span class="status-icons">
+                            <i data-lucide="signal"></i>
+                            <i data-lucide="wifi"></i>
+                            <i data-lucide="battery-full"></i>
+                        </span>
+                    </div>
+
+                    <!-- home scroll -->
+                    <div class="home-scroll" id="homeScroll">
+
+                        <!-- header -->
+                        <header class="home-head">
+                            <div class="hh-left">
+                                <div class="eyebrow">MISS KARNATAKA 2027</div>
+                                <h1>Namaskara, Ananya</h1>
+                            </div>
+                            <div class="hh-right">
+                                <button class="glass-btn" aria-label="Notifications">
+                                    <i data-lucide="bell"></i><span class="ping"></span>
+                                </button>
+                                <img class="avatar"
+                                    src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=120&auto=format&fit=crop"
+                                    alt="Ananya" />
+                            </div>
+                        </header>
+
+                        <!-- hero -->
+                        <section class="hero">
+                            <img src="https://images.unsplash.com/photo-1549488344-1f9b8d2bd1f3?q=80&w=900&auto=format&fit=crop"
+                                alt="Miss Karnataka stage" />
+                            <div class="hero-scrim"></div>
+                            <div class="hero-content">
+                                <div class="kicker">OFFICIAL PAGEANT EDITION</div>
+                                <h2>Your stage<br />is ready.</h2>
+                                <div class="meta">Registration Open · Free Entry · Closes 30 Dec</div>
+                                <button class="cta" onclick="toast('Resuming application…','success')">
+                                    Continue Application <i data-lucide="arrow-right"></i>
+                                </button>
+                            </div>
+                        </section>
+
+                        <!-- journey card -->
+                        <section class="journey-card">
+                            <div class="j-ring">
+                                <svg width="52" height="52" viewBox="0 0 52 52">
+                                    <defs>
+                                        <linearGradient id="jGrad" x1="0" y1="0" x2="1" y2="1">
+                                            <stop offset="0%" stop-color="#7c5cff" />
+                                            <stop offset="100%" stop-color="#5fd4ff" />
+                                        </linearGradient>
+                                    </defs>
+                                    <circle cx="26" cy="26" r="21" fill="none" stroke="rgba(124,92,255,.14)"
+                                        stroke-width="6" />
+                                    <circle cx="26" cy="26" r="21" fill="none" stroke="url(#jGrad)" stroke-width="6"
+                                        stroke-linecap="round" stroke-dasharray="131.9" stroke-dashoffset="52.8" />
+                                </svg>
+                                <div class="val">3/5</div>
+                            </div>
+                            <div class="j-copy">
+                                <div class="k">DRAFT IN PROGRESS</div>
+                                <strong>Next: Portfolio</strong>
+                                <span>Upload your best editorial shots.</span>
+                            </div>
+                            <button class="j-arrow" aria-label="Continue journey"><i
+                                    data-lucide="arrow-right"></i></button>
+                        </section>
+
+                        <!-- reigning court compact context -->
+                        <section class="court-strip">
+                            <div class="court-head">
+                                <div>
+                                    <div class="eyebrow">THE REIGNING COURT</div>
+                                    <h3>Titleholders</h3>
+                                </div>
+                            </div>
+                            <div class="court-scroll">
+                                <div class="court-card">
+                                    <img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=300&auto=format&fit=crop"
+                                        alt="" />
+                                    <span class="court-rank">01 · 2026</span>
+                                </div>
+                                <div class="court-card">
+                                    <img src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?q=80&w=300&auto=format&fit=crop"
+                                        alt="" />
+                                    <span class="court-rank">02 · 2026</span>
+                                </div>
+                                <div class="court-card">
+                                    <img src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=300&auto=format&fit=crop"
+                                        alt="" />
+                                    <span class="court-rank">03 · 2026</span>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- UPGRADED SPONSORS & PARTNERS -->
+                        <section class="sponsors" id="sponsorsSection" aria-label="Sponsors and Partners"></section>
+
+                    </div><!-- /home-scroll -->
+
+                    <!-- bottom nav -->
+                    <nav class="bottom-nav" aria-label="Primary">
+                        <button class="bn-item active" aria-label="Home"><i data-lucide="home"></i></button>
+                        <button class="bn-item" aria-label="My Journey"><i data-lucide="route"></i></button>
+                        <button class="bn-item" aria-label="Events"><i data-lucide="calendar-days"></i></button>
+                        <button class="bn-item" aria-label="Alerts"><i data-lucide="bell"></i></button>
+                        <button class="bn-item" aria-label="Profile"><i data-lucide="user"></i></button>
+                    </nav>
+
+                    <!-- overlays -->
+                    <div class="scrim" id="scrim"></div>
+
+                    <div class="sheet" id="sponsorSheet" role="dialog" aria-modal="true" aria-label="Partner details">
+                    </div>
+
+                    <div class="sheet" id="inquirySheet" role="dialog" aria-modal="true" aria-label="Partner inquiry">
+                    </div>
+
+                    <div class="modal-wrap" id="successModal" role="dialog" aria-modal="true"
+                        aria-label="Inquiry received">
+                        <div class="modal-card" id="successCard">
+                            <div class="success-orb"><i data-lucide="check"></i></div>
+                            <h3>Inquiry received</h3>
+                            <p>Thank you for your interest in partnering with Miss Karnataka 2027. Our partnerships team
+                                will reach out within 48 hours.</p>
+                            <button class="btn btn-primary btn-block" onclick="closeModal()">Done</button>
+                        </div>
+                    </div>
+
+                    <div class="toast" id="toast"><i data-lucide="check-circle-2"></i><span id="toastText">Done</span>
+                    </div>
+                </div>
+            </div>
+            <div class="phone-caption">Miss Karnataka 2027 · Contestant Home</div>
+        </div>
+
+        <!-- ============ SIDE NOTES ============ -->
+        <aside class="notes">
+            <div class="note-card">
+                <span class="eyebrow">CONTESTANT APP · HOME</span>
+                <h1>Sponsors & Partners<br />— Upgraded</h1>
+                <p class="lead">The partner section inside the Home screen now reads like a premium editorial showcase —
+                    tiered glass cards, shimmering Title Partner spotlight, copyable contestant perks, and a full
+                    partnership inquiry flow.</p>
+
+                <div class="controls">
+                    <button onclick="demoOpen('luxe')">Open Title Partner</button>
+                    <button onclick="demoOpen('tanishq')">Open Gold Partner</button>
+                    <button class="wide" onclick="openInquiry()">Open Partner Inquiry</button>
+                    <button onclick="toggleEmpty()" id="emptyToggleBtn">Show Empty State</button>
+                    <button onclick="scrollToSponsors()">Scroll to Sponsors</button>
+                    <button onclick="scrollToTop()">Scroll to Top</button>
+                    <button onclick="resetDemo()">Reset Demo</button>
+                </div>
+
+                <ul class="highlights">
+                    <li><span class="hdot"></span> <span><b>Title Partner spotlight</b> — iridescent card with champagne
+                            shimmer, monogram orb, tier badge, and contestant perk line.</span></li>
+                    <li><span class="hdot"></span> <span><b>Gold & Category rows</b> — horizontal snap-scroll glass
+                            cards with pastel monogram orbs.</span></li>
+                    <li><span class="hdot"></span> <span><b>Partner Detail Sheet</b> — brand story, contestant offer,
+                            copyable code with confirmation state.</span></li>
+                    <li><span class="hdot"></span> <span><b>Partner Inquiry Sheet</b> — 5 fields with inline validation
+                            and a confetti success modal.</span></li>
+                    <li><span class="hdot"></span> <span><b>Graceful empty state</b> — when no partners are published,
+                            the section invites inquiry instead of showing a blank gap.</span></li>
+                </ul>
+
+                <div class="note-foot">
+                    Built with the Pastel Couture tokens — Mist canvas, milky glass surfaces, organic corner radii, soft
+                    violet shadows, and tactile press-scale motion.
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        /* ============================================================
+           DATA
+           ============================================================ */
+        const SPONSORS = [
+            {
+                id: 'luxe', tier: 'title', tierLabel: 'Title Presenting Partner',
+                name: 'Luxe Beauty India', monogram: 'LB', category: 'Official Makeup & Glam Partner',
+                orb: 'o1',
+                story: 'Luxe Beauty India returns as the title presenting partner for Miss Karnataka 2027, bringing runway-grade glam to every finalist and a dedicated backstage beauty suite at all city auditions.',
+                offer: 'Complimentary glam session + 20% off at all flagship stores',
+                code: 'MK27LUXE20'
+            },
+            {
+                id: 'tanishq', tier: 'gold', tierLabel: 'Gold Partner',
+                name: 'Tanishq Jewels', monogram: 'TJ', category: 'Crown & Jewellery Partner',
+                orb: 'o2',
+                story: 'Tanishq Jewels crafts the official Miss Karnataka 2027 crown and curates the finale jewellery wardrobe for the final court.',
+                offer: 'Crown fitting consultation for all finalists',
+                code: 'MK27TJ'
+            },
+            {
+                id: 'canva', tier: 'gold', tierLabel: 'Gold Partner',
+                name: 'Canva India', monogram: 'CI', category: 'Design & Media Partner',
+                orb: 'o3',
+                story: 'Canva India powers contestant social templates, announcement kits, and the official pageant brand system.',
+                offer: 'Free contestant social media template pack',
+                code: 'MK27CANVA'
+            },
+            {
+                id: 'mysore', tier: 'gold', tierLabel: 'Gold Partner',
+                name: 'Mysore Silk House', monogram: 'MS', category: 'Wardrobe Partner',
+                orb: 'o4',
+                story: 'Mysore Silk House dresses the finalists in handwoven silk for the grand finale evening gown round.',
+                offer: '10% off handwoven silk sarees for the finale',
+                code: 'MK27SILK10'
+            },
+            {
+                id: 'ayur', tier: 'category', tierLabel: 'Category Partner',
+                name: 'AyurGlow Wellness', monogram: 'AG', category: 'Wellness Partner',
+                orb: 'o5',
+                story: 'AyurGlow Wellness keeps contestants rested and radiant with curated wellness kits through audition week.',
+                offer: 'Complimentary wellness kit for every finalist',
+                code: 'MK27GLOW'
+            },
+            {
+                id: 'blend', tier: 'category', tierLabel: 'Category Partner',
+                name: 'Blend Coffee Co.', monogram: 'BC', category: 'Hospitality Partner',
+                orb: 'o2',
+                story: 'Blend Coffee Co. runs the backstage brew lounge for crew, judges, and contestants across all live events.',
+                offer: 'Free brew at the backstage lounge',
+                code: 'MK27BREW'
+            },
+            {
+                id: 'maxora', tier: 'category', tierLabel: 'Category Partner',
+                name: 'Maxora Studios', monogram: 'MX', category: 'Production Partner',
+                orb: 'o1',
+                story: 'Maxora Studios produces behind-the-scenes films and editorial portraits for the official contestant gallery.',
+                offer: 'Behind-the-scenes portrait session for finalists',
+                code: 'MK27BTS'
+            }
+        ];
+
+        const state = { empty: false, activeSheet: null };
+
+        /* ============================================================
+           DOM
+           ============================================================ */
+        const $ = s => document.querySelector(s);
+        const sponsorsSection = $('#sponsorsSection');
+        const sponsorSheet = $('#sponsorSheet');
+        const inquirySheet = $('#inquirySheet');
+        const scrim = $('#scrim');
+        const toastEl = $('#toast');
+        const homeScroll = $('#homeScroll');
+
+        /* ============================================================
+           RENDER SPONSORS SECTION
+           ============================================================ */
+        function sponsorSectionHTML() {
+            const title = SPONSORS.find(s => s.tier === 'title');
+            const gold = SPONSORS.filter(s => s.tier === 'gold');
+            const cat = SPONSORS.filter(s => s.tier === 'category');
+
+            return `
+    <div class="sec-head">
+      <div>
+        <div class="eyebrow">PATRONS & PARTNERS</div>
+        <h2 class="sec-title serif">Sponsors & Partners</h2>
+      </div>
+      <button class="inquiry-link" data-action="inquiry">Partner Inquiry <i data-lucide="arrow-up-right"></i></button>
+    </div>
+
+    ${title ? `
+      <button class="title-partner" data-sponsor="${title.id}" aria-label="Open ${title.name} details">
+        <span class="shimmer"></span>
+        <span class="tp-top">
+          <span class="tier-badge"><i data-lucide="crown"></i> TITLE PRESENTING PARTNER</span>
+          <span class="tp-arrow"><i data-lucide="arrow-up-right"></i></span>
+        </span>
+        <span class="tp-main">
+          <span class="logo-orb lg ${title.orb}">${title.monogram}</span>
+          <span class="tp-text">
+            <span class="tp-name">${title.name}</span>
+            <span class="tp-cat">${title.category}</span>
+          </span>
+        </span>
+        <span class="tp-perk"><i data-lucide="sparkles"></i> ${title.offer}</span>
+      </button>
+    ` : ''}
+
+    ${gold.length ? `
+      <div class="row-label">GOLD PARTNERS</div>
+      <div class="partner-scroll">
+        ${gold.map(s => `
+          <button class="p-card" data-sponsor="${s.id}" aria-label="Open ${s.name} details">
+            <span class="p-tier">GOLD</span>
+            <span class="p-orb ${s.orb}">${s.monogram}</span>
+            <span class="p-name">${s.name}</span>
+            <span class="p-cat">${s.category}</span>
+          </button>
+        `).join('')}
+      </div>
+    ` : ''}
+
+    ${cat.length ? `
+      <div class="row-label">CATEGORY PARTNERS</div>
+      <div class="partner-scroll">
+        ${cat.map(s => `
+          <button class="p-card cat" data-sponsor="${s.id}" aria-label="Open ${s.name} details">
+            <span class="p-orb sm ${s.orb}">${s.monogram}</span>
+            <span class="p-name">${s.name}</span>
+          </button>
+        `).join('')}
+      </div>
+    ` : ''}
+
+    <div class="inquiry-card">
+      <span class="iq-orb"><i data-lucide="handshake"></i></span>
+      <div class="iq-copy">
+        <strong>Interested in partnering?</strong>
+        <span>Reach 248+ contestants and a statewide audience for Miss Karnataka 2027.</span>
+      </div>
+      <button class="iq-btn" data-action="inquiry">Get in touch <i data-lucide="arrow-right"></i></button>
+    </div>
+  `;
+        }
+
+        function sponsorEmptyHTML() {
+            return `
+    <div class="sec-head">
+      <div>
+        <div class="eyebrow">PATRONS & PARTNERS</div>
+        <h2 class="sec-title serif">Sponsors & Partners</h2>
+      </div>
+    </div>
+    <div class="sponsor-empty">
+      <span class="empty-orb"><i data-lucide="handshake"></i></span>
+      <strong>Partners are being confirmed</strong>
+      <span>Interested in partnering with Miss Karnataka 2027? We would love to hear from you.</span>
+      <button class="iq-btn" data-action="inquiry">Get in touch <i data-lucide="arrow-right"></i></button>
+    </div>
+  `;
+        }
+
+        function renderSponsors() {
+            sponsorsSection.innerHTML = state.empty ? sponsorEmptyHTML() : sponsorSectionHTML();
+            lucide.createIcons();
+            const btn = $('#emptyToggleBtn');
+            if (btn) btn.textContent = state.empty ? 'Restore Partners' : 'Show Empty State';
+        }
+
+        /* ============================================================
+           SHEETS & MODAL
+           ============================================================ */
+        function openSheet(id) {
+            state.activeSheet = id;
+            scrim.classList.add('open');
+            document.getElementById(id).classList.add('open');
+        }
+        function closeSheets() {
+            state.activeSheet = null;
+            scrim.classList.remove('open');
+            sponsorSheet.classList.remove('open');
+            inquirySheet.classList.remove('open');
+        }
+        function closeModal() {
+            $('#successModal').classList.remove('open');
+        }
+
+        scrim.addEventListener('click', closeSheets);
+
+        /* ---------- Sponsor Detail Sheet ---------- */
+        function openSponsor(id) {
+            const s = SPONSORS.find(x => x.id === id);
+            if (!s) return;
+
+            sponsorSheet.innerHTML = `
+    <div class="sheet-handle"></div>
+    <div class="ss-top">
+      <span class="logo-orb xl ${s.orb}">${s.monogram}</span>
+      <div class="ss-head">
+        <span class="tier-badge">${s.tierLabel}</span>
+        <h3>${s.name}</h3>
+        <span class="ss-cat">${s.category}</span>
+      </div>
+      <button class="sheet-close" data-action="close" aria-label="Close"><i data-lucide="x"></i></button>
+    </div>
+
+    <p class="ss-story">${s.story}</p>
+
+    <div class="offer-box">
+      <div class="offer-top">
+        <span>CONTESTANT PERK</span>
+        <span class="offer-for">Miss Karnataka 2027</span>
+      </div>
+      <strong class="offer-text">${s.offer}</strong>
+      <div class="offer-code-row">
+        <code class="offer-code">${s.code}</code>
+        <button class="copy-btn" data-copy="${s.code}">
+          <i data-lucide="copy"></i> Copy
+        </button>
+      </div>
+      <div class="offer-note">
+        <i data-lucide="info"></i> Show this code at the partner counter during the 2027 edition.
+      </div>
+    </div>
+
+    <div class="sheet-actions">
+      <button class="btn btn-ghost" data-action="close">Close</button>
+      <button class="btn btn-primary" data-copy="${s.code}">
+        <i data-lucide="badge-percent"></i> Copy offer code
+      </button>
+    </div>
+  `;
+            lucide.createIcons();
+            openSheet('sponsorSheet');
+        }
+
+        /* ---------- Copy Code ---------- */
+        async function copyCode(code, btn) {
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(code);
+                } else {
+                    const ta = document.createElement('textarea');
+                    ta.value = code; document.body.appendChild(ta); ta.select();
+                    document.execCommand('copy'); ta.remove();
+                }
+            } catch (e) { /* graceful fallback */ }
+
+            toast(`Offer code ${code} copied`);
+            if (btn) {
+                const original = btn.innerHTML;
+                btn.classList.add('copied');
+                btn.innerHTML = '<i data-lucide="check"></i> Copied';
+                lucide.createIcons();
+                setTimeout(() => {
+                    btn.classList.remove('copied');
+                    btn.innerHTML = original;
+                    lucide.createIcons();
+                }, 1600);
+            }
+        }
+
+        /* ---------- Inquiry Sheet ---------- */
+        function openInquiry() {
+            inquirySheet.innerHTML = `
+    <div class="sheet-handle"></div>
+    <div class="sheet-head-row">
+      <div>
+        <div class="eyebrow" style="font-size:9px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--violet)">PARTNER WITH US</div>
+        <h3 class="serif" style="font-size:24px;font-weight:700;margin-top:3px">Partner Inquiry</h3>
+      </div>
+      <button class="sheet-close" data-action="close" aria-label="Close"><i data-lucide="x"></i></button>
+    </div>
+    <p class="sheet-desc">Tell us about your brand and the partnership you have in mind for Miss Karnataka 2027.</p>
+
+    <form id="inquiryForm" novalidate>
+      <div class="field" id="fBrand">
+        <label for="iqBrand">Brand / company name *</label>
+        <input id="iqBrand" type="text" placeholder="e.g., Luxe Beauty India" autocomplete="organization" />
+      </div>
+      <div class="field" id="fName">
+        <label for="iqName">Contact person *</label>
+        <input id="iqName" type="text" placeholder="Full name" autocomplete="name" />
+      </div>
+      <div class="field-row">
+        <div class="field" id="fEmail">
+          <label for="iqEmail">Email *</label>
+          <input id="iqEmail" type="email" placeholder="name@brand.com" autocomplete="email" />
+        </div>
+        <div class="field">
+          <label for="iqPhone">Phone</label>
+          <input id="iqPhone" type="tel" placeholder="+91 98765 43210" autocomplete="tel" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="iqTier">Partnership interest</label>
+        <select id="iqTier">
+          <option>Title Presenting Partner</option>
+          <option>Gold Partner</option>
+          <option>Category Partner</option>
+          <option>Not sure yet</option>
+        </select>
+      </div>
+      <button class="btn btn-primary btn-block" type="submit">
+        <i data-lucide="send"></i> Submit inquiry
+      </button>
+      <div class="form-note">
+        <i data-lucide="lock"></i> Your details are shared only with the Miss Karnataka partnerships team.
+      </div>
+    </form>
+  `;
+            lucide.createIcons();
+            openSheet('inquirySheet');
+            setTimeout(() => { const el = $('#iqBrand'); if (el) el.focus(); }, 380);
+        }
+
+        function submitInquiry(e) {
+            e.preventDefault();
+            const brand = $('#iqBrand');
+            const name = $('#iqName');
+            const email = $('#iqEmail');
+            let ok = true;
+
+            const setInvalid = (wrapId, input, invalid) => {
+                const wrap = document.getElementById(wrapId);
+                if (wrap) wrap.classList.toggle('invalid', invalid);
+                if (invalid) ok = false;
+                return input;
+            };
+
+            setInvalid('fBrand', brand, !brand.value.trim());
+            setInvalid('fName', name, !name.value.trim());
+            const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim());
+            setInvalid('fEmail', email, !emailOk);
+
+            if (!ok) {
+                const firstInvalid = inquirySheet.querySelector('.field.invalid input');
+                if (firstInvalid) firstInvalid.focus();
+                toast('Please complete the required fields', 'warn');
+                return;
+            }
+
+            closeSheets();
+            showSuccessModal();
+        }
+
+        /* ---------- Success Modal with confetti ---------- */
+        function showSuccessModal() {
+            const modal = $('#successModal');
+            const card = $('#successCard');
+
+            // remove old confetti
+            card.querySelectorAll('.confetti-piece').forEach(p => p.remove());
+
+            const colors = ['#7C5CFF', '#5FD4FF', '#FFB8D9', '#FFD37A', '#5EEAD4', '#E4647A'];
+            for (let i = 0; i < 16; i++) {
+                const piece = document.createElement('span');
+                piece.className = 'confetti-piece';
+                piece.style.left = (8 + Math.random() * 84) + '%';
+                piece.style.background = colors[i % colors.length];
+                piece.style.animationDelay = (Math.random() * 0.35) + 's';
+                piece.style.transform = `rotate(${Math.random() * 180}deg)`;
+                card.appendChild(piece);
+            }
+
+            modal.classList.add('open');
+            setTimeout(() => {
+                card.querySelectorAll('.confetti-piece').forEach(p => p.remove());
+            }, 1900);
+        }
+
+        /* ============================================================
+           TOAST
+           ============================================================ */
+        let toastTimer;
+        function toast(msg, tone = 'success') {
+            const icons = { success: 'check-circle-2', warn: 'alert-triangle', err: 'x-circle', info: 'info' };
+            const iconEl = toastEl.querySelector('i');
+            if (iconEl) iconEl.setAttribute('data-lucide', icons[tone] || 'check-circle-2');
+            $('#toastText').textContent = msg;
+            lucide.createIcons();
+            toastEl.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+        }
+
+        /* ============================================================
+           DEMO CONTROLS & SCROLL
+           ============================================================ */
+        function demoOpen(id) { closeSheets(); openSponsor(id); }
+        function toggleEmpty() {
+            state.empty = !state.empty;
+            closeSheets();
+            renderSponsors();
+            scrollToSponsors();
+            toast(state.empty ? 'Showing empty state' : 'Partners restored', 'info');
+        }
+        function scrollToSponsors() {
+            const el = $('#sponsorsSection');
+            if (!el) return;
+            homeScroll.scrollTo({ top: el.offsetTop - 60, behavior: 'smooth' });
+        }
+        function scrollToTop() {
+            homeScroll.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        function resetDemo() {
+            closeSheets();
+            closeModal();
+            state.empty = false;
+            renderSponsors();
+            homeScroll.scrollTo({ top: 0, behavior: 'smooth' });
+            toast('Demo reset', 'info');
+        }
+
+        /* ============================================================
+           EVENT DELEGATION
+           ============================================================ */
+        document.addEventListener('click', e => {
+            const sponsorBtn = e.target.closest('[data-sponsor]');
+            if (sponsorBtn) { openSponsor(sponsorBtn.dataset.sponsor); return; }
+
+            const inquiryBtn = e.target.closest('[data-action="inquiry"]');
+            if (inquiryBtn) { closeSheets(); openInquiry(); return; }
+
+            const closeBtn = e.target.closest('[data-action="close"]');
+            if (closeBtn) { closeSheets(); return; }
+
+            const copyBtn = e.target.closest('[data-copy]');
+            if (copyBtn) { copyCode(copyBtn.dataset.copy, copyBtn); return; }
+
+            const submitBtn = e.target.closest('#inquiryForm button[type="submit"]');
+            if (submitBtn) { /* handled by form submit */ }
+        });
+
+        document.addEventListener('submit', e => {
+            if (e.target && e.target.id === 'inquiryForm') {
+                submitInquiry(e);
+            }
+        });
+
+        document.addEventListener('input', e => {
+            if (e.target.closest && e.target.closest('.field.invalid')) {
+                e.target.closest('.field').classList.remove('invalid');
+            }
+        });
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') {
+                if ($('#successModal').classList.contains('open')) closeModal();
+                else closeSheets();
+            }
+        });
+
+        /* ============================================================
+           BOOT
+           ============================================================ */
+        renderSponsors();
+        lucide.createIcons();
+
+        // Auto-scroll to the upgraded Sponsors section so it's immediately checkable
+        setTimeout(() => {
+            scrollToSponsors();
+        }, 700);
+    </script>
+</body>
+
+</html>

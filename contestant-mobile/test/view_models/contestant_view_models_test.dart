@@ -728,5 +728,89 @@ void main() {
         '/home',
       );
     });
+
+    test('deduplicates foreground push and journey items against canonical server notifications', () async {
+      final storage = SecureStorageService(_InMemoryStoragePort());
+      final accountRepo = MockAccountRepo();
+      const serverUuid = '22222222-2222-4222-8222-222222222222';
+      const kycServerUuid = '33333333-3333-4333-8333-333333333333';
+      const campaignUuid = '44444444-4444-4444-8444-444444444444';
+
+      when(() => accountRepo.listNotifications(limit: 50)).thenAnswer(
+        (_) async => ServerNotificationsPage(
+          unreadCount: 2,
+          items: [
+            ServerUserNotification(
+              id: serverUuid,
+              campaignId: campaignUuid,
+              category: 'ANNOUNCEMENT',
+              title: 'Audition Schedule Live',
+              body: 'Check your city slot.',
+              channel: 'FCM',
+              createdAt: DateTime.utc(2026, 12, 18, 10, 0),
+            ),
+            ServerUserNotification(
+              id: kycServerUuid,
+              category: 'KYC',
+              title: 'KYC Verified!',
+              body: 'Your government photo ID has been verified.',
+              deepLinkPath: '/profile/kyc-status',
+              channel: 'FCM',
+              createdAt: DateTime.utc(2026, 12, 18, 9, 0),
+            ),
+          ],
+        ),
+      );
+
+      final vm = NotificationsViewModel(
+        accountRepository: accountRepo,
+        storage: storage,
+      );
+
+      // Foreground campaign push arrives using campaignUuid + category before server sync
+      await vm.ingestPushMessage(
+        notificationId: campaignUuid,
+        campaignId: campaignUuid,
+        category: 'PAYMENT',
+        title: 'Audition Schedule Live',
+        body: 'Check your city slot.',
+      );
+      expect(vm.state.items.first.deepLinkPath, '/journey/payment');
+
+      await vm.syncFromServer();
+      await vm.syncFromJourney(
+        ApplicationJourney(
+          applicationId: 'app-1',
+          applicationState: 'SUBMITTED',
+          eligibilityState: 'PASSED',
+          identityVerificationState: 'VERIFIED',
+          reviewState: 'IN_REVIEW',
+          nextAction: 'WAIT_FOR_ORGANIZER_UPDATE',
+          assets: const [],
+          timeline: const [],
+          notifications: [
+            JourneyNotificationItem(
+              notificationId: campaignUuid,
+              campaignId: campaignUuid,
+              title: 'Audition Schedule Live',
+              body: 'Check your city slot.',
+              channel: 'FCM',
+              sentAt: DateTime.utc(2026, 12, 18, 10, 0),
+            ),
+            JourneyNotificationItem(
+              notificationId: 'kyc-event-1',
+              campaignId: 'kyc-event-1',
+              title: 'KYC Verified!',
+              body: 'Your government photo ID has been verified.',
+              channel: 'IN_APP',
+              sentAt: DateTime.utc(2026, 12, 18, 9, 0),
+            ),
+          ],
+        ),
+      );
+
+      expect(vm.state.items.length, 2);
+      expect(vm.state.items.map((e) => e.id), containsAll([serverUuid, kycServerUuid]));
+    });
   });
 }

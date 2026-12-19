@@ -13,7 +13,6 @@ import '../../../../core/design_system/components/mk_progress_bar.dart';
 import '../../../../core/design_system/components/mk_scaffold.dart';
 import '../../../../core/design_system/components/mk_state_views.dart';
 import '../../../../core/design_system/components/mk_text_field.dart';
-import '../../../../core/design_system/tokens/mk_colors.dart';
 import '../../../../core/design_system/tokens/mk_spacing.dart';
 import '../../../../core/design_system/tokens/mk_typography.dart';
 import '../../../../core/state/async_state.dart';
@@ -186,17 +185,6 @@ class _RegistrationWizardScreenState
                           if (_step < 3) {
                             setState(() => _step += 1);
                           } else {
-                            await MkDialogs.celebrate(
-                              context,
-                              title: 'Profile Details Saved!',
-                              badgeLabel: 'DRAFT COMPLETE',
-                              message:
-                                  'Your registration details and declarations are locked in. Next up: curate your 4 editorial portfolio frames.',
-                              icon: Icons.auto_awesome_rounded,
-                              accentColor: MkColors.softViolet,
-                              buttonLabel: 'Open Portfolio',
-                            );
-                            if (!context.mounted) return;
                             context.pushReplacement(RoutePaths.portfolio);
                           }
                         },

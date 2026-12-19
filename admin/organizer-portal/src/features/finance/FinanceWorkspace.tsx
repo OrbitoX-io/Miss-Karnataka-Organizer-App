@@ -25,7 +25,6 @@ import { paymentsService } from '../../services/payments.service';
 import { getErrorMessage } from '../../services/api/error-handler';
 import type { PaymentOrderRecord, PaymentState } from '../../services/api/types';
 import { formatCompactInrFromPaise, formatInrFromPaise, formatIstDateTime } from '../../lib/format';
-import { MetricCard, PanelCard } from '../../components/cards/Cards';
 import { FeeConfigurationCard } from '../../components/finance/FeeConfigurationCard';
 import { ConfirmDialog, ModalDialog } from '../../components/dialogs/ConfirmDialog';
 import { AlertBanner, EmptyState } from '../../components/feedback/States';
@@ -35,24 +34,29 @@ import {
   FormField,
   PrimaryButton,
   SecondaryButton,
-  SelectField,
   TextAreaField,
   TextInput,
 } from '../../components/forms/FormFields';
 import { DataTable, SearchInput } from '../../components/tables/DataTable';
 import { OrganizerAppShell } from '../../components/shell/OrganizerAppShell';
-import { PageHeader, ResponsiveGrid } from '../../components/shell/PageLayout';
+import {
+  GlassPanel,
+  StudioDropdown,
+  StudioPageHeader,
+  StudioStatCard,
+} from '../../components/studio/StudioPrimitives';
 
-const PAYMENT_STATES: PaymentState[] = [
-  'CAPTURED',
-  'AUTHORIZED',
-  'PENDING',
-  'ORDER_CREATED',
-  'FAILED',
-  'EXCEPTION',
-  'REFUND_PENDING',
-  'PARTIALLY_REFUNDED',
-  'REFUNDED',
+const PAYMENT_STATE_OPTIONS: Array<{ value: PaymentState | ''; label: string }> = [
+  { value: '', label: 'All payment states' },
+  { value: 'CAPTURED', label: 'Captured' },
+  { value: 'AUTHORIZED', label: 'Authorized' },
+  { value: 'PENDING', label: 'Pending' },
+  { value: 'ORDER_CREATED', label: 'Order Created' },
+  { value: 'FAILED', label: 'Failed' },
+  { value: 'EXCEPTION', label: 'Exception' },
+  { value: 'REFUND_PENDING', label: 'Refund Pending' },
+  { value: 'PARTIALLY_REFUNDED', label: 'Partially Refunded' },
+  { value: 'REFUNDED', label: 'Refunded' },
 ];
 
 function FinanceWorkspaceInner() {
@@ -270,10 +274,10 @@ function FinanceWorkspaceInner() {
               onClick={(e) => e.stopPropagation()}
               className="group inline-block no-underline"
             >
-              <span className="block text-xs font-semibold text-[#5E4A68] group-hover:underline">
+              <span className="block text-xs font-semibold text-[#6f49b7] group-hover:underline">
                 {appInfo?.fullName || 'Contestant Profile'}
               </span>
-              <span className="block font-mono text-[10px] text-[var(--muted)]">
+              <span className="block font-mono text-[10px] text-[#8c849a]">
                 {appInfo?.contestantCode || row.original.applicationId.slice(0, 8)}
               </span>
             </Link>
@@ -315,13 +319,13 @@ function FinanceWorkspaceInner() {
                 e.stopPropagation();
                 void handleDownloadReceipt(row.original.id);
               }}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#E5DCE8] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#5E4A68] hover:bg-[#FAF7FB]"
+              className="inline-flex items-center gap-1 rounded-[9px] border border-[#e7dff0] bg-white/90 px-2.5 py-1 text-[11px] font-bold text-[#493b5c] transition-colors hover:border-[#d7c6ed] hover:bg-[#f7f3fc]"
             >
-              <Download className="h-3 w-3" />
+              <Download className="h-3 w-3 text-[#6f49b7]" />
               {row.original.receipt.receiptNumber}
             </button>
           ) : (
-            <span className="text-[11px] text-[var(--muted)]">Pending</span>
+            <span className="text-[11px] text-[#8c849a]">Pending</span>
           ),
       },
       {
@@ -329,7 +333,7 @@ function FinanceWorkspaceInner() {
         header: 'Date (IST)',
         accessorKey: 'createdAt',
         cell: ({ row }) => (
-          <span className="tabular-nums text-[11px] text-[var(--muted)]">
+          <span className="tabular-nums text-[11px] text-[#8c849a]">
             {formatIstDateTime(row.original.capturedAt || row.original.createdAt)}
           </span>
         ),
@@ -347,7 +351,7 @@ function FinanceWorkspaceInner() {
                 e.stopPropagation();
                 setActivePayment(row.original);
               }}
-              className="px-3 py-1.5 text-[11px]"
+              className="h-8 rounded-[9px] px-3 py-1 text-[11px]"
             >
               Details
             </SecondaryButton>
@@ -360,236 +364,245 @@ function FinanceWorkspaceInner() {
 
   return (
     <OrganizerAppShell section="Payments & Refunds">
-      <PageHeader
-        eyebrow={selectedEdition ? `${selectedEdition.editionLabel} · RAZORPAY FINANCE` : 'FINANCE'}
-        title="Payments & Refunds"
-        description="Configure registration fees & payment modes (Paid Razorpay or Free ₹0), monitor settlement orders, reconcile discrepancies, and enforce dual-control refund approvals."
-        actions={
-          selectedEditionId ? (
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => setFinanceTab('ledger')}
-                className={`rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
-                  financeTab === 'ledger'
-                    ? 'border-[#332040] bg-[#332040] text-white'
-                    : 'border-[var(--line)] bg-white text-[var(--ink)] hover:bg-[#FAF7FB]'
-                }`}
-              >
-                Payment Ledger
-              </button>
-              <button
-                type="button"
-                onClick={() => setFinanceTab('fee-options')}
-                className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
-                  financeTab === 'fee-options'
-                    ? 'border-[#332040] bg-[#332040] text-white'
-                    : 'border-[#C9B3D6] bg-[#FAF5FD] text-[#5B3D70] hover:bg-[#F3EBF8]'
-                }`}
-              >
-                <SlidersHorizontal className="h-3.5 w-3.5" />
-                Fee &amp; Payment Options
-              </button>
-            </div>
-          ) : null
-        }
-      />
-
-      {!selectedEditionId ? (
-        <EmptyState
-          showPalace
-          title="Select an edition"
-          description="Choose a Miss Karnataka edition from the top bar to view its payment ledger."
-        />
-      ) : financeTab === 'fee-options' ? (
-        <FeeConfigurationCard
-          eventId={selectedEditionId}
-          editionLabel={selectedEdition?.editionLabel}
-        />
-      ) : (
-        <div className="space-y-6">
-          {/* Active Registration Fee & Payment Mode Banner */}
-          <div className="flex flex-col justify-between gap-3 rounded-2xl border border-[#DFD2E8] bg-[#FAF6FC] px-4 py-3.5 sm:flex-row sm:items-center">
-            <div className="space-y-0.5 text-xs">
-              <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5B3D70]">
-                Active Registration Fee &amp; Checkout Mode
-              </div>
-              <div className="font-semibold text-[var(--ink)]">
-                {activeFee ? (
-                  activeFee.totalAmountPaise === 0 ? (
-                    <>
-                      Free / Fee-Waived (₹0 · Direct Submission without Razorpay) · v
-                      {activeFee.versionNumber}
-                    </>
-                  ) : (
-                    <>
-                      Paid Registration via Razorpay:{' '}
-                      {formatInrFromPaise(activeFee.totalAmountPaise)} (Base{' '}
-                      {formatInrFromPaise(activeFee.baseAmountPaise)} + Tax{' '}
-                      {formatInrFromPaise(activeFee.taxAmountPaise)}, {activeFee.taxTreatment}) · v
-                      {activeFee.versionNumber}
-                    </>
-                  )
-                ) : feeVersionsQuery.isLoading ? (
-                  'Loading active fee configuration…'
-                ) : (
-                  'No active registration fee configured for this edition yet.'
-                )}
-              </div>
-            </div>
-            <SecondaryButton
-              type="button"
-              onClick={() => setFinanceTab('fee-options')}
-              className="shrink-0"
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5" />
-              Edit Fee / Switch Paid ↔ Free
-            </SecondaryButton>
-          </div>
-
-          <ResponsiveGrid cols={4}>
-            <MetricCard
-              title="Total collected"
-              value={formatCompactInrFromPaise(metrics.capturedPaise)}
-              note={`${metrics.capturedCount} captured orders`}
-              icon={<CreditCard className="h-4 w-4" />}
-              tone="green"
-              loading={paymentsQuery.isLoading}
-            />
-            <MetricCard
-              title="Pending / in-flight"
-              value={metrics.pendingCount}
-              note={`${metrics.failedCount} failed attempts`}
-              icon={<Clock className="h-4 w-4" />}
-              tone="gold"
-              loading={paymentsQuery.isLoading}
-            />
-            <MetricCard
-              title="Total refunded"
-              value={formatCompactInrFromPaise(metrics.refundedPaise)}
-              note={`${pendingRefundRequests.length} pending approvals`}
-              icon={<RotateCcw className="h-4 w-4" />}
-              tone="violet"
-              loading={paymentsQuery.isLoading}
-            />
-            <MetricCard
-              title="Reconciliation exceptions"
-              value={metrics.exceptionCount}
-              note="Duplicate captures or mismatches"
-              icon={<AlertTriangle className="h-4 w-4" />}
-              tone="crimson"
-              loading={paymentsQuery.isLoading}
-            />
-          </ResponsiveGrid>
-
-          {/* Dual-control Pending Refund Approvals */}
-          {pendingRefundRequests.length > 0 && (
-            <PanelCard
-              title="Pending refund approvals (Two-Person Control)"
-              subtitle="An officer who initiated a refund cannot approve their own request. Approval executes immediately via Razorpay."
-            >
-              <div className="space-y-3">
-                {pendingRefundRequests.map(({ refund, payment }) => {
-                  const isSelfInitiated = Boolean(user?.id && refund.initiatedByUserId === user.id);
-                  return (
-                    <div
-                      key={refund.id}
-                      className="flex flex-col justify-between gap-3 rounded-xl border border-[#ECDABA] bg-[#FBF6EC] p-4 sm:flex-row sm:items-center"
-                    >
-                      <div className="space-y-1 text-xs">
-                        <div className="flex items-center gap-2">
-                          <strong className="text-sm text-[var(--ink)]">
-                            {formatInrFromPaise(refund.amountPaise)}
-                          </strong>
-                          <StatusBadge status={refund.state} />
-                          <span className="font-mono text-[11px] text-[var(--muted)]">
-                            Order {payment.providerOrderId}
-                          </span>
-                        </div>
-                        <p className="m-0 text-[#5C4E63]">Reason: {refund.reason}</p>
-                        <p
-                          className="m-0 text-[11px] text-[var(--muted)]"
-                          title={refund.initiatedByUserId}
-                        >
-                          Requested by{' '}
-                          <span className="font-mono">{refund.initiatedByUserId.slice(0, 8)}</span>{' '}
-                          · {formatIstDateTime(refund.createdAt)}
-                        </p>
-                      </div>
-                      <PermissionGate capability="REFUND_APPROVE">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <SecondaryButton
-                            type="button"
-                            disabled={isSelfInitiated}
-                            title={
-                              isSelfInitiated
-                                ? 'Separation of duties: you initiated this refund.'
-                                : 'Reject refund request'
-                            }
-                            onClick={() => setRejectDraft({ refundId: refund.id, reason: '' })}
-                            className="border-[#E6B8B8] text-[#9A3434] hover:bg-[#FDF2F2]"
-                          >
-                            Reject Refund
-                          </SecondaryButton>
-                          <PrimaryButton
-                            type="button"
-                            disabled={isSelfInitiated}
-                            title={
-                              isSelfInitiated
-                                ? 'Separation of duties: you initiated this refund.'
-                                : 'Approve & execute refund'
-                            }
-                            onClick={() => setApproveRefundId(refund.id)}
-                          >
-                            <ShieldCheck className="h-4 w-4" />
-                            {isSelfInitiated ? 'Awaiting Second Approver' : 'Approve & Execute'}
-                          </PrimaryButton>
-                        </div>
-                      </PermissionGate>
-                    </div>
-                  );
-                })}
-              </div>
-            </PanelCard>
-          )}
-
-          {/* Transaction Table */}
-          <DataTable
-            data={filteredPayments}
-            columns={columns}
-            isLoading={paymentsQuery.isLoading}
-            error={paymentsQuery.error}
-            onRetry={() => void paymentsQuery.refetch()}
-            showPalaceInEmpty
-            emptyTitle="No payment transactions found"
-            emptyDescription="Registration payment orders and Razorpay settlement records for this edition will appear here."
-            onRowClick={(row) => setActivePayment(row)}
-            toolbar={
-              <>
-                <SearchInput
-                  value={search}
-                  onChange={setSearch}
-                  placeholder="Search order ID, payment ID, or receipt…"
-                  ariaLabel="Search payments"
-                />
-                <SelectField
-                  aria-label="Filter by payment state"
-                  value={stateFilter}
-                  onChange={(e) => setStateFilter(e.target.value as PaymentState | '')}
-                  className="h-10 w-full py-1.5 text-xs sm:w-48"
+      <div className="space-y-4">
+        <StudioPageHeader
+          eyebrow={
+            selectedEdition ? `${selectedEdition.editionLabel} · RAZORPAY FINANCE` : 'FINANCE'
+          }
+          title="Payments & Refunds"
+          description="Configure registration fees & payment modes (Paid Razorpay or Free ₹0), monitor settlement orders, reconcile discrepancies, and enforce dual-control refund approvals."
+          actions={
+            selectedEditionId ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setFinanceTab('ledger')}
+                  className={`inline-flex h-9 items-center rounded-[11px] border px-3.5 text-[11px] font-bold transition-colors ${
+                    financeTab === 'ledger'
+                      ? 'border-[#211a2b] bg-[#211a2b] text-white shadow-[0_8px_18px_rgba(33,26,43,0.14)]'
+                      : 'border-[#e7dff0] bg-white/90 text-[#493b5c] hover:border-[#d7c6ed] hover:bg-white'
+                  }`}
                 >
-                  <option value="">All payment states</option>
-                  {PAYMENT_STATES.map((st) => (
-                    <option key={st} value={st}>
-                      {st}
-                    </option>
-                  ))}
-                </SelectField>
-              </>
-            }
+                  Payment Ledger
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFinanceTab('fee-options')}
+                  className={`inline-flex h-9 items-center gap-1.5 rounded-[11px] border px-3.5 text-[11px] font-bold transition-colors ${
+                    financeTab === 'fee-options'
+                      ? 'border-[#211a2b] bg-[#211a2b] text-white shadow-[0_8px_18px_rgba(33,26,43,0.14)]'
+                      : 'border-[#e7dff0] bg-white/90 text-[#493b5c] hover:border-[#d7c6ed] hover:bg-white'
+                  }`}
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Fee &amp; Payment Options</span>
+                </button>
+              </div>
+            ) : null
+          }
+        />
+
+        {!selectedEditionId ? (
+          <EmptyState
+            showPalace
+            title="Select an edition"
+            description="Choose a Miss Karnataka edition from the top bar to view its payment ledger."
           />
-        </div>
-      )}
+        ) : financeTab === 'fee-options' ? (
+          <FeeConfigurationCard
+            eventId={selectedEditionId}
+            editionLabel={selectedEdition?.editionLabel}
+          />
+        ) : (
+          <div className="space-y-4">
+            {/* Active Registration Fee & Payment Mode Banner */}
+            <GlassPanel className="bg-gradient-to-r from-white/92 via-[#fbf8ff]/90 to-[#f5efff]/88">
+              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                <div className="space-y-1 text-xs">
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-[#f1eaff] px-2.5 py-0.5 text-[10px] font-extrabold tracking-[0.08em] text-[#6e4da7] uppercase">
+                    Active Registration Fee &amp; Checkout Mode
+                  </div>
+                  <div className="text-[13px] font-bold text-[#211b2b]">
+                    {activeFee ? (
+                      activeFee.totalAmountPaise === 0 ? (
+                        <>
+                          Free / Fee-Waived (₹0 · Direct Submission without Razorpay) · v
+                          {activeFee.versionNumber}
+                        </>
+                      ) : (
+                        <>
+                          Paid Registration via Razorpay:{' '}
+                          {formatInrFromPaise(activeFee.totalAmountPaise)} (Base{' '}
+                          {formatInrFromPaise(activeFee.baseAmountPaise)} + Tax{' '}
+                          {formatInrFromPaise(activeFee.taxAmountPaise)}, {activeFee.taxTreatment})
+                          · v{activeFee.versionNumber}
+                        </>
+                      )
+                    ) : feeVersionsQuery.isLoading ? (
+                      'Loading active fee configuration…'
+                    ) : (
+                      'No active registration fee configured for this edition yet.'
+                    )}
+                  </div>
+                </div>
+                <SecondaryButton
+                  type="button"
+                  onClick={() => setFinanceTab('fee-options')}
+                  className="h-9 shrink-0 rounded-[11px] px-3.5 text-[11px]"
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5 text-[#8d63d7]" />
+                  Edit Fee / Switch Paid ↔ Free
+                </SecondaryButton>
+              </div>
+            </GlassPanel>
+
+            <section
+              aria-label="Payment ledger summary"
+              className="grid grid-cols-2 gap-2.5 lg:grid-cols-4"
+            >
+              <StudioStatCard
+                label="Total collected"
+                value={formatCompactInrFromPaise(metrics.capturedPaise)}
+                note={`${metrics.capturedCount} captured orders`}
+                icon={<CreditCard className="h-4 w-4" />}
+                tone="green"
+                loading={paymentsQuery.isLoading}
+              />
+              <StudioStatCard
+                label="Pending / in-flight"
+                value={metrics.pendingCount.toLocaleString('en-IN')}
+                note={`${metrics.failedCount} failed attempts`}
+                icon={<Clock className="h-4 w-4" />}
+                tone="amber"
+                loading={paymentsQuery.isLoading}
+              />
+              <StudioStatCard
+                label="Total refunded"
+                value={formatCompactInrFromPaise(metrics.refundedPaise)}
+                note={`${pendingRefundRequests.length} pending approvals`}
+                icon={<RotateCcw className="h-4 w-4" />}
+                tone="violet"
+                loading={paymentsQuery.isLoading}
+              />
+              <StudioStatCard
+                label="Reconciliation exceptions"
+                value={metrics.exceptionCount.toLocaleString('en-IN')}
+                note="Duplicate captures or mismatches"
+                icon={<AlertTriangle className="h-4 w-4" />}
+                tone="rose"
+                loading={paymentsQuery.isLoading}
+              />
+            </section>
+
+            {/* Dual-control Pending Refund Approvals */}
+            {pendingRefundRequests.length > 0 && (
+              <GlassPanel
+                title="Pending refund approvals (Two-Person Control)"
+                subtitle="An officer who initiated a refund cannot approve their own request. Approval executes immediately via Razorpay."
+              >
+                <div className="space-y-3">
+                  {pendingRefundRequests.map(({ refund, payment }) => {
+                    const isSelfInitiated = Boolean(
+                      user?.id && refund.initiatedByUserId === user.id,
+                    );
+                    return (
+                      <div
+                        key={refund.id}
+                        className="flex flex-col justify-between gap-3 rounded-[16px] border border-[#efdec0] bg-gradient-to-br from-[#fffaf1] to-[#fbf4e7] p-4 sm:flex-row sm:items-center"
+                      >
+                        <div className="space-y-1 text-xs">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <strong className="text-sm font-bold text-[#211b2b] tabular-nums">
+                              {formatInrFromPaise(refund.amountPaise)}
+                            </strong>
+                            <StatusBadge status={refund.state} />
+                            <span className="font-mono text-[11px] text-[#8c849a]">
+                              Order {payment.providerOrderId}
+                            </span>
+                          </div>
+                          <p className="m-0 text-[#493b5c]">Reason: {refund.reason}</p>
+                          <p
+                            className="m-0 text-[11px] text-[#8c849a]"
+                            title={refund.initiatedByUserId}
+                          >
+                            Requested by{' '}
+                            <span className="font-mono">
+                              {refund.initiatedByUserId.slice(0, 8)}
+                            </span>{' '}
+                            · {formatIstDateTime(refund.createdAt)}
+                          </p>
+                        </div>
+                        <PermissionGate capability="REFUND_APPROVE">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <SecondaryButton
+                              type="button"
+                              disabled={isSelfInitiated}
+                              title={
+                                isSelfInitiated
+                                  ? 'Separation of duties: you initiated this refund.'
+                                  : 'Reject refund request'
+                              }
+                              onClick={() => setRejectDraft({ refundId: refund.id, reason: '' })}
+                              className="h-9 rounded-[10px] border-[#e6b8b8] text-[#9a3434] hover:border-[#d99d9d] hover:bg-[#fdf2f2]"
+                            >
+                              Reject Refund
+                            </SecondaryButton>
+                            <PrimaryButton
+                              type="button"
+                              disabled={isSelfInitiated}
+                              title={
+                                isSelfInitiated
+                                  ? 'Separation of duties: you initiated this refund.'
+                                  : 'Approve & execute refund'
+                              }
+                              onClick={() => setApproveRefundId(refund.id)}
+                              className="h-9"
+                            >
+                              <ShieldCheck className="h-4 w-4" />
+                              {isSelfInitiated ? 'Awaiting Second Approver' : 'Approve & Execute'}
+                            </PrimaryButton>
+                          </div>
+                        </PermissionGate>
+                      </div>
+                    );
+                  })}
+                </div>
+              </GlassPanel>
+            )}
+
+            {/* Transaction Table */}
+            <DataTable
+              data={filteredPayments}
+              columns={columns}
+              isLoading={paymentsQuery.isLoading}
+              error={paymentsQuery.error}
+              onRetry={() => void paymentsQuery.refetch()}
+              showPalaceInEmpty
+              emptyTitle="No payment transactions found"
+              emptyDescription="Registration payment orders and Razorpay settlement records for this edition will appear here."
+              onRowClick={(row) => setActivePayment(row)}
+              toolbar={
+                <>
+                  <SearchInput
+                    value={search}
+                    onChange={setSearch}
+                    placeholder="Search order ID, payment ID, or receipt…"
+                    ariaLabel="Search payments"
+                  />
+                  <StudioDropdown
+                    ariaLabel="Filter by payment state"
+                    value={stateFilter}
+                    onChange={(val) => setStateFilter(val as PaymentState | '')}
+                    options={PAYMENT_STATE_OPTIONS}
+                    placeholder="All payment states"
+                    className="w-full sm:w-52"
+                  />
+                </>
+              }
+            />
+          </div>
+        )}
+      </div>
 
       {/* Payment Detail, Reconcile & Initiate Refund Modal */}
       <ModalDialog
@@ -601,35 +614,37 @@ function FinanceWorkspaceInner() {
       >
         {activePayment && (
           <div className="space-y-5">
-            <dl className="grid grid-cols-2 gap-3 rounded-xl border border-[var(--line)] bg-[#FAF7F2] p-4 text-xs">
+            <dl className="grid grid-cols-2 gap-3 rounded-[15px] border border-[#eee7f6] bg-[#faf7fd] p-4 text-xs">
               <div>
-                <dt className="text-[var(--muted)]">Amount</dt>
-                <dd className="m-0 mt-1 font-semibold text-[var(--ink)]">
+                <dt className="text-[#8c849a]">Amount</dt>
+                <dd className="m-0 mt-1 font-bold text-[#211b2b] tabular-nums">
                   {formatInrFromPaise(activePayment.amountPaise)} ({activePayment.currency})
                 </dd>
               </div>
               <div>
-                <dt className="text-[var(--muted)]">State</dt>
+                <dt className="text-[#8c849a]">State</dt>
                 <dd className="m-0 mt-1">
                   <StatusBadge status={activePayment.state} />
                 </dd>
               </div>
               <div>
-                <dt className="text-[var(--muted)]">Razorpay Order ID</dt>
-                <dd className="m-0 mt-1 font-mono text-[11px]">{activePayment.providerOrderId}</dd>
+                <dt className="text-[#8c849a]">Razorpay Order ID</dt>
+                <dd className="m-0 mt-1 font-mono text-[11px] text-[#211b2b]">
+                  {activePayment.providerOrderId}
+                </dd>
               </div>
               <div>
-                <dt className="text-[var(--muted)]">Razorpay Payment ID</dt>
-                <dd className="m-0 mt-1 font-mono text-[11px]">
+                <dt className="text-[#8c849a]">Razorpay Payment ID</dt>
+                <dd className="m-0 mt-1 font-mono text-[11px] text-[#211b2b]">
                   {activePayment.providerPaymentId || '—'}
                 </dd>
               </div>
               <div>
-                <dt className="text-[var(--muted)]">Contestant application</dt>
+                <dt className="text-[#8c849a]">Contestant application</dt>
                 <dd className="m-0 mt-1 text-xs font-semibold">
                   <Link
                     href={`/contestants/${activePayment.applicationId}`}
-                    className="text-[#7955A5] no-underline hover:underline"
+                    className="text-[#6f49b7] no-underline hover:underline"
                   >
                     {activePayment.application?.fullName ||
                       activePayment.application?.contestantCode ||
@@ -639,8 +654,10 @@ function FinanceWorkspaceInner() {
                 </dd>
               </div>
               <div>
-                <dt className="text-[var(--muted)]">Captured at (IST)</dt>
-                <dd className="m-0 mt-1">{formatIstDateTime(activePayment.capturedAt)}</dd>
+                <dt className="text-[#8c849a]">Captured at (IST)</dt>
+                <dd className="m-0 mt-1 text-[#211b2b]">
+                  {formatIstDateTime(activePayment.capturedAt)}
+                </dd>
               </div>
             </dl>
 

@@ -1,0 +1,4111 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Miss Karnataka · Pageant Management Flow</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <style>
+        :root {
+            --ink: #1e1836;
+            --ink-soft: #4a4268;
+            --muted: #8a84a6;
+            --faint: #b3aecb;
+            --line: rgba(132, 120, 190, .14);
+            --line-strong: rgba(132, 120, 190, .24);
+            --violet: #7c5cff;
+            --violet-soft: #eee9ff;
+            --violet-deep: #2e2168;
+            --cyan: #5fd4ff;
+            --mint: #5eead4;
+            --blush: #ffb8d9;
+            --amber: #e8a23c;
+            --crimson: #e4647a;
+            --emerald: #34b38a;
+            --font-display: 'Outfit', sans-serif;
+            --font-body: 'Plus Jakarta Sans', sans-serif;
+            --ease: cubic-bezier(.22, 1, .36, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        html,
+        body {
+            min-height: 100%
+        }
+
+        body {
+            font-family: var(--font-body);
+            font-size: 13px;
+            color: var(--ink);
+            background:
+                radial-gradient(900px 520px at 8% 4%, #c9ecff 0%, transparent 58%),
+                radial-gradient(820px 540px at 92% 12%, #ffd9ec 0%, transparent 58%),
+                radial-gradient(900px 620px at 52% 96%, #e1d8ff 0%, transparent 62%),
+                linear-gradient(135deg, #d9f1ff 0%, #ece4ff 48%, #ffe6f2 100%);
+            min-height: 100vh;
+            padding: 26px;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+
+        button {
+            font-family: inherit;
+            border: 0;
+            background: none;
+            color: inherit;
+            cursor: pointer
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--violet);
+            outline-offset: 2px;
+            border-radius: 12px
+        }
+
+        /* ============ SHELL ============ */
+        .app-frame {
+            max-width: 1440px;
+            margin: 0 auto;
+            min-height: calc(100vh - 52px);
+            border-radius: 42px;
+            background: rgba(255, 255, 255, .56);
+            backdrop-filter: blur(28px);
+            -webkit-backdrop-filter: blur(28px);
+            border: 1.5px solid rgba(255, 255, 255, .9);
+            box-shadow: 0 40px 90px rgba(92, 78, 160, .18), 0 8px 24px rgba(92, 78, 160, .08), inset 0 2px 0 rgba(255, 255, 255, .95);
+            display: grid;
+            grid-template-columns: 250px minmax(0, 1fr);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .app-frame::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background:
+                radial-gradient(500px 300px at 82% 0%, rgba(255, 184, 217, .22), transparent 65%),
+                radial-gradient(420px 260px at 24% 100%, rgba(95, 212, 255, .18), transparent 65%);
+        }
+
+        /* ============ SIDEBAR ============ */
+        .side-nav {
+            position: relative;
+            z-index: 2;
+            padding: 20px 14px 18px;
+            background: rgba(255, 255, 255, .6);
+            border-right: 1px solid rgba(255, 255, 255, .85);
+            box-shadow: inset -1px 0 0 rgba(132, 120, 190, .08);
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            max-height: calc(100vh - 52px);
+            overflow-y: auto;
+            position: sticky;
+            top: 0;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(124, 92, 255, .22) transparent;
+        }
+
+        .side-nav::-webkit-scrollbar {
+            width: 6px
+        }
+
+        .side-nav::-webkit-scrollbar-thumb {
+            background: rgba(124, 92, 255, .22);
+            border-radius: 99px
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 0 4px
+        }
+
+        .brand-dot {
+            width: 42px;
+            height: 42px;
+            border-radius: 14px;
+            flex: 0 0 42px;
+            background: linear-gradient(145deg, #231b47, #17112f);
+            color: #fff;
+            display: grid;
+            place-items: center;
+            font-family: var(--font-display);
+            font-size: 16px;
+            font-weight: 800;
+            box-shadow: 0 10px 22px rgba(35, 27, 71, .28), inset 0 1px 0 rgba(255, 255, 255, .2);
+        }
+
+        .brand strong {
+            display: block;
+            font-family: var(--font-display);
+            font-size: 14px;
+            font-weight: 800;
+            line-height: 1.1
+        }
+
+        .brand span {
+            display: block;
+            font-size: 9.5px;
+            font-weight: 700;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-top: 2px
+        }
+
+        /* Progress tracker */
+        .prog-section {
+            padding: 0 4px
+        }
+
+        .prog-title {
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 8px
+        }
+
+        .prog-list {
+            display: flex;
+            flex-direction: column;
+            gap: 7px
+        }
+
+        .prog-item {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--ink-soft);
+        }
+
+        .prog-bullet {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            flex: 0 0 20px;
+            display: grid;
+            place-items: center;
+            background: var(--violet-soft);
+            color: var(--violet-deep);
+            font-size: 8.5px;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            transition: all .3s;
+        }
+
+        .prog-item.done .prog-bullet {
+            background: var(--emerald);
+            color: #fff
+        }
+
+        .prog-item.active .prog-bullet {
+            background: var(--violet);
+            color: #fff;
+            box-shadow: 0 0 0 3px rgba(124, 92, 255, .18)
+        }
+
+        .prog-item.done {
+            color: var(--emerald)
+        }
+
+        .prog-item.active {
+            color: var(--violet-deep)
+        }
+
+        .prog-item .count {
+            margin-left: auto;
+            font-size: 10px;
+            font-weight: 800;
+            color: var(--muted);
+            font-variant-numeric: tabular-nums
+        }
+
+        .prog-item.active .count,
+        .prog-item.done .count {
+            color: currentColor
+        }
+
+        /* Quick nav */
+        .qnav {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            padding: 0 4px
+        }
+
+        .qnav-item {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 8px 10px;
+            border-radius: 11px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ink-soft);
+            transition: background .16s, color .16s;
+            cursor: pointer;
+            text-align: left;
+            width: 100%;
+        }
+
+        .qnav-item i[data-lucide] {
+            width: 16px;
+            height: 16px
+        }
+
+        .qnav-item:hover {
+            background: rgba(255, 255, 255, .7)
+        }
+
+        .qnav-item.active {
+            background: var(--violet-deep);
+            color: #fff;
+            box-shadow: 0 6px 14px rgba(46, 33, 104, .22)
+        }
+
+        .qnav-item.locked {
+            opacity: .4;
+            cursor: not-allowed
+        }
+
+        .qnav-item .lock {
+            margin-left: auto;
+            opacity: .6
+        }
+
+        .qnav-item .lock i[data-lucide] {
+            width: 12px;
+            height: 12px
+        }
+
+        /* Reset button */
+        .reset-row {
+            margin-top: auto;
+            padding: 0 4px
+        }
+
+        .btn-reset {
+            width: 100%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            height: 34px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .7);
+            border: 1px solid var(--line-strong);
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--ink-soft);
+            transition: all .16s;
+        }
+
+        .btn-reset:hover {
+            background: var(--violet-soft);
+            border-color: var(--violet)
+        }
+
+        .btn-reset i[data-lucide] {
+            width: 13px;
+            height: 13px
+        }
+
+        /* ============ MAIN ============ */
+        .main {
+            position: relative;
+            z-index: 2;
+            padding: 20px 28px 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            min-width: 0
+        }
+
+        .topbar {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap
+        }
+
+        .top-title h1 {
+            font-family: var(--font-display);
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: -.02em
+        }
+
+        .top-title span {
+            display: block;
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 2px
+        }
+
+        .top-right {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            flex-wrap: wrap
+        }
+
+        .day-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            height: 34px;
+            padding: 0 13px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .8);
+            border: 1px solid #fff;
+            font-size: 11px;
+            font-weight: 800;
+            color: var(--ink);
+            box-shadow: 0 6px 14px rgba(120, 108, 185, .08);
+        }
+
+        .day-chip i[data-lucide] {
+            width: 13px;
+            height: 13px;
+            color: var(--violet)
+        }
+
+        .top-avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, var(--violet-deep), var(--violet));
+            color: #fff;
+            display: grid;
+            place-items: center;
+            font-family: var(--font-display);
+            font-size: 12px;
+            font-weight: 800;
+            border: 2px solid #fff;
+            box-shadow: 0 6px 14px rgba(92, 78, 160, .2);
+        }
+
+        /* ============ NEXT ACTION BANNER ============ */
+        .next-action {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            padding: 14px 18px;
+            border-radius: 22px;
+            background: linear-gradient(120deg, rgba(124, 92, 255, .14), rgba(95, 212, 255, .15) 55%, rgba(255, 184, 217, .16));
+            border: 1.5px solid #fff;
+            box-shadow: 0 12px 28px rgba(110, 96, 180, .1);
+            transition: all .3s var(--ease);
+        }
+
+        .next-action.done {
+            background: linear-gradient(120deg, rgba(52, 179, 138, .14), rgba(95, 234, 212, .15));
+        }
+
+        .next-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 14px;
+            flex: 0 0 42px;
+            background: #fff;
+            color: var(--violet-deep);
+            display: grid;
+            place-items: center;
+            box-shadow: 0 6px 14px rgba(110, 96, 180, .12);
+        }
+
+        .next-action.done .next-icon {
+            color: var(--emerald)
+        }
+
+        .next-icon i[data-lucide] {
+            width: 20px;
+            height: 20px
+        }
+
+        .next-copy {
+            flex: 1;
+            min-width: 200px
+        }
+
+        .next-copy .k {
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: .14em;
+            text-transform: uppercase;
+            color: var(--violet-deep)
+        }
+
+        .next-action.done .next-copy .k {
+            color: var(--emerald)
+        }
+
+        .next-copy strong {
+            display: block;
+            font-family: var(--font-display);
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--ink);
+            margin-top: 3px;
+            line-height: 1.25
+        }
+
+        .next-copy span {
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 2px
+        }
+
+        .next-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            height: 40px;
+            padding: 0 18px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #8b6dff, #6c4cf5);
+            color: #fff;
+            font-size: 12.5px;
+            font-weight: 800;
+            box-shadow: 0 10px 22px rgba(124, 92, 255, .34);
+            transition: transform .16s;
+        }
+
+        .next-btn:hover {
+            transform: translateY(-1px)
+        }
+
+        .next-btn i[data-lucide] {
+            width: 14px;
+            height: 14px
+        }
+
+        .next-action.done .next-btn {
+            background: linear-gradient(135deg, #4fd8b2, #2fa581);
+            box-shadow: 0 10px 22px rgba(47, 165, 129, .3)
+        }
+
+        /* ============ VIEW CONTAINER ============ */
+        .view-container {
+            display: flex;
+            flex-direction: column;
+            gap: 16px
+        }
+
+        .view-fade {
+            animation: viewFade .4s var(--ease) both
+        }
+
+        @keyframes viewFade {
+            from {
+                opacity: 0;
+                transform: translateY(8px)
+            }
+
+            to {
+                opacity: 1;
+                transform: none
+            }
+        }
+
+        /* ============ TRIAGE VIEW ============ */
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px
+        }
+
+        .kpi-card {
+            position: relative;
+            border-radius: 24px;
+            padding: 14px 17px 13px;
+            color: #fff;
+            border: 1.5px solid rgba(255, 255, 255, .78);
+            box-shadow: 0 14px 28px rgba(100, 86, 170, .18);
+            overflow: hidden;
+        }
+
+        .kpi-card::before {
+            content: "";
+            position: absolute;
+            inset: -32% -18% auto auto;
+            width: 130px;
+            height: 130px;
+            background: radial-gradient(circle, rgba(255, 255, 255, .45), transparent 68%);
+            pointer-events: none
+        }
+
+        .kpi-card.k1 {
+            background: linear-gradient(150deg, #b79dff 0%, #8a70ff 48%, #6c8cff 100%)
+        }
+
+        .kpi-card.k2 {
+            background: linear-gradient(150deg, #73dcff 0%, #57d0f0 48%, #5be0b6 100%)
+        }
+
+        .kpi-card.k3 {
+            background: linear-gradient(150deg, #ffc48a 0%, #ff9f8f 50%, #ff8fb8 100%)
+        }
+
+        .kpi-card.k4 {
+            background: linear-gradient(150deg, #ffa8d8 0%, #e69bff 50%, #b59bff 100%)
+        }
+
+        .kpi-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between
+        }
+
+        .kpi-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 11px;
+            background: rgba(255, 255, 255, .26);
+            display: grid;
+            place-items: center;
+            backdrop-filter: blur(6px)
+        }
+
+        .kpi-icon i[data-lucide] {
+            width: 16px;
+            height: 16px
+        }
+
+        .kpi-num {
+            font-family: var(--font-display);
+            font-size: 28px;
+            font-weight: 800;
+            line-height: 1;
+            margin-top: 8px;
+            font-variant-numeric: tabular-nums;
+            text-shadow: 0 2px 10px rgba(38, 24, 90, .16)
+        }
+
+        .kpi-label {
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            opacity: .95;
+            margin-top: 3px
+        }
+
+        .kpi-sub {
+            font-size: 10px;
+            font-weight: 600;
+            opacity: .85;
+            margin-top: 1px
+        }
+
+        .queue-panel {
+            border-radius: 28px;
+            background: rgba(255, 255, 255, .76);
+            border: 1.5px solid #fff;
+            box-shadow: 0 16px 36px rgba(110, 96, 180, .1), inset 0 1px 0 #fff;
+            padding: 18px 20px;
+        }
+
+        .queue-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 12px
+        }
+
+        .queue-head h2 {
+            font-family: var(--font-display);
+            font-size: 19px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 8px
+        }
+
+        .queue-head h2 .cnt {
+            font-family: var(--font-body);
+            font-size: 10.5px;
+            font-weight: 800;
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: var(--violet-soft);
+            color: var(--violet-deep)
+        }
+
+        .queue-head .hint {
+            font-size: 10.5px;
+            font-weight: 600;
+            color: var(--muted)
+        }
+
+        .q-row {
+            display: grid;
+            grid-template-columns: 44px minmax(0, 1fr) 130px 90px 88px;
+            gap: 12px;
+            align-items: center;
+            padding: 12px 14px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, .86);
+            border: 1.5px solid #fff;
+            box-shadow: 0 6px 16px rgba(110, 96, 180, .07);
+            cursor: pointer;
+            transition: transform .16s var(--ease), box-shadow .18s;
+            margin-bottom: 9px;
+        }
+
+        .q-row:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 24px rgba(110, 96, 180, .14)
+        }
+
+        .q-row.done {
+            opacity: .72
+        }
+
+        .q-row.done:hover {
+            transform: none;
+            box-shadow: 0 6px 16px rgba(110, 96, 180, .07)
+        }
+
+        .q-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #fff;
+            box-shadow: 0 4px 10px rgba(92, 78, 160, .14)
+        }
+
+        .q-name {
+            font-size: 12.5px;
+            font-weight: 800;
+            color: var(--ink)
+        }
+
+        .q-code {
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--faint);
+            margin-top: 2px;
+            font-variant-numeric: tabular-nums
+        }
+
+        .q-blocker {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--ink-soft);
+            line-height: 1.35
+        }
+
+        .q-sla {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: var(--muted);
+            font-variant-numeric: tabular-nums
+        }
+
+        .q-sla.breach {
+            color: var(--crimson)
+        }
+
+        .q-cta {
+            height: 34px;
+            padding: 0 14px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #8b6dff, #6c4cf5);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            box-shadow: 0 6px 14px rgba(124, 92, 255, .28);
+            transition: transform .14s;
+        }
+
+        .q-cta:hover {
+            transform: translateY(-1px)
+        }
+
+        .q-cta.done {
+            background: #e9fbf3;
+            color: #1f8a64;
+            box-shadow: none
+        }
+
+        .q-cta i[data-lucide] {
+            width: 12px;
+            height: 12px
+        }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            height: 21px;
+            padding: 0 8px;
+            border-radius: 999px;
+            font-size: 8.5px;
+            font-weight: 800;
+            letter-spacing: .05em;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .pill i[data-lucide] {
+            width: 10px;
+            height: 10px
+        }
+
+        .pill.ok {
+            background: #e9fbf3;
+            color: #1f8a64
+        }
+
+        .pill.warn {
+            background: #fff4df;
+            color: #b57318
+        }
+
+        .pill.err {
+            background: #ffeaf0;
+            color: #c84b66
+        }
+
+        .pill.violet {
+            background: var(--violet-soft);
+            color: var(--violet-deep)
+        }
+
+        .pill.gold {
+            background: #fff1d4;
+            color: #9a6210
+        }
+
+        .pill.dim {
+            background: #f3f2fb;
+            color: var(--muted)
+        }
+
+        .empty-state {
+            padding: 34px 20px;
+            text-align: center;
+            color: var(--muted);
+            font-weight: 600
+        }
+
+        .empty-orb {
+            width: 58px;
+            height: 58px;
+            border-radius: 50%;
+            margin: 0 auto 12px;
+            background: linear-gradient(145deg, #d9d2ff, #bfe9ff);
+            display: grid;
+            place-items: center;
+            color: var(--violet-deep);
+            box-shadow: 0 12px 24px rgba(124, 92, 255, .2)
+        }
+
+        .empty-orb i[data-lucide] {
+            width: 26px;
+            height: 26px
+        }
+
+        /* ============ DOSSIER VIEW ============ */
+        .dossier-header {
+            border-radius: 26px;
+            background: linear-gradient(145deg, #271d54, #3a2a78);
+            color: #fff;
+            padding: 20px 22px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 16px 36px rgba(46, 33, 104, .24);
+        }
+
+        .dossier-header::before {
+            content: "";
+            position: absolute;
+            inset: -40% -20% auto auto;
+            width: 260px;
+            height: 260px;
+            background: radial-gradient(circle, rgba(124, 92, 255, .5), transparent 65%);
+            pointer-events: none;
+        }
+
+        .dh-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+            position: relative;
+            z-index: 1
+        }
+
+        .dh-user {
+            display: flex;
+            align-items: center;
+            gap: 14px
+        }
+
+        .dh-user img {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2.5px solid rgba(255, 255, 255, .3);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, .24)
+        }
+
+        .dh-user h2 {
+            font-family: var(--font-display);
+            font-size: 24px;
+            font-weight: 800;
+            line-height: 1.1
+        }
+
+        .dh-user .code {
+            font-size: 11px;
+            font-weight: 600;
+            color: rgba(255, 255, 255, .72);
+            margin-top: 3px;
+            font-variant-numeric: tabular-nums
+        }
+
+        .dh-user .chips {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-top: 8px
+        }
+
+        .dh-back {
+            height: 34px;
+            padding: 0 13px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .16);
+            border: 1px solid rgba(255, 255, 255, .28);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            backdrop-filter: blur(8px);
+        }
+
+        .dh-back:hover {
+            background: rgba(255, 255, 255, .26)
+        }
+
+        .dh-back i[data-lucide] {
+            width: 13px;
+            height: 13px
+        }
+
+        .dossier-tabs {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-top: 14px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .d-tab {
+            height: 34px;
+            padding: 0 14px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .12);
+            border: 1px solid rgba(255, 255, 255, .2);
+            color: rgba(255, 255, 255, .7);
+            font-size: 11.5px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all .16s;
+            position: relative;
+        }
+
+        .d-tab i[data-lucide] {
+            width: 13px;
+            height: 13px
+        }
+
+        .d-tab:hover {
+            background: rgba(255, 255, 255, .22);
+            color: #fff
+        }
+
+        .d-tab.active {
+            background: #fff;
+            color: var(--violet-deep);
+            border-color: #fff;
+            box-shadow: 0 8px 18px rgba(0, 0, 0, .18)
+        }
+
+        .d-tab.done {
+            color: #9be7c4;
+            border-color: rgba(155, 231, 196, .3)
+        }
+
+        .d-tab.done .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #9be7c4
+        }
+
+        .d-tab.active.done {
+            background: #fff;
+            color: var(--emerald)
+        }
+
+        .d-tab.active.done .dot {
+            background: var(--emerald)
+        }
+
+        /* Dossier panels */
+        .dossier-panel {
+            border-radius: 26px;
+            background: rgba(255, 255, 255, .76);
+            border: 1.5px solid #fff;
+            box-shadow: 0 16px 36px rgba(110, 96, 180, .1), inset 0 1px 0 #fff;
+            padding: 20px 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .dp-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap
+        }
+
+        .dp-head h3 {
+            font-family: var(--font-display);
+            font-size: 19px;
+            font-weight: 800
+        }
+
+        .dp-head .sub {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 2px
+        }
+
+        /* Evidence doc viewer */
+        .evidence-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px
+        }
+
+        .doc-card {
+            position: relative;
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1.5px solid #fff;
+            box-shadow: 0 10px 22px rgba(110, 96, 180, .12);
+            background:
+                radial-gradient(220px 120px at 85% 10%, rgba(255, 255, 255, .85), transparent 65%),
+                repeating-linear-gradient(45deg, rgba(124, 92, 255, .045) 0 8px, transparent 8px 16px),
+                linear-gradient(135deg, #eef1ff, #fdf0ff 55%, #e8faff);
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 180px;
+            cursor: pointer;
+            transition: transform .18s var(--ease), box-shadow .2s;
+        }
+
+        .doc-card.back {
+            background:
+                radial-gradient(220px 120px at 15% 90%, rgba(255, 255, 255, .85), transparent 65%),
+                repeating-linear-gradient(-45deg, rgba(95, 212, 255, .055) 0 8px, transparent 8px 16px),
+                linear-gradient(135deg, #fff2f7, #f0f4ff 55%, #eafcf9);
+        }
+
+        .doc-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 28px rgba(110, 96, 180, .18)
+        }
+
+        .doc-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px
+        }
+
+        .doc-type {
+            font-size: 8.5px;
+            font-weight: 800;
+            letter-spacing: .11em;
+            text-transform: uppercase;
+            color: var(--violet-deep);
+            background: rgba(255, 255, 255, .78);
+            padding: 3px 8px;
+            border-radius: 999px;
+            border: 1px solid #fff
+        }
+
+        .doc-mask {
+            font-size: 8px;
+            font-weight: 800;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            color: var(--muted);
+            background: rgba(255, 255, 255, .7);
+            padding: 3px 7px;
+            border-radius: 999px
+        }
+
+        .doc-main {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 2px
+        }
+
+        .doc-avatar {
+            width: 42px;
+            height: 52px;
+            border-radius: 11px;
+            flex: 0 0 42px;
+            background: linear-gradient(150deg, #d9d2ff, #b7a6ff);
+            display: grid;
+            place-items: center;
+            color: #fff;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55)
+        }
+
+        .doc-avatar i[data-lucide] {
+            width: 20px;
+            height: 20px
+        }
+
+        .doc-lines {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 5px
+        }
+
+        .line {
+            height: 6px;
+            border-radius: 99px;
+            background: rgba(74, 66, 104, .14);
+            display: block
+        }
+
+        .line.w80 {
+            width: 82%
+        }
+
+        .line.w70 {
+            width: 68%
+        }
+
+        .line.w60 {
+            width: 58%
+        }
+
+        .line.w45 {
+            width: 44%
+        }
+
+        .line.w35 {
+            width: 34%
+        }
+
+        .doc-qr {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            flex: 0 0 38px;
+            background: rgba(74, 66, 104, .11);
+            display: grid;
+            place-items: center;
+            color: var(--ink-soft)
+        }
+
+        .doc-qr i[data-lucide] {
+            width: 20px;
+            height: 20px
+        }
+
+        .doc-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px
+        }
+
+        .doc-num {
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: .08em;
+            color: var(--ink);
+            font-variant-numeric: tabular-nums;
+            background: rgba(255, 255, 255, .78);
+            padding: 3px 8px;
+            border-radius: 8px;
+            border: 1px solid #fff
+        }
+
+        .doc-meta {
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--muted);
+            padding-left: 4px;
+            margin-top: 6px
+        }
+
+        /* Reason chips */
+        .reason-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px
+        }
+
+        .reason-chip {
+            height: 30px;
+            padding: 0 12px;
+            border-radius: 999px;
+            background: #fff;
+            border: 1px solid rgba(132, 120, 190, .18);
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--ink-soft);
+            transition: all .15s;
+        }
+
+        .reason-chip:hover {
+            border-color: var(--violet);
+            color: var(--violet-deep)
+        }
+
+        .reason-chip.active {
+            background: var(--violet-deep);
+            color: #fff;
+            border-color: var(--violet-deep);
+            box-shadow: 0 5px 12px rgba(46, 33, 104, .2)
+        }
+
+        /* Note textarea */
+        .note-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 5px
+        }
+
+        .note-wrap textarea {
+            width: 100%;
+            min-height: 78px;
+            resize: vertical;
+            border-radius: 16px;
+            border: 1.5px solid rgba(132, 120, 190, .16);
+            background: #fff;
+            padding: 12px 13px;
+            font-family: inherit;
+            font-size: 12px;
+            line-height: 1.5;
+            color: var(--ink);
+            outline: none;
+            transition: border-color .18s, box-shadow .18s;
+        }
+
+        .note-wrap textarea:focus {
+            border-color: var(--violet);
+            box-shadow: 0 0 0 3px rgba(124, 92, 255, .12)
+        }
+
+        .note-wrap textarea.invalid {
+            border-color: var(--crimson);
+            box-shadow: 0 0 0 3px rgba(228, 100, 122, .14);
+            animation: shake .35s
+        }
+
+        @keyframes shake {
+
+            0%,
+            100% {
+                transform: translateX(0)
+            }
+
+            25% {
+                transform: translateX(-4px)
+            }
+
+            75% {
+                transform: translateX(4px)
+            }
+        }
+
+        .note-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 9.5px;
+            font-weight: 600;
+            color: var(--faint)
+        }
+
+        /* Action row */
+        .action-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            height: 44px;
+            padding: 0 18px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: 800;
+            white-space: nowrap;
+            transition: transform .15s, box-shadow .2s, background .2s, border-color .2s;
+        }
+
+        .btn:active {
+            transform: scale(.97)
+        }
+
+        .btn i[data-lucide] {
+            width: 15px;
+            height: 15px
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #231b47, #17112f);
+            color: #fff;
+            box-shadow: 0 10px 22px rgba(35, 27, 71, .26)
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px)
+        }
+
+        .btn-mint {
+            background: linear-gradient(135deg, #4fd8b2, #2fa581);
+            color: #fff;
+            box-shadow: 0 10px 22px rgba(47, 165, 129, .3)
+        }
+
+        .btn-mint:hover {
+            transform: translateY(-1px)
+        }
+
+        .btn-gold {
+            background: linear-gradient(135deg, #ffd37a, #e8a23c);
+            color: #2e1b04;
+            box-shadow: 0 10px 22px rgba(232, 162, 60, .34)
+        }
+
+        .btn-rose {
+            background: linear-gradient(135deg, #ff8f9f, #e4647a);
+            color: #fff;
+            box-shadow: 0 10px 22px rgba(228, 100, 122, .34)
+        }
+
+        .btn-ghost {
+            background: #fff;
+            color: var(--ink);
+            border: 1px solid var(--line-strong);
+            box-shadow: 0 4px 10px rgba(92, 78, 160, .06)
+        }
+
+        .btn-ghost:hover {
+            background: var(--violet-soft);
+            border-color: var(--violet)
+        }
+
+        .btn-block {
+            width: 100%
+        }
+
+        .btn-soft {
+            height: 38px;
+            padding: 0 14px;
+            font-size: 11.5px;
+            background: #f6f4ff;
+            border: 1px solid #fff;
+            color: var(--violet-deep)
+        }
+
+        /* Portfolio frames */
+        .frame-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px
+        }
+
+        .frame-card {
+            position: relative;
+            border-radius: 18px;
+            overflow: hidden;
+            border: 1.5px solid #fff;
+            box-shadow: 0 8px 20px rgba(110, 96, 180, .12);
+            background: #e9e4ff;
+            cursor: pointer;
+            aspect-ratio: 1;
+            transition: transform .18s var(--ease), box-shadow .2s;
+        }
+
+        .frame-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 24px rgba(110, 96, 180, .2)
+        }
+
+        .frame-card.selected {
+            box-shadow: 0 0 0 3px var(--violet), 0 12px 24px rgba(124, 92, 255, .22)
+        }
+
+        .frame-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block
+        }
+
+        .frame-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(20, 12, 50, .08) 0%, rgba(20, 12, 50, .12) 40%, rgba(20, 12, 50, .78) 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 10px;
+        }
+
+        .frame-idx {
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .88);
+            color: var(--violet-deep);
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: .06em;
+            text-transform: uppercase
+        }
+
+        .frame-status {
+            padding: 3px 8px;
+            border-radius: 999px;
+            font-size: 8.5px;
+            font-weight: 800;
+            letter-spacing: .06em;
+            text-transform: uppercase
+        }
+
+        .fs-approved {
+            background: #e9fbf3;
+            color: #1f8a64
+        }
+
+        .fs-pending {
+            background: rgba(255, 255, 255, .88);
+            color: var(--violet-deep)
+        }
+
+        .fs-flagged {
+            background: #fff4df;
+            color: #9a6210
+        }
+
+        .fs-reupload {
+            background: #ffeaf0;
+            color: #c84b66
+        }
+
+        .frame-preview {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            align-items: stretch;
+        }
+
+        .frame-large {
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1.5px solid #fff;
+            box-shadow: 0 12px 26px rgba(110, 96, 180, .16);
+            min-height: 220px;
+        }
+
+        .frame-large img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block
+        }
+
+        .frame-info {
+            border-radius: 20px;
+            background: rgba(246, 244, 255, .8);
+            border: 1.5px solid #fff;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 9px;
+        }
+
+        .frame-info h4 {
+            font-family: var(--font-display);
+            font-size: 15.5px;
+            font-weight: 800
+        }
+
+        .frame-info .sub {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--muted)
+        }
+
+        .frame-info .notes {
+            font-size: 11.5px;
+            line-height: 1.45;
+            color: var(--ink-soft);
+            padding: 10px 12px;
+            border-radius: 14px;
+            background: #fff;
+            border: 1px solid var(--line);
+        }
+
+        .frame-info .notes.empty {
+            color: var(--faint);
+            font-style: italic
+        }
+
+        /* Payment panel */
+        .payment-grid {
+            display: grid;
+            grid-template-columns: 1.2fr .8fr;
+            gap: 14px
+        }
+
+        .payment-amount {
+            border-radius: 22px;
+            padding: 20px;
+            background: linear-gradient(145deg, #271d54, #3a2a78);
+            color: #fff;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 16px 32px rgba(46, 33, 104, .24);
+        }
+
+        .payment-amount::before {
+            content: "";
+            position: absolute;
+            inset: -40% -20% auto auto;
+            width: 200px;
+            height: 200px;
+            background: radial-gradient(circle, rgba(255, 184, 217, .3), transparent 65%);
+            pointer-events: none
+        }
+
+        .payment-amount .k {
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: .14em;
+            text-transform: uppercase;
+            color: #ffdf9e;
+            position: relative;
+            z-index: 1
+        }
+
+        .payment-amount .val {
+            font-family: var(--font-display);
+            font-size: 38px;
+            font-weight: 800;
+            margin-top: 6px;
+            letter-spacing: -.02em;
+            position: relative;
+            z-index: 1;
+            font-variant-numeric: tabular-nums
+        }
+
+        .payment-amount .sub {
+            font-size: 11px;
+            font-weight: 600;
+            color: rgba(255, 255, 255, .75);
+            margin-top: 6px;
+            position: relative;
+            z-index: 1
+        }
+
+        .payment-info {
+            border-radius: 22px;
+            background: rgba(246, 244, 255, .85);
+            border: 1.5px solid #fff;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px
+        }
+
+        .payment-info .row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            font-weight: 700
+        }
+
+        .payment-info .row span {
+            color: var(--muted)
+        }
+
+        .payment-info .row strong {
+            color: var(--ink)
+        }
+
+        /* ============ SELECTION VIEW ============ */
+        .selection-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1.4fr) minmax(280px, .8fr);
+            gap: 16px;
+            align-items: start
+        }
+
+        .finalist-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px
+        }
+
+        .finalist-card {
+            border-radius: 22px;
+            background: rgba(255, 255, 255, .86);
+            border: 1.5px solid #fff;
+            box-shadow: 0 10px 22px rgba(110, 96, 180, .09);
+            padding: 16px;
+            transition: all .2s;
+        }
+
+        .finalist-card.active {
+            border-color: var(--violet);
+            box-shadow: 0 0 0 3px rgba(124, 92, 255, .14), 0 12px 28px rgba(124, 92, 255, .18)
+        }
+
+        .finalist-card.complete {
+            border-color: rgba(52, 179, 138, .35)
+        }
+
+        .fc-head {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px
+        }
+
+        .fc-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #fff;
+            box-shadow: 0 4px 10px rgba(92, 78, 160, .14);
+            flex: 0 0 44px
+        }
+
+        .fc-name {
+            flex: 1;
+            min-width: 0
+        }
+
+        .fc-name strong {
+            display: block;
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--ink)
+        }
+
+        .fc-name span {
+            display: block;
+            font-size: 10.5px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 1px
+        }
+
+        .fc-score {
+            font-family: var(--font-display);
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--violet-deep);
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        .fc-score small {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--muted);
+            margin-left: 2px
+        }
+
+        .rubric-rows {
+            display: flex;
+            flex-direction: column;
+            gap: 8px
+        }
+
+        .rubric-row {
+            display: grid;
+            grid-template-columns: 126px minmax(0, 1fr) 32px;
+            gap: 10px;
+            align-items: center
+        }
+
+        .rubric-name {
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--ink)
+        }
+
+        .rubric-name small {
+            display: block;
+            font-size: 9px;
+            font-weight: 700;
+            color: var(--muted);
+            margin-top: 1px;
+            letter-spacing: .06em;
+            text-transform: uppercase
+        }
+
+        .rubric-dots {
+            display: flex;
+            gap: 4px
+        }
+
+        .rdot {
+            flex: 1;
+            height: 26px;
+            border-radius: 8px;
+            background: rgba(236, 233, 252, .8);
+            border: 1px solid #fff;
+            font-size: 10.5px;
+            font-weight: 800;
+            color: var(--muted);
+            transition: all .14s;
+        }
+
+        .rdot:hover {
+            background: var(--violet-soft);
+            color: var(--violet-deep)
+        }
+
+        .rdot.active {
+            background: linear-gradient(145deg, #8c6eff, #6a49f2);
+            color: #fff;
+            box-shadow: 0 4px 10px rgba(124, 92, 255, .3);
+            border-color: transparent
+        }
+
+        .rubric-val {
+            text-align: right;
+            font-family: var(--font-display);
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--violet-deep);
+            font-variant-numeric: tabular-nums
+        }
+
+        .leaderboard {
+            border-radius: 24px;
+            background: rgba(255, 255, 255, .86);
+            border: 1.5px solid #fff;
+            box-shadow: 0 12px 28px rgba(110, 96, 180, .1);
+            padding: 18px;
+            position: sticky;
+            top: 16px;
+        }
+
+        .leaderboard h3 {
+            font-family: var(--font-display);
+            font-size: 17px;
+            font-weight: 800;
+            margin-bottom: 12px
+        }
+
+        .lb-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 10px;
+            border-radius: 14px;
+            background: #f6f4ff;
+            border: 1px solid #fff;
+            margin-bottom: 7px;
+        }
+
+        .lb-rank {
+            width: 24px;
+            height: 24px;
+            border-radius: 8px;
+            background: var(--violet-soft);
+            color: var(--violet-deep);
+            display: grid;
+            place-items: center;
+            font-family: var(--font-display);
+            font-size: 12px;
+            font-weight: 800;
+            flex: 0 0 24px;
+        }
+
+        .lb-row.top .lb-rank {
+            background: linear-gradient(145deg, #ffd37a, #e8a23c);
+            color: #2e1b04
+        }
+
+        .lb-avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 1.5px solid #fff;
+            flex: 0 0 30px
+        }
+
+        .lb-name {
+            flex: 1;
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--ink);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis
+        }
+
+        .lb-score {
+            font-family: var(--font-display);
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--violet-deep);
+            font-variant-numeric: tabular-nums
+        }
+
+        /* ============ OUTCOME VIEW ============ */
+        .court-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px
+        }
+
+        .court-slot {
+            border-radius: 22px;
+            padding: 16px;
+            background: rgba(255, 255, 255, .86);
+            border: 1.5px solid #fff;
+            box-shadow: 0 10px 22px rgba(110, 96, 180, .09);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            min-height: 190px;
+            cursor: pointer;
+            transition: transform .18s var(--ease), box-shadow .2s;
+        }
+
+        .court-slot:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 28px rgba(110, 96, 180, .16)
+        }
+
+        .court-slot.winner {
+            background: linear-gradient(145deg, #fff4d8, #fff);
+            border-color: rgba(232, 162, 60, .35)
+        }
+
+        .court-slot.assigned {
+            border-color: var(--violet);
+            box-shadow: 0 0 0 3px rgba(124, 92, 255, .14)
+        }
+
+        .court-title {
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: .14em;
+            text-transform: uppercase;
+            color: var(--muted)
+        }
+
+        .court-slot.winner .court-title {
+            color: #9a6210
+        }
+
+        .court-picked {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 4px
+        }
+
+        .court-picked img {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #fff;
+            box-shadow: 0 4px 10px rgba(92, 78, 160, .14)
+        }
+
+        .court-picked strong {
+            display: block;
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--ink)
+        }
+
+        .court-picked span {
+            display: block;
+            font-size: 10.5px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-top: 1px
+        }
+
+        .court-pick-btn {
+            margin-top: auto;
+            height: 34px;
+            border-radius: 999px;
+            background: var(--violet-deep);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            box-shadow: 0 6px 14px rgba(46, 33, 104, .22);
+        }
+
+        .outcome-preview {
+            border-radius: 24px;
+            padding: 18px;
+            background: linear-gradient(145deg, #271d54, #3a2a78);
+            color: #fff;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 16px 36px rgba(46, 33, 104, .24);
+        }
+
+        .outcome-preview::before {
+            content: "";
+            position: absolute;
+            inset: -40% -20% auto auto;
+            width: 220px;
+            height: 220px;
+            background: radial-gradient(circle, rgba(255, 184, 217, .32), transparent 65%);
+            pointer-events: none
+        }
+
+        .outcome-preview .k {
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: .14em;
+            text-transform: uppercase;
+            color: #ffdf9e;
+            position: relative;
+            z-index: 1
+        }
+
+        .outcome-preview h3 {
+            font-family: var(--font-display);
+            font-size: 22px;
+            font-weight: 800;
+            margin-top: 4px;
+            position: relative;
+            z-index: 1
+        }
+
+        .outcome-preview p {
+            font-size: 11px;
+            color: rgba(255, 255, 255, .72);
+            margin-top: 6px;
+            position: relative;
+            z-index: 1
+        }
+
+        .preview-rows {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-top: 12px;
+            position: relative;
+            z-index: 1
+        }
+
+        .preview-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 10px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, .1);
+            border: 1px solid rgba(255, 255, 255, .18)
+        }
+
+        .preview-row img {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            object-fit: cover
+        }
+
+        .preview-row strong {
+            flex: 1;
+            font-size: 11.5px;
+            font-weight: 800
+        }
+
+        .preview-row span {
+            font-size: 9.5px;
+            font-weight: 800;
+            color: #ffdf9e;
+            letter-spacing: .08em;
+            text-transform: uppercase
+        }
+
+        /* ============ COMPLETE VIEW ============ */
+        .complete-hero {
+            border-radius: 28px;
+            padding: 28px;
+            text-align: center;
+            background: linear-gradient(145deg, #271d54, #3a2a78);
+            color: #fff;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 20px 44px rgba(46, 33, 104, .28);
+        }
+
+        .complete-hero::before {
+            content: "";
+            position: absolute;
+            inset: -40% -20% auto auto;
+            width: 320px;
+            height: 320px;
+            background: radial-gradient(circle, rgba(255, 184, 217, .3), transparent 65%);
+            pointer-events: none
+        }
+
+        .complete-orb {
+            width: 76px;
+            height: 76px;
+            border-radius: 50%;
+            margin: 0 auto 12px;
+            background: linear-gradient(145deg, #ffd37a, #e8a23c);
+            color: #2e1b04;
+            display: grid;
+            place-items: center;
+            box-shadow: 0 14px 30px rgba(232, 162, 60, .36);
+            position: relative;
+            z-index: 1
+        }
+
+        .complete-orb i[data-lucide] {
+            width: 34px;
+            height: 34px;
+            stroke-width: 2.2
+        }
+
+        .complete-hero h2 {
+            font-family: var(--font-display);
+            font-size: 26px;
+            font-weight: 800;
+            position: relative;
+            z-index: 1
+        }
+
+        .complete-hero p {
+            font-size: 12.5px;
+            color: rgba(255, 255, 255, .75);
+            margin-top: 6px;
+            position: relative;
+            z-index: 1;
+            max-width: 440px;
+            margin-left: auto;
+            margin-right: auto
+        }
+
+        .complete-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 18px;
+            position: relative;
+            z-index: 1;
+            max-width: 540px;
+            margin-left: auto;
+            margin-right: auto
+        }
+
+        .cs-item {
+            padding: 12px;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, .1);
+            border: 1px solid rgba(255, 255, 255, .18)
+        }
+
+        .cs-item .n {
+            font-family: var(--font-display);
+            font-size: 22px;
+            font-weight: 800
+        }
+
+        .cs-item .l {
+            font-size: 9.5px;
+            font-weight: 700;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, .72);
+            margin-top: 3px
+        }
+
+        .audit-mini {
+            border-radius: 22px;
+            background: rgba(255, 255, 255, .86);
+            border: 1.5px solid #fff;
+            box-shadow: 0 10px 22px rgba(110, 96, 180, .09);
+            padding: 16px;
+        }
+
+        .audit-mini h3 {
+            font-family: var(--font-display);
+            font-size: 17px;
+            font-weight: 800;
+            margin-bottom: 10px
+        }
+
+        .audit-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 8px 0;
+            border-bottom: 1px dashed var(--line);
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--ink-soft);
+        }
+
+        .audit-row:last-child {
+            border-bottom: 0
+        }
+
+        .audit-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--violet);
+            margin-top: 4px;
+            flex: 0 0 8px;
+            box-shadow: 0 0 0 3px rgba(124, 92, 255, .15)
+        }
+
+        .audit-row .time {
+            margin-left: auto;
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--faint);
+            white-space: nowrap
+        }
+
+        /* ============ OPERATIONS VIEW ============ */
+        .ops-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px
+        }
+
+        .ops-card {
+            border-radius: 22px;
+            background: rgba(255, 255, 255, .86);
+            border: 1.5px solid #fff;
+            box-shadow: 0 10px 22px rgba(110, 96, 180, .09);
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .ops-card h3 {
+            font-family: var(--font-display);
+            font-size: 16px;
+            font-weight: 800
+        }
+
+        .ops-card .sub {
+            font-size: 10.5px;
+            font-weight: 600;
+            color: var(--muted)
+        }
+
+        .ticket {
+            padding: 11px 12px;
+            border-radius: 14px;
+            background: #f6f4ff;
+            border: 1px solid #fff;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .ticket strong {
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--ink)
+        }
+
+        .ticket p {
+            font-size: 11.5px;
+            color: var(--ink-soft);
+            line-height: 1.45
+        }
+
+        .ticket.resolved {
+            background: #e9fbf3;
+            border-color: rgba(52, 179, 138, .22)
+        }
+
+        .arrival-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 10px;
+            border-radius: 14px;
+            background: #f6f4ff;
+            border: 1px solid #fff;
+            transition: all .16s;
+        }
+
+        .arrival-row.checked {
+            background: #e9fbf3;
+            border-color: rgba(52, 179, 138, .22)
+        }
+
+        .arrival-row img {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 1.5px solid #fff
+        }
+
+        .arrival-row .nm {
+            flex: 1;
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--ink)
+        }
+
+        .arrival-row .cd {
+            font-size: 9.5px;
+            font-weight: 700;
+            color: var(--muted);
+            margin-top: 1px
+        }
+
+        .arrival-btn {
+            height: 30px;
+            padding: 0 11px;
+            border-radius: 999px;
+            background: var(--violet-deep);
+            color: #fff;
+            font-size: 10.5px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .arrival-btn.done {
+            background: #e9fbf3;
+            color: #1f8a64
+        }
+
+        .arrival-btn i[data-lucide] {
+            width: 11px;
+            height: 11px
+        }
+
+        /* ============ MODALS ============ */
+        .modal-scrim {
+            position: fixed;
+            inset: 0;
+            z-index: 150;
+            display: grid;
+            place-items: center;
+            padding: 20px;
+            background: rgba(46, 33, 104, .32);
+            backdrop-filter: blur(8px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .24s ease;
+        }
+
+        .modal-scrim.open {
+            opacity: 1;
+            pointer-events: auto
+        }
+
+        .modal {
+            width: min(440px, 100%);
+            border-radius: 30px;
+            padding: 24px;
+            background: rgba(255, 255, 255, .96);
+            border: 1.5px solid #fff;
+            box-shadow: 0 30px 80px rgba(46, 33, 104, .34);
+            transform: scale(.93);
+            opacity: 0;
+            transition: transform .34s var(--ease), opacity .22s ease;
+            text-align: center;
+        }
+
+        .modal-scrim.open .modal {
+            transform: scale(1);
+            opacity: 1
+        }
+
+        .modal-orb {
+            width: 66px;
+            height: 66px;
+            border-radius: 50%;
+            margin: 0 auto 14px;
+            display: grid;
+            place-items: center;
+            color: #fff;
+            background: linear-gradient(145deg, #7c5cff, #5fd4ff);
+            box-shadow: 0 14px 30px rgba(124, 92, 255, .32);
+        }
+
+        .modal-orb.success {
+            background: linear-gradient(145deg, #4fd8b2, #2fa581);
+            box-shadow: 0 14px 30px rgba(47, 165, 129, .32)
+        }
+
+        .modal-orb.gold {
+            background: linear-gradient(145deg, #ffd37a, #e8a23c);
+            color: #2e1b04
+        }
+
+        .modal-orb i[data-lucide] {
+            width: 30px;
+            height: 30px;
+            stroke-width: 2.2
+        }
+
+        .modal h3 {
+            font-family: var(--font-display);
+            font-size: 22px;
+            font-weight: 800;
+            line-height: 1.15
+        }
+
+        .modal p {
+            font-size: 12.5px;
+            line-height: 1.55;
+            color: var(--muted);
+            margin: 8px 0 18px
+        }
+
+        .modal-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 9px
+        }
+
+        .modal-actions.single {
+            grid-template-columns: 1fr
+        }
+
+        /* Pick finalist modal */
+        .pick-list {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            text-align: left;
+            margin-bottom: 14px;
+            max-height: 340px;
+            overflow-y: auto
+        }
+
+        .pick-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 14px;
+            background: #f6f4ff;
+            border: 1px solid #fff;
+            cursor: pointer;
+            transition: all .15s;
+        }
+
+        .pick-item:hover {
+            background: var(--violet-soft);
+            border-color: rgba(124, 92, 255, .28)
+        }
+
+        .pick-item img {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 1.5px solid #fff
+        }
+
+        .pick-item .nm {
+            flex: 1;
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--ink)
+        }
+
+        .pick-item .sc {
+            font-family: var(--font-display);
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--violet-deep);
+            font-variant-numeric: tabular-nums
+        }
+
+        /* ============ TOASTS ============ */
+        .toast-stack {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 200;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            align-items: flex-end;
+            pointer-events: none;
+            max-width: 360px
+        }
+
+        .toast {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 11px 15px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, .95);
+            backdrop-filter: blur(16px);
+            border: 1.5px solid #fff;
+            box-shadow: 0 16px 36px rgba(46, 33, 104, .26);
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ink);
+            pointer-events: auto;
+            transform: translateX(30px);
+            opacity: 0;
+            transition: all .35s var(--ease);
+            max-width: 100%;
+        }
+
+        .toast.show {
+            transform: translateX(0);
+            opacity: 1
+        }
+
+        .toast .orb {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            flex: 0 0 30px;
+            display: grid;
+            place-items: center;
+            color: #fff
+        }
+
+        .toast .orb i[data-lucide] {
+            width: 14px;
+            height: 14px
+        }
+
+        .toast.success .orb {
+            background: linear-gradient(145deg, #4fd8b2, #2fa581)
+        }
+
+        .toast.info .orb {
+            background: linear-gradient(145deg, #8b6dff, #5fd4ff)
+        }
+
+        .toast.warn .orb {
+            background: linear-gradient(145deg, #ffd37a, #e8a23c)
+        }
+
+        .toast.err .orb {
+            background: linear-gradient(145deg, #ff8f9f, #e4647a)
+        }
+
+        .toast .msg {
+            flex: 1;
+            line-height: 1.35
+        }
+
+        .toast .x {
+            color: var(--faint);
+            display: grid;
+            place-items: center
+        }
+
+        .toast .x i[data-lucide] {
+            width: 14px;
+            height: 14px
+        }
+
+        /* ============ RESPONSIVE ============ */
+        @media (max-width:1100px) {
+            .app-frame {
+                grid-template-columns: 1fr
+            }
+
+            .side-nav {
+                position: static;
+                max-height: none;
+                display: flex;
+                flex-direction: row;
+                flex-wrap: wrap;
+                padding: 14px 16px;
+                gap: 12px;
+                border-right: 0;
+                border-bottom: 1px solid rgba(255, 255, 255, .85);
+            }
+
+            .brand {
+                width: 100%
+            }
+
+            .prog-section {
+                flex: 1;
+                min-width: 240px
+            }
+
+            .qnav {
+                flex-direction: row;
+                flex-wrap: wrap;
+                gap: 6px;
+                padding: 0
+            }
+
+            .reset-row {
+                margin-top: 0;
+                margin-left: auto;
+                padding: 0;
+                width: auto
+            }
+
+            .main {
+                padding: 16px
+            }
+
+            .kpi-row {
+                grid-template-columns: repeat(2, 1fr)
+            }
+
+            .selection-layout {
+                grid-template-columns: 1fr
+            }
+
+            .court-grid {
+                grid-template-columns: 1fr
+            }
+
+            .ops-grid {
+                grid-template-columns: 1fr
+            }
+        }
+
+        @media (max-width:800px) {
+            .q-row {
+                grid-template-columns: 38px minmax(0, 1fr) auto
+            }
+
+            .q-sla,
+            .q-blocker {
+                display: none
+            }
+
+            .evidence-grid {
+                grid-template-columns: 1fr
+            }
+
+            .frame-grid {
+                grid-template-columns: 1fr 1fr
+            }
+
+            .frame-preview {
+                grid-template-columns: 1fr
+            }
+
+            .payment-grid {
+                grid-template-columns: 1fr
+            }
+        }
+
+        @media (max-width:520px) {
+            body {
+                padding: 12px
+            }
+
+            .app-frame {
+                border-radius: 28px
+            }
+
+            .complete-stats {
+                grid-template-columns: 1fr
+            }
+
+            .action-row {
+                flex-direction: column
+            }
+
+            .action-row .btn {
+                width: 100%
+            }
+        }
+
+        @media (prefers-reduced-motion:reduce) {
+
+            *,
+            *::before,
+            *::after {
+                animation-duration: .001ms !important;
+                transition-duration: .001ms !important
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="app-frame">
+        <!-- ============ SIDEBAR ============ -->
+        <aside class="side-nav">
+            <div class="brand">
+                <div class="brand-dot">MK</div>
+                <div>
+                    <strong>Miss Karnataka</strong>
+                    <span>Organizer Portal</span>
+                </div>
+            </div>
+
+            <div class="prog-section">
+                <div class="prog-title">Workflow progress</div>
+                <div class="prog-list" id="progList"></div>
+            </div>
+
+            <div class="qnav" id="qnav">
+                <button class="qnav-item active" data-view="triage">
+                    <i data-lucide="layout-grid"></i> Command Center
+                </button>
+                <button class="qnav-item" data-view="selection" id="qnavSelection">
+                    <i data-lucide="trophy"></i> Selection Studio
+                    <span class="lock" id="lockSelection"><i data-lucide="lock"></i></span>
+                </button>
+                <button class="qnav-item" data-view="outcome" id="qnavOutcome">
+                    <i data-lucide="crown"></i> Final Outcome
+                    <span class="lock" id="lockOutcome"><i data-lucide="lock"></i></span>
+                </button>
+                <button class="qnav-item" data-view="operations">
+                    <i data-lucide="bell-ring"></i> Operations Desk
+                </button>
+            </div>
+
+            <div class="reset-row">
+                <button class="btn-reset" onclick="resetDemo()">
+                    <i data-lucide="rotate-ccw"></i> Reset demo
+                </button>
+            </div>
+        </aside>
+
+        <!-- ============ MAIN ============ -->
+        <main class="main">
+            <header class="topbar">
+                <div class="top-title">
+                    <h1 id="topTitle">Command Center</h1>
+                    <span id="topSub">Day 1 · Pageant Management · Wed 16 Dec 2026</span>
+                </div>
+                <div class="top-right">
+                    <div class="day-chip"><i data-lucide="calendar"></i> <span id="dayChip">Day 1 of 3</span></div>
+                    <div class="top-avatar">AR</div>
+                </div>
+            </header>
+
+            <div class="next-action" id="nextAction"></div>
+
+            <div class="view-container" id="viewContainer"></div>
+        </main>
+    </div>
+
+    <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+    <div class="modal-scrim" id="modalScrim">
+        <div class="modal" id="modalBody"></div>
+    </div>
+
+    <script>
+        /* ============================================================
+           DATA
+           ============================================================ */
+        const AV = [
+            'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=400&auto=format&fit=crop',
+            'https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=400&auto=format&fit=crop',
+            'https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=400&auto=format&fit=crop',
+            'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?q=80&w=400&auto=format&fit=crop',
+            'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=400&auto=format&fit=crop',
+            'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?q=80&w=400&auto=format&fit=crop'
+        ];
+
+        const PORTFOLIO_IMGS = [
+            'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=600&auto=format&fit=crop',
+            'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=600&auto=format&fit=crop',
+            'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?q=80&w=600&auto=format&fit=crop',
+            'https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=600&auto=format&fit=crop'
+        ];
+
+        const KYC_REASONS = [
+            { key: 'blurry', label: 'Blurry image', text: 'The uploaded document image is blurry. Please re-upload a sharper, flat-lay photo with all four corners visible.' },
+            { key: 'mismatch', label: 'Name mismatch', text: 'The name on the document does not match the application. Please upload a corrected document or a valid affidavit.' },
+            { key: 'expired', label: 'Expired ID', text: 'The document appears to be expired. Please upload a valid, unexpired government ID.' },
+            { key: 'missing', label: 'Back side missing', text: 'The back side of the document is missing. Please upload both front and back sides.' }
+        ];
+
+        const FRAME_REASONS = [
+            { key: 'lighting', label: 'Harsh lighting', text: 'Harsh or uneven lighting on the subject. Please re-upload with soft, balanced editorial lighting.' },
+            { key: 'crop', label: 'Tight crop', text: 'The frame is cropped too tightly. Please upload the original wider composition.' },
+            { key: 'resolution', label: 'Low resolution', text: 'The image resolution is too low. Please upload a sharper, high-resolution frame.' }
+        ];
+
+        /* Initial contestant state */
+        const INITIAL_CONTESTANTS = {
+            ananya: {
+                id: 'ananya', name: 'Ananya Sharma', code: 'MK27-811FFB', avatar: AV[0],
+                district: 'Bengaluru Urban', age: 24,
+                kyc: { status: 'action_required', note: 'Aadhaar back side is blurry', docType: 'Aadhaar Card', masked: 'XXXX XXXX 4821', sla: '2d 4h' },
+                portfolio: {
+                    frames: [
+                        { id: 'f1', img: PORTFOLIO_IMGS[0], status: 'approved', note: '' },
+                        { id: 'f2', img: PORTFOLIO_IMGS[1], status: 'pending', note: '' },
+                        { id: 'f3', img: PORTFOLIO_IMGS[2], status: 'approved', note: '' },
+                        { id: 'f4', img: PORTFOLIO_IMGS[3], status: 'pending', note: '' }
+                    ]
+                },
+                payment: { amount: 0, status: 'waived', method: 'Free entry waiver' }
+            },
+            priya: {
+                id: 'priya', name: 'Priya Desai', code: 'MK27-4C21A9', avatar: AV[2],
+                district: 'Mysuru', age: 23,
+                kyc: { status: 'verified', note: '', docType: 'Aadhaar Card', masked: 'XXXX XXXX 9042', sla: 'Done' },
+                portfolio: {
+                    frames: [
+                        { id: 'f1', img: PORTFOLIO_IMGS[1], status: 'approved', note: '' },
+                        { id: 'f2', img: PORTFOLIO_IMGS[0], status: 'approved', note: '' },
+                        { id: 'f3', img: PORTFOLIO_IMGS[3], status: 'approved', note: '' },
+                        { id: 'f4', img: PORTFOLIO_IMGS[2], status: 'approved', note: '' }
+                    ]
+                },
+                payment: { amount: 1500, status: 'pending', method: 'UPI' }
+            },
+            tara: {
+                id: 'tara', name: 'Tara Shetty', code: 'MK27-8A09C5', avatar: AV[1],
+                district: 'Mangaluru', age: 25,
+                kyc: { status: 'verified', note: '', docType: 'Aadhaar Card', masked: 'XXXX XXXX 6624', sla: 'Done' },
+                portfolio: {
+                    frames: [
+                        { id: 'f1', img: PORTFOLIO_IMGS[3], status: 'approved', note: '' },
+                        { id: 'f2', img: PORTFOLIO_IMGS[0], status: 'approved', note: '' },
+                        { id: 'f3', img: PORTFOLIO_IMGS[1], status: 'approved', note: '' },
+                        { id: 'f4', img: PORTFOLIO_IMGS[2], status: 'approved', note: '' }
+                    ]
+                },
+                payment: { amount: 1500, status: 'paid', method: 'UPI' }
+            },
+            sneha: {
+                id: 'sneha', name: 'Sneha Kulkarni', code: 'MK27-9E77D0', avatar: AV[4],
+                district: 'Hubballi', age: 22,
+                kyc: { status: 'verified', note: '', docType: 'Aadhaar Card', masked: 'XXXX XXXX 3310', sla: 'Done' },
+                portfolio: {
+                    frames: [
+                        { id: 'f1', img: PORTFOLIO_IMGS[4], status: 'approved', note: '' },
+                        { id: 'f2', img: PORTFOLIO_IMGS[1], status: 'reupload', note: 'Frame 2 has harsh backlighting. Request a balanced portrait.' },
+                        { id: 'f3', img: PORTFOLIO_IMGS[2], status: 'pending', note: '' },
+                        { id: 'f4', img: PORTFOLIO_IMGS[3], status: 'approved', note: '' }
+                    ]
+                },
+                payment: { amount: 0, status: 'waived', method: 'Free entry waiver' }
+            },
+            meera: {
+                id: 'meera', name: 'Meera Nair', code: 'MK27-2B45F1', avatar: AV[3],
+                district: 'Bengaluru Urban', age: 25,
+                kyc: { status: 'action_required', note: 'Name on Aadhaar differs from application', docType: 'Aadhaar Card', masked: 'XXXX XXXX 9042', sla: '3d 1h' },
+                portfolio: {
+                    frames: [
+                        { id: 'f1', img: PORTFOLIO_IMGS[2], status: 'approved', note: '' },
+                        { id: 'f2', img: PORTFOLIO_IMGS[3], status: 'approved', note: '' },
+                        { id: 'f3', img: PORTFOLIO_IMGS[4], status: 'approved', note: '' },
+                        { id: 'f4', img: PORTFOLIO_IMGS[5] || PORTFOLIO_IMGS[0], status: 'approved', note: '' }
+                    ]
+                },
+                payment: { amount: 0, status: 'waived', method: 'Free entry waiver' }
+            }
+        };
+
+        /* ============================================================
+           STATE
+           ============================================================ */
+        let state;
+
+        function freshState() {
+            return {
+                view: 'triage',
+                tab: 'kyc', // dossier tab
+                contestantId: null,
+                contestants: JSON.parse(JSON.stringify(INITIAL_CONTESTANTS)),
+                selection: {
+                    scores: {}, // id -> { stagePresence, portfolio, communication, brandFit }
+                    published: false
+                },
+                outcome: {
+                    winner: null,
+                    runnersUp: [null, null]
+                },
+                support: {
+                    tickets: [
+                        { id: 't1', name: 'Kavya Reddy', code: 'MK27-7A10C3', avatar: AV[5], question: 'Can I change my audition slot from 11:00 AM to the afternoon?', status: 'open', reply: null }
+                    ]
+                },
+                arrivals: {
+                    list: [
+                        { id: 'tara', name: 'Tara Shetty', code: 'MK27-8A09C5', avatar: AV[1], checkedIn: false },
+                        { id: 'ananya', name: 'Ananya Sharma', code: 'MK27-811FFB', avatar: AV[0], checkedIn: false },
+                        { id: 'priya', name: 'Priya Desai', code: 'MK27-4C21A9', avatar: AV[2], checkedIn: false }
+                    ]
+                },
+                audit: []
+            };
+        }
+
+        /* ============================================================
+           HELPERS
+           ============================================================ */
+        const $ = s => document.querySelector(s);
+        const $$ = s => Array.from(document.querySelectorAll(s));
+
+        function addAudit(action, tone = 'info') {
+            state.audit.unshift({
+                action,
+                tone,
+                time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
+            });
+            if (state.audit.length > 20) state.audit = state.audit.slice(0, 20);
+        }
+
+        function toast(msg, tone = 'info') {
+            const stack = $('#toastStack');
+            const icons = { success: 'check', info: 'info', warn: 'alert-triangle', err: 'x' };
+            const el = document.createElement('div');
+            el.className = `toast ${tone}`;
+            el.innerHTML = `
+    <span class="orb"><i data-lucide="${icons[tone] || 'info'}"></i></span>
+    <span class="msg">${msg}</span>
+    <button class="x" aria-label="Dismiss"><i data-lucide="x"></i></button>
+  `;
+            stack.appendChild(el);
+            lucide.createIcons();
+            requestAnimationFrame(() => el.classList.add('show'));
+            const remove = () => { el.classList.remove('show'); setTimeout(() => el.remove(), 350); };
+            el.querySelector('.x').addEventListener('click', remove);
+            setTimeout(remove, 3000);
+        }
+
+        function contestantReady(c) {
+            return c.kyc.status === 'verified' && c.portfolio.frames.every(f => f.status === 'approved') && (c.payment.status === 'paid' || c.payment.status === 'waived');
+        }
+
+        function contestantStatus(c) {
+            if (contestantReady(c)) return { key: 'ready', label: 'VERIFIED', tone: 'ok' };
+            if (c.kyc.status === 'action_required') return { key: 'kyc', label: 'KYC ACTION', tone: 'warn' };
+            if (c.kyc.status === 'waiting') return { key: 'waiting', label: 'WAITING', tone: 'dim' };
+            if (c.portfolio.frames.some(f => f.status === 'pending' || f.status === 'reupload')) return { key: 'portfolio', label: 'PORTFOLIO', tone: 'warn' };
+            if (c.payment.status === 'pending') return { key: 'payment', label: 'PAYMENT', tone: 'violet' };
+            return { key: 'unknown', label: 'IN REVIEW', tone: 'dim' };
+        }
+
+        function contestantBlocker(c) {
+            if (c.kyc.status === 'action_required') return c.kyc.note || 'KYC needs attention';
+            if (c.kyc.status === 'waiting') return 'Waiting on contestant re-upload';
+            const pending = c.portfolio.frames.find(f => f.status === 'pending' || f.status === 'reupload');
+            if (pending) return pending.note || 'Portfolio frame needs review';
+            if (c.payment.status === 'pending') return '₹' + c.payment.amount.toLocaleString('en-IN') + ' payment pending';
+            return 'Fully verified · ready for selection';
+        }
+
+        function contestantWorkflowStage(c) {
+            if (c.kyc.status !== 'verified') return 'kyc';
+            if (!c.portfolio.frames.every(f => f.status === 'approved')) return 'portfolio';
+            if (c.payment.status === 'pending') return 'payment';
+            return null; // all done
+        }
+
+        function contestantsReady() {
+            return Object.values(state.contestants).filter(contestantReady);
+        }
+
+        function weightedScore(s) {
+            if (!s) return 0;
+            const raw = (s.stagePresence || 0) * 0.30 + (s.portfolio || 0) * 0.25 + (s.communication || 0) * 0.25 + (s.brandFit || 0) * 0.20;
+            return Math.round(raw * 10);
+        }
+
+        function allFinalistsScored() {
+            const ready = contestantsReady();
+            if (!ready.length) return false;
+            return ready.every(c => {
+                const s = state.selection.scores[c.id];
+                return s && s.stagePresence > 0 && s.portfolio > 0 && s.communication > 0 && s.brandFit > 0;
+            });
+        }
+
+        /* ============================================================
+           WORKFLOW PROGRESS / LOCKS
+           ============================================================ */
+        function workflowProgress() {
+            const total = Object.keys(state.contestants).length;
+            const ready = contestantsReady().length;
+            const kyc = Object.values(state.contestants).filter(c => c.kyc.status === 'verified').length;
+            const portfolio = Object.values(state.contestants).filter(c => c.portfolio.frames.every(f => f.status === 'approved')).length;
+            const payment = Object.values(state.contestants).filter(c => c.payment.status === 'paid' || c.payment.status === 'waived').length;
+            return {
+                kyc, portfolio, payment,
+                ready, total,
+                selectionUnlocked: ready >= 3,
+                outcomeUnlocked: allFinalistsScored(),
+                outcomePublished: state.outcome.winner && state.outcome.runnersUp[0] && state.outcome.runnersUp[1]
+            };
+        }
+
+        /* ============================================================
+           RENDER: SIDEBAR PROGRESS
+           ============================================================ */
+        function renderProg() {
+            const p = workflowProgress();
+            const items = [
+                { key: 'kyc', label: 'Identity (KYC)', count: `${p.kyc}/${p.total}`, done: p.kyc === p.total, active: p.kyc > 0 && p.kyc < p.total },
+                { key: 'portfolio', label: 'Portfolio', count: `${p.portfolio}/${p.total}`, done: p.portfolio === p.total, active: p.portfolio > 0 && p.portfolio < p.total },
+                { key: 'payment', label: 'Payment', count: `${p.payment}/${p.total}`, done: p.payment === p.total, active: p.payment > 0 && p.payment < p.total },
+                { key: 'selection', label: 'Selection', count: `${Object.keys(state.selection.scores).filter(id => weightedScore(state.selection.scores[id]) > 0).length}/${p.ready}`, done: p.outcomeUnlocked, active: p.selectionUnlocked && !p.outcomeUnlocked },
+                { key: 'outcome', label: 'Outcome', count: p.outcomePublished ? '✓' : '—', done: p.outcomePublished, active: p.outcomeUnlocked && !p.outcomePublished }
+            ];
+
+            $('#progList').innerHTML = items.map(it => `
+    <div class="prog-item ${it.done ? 'done' : ''} ${it.active ? 'active' : ''}">
+      <span class="prog-bullet">${it.done ? '<i data-lucide="check" style="width:10px;height:10px"></i>' : it.active ? '<i data-lucide="clock" style="width:10px;height:10px"></i>' : '·'}</span>
+      <span>${it.label}</span>
+      <span class="count">${it.count}</span>
+    </div>
+  `).join('');
+
+            // Lock nav items
+            const p2 = workflowProgress();
+            const selLock = $('#lockSelection');
+            const outLock = $('#lockOutcome');
+            selLock.style.display = p2.selectionUnlocked ? 'none' : 'inline';
+            outLock.style.display = p2.outcomeUnlocked ? 'none' : 'inline';
+            $('#qnavSelection').classList.toggle('locked', !p2.selectionUnlocked);
+            $('#qnavOutcome').classList.toggle('locked', !p2.outcomeUnlocked);
+
+            lucide.createIcons();
+        }
+
+        /* ============================================================
+           RENDER: NEXT ACTION BANNER
+           ============================================================ */
+        function renderNextAction() {
+            const p = workflowProgress();
+            const banner = $('#nextAction');
+            let icon = 'sparkles', kicker = 'NEXT ACTION', title = '', sub = '', btnLabel = '', btnAction = '';
+
+            // Priority 1: publish outcome
+            if (p.outcomeUnlocked && !p.outcomePublished) {
+                icon = 'crown'; kicker = 'READY TO PUBLISH';
+                title = 'Assign final court and publish outcome';
+                sub = 'All finalists are scored. Pick winner & runners-up.';
+                btnLabel = 'Open Outcome Studio'; btnAction = `navigate('outcome')`;
+            }
+            // Priority 2: selection
+            else if (p.selectionUnlocked && !p.outcomeUnlocked) {
+                const scored = Object.keys(state.selection.scores).filter(id => weightedScore(state.selection.scores[id]) > 0).length;
+                const remaining = p.ready - scored;
+                if (remaining > 0) {
+                    icon = 'trophy'; kicker = 'SELECTION';
+                    title = `Score ${remaining} more finalist${remaining > 1 ? 's' : ''}`;
+                    sub = `Weighted scores auto-calculate across 4 criteria.`;
+                    btnLabel = 'Open Selection Studio'; btnAction = `navigate('selection')`;
+                }
+            }
+            // Priority 3: an active contestant work
+            else if (p.ready < 3) {
+                // Find next unready contestant
+                const next = Object.values(state.contestants).find(c => !contestantReady(c) && c.kyc.status !== 'waiting');
+                if (next) {
+                    const stage = contestantWorkflowStage(next);
+                    icon = stage === 'kyc' ? 'scan-face' : stage === 'portfolio' ? 'images' : 'wallet';
+                    kicker = stage === 'kyc' ? 'IDENTITY REVIEW' : stage === 'portfolio' ? 'PORTFOLIO REVIEW' : 'PAYMENT';
+                    title = `Work on ${next.name}'s ${stage === 'kyc' ? 'KYC' : stage === 'portfolio' ? 'portfolio' : 'payment'}`;
+                    sub = contestantBlocker(next);
+                    btnLabel = 'Open Dossier'; btnAction = `openContestant('${next.id}')`;
+                }
+            }
+            // All done
+            if (!title && p.outcomePublished) {
+                banner.classList.add('done');
+                icon = 'check-circle-2'; kicker = 'DAY COMPLETE';
+                title = 'You finished everything for today';
+                sub = 'All contestants verified and final court published.';
+                btnLabel = 'View Summary'; btnAction = `navigate('complete')`;
+            }
+
+            banner.classList.toggle('done', p.outcomePublished && !title);
+            banner.innerHTML = `
+    <span class="next-icon"><i data-lucide="${icon}"></i></span>
+    <div class="next-copy">
+      <div class="k">${kicker}</div>
+      <strong>${title || 'Nothing pending'}</strong>
+      <span>${sub}</span>
+    </div>
+    ${btnLabel ? `<button class="next-btn" onclick="${btnAction}">${btnLabel} <i data-lucide="arrow-right"></i></button>` : ''}
+  `;
+            lucide.createIcons();
+        }
+
+        /* ============================================================
+           RENDER: TRIAGE VIEW
+           ============================================================ */
+        function renderTriage() {
+            $('#topTitle').textContent = 'Command Center';
+            $('#topSub').textContent = 'Day 1 · Pageant Management · Wed 16 Dec 2026';
+
+            const contestants = Object.values(state.contestants);
+            const ready = contestantsReady().length;
+            const pendingKyc = contestants.filter(c => c.kyc.status !== 'verified').length;
+            const pendingPayment = contestants.filter(c => c.payment.status === 'pending').length;
+
+            // Priority queue: any contestant not ready and not waiting
+            const queue = contestants
+                .filter(c => !contestantReady(c) && c.kyc.status !== 'waiting')
+                .sort((a, b) => {
+                    // KYC action first, then portfolio, then payment
+                    const order = { kyc: 0, portfolio: 1, payment: 2 };
+                    return order[contestantWorkflowStage(a)] - order[contestantWorkflowStage(b)];
+                });
+
+            const readyList = contestants.filter(contestantReady);
+
+            const html = `
+    <section class="kpi-row">
+      <div class="kpi-card k1">
+        <div class="kpi-top"><span class="kpi-icon"><i data-lucide="users"></i></span><i data-lucide="check" style="width:16px;height:16px;opacity:.7"></i></div>
+        <div class="kpi-num">${ready}</div>
+        <div class="kpi-label">Fully verified</div>
+        <div class="kpi-sub">of ${contestants.length} contestants</div>
+      </div>
+      <div class="kpi-card k2">
+        <div class="kpi-top"><span class="kpi-icon"><i data-lucide="scan-face"></i></span><i data-lucide="alert-triangle" style="width:16px;height:16px;opacity:.7"></i></div>
+        <div class="kpi-num">${pendingKyc}</div>
+        <div class="kpi-label">KYC pending</div>
+        <div class="kpi-sub">needs identity review</div>
+      </div>
+      <div class="kpi-card k3">
+        <div class="kpi-top"><span class="kpi-icon"><i data-lucide="wallet"></i></span><i data-lucide="clock" style="width:16px;height:16px;opacity:.7"></i></div>
+        <div class="kpi-num">${pendingPayment}</div>
+        <div class="kpi-label">Payment pending</div>
+        <div class="kpi-sub">₹1,500 in queue</div>
+      </div>
+      <div class="kpi-card k4">
+        <div class="kpi-top"><span class="kpi-icon"><i data-lucide="bell-ring"></i></span><i data-lucide="sparkles" style="width:16px;height:16px;opacity:.7"></i></div>
+        <div class="kpi-num">${state.support.tickets.filter(t => t.status === 'open').length}</div>
+        <div class="kpi-label">Open tickets</div>
+        <div class="kpi-sub">support desk</div>
+      </div>
+    </section>
+
+    <div class="queue-panel">
+      <div class="queue-head">
+        <h2>Needs attention <span class="cnt">${queue.length}</span></h2>
+        <span class="hint">Click any contestant to open their dossier</span>
+      </div>
+      ${queue.length ? queue.map(c => {
+                const st = contestantStatus(c);
+                const stage = contestantWorkflowStage(c);
+                const sla = c.kyc.sla || '';
+                const breach = sla.includes('d') && parseInt(sla) >= 2;
+                return `
+          <div class="q-row" onclick="openContestant('${c.id}')">
+            <img class="q-avatar" src="${c.avatar}" alt="${c.name}" />
+            <div>
+              <div class="q-name">${c.name}</div>
+              <div class="q-code">${c.code} · ${c.district}</div>
+            </div>
+            <div class="q-blocker">${contestantBlocker(c)}</div>
+            <span class="pill ${st.tone}">${st.label}</span>
+            <button class="q-cta">Work on ${stage === 'kyc' ? 'KYC' : stage === 'portfolio' ? 'Portfolio' : 'Payment'} <i data-lucide="arrow-right"></i></button>
+          </div>
+        `;
+            }).join('') : `
+        <div class="empty-state">
+          <div class="empty-orb"><i data-lucide="check"></i></div>
+          <strong style="display:block;font-size:14px;color:var(--ink);margin-bottom:6px">All caught up</strong>
+          No contestants need attention right now.
+        </div>
+      `}
+    </div>
+
+    ${readyList.length ? `
+      <div class="queue-panel">
+        <div class="queue-head">
+          <h2>Ready for selection <span class="cnt">${readyList.length}</span></h2>
+          <span class="hint">These contestants are fully verified</span>
+        </div>
+        ${readyList.map(c => {
+                const score = weightedScore(state.selection.scores[c.id]);
+                return `
+            <div class="q-row done" onclick="openContestant('${c.id}')">
+              <img class="q-avatar" src="${c.avatar}" alt="${c.name}" />
+              <div>
+                <div class="q-name">${c.name}</div>
+                <div class="q-code">${c.code} · ${c.district}</div>
+              </div>
+              <div class="q-blocker">Verified · ready for panel scoring</div>
+              <span class="pill ok">VERIFIED</span>
+              <button class="q-cta done">View dossier <i data-lucide="arrow-right"></i></button>
+            </div>
+          `;
+            }).join('')}
+      </div>
+    ` : ''}
+  `;
+
+            $('#viewContainer').innerHTML = html;
+            $('#viewContainer').className = 'view-container view-fade';
+            lucide.createIcons();
+        }
+
+        /* ============================================================
+           RENDER: DOSSIER VIEW
+           ============================================================ */
+        function openContestant(id) {
+            state.contestantId = id;
+            state.view = 'dossier';
+            const c = state.contestants[id];
+            const stage = contestantWorkflowStage(c);
+            state.tab = stage || 'kyc';
+            render();
+        }
+
+        function renderDossier() {
+            const c = state.contestants[state.contestantId];
+            if (!c) { navigate('triage'); return; }
+
+            $('#topTitle').textContent = c.name;
+            $('#topSub').textContent = `${c.code} · ${c.district} · ${c.age} years`;
+
+            const kycDone = c.kyc.status === 'verified';
+            const portfolioDone = c.portfolio.frames.every(f => f.status === 'approved');
+            const paymentDone = c.payment.status === 'paid' || c.payment.status === 'waived';
+
+            const tabs = [
+                { key: 'kyc', label: 'KYC & Identity', icon: 'scan-face', done: kycDone },
+                { key: 'portfolio', label: 'Portfolio', icon: 'images', done: portfolioDone },
+                { key: 'payment', label: 'Payment', icon: 'wallet', done: paymentDone }
+            ];
+
+            let panel = '';
+            if (state.tab === 'kyc') panel = renderKycPanel(c);
+            else if (state.tab === 'portfolio') panel = renderPortfolioPanel(c);
+            else if (state.tab === 'payment') panel = renderPaymentPanel(c);
+
+            const html = `
+    <div class="dossier-header">
+      <div class="dh-top">
+        <div class="dh-user">
+          <img src="${c.avatar}" alt="${c.name}" />
+          <div>
+            <h2>${c.name}</h2>
+            <div class="code">${c.code} · ${c.district} · ${c.age} yrs</div>
+            <div class="chips">
+              <span class="pill ${contestantReady(c) ? 'ok' : 'warn'}" style="background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.25)">${contestantStatus(c).label}</span>
+            </div>
+          </div>
+        </div>
+        <button class="dh-back" onclick="navigate('triage')"><i data-lucide="arrow-left"></i> Back to Command Center</button>
+      </div>
+      <div class="dossier-tabs">
+        ${tabs.map(t => `
+          <button class="d-tab ${state.tab === t.key ? 'active' : ''} ${t.done ? 'done' : ''}" onclick="switchTab('${t.key}')">
+            <i data-lucide="${t.icon}"></i> ${t.label}
+            ${t.done ? `<span class="dot"></span>` : ''}
+          </button>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="dossier-panel">${panel}</div>
+  `;
+
+            $('#viewContainer').innerHTML = html;
+            $('#viewContainer').className = 'view-container view-fade';
+            lucide.createIcons();
+        }
+
+        function switchTab(tab) {
+            state.tab = tab;
+            renderDossier();
+        }
+
+        /* ---------- KYC Panel ---------- */
+        function renderKycPanel(c) {
+            const done = c.kyc.status === 'verified';
+            const waiting = c.kyc.status === 'waiting';
+
+            if (done) {
+                return `
+      <div class="dp-head">
+        <div><h3>Identity verified</h3><div class="sub">All documents cleared by organizer review</div></div>
+        <span class="pill ok"><i data-lucide="check"></i> VERIFIED</span>
+      </div>
+      <div class="evidence-grid">
+        ${renderDocCard('Aadhaar Card · FRONT', c.kyc.masked, false)}
+        ${renderDocCard('Aadhaar Card · BACK', c.kyc.masked, true)}
+      </div>
+      <div class="action-row">
+        <button class="btn btn-mint" onclick="proceedNext('${c.id}','portfolio')"><i data-lucide="arrow-right"></i> Continue to Portfolio</button>
+        <button class="btn btn-ghost" onclick="navigate('triage')">Back to Command Center</button>
+      </div>
+    `;
+            }
+
+            if (waiting) {
+                return `
+      <div class="dp-head">
+        <div><h3>Waiting on contestant</h3><div class="sub">Re-upload request sent · contestant will be notified</div></div>
+        <span class="pill dim"><i data-lucide="clock"></i> WAITING</span>
+      </div>
+      <div style="padding:14px;border-radius:16px;background:#fff4df;border:1px solid rgba(232,162,60,.25);font-size:11.5px;font-weight:600;color:#7a561c;line-height:1.45">
+        <strong style="display:block;font-size:12.5px;font-weight:800;color:#9a6210;margin-bottom:4px">Re-upload requested</strong>
+        ${c.kyc.note || 'Awaiting fresh document from contestant.'}
+      </div>
+      <div class="action-row">
+        <button class="btn btn-ghost" onclick="simulateReupload('${c.id}')"><i data-lucide="upload-cloud"></i> Simulate contestant re-upload</button>
+        <button class="btn btn-ghost" onclick="navigate('triage')">Back</button>
+      </div>
+    `;
+            }
+
+            return `
+    <div class="dp-head">
+      <div><h3>Identity Verification</h3><div class="sub">${c.kyc.note || 'Review documents and clear the identity'}</div></div>
+      <span class="pill warn"><i data-lucide="alert-triangle"></i> ${c.kyc.sla} in queue</span>
+    </div>
+
+    <div class="evidence-grid">
+      <div>
+        ${renderDocCard('Aadhaar Card · FRONT', c.kyc.masked, false)}
+        <div class="doc-meta">Front · aadhaar_front.jpg · 2.4 MB</div>
+      </div>
+      <div>
+        ${renderDocCard('Aadhaar Card · BACK', c.kyc.masked, true)}
+        <div class="doc-meta">Back · aadhaar_back.jpg · 1.9 MB · flagged blurry</div>
+      </div>
+    </div>
+
+    <div>
+      <div style="font-size:9.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px">Reason templates · prefill note</div>
+      <div class="reason-chips" id="kycReasons">
+        ${KYC_REASONS.map(r => `<button class="reason-chip" data-reason="${r.key}">${r.label}</button>`).join('')}
+      </div>
+    </div>
+
+    <div class="note-wrap">
+      <textarea id="kycNote" placeholder="Add a clear note for the contestant or audit trail…" aria-label="Review note"></textarea>
+      <div class="note-meta">
+        <span>Required for re-upload request</span>
+        <span id="kycNoteCount">0 chars</span>
+      </div>
+    </div>
+
+    <div class="action-row">
+      <button class="btn btn-primary" onclick="approveKYC('${c.id}')"><i data-lucide="badge-check"></i> Approve & verify identity</button>
+      <button class="btn btn-ghost" onclick="requestKycReupload('${c.id}')"><i data-lucide="rotate-ccw"></i> Request re-upload</button>
+    </div>
+  `;
+        }
+
+        function renderDocCard(type, masked, isBack) {
+            return `
+    <div class="doc-card ${isBack ? 'back' : ''}">
+      <div class="doc-top">
+        <span class="doc-type">${type}</span>
+        <span class="doc-mask">Masked</span>
+      </div>
+      <div class="doc-main">
+        ${!isBack ? `<div class="doc-avatar"><i data-lucide="user"></i></div>` : ''}
+        <div class="doc-lines">
+          <span class="line w80"></span>
+          <span class="line w70"></span>
+          <span class="line w60"></span>
+          ${isBack ? `<span class="line w35"></span>` : ''}
+        </div>
+        <div class="doc-qr"><i data-lucide="qr-code"></i></div>
+      </div>
+      <div class="doc-bottom">
+        <span class="doc-num">${masked}</span>
+      </div>
+    </div>
+  `;
+        }
+
+        /* ---------- Portfolio Panel ---------- */
+        function renderPortfolioPanel(c) {
+            const frames = c.portfolio.frames;
+            const allApproved = frames.every(f => f.status === 'approved');
+            const activeIdx = window._activeFrame || 0;
+            const active = frames[activeIdx] || frames[0];
+
+            return `
+    <div class="dp-head">
+      <div><h3>Editorial Portfolio</h3><div class="sub">${frames.filter(f => f.status === 'approved').length} of 4 frames approved</div></div>
+      <span class="pill ${allApproved ? 'ok' : 'warn'}">${allApproved ? 'PORTFOLIO COMPLETE' : 'IN REVIEW'}</span>
+    </div>
+
+    <div class="frame-grid">
+      ${frames.map((f, i) => {
+                const statusClass = f.status === 'approved' ? 'fs-approved' : f.status === 'reupload' ? 'fs-reupload' : 'fs-pending';
+                const statusLabel = f.status === 'approved' ? 'APPROVED' : f.status === 'reupload' ? 'RE-UPLOAD' : 'PENDING';
+                return `
+          <div class="frame-card ${activeIdx === i ? 'selected' : ''}" onclick="selectFrame(${i})">
+            <img src="${f.img}" alt="Frame ${i + 1}" />
+            <div class="frame-overlay">
+              <span class="frame-idx">Frame 0${i + 1}</span>
+              <span class="frame-status ${statusClass}">${statusLabel}</span>
+            </div>
+          </div>
+        `;
+            }).join('')}
+    </div>
+
+    <div class="frame-preview">
+      <div class="frame-large"><img src="${active.img}" alt="" /></div>
+      <div class="frame-info">
+        <h4>Frame 0${activeIdx + 1}</h4>
+        <span class="sub">Status: ${active.status === 'approved' ? 'Approved' : active.status === 'reupload' ? 'Re-upload requested' : 'Pending review'}</span>
+        <div class="notes ${active.note ? '' : 'empty'}">${active.note || 'No notes yet.'}</div>
+        ${active.status === 'pending' ? `
+          <div class="action-row" style="margin-top:6px">
+            <button class="btn btn-mint" style="height:38px;font-size:11.5px" onclick="approveFrame('${c.id}', ${activeIdx})"><i data-lucide="check"></i> Approve</button>
+            <button class="btn btn-ghost" style="height:38px;font-size:11.5px" onclick="flagFrame('${c.id}', ${activeIdx})"><i data-lucide="flag"></i> Flag re-upload</button>
+          </div>
+        ` : active.status === 'approved' ? `
+          <div style="font-size:11px;font-weight:700;color:var(--emerald);margin-top:6px"><i data-lucide="check" style="width:12px;height:12px;vertical-align:-2px"></i> Frame approved</div>
+        ` : `
+          <div style="font-size:11px;font-weight:700;color:#9a6210;margin-top:6px"><i data-lucide="alert-triangle" style="width:12px;height:12px;vertical-align:-2px"></i> Re-upload requested</div>
+        `}
+      </div>
+    </div>
+
+    ${allApproved ? `
+      <div class="action-row">
+        <button class="btn btn-mint" onclick="proceedNext('${c.id}','payment')"><i data-lucide="arrow-right"></i> Continue to Payment</button>
+        <button class="btn btn-ghost" onclick="navigate('triage')">Back to Command Center</button>
+      </div>
+    ` : `
+      <div style="font-size:11px;font-weight:600;color:var(--muted)">Approve all 4 frames to continue to payment.</div>
+    `}
+  `;
+        }
+
+        /* ---------- Payment Panel ---------- */
+        function renderPaymentPanel(c) {
+            const done = c.payment.status === 'paid' || c.payment.status === 'waived';
+            const waived = c.payment.status === 'waived';
+
+            return `
+    <div class="dp-head">
+      <div><h3>Payment & Clearance</h3><div class="sub">${done ? 'Payment confirmed' : 'Awaiting organizer confirmation'}</div></div>
+      <span class="pill ${done ? 'ok' : 'violet'}">${waived ? 'WAIVED' : done ? 'PAID' : 'PENDING'}</span>
+    </div>
+
+    <div class="payment-grid">
+      <div class="payment-amount">
+        <div class="k">${waived ? 'Fee waived' : 'Amount due'}</div>
+        <div class="val">${waived ? '₹0' : '₹' + c.payment.amount.toLocaleString('en-IN')}</div>
+        <div class="sub">${waived ? 'Free Entry waiver applied' : 'Registration entry fee'}</div>
+      </div>
+      <div class="payment-info">
+        <div class="row"><span>Method</span><strong>${c.payment.method}</strong></div>
+        <div class="row"><span>Contestant</span><strong>${c.name}</strong></div>
+        <div class="row"><span>Code</span><strong>${c.code}</strong></div>
+        <div class="row"><span>Status</span><strong>${done ? 'Confirmed' : 'Pending'}</strong></div>
+      </div>
+    </div>
+
+    ${done ? `
+      <div class="action-row">
+        <button class="btn btn-mint" onclick="finishContestant('${c.id}')"><i data-lucide="badge-check"></i> Complete & verify contestant</button>
+        <button class="btn btn-ghost" onclick="navigate('triage')">Back to Command Center</button>
+      </div>
+    ` : `
+      <div class="action-row">
+        <button class="btn btn-primary" onclick="confirmPayment('${c.id}')"><i data-lucide="check"></i> Confirm payment received</button>
+        <button class="btn btn-ghost" onclick="applyWaiver('${c.id}')"><i data-lucide="badge-percent"></i> Apply free-entry waiver</button>
+        <button class="btn btn-ghost" onclick="navigate('triage')">Back</button>
+      </div>
+    `}
+  `;
+        }
+
+        /* ============================================================
+           ACTIONS
+           ============================================================ */
+        function selectFrame(i) {
+            window._activeFrame = i;
+            renderDossier();
+        }
+
+        function approveKYC(id) {
+            const c = state.contestants[id];
+            c.kyc.status = 'verified';
+            c.kyc.note = '';
+            addAudit(`KYC approved · ${c.name} (${c.code})`, 'success');
+            toast(`${c.name} KYC verified`, 'success');
+            const next = contestantWorkflowStage(c);
+            if (next) {
+                state.tab = next;
+                renderDossier();
+            } else {
+                finishContestant(id);
+                return;
+            }
+            renderProg();
+            renderNextAction();
+            lucide.createIcons();
+        }
+
+        function requestKycReupload(id) {
+            const c = state.contestants[id];
+            const note = $('#kycNote').value.trim();
+            if (!note) {
+                $('#kycNote').classList.add('invalid');
+                $('#kycNote').focus();
+                toast('Add a note or pick a reason first', 'warn');
+                return;
+            }
+            c.kyc.status = 'waiting';
+            c.kyc.note = note;
+            addAudit(`KYC re-upload requested · ${c.name}`, 'warn');
+            toast(`Re-upload request sent to ${c.name}`, 'warn');
+            state.view = 'triage';
+            render();
+        }
+
+        function simulateReupload(id) {
+            const c = state.contestants[id];
+            c.kyc.status = 'action_required';
+            c.kyc.note = 'Fresh back side uploaded · ready to verify';
+            addAudit(`Contestant re-uploaded KYC · ${c.name}`, 'info');
+            toast(`${c.name} re-uploaded KYC documents`, 'info');
+            renderDossier();
+        }
+
+        function approveFrame(id, idx) {
+            const c = state.contestants[id];
+            c.portfolio.frames[idx].status = 'approved';
+            c.portfolio.frames[idx].note = 'Frame approved by organizer.';
+            addAudit(`Frame 0${idx + 1} approved · ${c.name}`, 'success');
+            toast(`Frame 0${idx + 1} approved`, 'success');
+            // Auto-advance active frame to next pending
+            const nextPending = c.portfolio.frames.findIndex(f => f.status === 'pending');
+            if (nextPending >= 0) window._activeFrame = nextPending;
+            else window._activeFrame = 0;
+            if (c.portfolio.frames.every(f => f.status === 'approved')) {
+                state.tab = 'payment';
+                toast('Portfolio complete · moving to payment', 'success');
+            }
+            renderDossier();
+            renderProg();
+            renderNextAction();
+        }
+
+        function flagFrame(id, idx) {
+            const c = state.contestants[id];
+            c.portfolio.frames[idx].status = 'reupload';
+            c.portfolio.frames[idx].note = 'Re-upload requested for better quality.';
+            addAudit(`Frame 0${idx + 1} flagged · ${c.name}`, 'warn');
+            toast(`Frame 0${idx + 1} flagged · re-upload requested`, 'warn');
+            renderDossier();
+            renderProg();
+            renderNextAction();
+        }
+
+        function confirmPayment(id) {
+            const c = state.contestants[id];
+            c.payment.status = 'paid';
+            c.payment.method = 'UPI · Verified';
+            addAudit(`Payment confirmed · ${c.name} · ₹${c.payment.amount}`, 'success');
+            toast(`${c.name} payment confirmed`, 'success');
+            renderDossier();
+            renderProg();
+            renderNextAction();
+        }
+
+        function applyWaiver(id) {
+            const c = state.contestants[id];
+            c.payment.status = 'waived';
+            c.payment.amount = 0;
+            c.payment.method = 'Free entry waiver';
+            addAudit(`Free-entry waiver applied · ${c.name}`, 'info');
+            toast(`${c.name} waiver applied`, 'info');
+            renderDossier();
+            renderProg();
+            renderNextAction();
+        }
+
+        function proceedNext(id, next) {
+            state.tab = next;
+            renderDossier();
+        }
+
+        function finishContestant(id) {
+            const c = state.contestants[id];
+            addAudit(`${c.name} fully verified`, 'success');
+            // Check if selection now unlocked
+            const p = workflowProgress();
+            modal({
+                orb: 'success', icon: 'check',
+                title: `${c.name} is fully verified`,
+                text: `KYC, portfolio, and payment all cleared. ${p.selectionUnlocked ? 'Selection Studio is now unlocked.' : 'Verification complete — ' + p.ready + ' of 3 minimum for selection.'}`,
+                actions: `
+      <button class="btn btn-ghost btn-block" onclick="closeModal();navigate('triage')">Back to Command Center</button>
+      ${p.selectionUnlocked ? `<button class="btn btn-mint btn-block" onclick="closeModal();navigate('selection')">Open Selection</button>` : `<button class="btn btn-mint btn-block" onclick="closeModal();nextUnready()">Next contestant</button>`}
+    `
+            });
+            render();
+        }
+
+        function nextUnready() {
+            const next = Object.values(state.contestants).find(c => !contestantReady(c) && c.kyc.status !== 'waiting');
+            if (next) openContestant(next.id);
+            else navigate('triage');
+        }
+
+        /* ============================================================
+           RENDER: SELECTION
+           ============================================================ */
+        function renderSelection() {
+            const p = workflowProgress();
+            if (!p.selectionUnlocked) {
+                $('#topTitle').textContent = 'Selection Studio';
+                $('#viewContainer').innerHTML = `
+      <div class="queue-panel">
+        <div class="empty-state">
+          <div class="empty-orb"><i data-lucide="lock"></i></div>
+          <strong style="display:block;font-size:14px;color:var(--ink);margin-bottom:6px">Selection locked</strong>
+          At least 3 fully verified contestants are required to open selection.<br>
+          Currently ${p.ready} of 3 verified.
+          <div style="margin-top:16px"><button class="btn btn-primary" onclick="navigate('triage')"><i data-lucide="arrow-left"></i> Back to Command Center</button></div>
+        </div>
+      </div>
+    `;
+                lucide.createIcons();
+                return;
+            }
+
+            $('#topTitle').textContent = 'Selection Studio';
+            $('#topSub').textContent = `${p.ready} finalists · weighted rubric scoring`;
+
+            const ready = contestantsReady();
+            const activeId = state.contestantId && ready.some(c => c.id === state.contestantId) ? state.contestantId : ready[0].id;
+
+            // Leaderboard sorted by weighted score
+            const leaderboard = [...ready].map(c => ({ c, score: weightedScore(state.selection.scores[c.id]) })).sort((a, b) => b.score - a.score);
+
+            const html = `
+    <div class="selection-layout">
+      <div class="finalist-list">
+        ${ready.map(c => {
+                const s = state.selection.scores[c.id] || { stagePresence: 0, portfolio: 0, communication: 0, brandFit: 0 };
+                const score = weightedScore(s);
+                const complete = s.stagePresence > 0 && s.portfolio > 0 && s.communication > 0 && s.brandFit > 0;
+                return `
+            <div class="finalist-card ${activeId === c.id ? 'active' : ''} ${complete ? 'complete' : ''}">
+              <div class="fc-head">
+                <img class="fc-avatar" src="${c.avatar}" alt="${c.name}" />
+                <div class="fc-name">
+                  <strong>${c.name}</strong>
+                  <span>${c.code} · ${c.district}</span>
+                </div>
+                <div class="fc-score">${score}<small>/100</small></div>
+              </div>
+              <div class="rubric-rows">
+                ${rubricRow(c.id, 'stagePresence', 'Stage Presence', 'Walk, poise & confidence', '30%', s.stagePresence)}
+                ${rubricRow(c.id, 'portfolio', 'Editorial Portfolio', 'Frame quality & range', '25%', s.portfolio)}
+                ${rubricRow(c.id, 'communication', 'Communication & Q&A', 'Clarity & presence', '25%', s.communication)}
+                ${rubricRow(c.id, 'brandFit', 'Community & Brand Fit', 'Values & ambassadorship', '20%', s.brandFit)}
+              </div>
+            </div>
+          `;
+            }).join('')}
+      </div>
+
+      <div class="leaderboard">
+        <h3>Live Leaderboard</h3>
+        ${leaderboard.map((r, i) => `
+          <div class="lb-row ${i === 0 ? 'top' : ''}">
+            <span class="lb-rank">${i + 1}</span>
+            <img class="lb-avatar" src="${r.c.avatar}" alt="" />
+            <span class="lb-name">${r.c.name}</span>
+            <span class="lb-score">${r.score}</span>
+          </div>
+        `).join('')}
+
+        ${p.outcomeUnlocked ? `
+          <button class="btn btn-mint btn-block" style="margin-top:14px" onclick="navigate('outcome')"><i data-lucide="crown"></i> Continue to Outcome</button>
+        ` : `
+          <div style="font-size:10.5px;font-weight:600;color:var(--muted);text-align:center;padding:14px 0 0;line-height:1.45">
+            Score all finalists on every criterion to unlock final court assignment.
+          </div>
+        `}
+      </div>
+    </div>
+  `;
+
+            $('#viewContainer').innerHTML = html;
+            $('#viewContainer').className = 'view-container view-fade';
+            lucide.createIcons();
+        }
+
+        function rubricRow(cid, key, title, sub, weight, currentVal) {
+            return `
+    <div class="rubric-row">
+      <div class="rubric-name">${title}<small>${sub} · ${weight}</small></div>
+      <div class="rubric-dots" data-cid="${cid}" data-key="${key}">
+        ${Array.from({ length: 10 }, (_, i) => {
+                const n = i + 1;
+                return `<button class="rdot ${currentVal === n ? 'active' : ''}" onclick="setScore('${cid}','${key}',${n})">${n}</button>`;
+            }).join('')}
+      </div>
+      <div class="rubric-val">${currentVal || '—'}/10</div>
+    </div>
+  `;
+        }
+
+        function setScore(cid, key, value) {
+            if (!state.selection.scores[cid]) {
+                state.selection.scores[cid] = { stagePresence: 0, portfolio: 0, communication: 0, brandFit: 0 };
+            }
+            state.selection.scores[cid][key] = value;
+            renderSelection();
+            renderProg();
+            renderNextAction();
+        }
+
+        /* ============================================================
+           RENDER: OUTCOME
+           ============================================================ */
+        function renderOutcome() {
+            const p = workflowProgress();
+            if (!p.outcomeUnlocked) {
+                $('#topTitle').textContent = 'Final Outcome';
+                $('#viewContainer').innerHTML = `
+      <div class="queue-panel">
+        <div class="empty-state">
+          <div class="empty-orb"><i data-lucide="lock"></i></div>
+          <strong style="display:block;font-size:14px;color:var(--ink);margin-bottom:6px">Outcome locked</strong>
+          All finalists must be scored in Selection Studio first.<br>
+          <div style="margin-top:16px"><button class="btn btn-primary" onclick="navigate('selection')"><i data-lucide="trophy"></i> Open Selection Studio</button></div>
+        </div>
+      </div>
+    `;
+                lucide.createIcons();
+                return;
+            }
+
+            $('#topTitle').textContent = 'Final Outcome';
+            $('#topSub').textContent = `Publish Miss Karnataka 2027 final court`;
+
+            const ready = contestantsReady().sort((a, b) => weightedScore(state.selection.scores[b.id]) - weightedScore(state.selection.scores[a.id]));
+
+            const winner = state.outcome.winner ? state.contestants[state.outcome.winner] : null;
+            const ru1 = state.outcome.runnersUp[0] ? state.contestants[state.outcome.runnersUp[0]] : null;
+            const ru2 = state.outcome.runnersUp[1] ? state.contestants[state.outcome.runnersUp[1]] : null;
+
+            const readyToPublish = winner && ru1 && ru2;
+            const published = state.outcome.winner && state.outcome.runnersUp[0] && state.outcome.runnersUp[1] && state.selection.published;
+
+            const html = `
+    <div class="queue-panel">
+      <div class="queue-head">
+        <h2>Assign the final court <span class="cnt">${ready.length} finalists</span></h2>
+        <span class="hint">Click any slot to pick from the leaderboard</span>
+      </div>
+
+      <div class="court-grid">
+        ${courtSlot('Winner · Miss Karnataka 2027', 'winner', winner, 'crown')}
+        ${courtSlot('1st Runner-Up', 'ru1', ru1, 'award')}
+        ${courtSlot('2nd Runner-Up', 'ru2', ru2, 'medal')}
+      </div>
+
+      ${readyToPublish ? `
+        <div class="outcome-preview" style="margin-top:16px">
+          <div class="k">Contestant-facing preview</div>
+          <h3>Miss Karnataka 2027 · Final Court</h3>
+          <p>This is what all verified contestants will see in the app once you publish.</p>
+          <div class="preview-rows">
+            <div class="preview-row"><img src="${winner.avatar}" alt="" /><strong>${winner.name} · ${winner.code}</strong><span>Winner</span></div>
+            <div class="preview-row"><img src="${ru1.avatar}" alt="" /><strong>${ru1.name} · ${ru1.code}</strong><span>1st Runner-Up</span></div>
+            <div class="preview-row"><img src="${ru2.avatar}" alt="" /><strong>${ru2.name} · ${ru2.code}</strong><span>2nd Runner-Up</span></div>
+          </div>
+        </div>
+
+        ${published ? `
+          <div class="action-row" style="margin-top:14px">
+            <button class="btn btn-mint" onclick="navigate('complete')"><i data-lucide="check"></i> View Day Summary</button>
+          </div>
+        ` : `
+          <div class="action-row" style="margin-top:14px">
+            <button class="btn btn-gold" onclick="publishOutcome()"><i data-lucide="send"></i> Publish Final Outcome</button>
+            <button class="btn btn-ghost" onclick="clearCourt()">Clear court</button>
+          </div>
+        `}
+      ` : `
+        <div style="margin-top:14px;padding:14px;border-radius:16px;background:#fff4df;border:1px solid rgba(232,162,60,.25);font-size:11.5px;font-weight:600;color:#7a561c;line-height:1.45">
+          <strong style="display:block;font-size:12.5px;font-weight:800;color:#9a6210;margin-bottom:4px">Assign all 3 court positions</strong>
+          Pick Winner, 1st Runner-Up, and 2nd Runner-Up from the scored finalists to enable publication.
+        </div>
+      `}
+    </div>
+  `;
+
+            $('#viewContainer').innerHTML = html;
+            $('#viewContainer').className = 'view-container view-fade';
+            lucide.createIcons();
+        }
+
+        function courtSlot(title, key, person, icon) {
+            return `
+    <div class="court-slot ${key === 'winner' ? 'winner' : ''} ${person ? 'assigned' : ''}" onclick="pickCourt('${key}')">
+      <div class="court-title">${title}</div>
+      ${person ? `
+        <div class="court-picked">
+          <img src="${person.avatar}" alt="" />
+          <div>
+            <strong>${person.name}</strong>
+            <span>${person.code} · ${weightedScore(state.selection.scores[person.id])}/100</span>
+          </div>
+        </div>
+      ` : `
+        <div style="display:grid;place-items:center;flex:1;color:var(--faint);font-size:11px;font-weight:700">
+          <div style="text-align:center">
+            <div style="width:40px;height:40px;border-radius:50%;margin:0 auto 6px;background:#f6f4ff;display:grid;place-items:center;color:var(--violet-deep)"><i data-lucide="${icon}"></i></div>
+            No one assigned yet
+          </div>
+        </div>
+      `}
+      <button class="court-pick-btn">${person ? 'Change' : 'Pick contestant'} <i data-lucide="arrow-right"></i></button>
+    </div>
+  `;
+        }
+
+        function pickCourt(key) {
+            const ready = contestantsReady().sort((a, b) => weightedScore(state.selection.scores[b.id]) - weightedScore(state.selection.scores[a.id]));
+            const taken = new Set([state.outcome.winner, ...state.outcome.runnersUp].filter(Boolean));
+
+            modal({
+                orb: 'info', icon: 'crown',
+                title: 'Pick from the leaderboard',
+                text: `Select who takes the ${key === 'winner' ? 'Winner' : key === 'ru1' ? '1st Runner-Up' : '2nd Runner-Up'} position.`,
+                body: `
+      <div class="pick-list">
+        ${ready.map(c => {
+                    const isTaken = taken.has(c.id);
+                    return `
+            <div class="pick-item" onclick="${isTaken ? `toast('Already assigned to another position','warn')` : `confirmPick('${key}','${c.id}')`}" style="${isTaken ? 'opacity:.4' : ''}">
+              <img src="${c.avatar}" alt="" />
+              <span class="nm">${c.name} ${isTaken ? '(taken)' : ''}</span>
+              <span class="sc">${weightedScore(state.selection.scores[c.id])}/100</span>
+            </div>
+          `;
+                }).join('')}
+      </div>
+    `,
+                actions: `<button class="btn btn-ghost btn-block" onclick="closeModal()">Cancel</button>`
+            });
+        }
+
+        function confirmPick(key, id) {
+            if (key === 'winner') state.outcome.winner = id;
+            else if (key === 'ru1') state.outcome.runnersUp[0] = id;
+            else if (key === 'ru2') state.outcome.runnersUp[1] = id;
+            closeModal();
+            renderOutcome();
+            toast(`Assigned ${state.contestants[id].name} to ${key === 'winner' ? 'Winner' : key === 'ru1' ? '1st Runner-Up' : '2nd Runner-Up'}`, 'success');
+            renderProg();
+            renderNextAction();
+        }
+
+        function clearCourt() {
+            state.outcome = { winner: null, runnersUp: [null, null] };
+            renderOutcome();
+            renderProg();
+            renderNextAction();
+        }
+
+        function publishOutcome() {
+            modal({
+                orb: 'gold', icon: 'send',
+                title: 'Publish Final Outcome?',
+                text: `All ${contestantsReady().length} finalists will be notified and the contestant app will show the final court. This cannot be undone.`,
+                actions: `
+      <button class="btn btn-ghost btn-block" onclick="closeModal()">Keep editing</button>
+      <button class="btn btn-gold btn-block" onclick="doPublish()">Lock & publish</button>
+    `
+            });
+        }
+
+        function doPublish() {
+            state.selection.published = true;
+            addAudit(`Final court published · Winner: ${state.contestants[state.outcome.winner].name}`, 'success');
+            closeModal();
+            modal({
+                orb: 'success', icon: 'party-popper',
+                title: 'Outcome published',
+                text: `The final court for Miss Karnataka 2027 is now live on contestant apps.`,
+                actions: `
+      <button class="btn btn-ghost btn-block" onclick="closeModal();navigate('outcome')">View outcome</button>
+      <button class="btn btn-mint btn-block" onclick="closeModal();navigate('complete')">View summary</button>
+    `
+            });
+            toast('Final court published · contestants notified', 'success');
+            renderProg();
+            renderNextAction();
+        }
+
+        /* ============================================================
+           RENDER: OPERATIONS
+           ============================================================ */
+        function renderOperations() {
+            $('#topTitle').textContent = 'Operations Desk';
+            $('#topSub').textContent = 'Support tickets · arrivals · audit trail';
+
+            const html = `
+    <div class="ops-grid">
+      <div class="ops-card">
+        <div>
+          <h3>Support tickets</h3>
+          <div class="sub">${state.support.tickets.filter(t => t.status === 'open').length} open</div>
+        </div>
+        ${state.support.tickets.map(t => `
+          <div class="ticket ${t.status === 'resolved' ? 'resolved' : ''}">
+            <div style="display:flex;align-items:center;gap:9px">
+              <img src="${t.avatar}" alt="" style="width:28px;height:28px;border-radius:50%;object-fit:cover;border:1.5px solid #fff" />
+              <div style="flex:1">
+                <strong>${t.name}</strong>
+                <span style="display:block;font-size:9.5px;color:var(--muted);font-weight:600">${t.code}</span>
+              </div>
+              <span class="pill ${t.status === 'resolved' ? 'ok' : 'warn'}">${t.status === 'resolved' ? 'RESOLVED' : 'OPEN'}</span>
+            </div>
+            <p>${t.question}</p>
+            ${t.status === 'open' ? `
+              <div class="action-row">
+                <button class="btn btn-mint btn-block" style="height:34px;font-size:11px" onclick="resolveTicket('${t.id}')"><i data-lucide="check"></i> Reply & resolve</button>
+              </div>
+            ` : `
+              <div style="font-size:11px;font-weight:600;color:#1f8a64">✓ Replied: "Yes, moved to 2:15 PM slot in Room B."</div>
+            `}
+          </div>
+        `).join('')}
+      </div>
+
+      <div class="ops-card">
+        <div>
+          <h3>Arrivals check-in</h3>
+          <div class="sub">${state.arrivals.list.filter(a => a.checkedIn).length} of ${state.arrivals.list.length} arrived</div>
+        </div>
+        ${state.arrivals.list.map(a => `
+          <div class="arrival-row ${a.checkedIn ? 'checked' : ''}">
+            <img src="${a.avatar}" alt="" />
+            <div style="flex:1">
+              <div class="nm">${a.name}</div>
+              <div class="cd">${a.code}</div>
+            </div>
+            <button class="arrival-btn ${a.checkedIn ? 'done' : ''}" onclick="toggleArrival('${a.id}')">
+              <i data-lucide="${a.checkedIn ? 'check' : 'log-in'}"></i> ${a.checkedIn ? 'Arrived' : 'Check in'}
+            </button>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="audit-mini">
+      <h3>Audit trail · ${state.audit.length} events</h3>
+      ${state.audit.length ? state.audit.slice(0, 8).map(a => `
+        <div class="audit-row">
+          <span class="audit-dot" style="background:${a.tone === 'success' ? 'var(--emerald)' : a.tone === 'warn' ? 'var(--amber)' : 'var(--violet)'}"></span>
+          <span style="flex:1">${a.action}</span>
+          <span class="time">${a.time}</span>
+        </div>
+      `).join('') : `<div style="font-size:11.5px;font-weight:600;color:var(--muted);padding:8px 0">No actions yet. Start working in the Command Center.</div>`}
+    </div>
+  `;
+
+            $('#viewContainer').innerHTML = html;
+            $('#viewContainer').className = 'view-container view-fade';
+            lucide.createIcons();
+        }
+
+        function resolveTicket(id) {
+            const t = state.support.tickets.find(x => x.id === id);
+            if (!t) return;
+            t.status = 'resolved';
+            t.reply = 'Yes, moved to 2:15 PM slot in Room B.';
+            addAudit(`Support ticket resolved · ${t.name}`, 'success');
+            toast(`Ticket resolved · ${t.name}`, 'success');
+            renderOperations();
+        }
+
+        function toggleArrival(id) {
+            const a = state.arrivals.list.find(x => x.id === id);
+            if (!a) return;
+            a.checkedIn = !a.checkedIn;
+            addAudit(`${a.name} ${a.checkedIn ? 'checked in' : 'marked not arrived'}`, a.checkedIn ? 'success' : 'info');
+            toast(`${a.name} ${a.checkedIn ? 'checked in' : 'removed'}`, a.checkedIn ? 'success' : 'info');
+            renderOperations();
+        }
+
+        /* ============================================================
+           RENDER: COMPLETE
+           ============================================================ */
+        function renderComplete() {
+            $('#topTitle').textContent = 'Day Complete';
+            $('#topSub').textContent = 'Summary of your pageant management workflow';
+
+            const p = workflowProgress();
+            const winner = state.outcome.winner ? state.contestants[state.outcome.winner] : null;
+
+            const html = `
+    <div class="complete-hero">
+      <div class="complete-orb"><i data-lucide="party-popper"></i></div>
+      <h2>Day 1 complete</h2>
+      <p>You verified ${p.ready} contestants, published the final court, and cleared all pending work.</p>
+      <div class="complete-stats">
+        <div class="cs-item"><div class="n">${p.kyc}/${p.total}</div><div class="l">KYC verified</div></div>
+        <div class="cs-item"><div class="n">${p.ready}</div><div class="l">Fully verified</div></div>
+        <div class="cs-item"><div class="n">${state.audit.length}</div><div class="l">Audit events</div></div>
+      </div>
+    </div>
+
+    ${winner ? `
+      <div class="queue-panel">
+        <div class="queue-head"><h2>Final Court Published</h2><span class="pill ok"><i data-lucide="check"></i> LIVE</span></div>
+        <div class="preview-rows" style="margin-top:8px">
+          <div class="preview-row" style="background:linear-gradient(145deg,#fff4d8,#fff);color:var(--ink);border-color:rgba(232,162,60,.35)">
+            <img src="${winner.avatar}" alt="" />
+            <strong style="color:var(--ink)">${winner.name} · ${winner.code}</strong>
+            <span style="color:#9a6210">Winner</span>
+          </div>
+          ${state.outcome.runnersUp.map((id, i) => {
+                const c = id ? state.contestants[id] : null;
+                if (!c) return '';
+                return `
+              <div class="preview-row" style="background:#f6f4ff;color:var(--ink);border-color:var(--line)">
+                <img src="${c.avatar}" alt="" />
+                <strong style="color:var(--ink)">${c.name} · ${c.code}</strong>
+                <span style="color:var(--violet-deep)">${i === 0 ? '1st Runner-Up' : '2nd Runner-Up'}</span>
+              </div>
+            `;
+            }).join('')}
+        </div>
+      </div>
+    ` : ''}
+
+    <div class="audit-mini">
+      <h3>What you did today</h3>
+      ${state.audit.slice(0, 12).map(a => `
+        <div class="audit-row">
+          <span class="audit-dot" style="background:${a.tone === 'success' ? 'var(--emerald)' : a.tone === 'warn' ? 'var(--amber)' : 'var(--violet)'}"></span>
+          <span style="flex:1">${a.action}</span>
+          <span class="time">${a.time}</span>
+        </div>
+      `).join('')}
+    </div>
+  `;
+
+            $('#viewContainer').innerHTML = html;
+            $('#viewContainer').className = 'view-container view-fade';
+            lucide.createIcons();
+        }
+
+        /* ============================================================
+           NAVIGATION / RENDER
+           ============================================================ */
+        function navigate(view) {
+            if (view === 'selection') {
+                const p = workflowProgress();
+                if (!p.selectionUnlocked) { toast('Verify at least 3 contestants first', 'warn'); return; }
+            }
+            if (view === 'outcome') {
+                const p = workflowProgress();
+                if (!p.outcomeUnlocked) { toast('Score all finalists in Selection first', 'warn'); return; }
+            }
+            state.view = view;
+            render();
+        }
+
+        function render() {
+            renderProg();
+            renderNextAction();
+            if (state.view === 'triage') renderTriage();
+            else if (state.view === 'dossier') renderDossier();
+            else if (state.view === 'selection') renderSelection();
+            else if (state.view === 'outcome') renderOutcome();
+            else if (state.view === 'operations') renderOperations();
+            else if (state.view === 'complete') renderComplete();
+
+            // Update active nav
+            $$('.qnav-item').forEach(item => {
+                item.classList.toggle('active', item.dataset.view === state.view);
+            });
+        }
+
+        /* ============================================================
+           MODAL
+           ============================================================ */
+        function modal({ orb = 'info', icon = 'info', title, text, body = '', actions }) {
+            const orbClass = orb === 'success' ? 'success' : orb === 'gold' ? 'gold' : '';
+            $('#modalBody').innerHTML = `
+    <div class="modal-orb ${orbClass}"><i data-lucide="${icon}"></i></div>
+    <h3>${title}</h3>
+    <p>${text}</p>
+    ${body}
+    <div class="modal-actions">${actions}</div>
+  `;
+            lucide.createIcons();
+            $('#modalScrim').classList.add('open');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            $('#modalScrim').classList.remove('open');
+            document.body.style.overflow = '';
+        }
+
+        $('#modalScrim').addEventListener('click', e => {
+            if (e.target === $('#modalScrim')) closeModal();
+        });
+
+        /* ============================================================
+           RESET
+           ============================================================ */
+        function resetDemo() {
+            state = freshState();
+            window._activeFrame = 0;
+            render();
+            toast('Demo reset · fresh start', 'info');
+        }
+
+        /* ============================================================
+           BINDINGS
+           ============================================================ */
+        $$('.qnav-item').forEach(item => {
+            item.addEventListener('click', () => {
+                const view = item.dataset.view;
+                if (view === 'selection' && !workflowProgress().selectionUnlocked) {
+                    toast('Selection unlocks after 3 contestants are verified', 'warn');
+                    return;
+                }
+                if (view === 'outcome' && !workflowProgress().outcomeUnlocked) {
+                    toast('Score all finalists in Selection first', 'warn');
+                    return;
+                }
+                navigate(view);
+            });
+        });
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') closeModal();
+        });
+
+        // Delegated note listeners (textarea char count + reason chip)
+        document.addEventListener('input', e => {
+            if (e.target.id === 'kycNote') {
+                const c = e.target.value.length;
+                const counter = document.querySelector('#kycNoteCount');
+                if (counter) counter.textContent = c + ' chars';
+                e.target.classList.remove('invalid');
+            }
+        });
+
+        document.addEventListener('click', e => {
+            if (e.target.classList && e.target.classList.contains('reason-chip') && e.target.dataset.reason) {
+                const key = e.target.dataset.reason;
+                const reason = KYC_REASONS.find(r => r.key === key);
+                if (!reason) return;
+                const note = document.querySelector('#kycNote');
+                if (note) {
+                    note.value = reason.text;
+                    note.dispatchEvent(new Event('input', { bubbles: true }));
+                    document.querySelectorAll('#kycReasons .reason-chip').forEach(c => c.classList.toggle('active', c === e.target));
+                    note.focus();
+                }
+            }
+        });
+
+        /* ============================================================
+           BOOT
+           ============================================================ */
+        state = freshState();
+        window._activeFrame = 0;
+        render();
+        lucide.createIcons();
+    </script>
+</body>
+
+</html>

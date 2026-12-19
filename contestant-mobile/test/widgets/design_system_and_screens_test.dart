@@ -28,6 +28,7 @@ import 'package:miss_karnataka_contestant/features/home/presentation/screens/hom
 import 'package:miss_karnataka_contestant/features/home/presentation/screens/season_hub_screen.dart';
 import 'package:miss_karnataka_contestant/features/home/presentation/view_models/home_view_model.dart';
 import 'package:miss_karnataka_contestant/features/notifications/presentation/screens/notifications_screen.dart';
+import 'package:miss_karnataka_contestant/features/onboarding/presentation/screens/onboarding_screen.dart';
 import 'package:miss_karnataka_contestant/features/portfolio/data/repositories/media_repository.dart';
 import 'package:miss_karnataka_contestant/features/portfolio/presentation/screens/portfolio_studio_screen.dart';
 import 'package:miss_karnataka_contestant/features/profile/data/repositories/account_repository.dart';
@@ -387,7 +388,82 @@ void main() {
       expect(find.text('https://instagram.com/silkhouse'), findsOneWidget);
     });
 
-    testWidgets('AuthScreen renders tabs and validates email input',
+    testWidgets(
+        'SeasonHubScreen Partners tab fetches full published sponsor directory',
+        (tester) async {
+      const edition = EditionSummary(
+        id: 'evt-1',
+        title: 'Miss Karnataka 2027',
+        editionLabel: '2027 Edition',
+        publicSlug: 'miss-karnataka-2027',
+        state: 'REGISTRATION_OPEN',
+        timezone: 'Asia/Kolkata',
+      );
+      const sponsorA = SponsorItem(
+        id: 'sp-1',
+        brandName: 'Silk House',
+        tierName: 'Title Sponsor',
+      );
+      const sponsorB = SponsorItem(
+        id: 'sp-2',
+        brandName: 'Mysore Gold Atelier',
+        tierName: 'Jewellery Partner',
+        websiteUrl: 'https://mysoregold.example.com',
+      );
+
+      when(() => publicRepo.getBootstrap()).thenAnswer(
+        (_) async => const AppBootstrapData(activeEdition: edition),
+      );
+      when(() => publicRepo.listPublishedEvents())
+          .thenAnswer((_) async => [edition]);
+      when(() => publicRepo.listDistricts()).thenAnswer((_) async => const []);
+      when(() => publicRepo.listFaqs()).thenAnswer((_) async => const []);
+      when(() => publicRepo.getEventHome('evt-1')).thenAnswer(
+        (_) async => const EventHomeData(
+          event: edition,
+          sponsors: [sponsorA],
+          upcomingSchedules: [],
+          announcements: [],
+        ),
+      );
+      when(() => publicRepo.listSponsors('evt-1'))
+          .thenAnswer((_) async => [sponsorA, sponsorB]);
+      when(() => publicRepo.listWinners('evt-1'))
+          .thenAnswer((_) async => const []);
+      when(() => appRepo.getEligibilityRules('evt-1')).thenThrow(
+        const ApiError(code: ApiErrorCode.notFound, message: 'None'),
+      );
+
+      final container = ProviderContainer(
+        overrides: [
+          secureStorageProvider.overrideWithValue(storage),
+          authGatewayProvider.overrideWithValue(gateway),
+          publicDiscoveryRepositoryProvider.overrideWithValue(publicRepo),
+          applicationRepositoryProvider.overrideWithValue(appRepo),
+          accountRepositoryProvider.overrideWithValue(accountRepo),
+        ],
+      );
+      addTearDown(container.dispose);
+      await container.read(homeViewModelProvider.notifier).load();
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: const SeasonHubScreen(initialTab: 'partners'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Sponsors & Partners'), findsOneWidget);
+      expect(find.text('Silk House'), findsOneWidget);
+      expect(find.text('Mysore Gold Atelier'), findsOneWidget);
+      expect(find.text('Jewellery Partner'), findsOneWidget);
+    });
+
+    testWidgets('AuthScreen renders Sign In / Create Account toggle, Phone OTP sheet, and validates email input',
         (tester) async {
       await tester.pumpWidget(
         ProviderScope(
@@ -404,17 +480,55 @@ void main() {
       );
 
       await tester.pumpAndSettle();
-      expect(find.text('Welcome Back'), findsOneWidget);
+      expect(find.text('WELCOME BACK'), findsOneWidget);
+      expect(find.text('Sign In'), findsOneWidget);
+      expect(find.text('Create Account'), findsOneWidget);
       expect(find.text('Phone OTP'), findsOneWidget);
-      await tester.tap(find.text('Email'));
-      await tester.pumpAndSettle();
       expect(find.text('Email Address'), findsOneWidget);
 
-      await tester.tap(find.text('Sign In'));
+      await tester.ensureVisible(find.text('Sign In to Atelier'));
+      await tester.tap(find.text('Sign In to Atelier'));
       await tester.pumpAndSettle();
       expect(find.text('Enter a valid email address.'), findsOneWidget);
       expect(
           find.text('Password must be at least 6 characters.'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Create Account'));
+      await tester.tap(find.text('Create Account'));
+      await tester.pumpAndSettle();
+      expect(find.text('CREATE CONTESTANT PROFILE'), findsOneWidget);
+      expect(find.text('Full Name'), findsOneWidget);
+    });
+
+    testWidgets('OnboardingScreen renders 3-slide Pastel Couture carousel and Skip control',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(412, 892));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            secureStorageProvider.overrideWithValue(storage),
+          ],
+          child: MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: MaterialApp(
+              theme: AppTheme.light(),
+              home: const OnboardingScreen(),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+      expect(find.text('MISS KARNATAKA'), findsOneWidget);
+      expect(find.text('Continue'), findsOneWidget);
+      expect(find.text('Skip'), findsOneWidget);
+
+      await tester.tap(find.text('Skip'));
+      await tester.pumpAndSettle();
+      expect(find.text('Begin Your Journey'), findsOneWidget);
+      expect(find.text('Explore as Guest'), findsOneWidget);
     });
 
     testWidgets('MyJourneyScreen prompts unauthenticated user to sign in',

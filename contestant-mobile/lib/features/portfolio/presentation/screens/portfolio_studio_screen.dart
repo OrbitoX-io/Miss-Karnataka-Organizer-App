@@ -98,22 +98,6 @@ class _PortfolioStudioScreenState extends ConsumerState<PortfolioStudioScreen> {
     }
   }
 
-  bool _areAllFourPortfolioUploaded(
-    ApplicationModel? app,
-    Map<AssetSlotType, SlotUploadState> uploads,
-  ) {
-    return AssetSlotType.portfolioSlots.every((s) {
-      final asset = app?.assetForSlot(s);
-      final upload = uploads[s];
-      final uploadDone = upload?.phase == SlotUploadPhase.completed;
-      final serverPresent = asset != null &&
-          !asset.isRejected &&
-          !asset.needsReupload &&
-          (asset.isReadyForSubmission || asset.state == 'PENDING_VALIDATION');
-      return uploadDone || serverPresent;
-    });
-  }
-
   Future<void> _pickAndUpload(
     AssetSlotType slot,
     ImageSource source, {
@@ -122,10 +106,6 @@ class _PortfolioStudioScreenState extends ConsumerState<PortfolioStudioScreen> {
     final appData = ref.read(applicationViewModelProvider).dataOrNull;
     final app = appData?.application;
     if (app == null) return;
-    final wasAllFourUploaded = _areAllFourPortfolioUploaded(
-      app,
-      ref.read(mediaUploadViewModelProvider),
-    );
 
     final picked = await _picker.pickImage(
       source: source,
@@ -205,34 +185,15 @@ class _PortfolioStudioScreenState extends ConsumerState<PortfolioStudioScreen> {
           );
 
       if (mounted) {
-        final uploads = ref.read(mediaUploadViewModelProvider);
-        final slotState = uploads[slot];
+        final slotState = ref.read(mediaUploadViewModelProvider)[slot];
         if (ok) {
-          final latestApp =
-              ref.read(applicationViewModelProvider).dataOrNull?.application ??
-                  app;
-          final nowAllFourUploaded =
-              _areAllFourPortfolioUploaded(latestApp, uploads);
-          if (!wasAllFourUploaded && nowAllFourUploaded) {
-            await MkDialogs.celebrate(
-              context,
-              title: 'Portfolio Complete!',
-              badgeLabel: '4 OF 4 FRAMES UPLOADED',
-              message:
-                  'All four editorial portfolio frames are securely uploaded for your Miss Karnataka application.',
-              icon: Icons.photo_library_rounded,
-              accentColor: MkColors.success,
-              buttonLabel: 'Wonderful!',
-            );
-          } else {
-            final isValidated = slotState?.phase == SlotUploadPhase.completed;
-            MkDialogs.showSnackBar(
-              context,
-              isValidated
-                  ? '${slot.label} uploaded and validated.'
-                  : '${slot.label} uploaded and queued for validation.',
-            );
-          }
+          final isValidated = slotState?.phase == SlotUploadPhase.completed;
+          MkDialogs.showSnackBar(
+            context,
+            isValidated
+                ? '${slot.label} uploaded and validated.'
+                : '${slot.label} uploaded and queued for validation.',
+          );
         } else {
           final errMsg = slotState?.errorMessage;
           if (errMsg != null && errMsg.isNotEmpty) {
@@ -292,7 +253,7 @@ class _PortfolioStudioScreenState extends ConsumerState<PortfolioStudioScreen> {
             label: 'Choose from Gallery',
             icon: Icons.photo_library_outlined,
             onPressed: () {
-              MkDialogs.dismissSheet(context);
+              Navigator.of(context).pop();
               _pickAndUpload(
                 slot,
                 ImageSource.gallery,
@@ -305,7 +266,7 @@ class _PortfolioStudioScreenState extends ConsumerState<PortfolioStudioScreen> {
             label: 'Take Photo with Camera',
             icon: Icons.camera_alt_outlined,
             onPressed: () {
-              MkDialogs.dismissSheet(context);
+              Navigator.of(context).pop();
               _pickAndUpload(
                 slot,
                 ImageSource.camera,

@@ -120,24 +120,6 @@ class _EligibilityScreenState extends ConsumerState<EligibilityScreen> {
                       );
                   if (!context.mounted) return;
                   if (result != null && result.canStartApplication) {
-                    final isManual = result.outcome == 'MANUAL_REVIEW';
-                    await MkDialogs.celebrate(
-                      context,
-                      title: isManual
-                          ? 'Eligibility Recorded!'
-                          : 'You Are Eligible!',
-                      badgeLabel:
-                          isManual ? 'MANUAL REVIEW' : 'ELIGIBILITY VERIFIED',
-                      message: isManual
-                          ? 'Your eligibility details have been logged for organizer confirmation and your application draft is now open.'
-                          : 'Congratulations! You meet the Miss Karnataka edition criteria and your application draft is unlocked.',
-                      icon: Icons.verified_rounded,
-                      accentColor: isManual
-                          ? MkColors.softViolet
-                          : MkColors.success,
-                      buttonLabel: 'Start Application',
-                    );
-                    if (!context.mounted) return;
                     context.pushReplacement(RoutePaths.registration);
                   } else if (result == null) {
                     final st = ref.read(applicationViewModelProvider);

@@ -1,8 +1,12 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router/route_paths.dart';
 import '../../../../core/authentication/auth_provider.dart';
+import '../../../../core/authentication/auth_session.dart';
+import '../../../../core/authentication/session_sync.dart';
 import '../../../../core/design_system/components/mk_dialogs.dart';
 import '../../../../core/design_system/components/mk_layout.dart';
 import '../../../../core/design_system/components/mk_scaffold.dart';
@@ -10,7 +14,6 @@ import '../../../../core/design_system/components/mk_state_views.dart';
 import '../../../../core/design_system/tokens/mk_colors.dart';
 import '../../../../core/state/async_state.dart';
 import '../../../home/presentation/view_models/home_view_model.dart';
-import '../../../identity_profile/data/models/identity_profile_models.dart';
 import '../../../identity_profile/presentation/view_models/identity_profile_view_model.dart';
 import '../../../notifications/presentation/view_models/notifications_view_model.dart';
 import '../../../payments/presentation/view_models/payments_view_model.dart';
@@ -18,7 +21,6 @@ import '../../domain/eligibility_rules_domain.dart';
 import '../view_models/application_view_model.dart';
 import '../widgets/journey_activity_section.dart';
 import '../widgets/journey_empty_states.dart';
-import '../widgets/journey_explore_section.dart';
 import '../widgets/journey_header.dart';
 import '../widgets/journey_reupload_panel.dart';
 import '../widgets/journey_review_pipeline_section.dart';
@@ -61,89 +63,51 @@ class _MyJourneyScreenState extends ConsumerState<MyJourneyScreen> {
         .syncFromJourney(journey);
   }
 
-  void _listenMilestoneTransitions() {
-    ref.listen<ViewState<ApplicationDashboardData>>(
-      applicationViewModelProvider,
-      (prev, next) {
-        final prevApp = prev?.dataOrNull?.application;
-        final nextApp = next.dataOrNull?.application;
-        if (prevApp == null || nextApp == null || prevApp.id != nextApp.id) {
-          return;
-        }
-        const positiveSelection = {'SHORTLISTED', 'SELECTED', 'FINALIST', 'WINNER'};
-        final nextOutcome =
-            (nextApp.finalOutcome ?? nextApp.currentSelectionResult ?? '')
-                .toUpperCase();
-        final prevOutcome =
-            (prevApp.finalOutcome ?? prevApp.currentSelectionResult ?? '')
-                .toUpperCase();
-
-        String? title;
-        String? badge;
-        String? message;
-        IconData icon = Icons.emoji_events_rounded;
-        Color accent = MkColors.champagne;
-
-        if (!positiveSelection.contains(prevOutcome) &&
-            positiveSelection.contains(nextOutcome)) {
-          title = 'Congratulations!';
-          badge = nextOutcome.replaceAll('_', ' ');
-          message =
-              'Your Miss Karnataka selection status has been updated to ${nextOutcome.replaceAll('_', ' ').toLowerCase()}.';
-          icon = Icons.workspace_premium_rounded;
-          accent = MkColors.champagne;
-        } else if (prevApp.reviewState != 'VERIFIED' &&
-            prevApp.reviewState != 'APPROVED' &&
-            (nextApp.reviewState == 'VERIFIED' ||
-                nextApp.reviewState == 'APPROVED')) {
-          title = 'Application Verified!';
-          badge = nextApp.contestantCode != null &&
-                  nextApp.contestantCode!.isNotEmpty
-              ? 'ENTRY · ${nextApp.contestantCode}'
-              : 'ORGANIZER APPROVED';
-          message =
-              'All verification checks are complete and your application is officially approved for selection.';
-          icon = Icons.verified_rounded;
-          accent = MkColors.success;
-        } else if (prevApp.identityVerificationState != 'VERIFIED' &&
-            nextApp.identityVerificationState == 'VERIFIED') {
-          title = 'KYC Verified!';
-          badge = 'IDENTITY APPROVED';
-          message =
-              'Your identity verification has been approved by Miss Karnataka organizers.';
-          icon = Icons.verified_user_rounded;
-          accent = MkColors.success;
-        }
-
-        if (title != null && message != null && mounted) {
-          final capturedTitle = title;
-          final capturedBadge = badge;
-          final capturedMessage = message;
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (!mounted) return;
-            MkDialogs.celebrate(
-              context,
-              title: capturedTitle,
-              badgeLabel: capturedBadge,
-              message: capturedMessage,
-              icon: icon,
-              accentColor: accent,
-              buttonLabel: 'Wonderful!',
-            );
-          });
-        }
-      },
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    _listenMilestoneTransitions();
+    ref.listen<AuthSession>(authProvider, (prev, next) {
+      final becameAuth = next.isAuthenticated && prev?.isAuthenticated != true;
+      final switchedAccount =
+          SessionSyncCoordinator.didSwitchAccount(prev, next);
+      if (becameAuth || switchedAccount) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            unawaited(_refresh());
+          }
+        });
+      }
+    });
+
+    ref.listen<String?>(selectedEditionIdProvider, (prevEventId, nextEventId) {
+      if (nextEventId != null &&
+          nextEventId != prevEventId &&
+          ref.read(authProvider).isAuthenticated) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            unawaited(_refresh());
+          }
+        });
+      }
+    });
+
     final auth = ref.watch(authProvider);
     final selectedEdition =
         ref.watch(homeViewModelProvider).dataOrNull?.selectedEdition;
     final eventId = ref.watch(selectedEditionIdProvider);
     final appState = ref.watch(applicationViewModelProvider);
+
+    if (auth.isAuthenticated &&
+        eventId != null &&
+        appState is InitialState<ApplicationDashboardData>) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted &&
+            ref.read(authProvider).isAuthenticated &&
+            ref.read(applicationViewModelProvider)
+                is InitialState<ApplicationDashboardData>) {
+          unawaited(_refresh());
+        }
+      });
+    }
     final idProfile = ref.watch(identityProfileViewModelProvider).dataOrNull;
     final payData = ref.watch(paymentsViewModelProvider).dataOrNull;
     final unreadCount = ref.watch(
@@ -197,7 +161,7 @@ class _MyJourneyScreenState extends ConsumerState<MyJourneyScreen> {
                         selectedEditionFeePaise:
                             selectedEdition?.activeFeeTotalPaise,
                         authDisplayName: auth.displayName,
-                        idProfile: idProfile,
+                        idReviewNotes: idProfile?.reviewNotes,
                         authoritativePaymentPaise:
                             payData?.authoritativeAmountPaise,
                         unreadAlertsCount: unreadCount,
@@ -218,7 +182,7 @@ class _MyJourneyScreenState extends ConsumerState<MyJourneyScreen> {
     String? editionSubtitle,
     int? selectedEditionFeePaise,
     String? authDisplayName,
-    GovernmentIdProfile? idProfile,
+    String? idReviewNotes,
     int? authoritativePaymentPaise,
     required int unreadAlertsCount,
     String? offlineMessage,
@@ -259,7 +223,7 @@ class _MyJourneyScreenState extends ConsumerState<MyJourneyScreen> {
     );
     final reuploadItems = JourneyReuploadPanel.collectRequests(
       app,
-      identityReviewNotes: idProfile?.reviewNotes,
+      identityReviewNotes: idReviewNotes,
     );
 
     final hasReupload = reuploadItems.isNotEmpty ||
@@ -342,31 +306,10 @@ class _MyJourneyScreenState extends ConsumerState<MyJourneyScreen> {
                         context.push(RoutePaths.documents),
                   ),
 
-                  // C. Organizer Review Summary + Explore Your Submission Bento
+                  // C. Organizer Review Summary (Only when submitted/in-review; collapsed details by default)
                   if (showOrganizerReview) ...[
                     const SizedBox(height: 14),
-                    JourneyReviewSummaryCard(
-                      app: app,
-                      timeline: journey?.timeline ?? const [],
-                    ),
-                    if (app.isSubmitted) ...[
-                      const SizedBox(height: 16),
-                      JourneyExploreSection(
-                        app: app,
-                        idProfile: idProfile,
-                        rules: data.rules,
-                        isFreeEdition: isFreeEdition,
-                        authoritativeFeePaise: displayFeePaise,
-                        onOpenPortfolio: () =>
-                            context.push(RoutePaths.portfolio),
-                        onOpenKyc: () => context.push(
-                          app.identityVerificationState == 'VERIFIED'
-                              ? RoutePaths.kycStatus
-                              : RoutePaths.documents,
-                        ),
-                        onOpenEvents: () => context.go(RoutePaths.events),
-                      ),
-                    ],
+                    JourneyReviewSummaryCard(app: app),
                   ],
 
                   // D. Single Latest Update + View all updates link to Alerts
@@ -432,21 +375,16 @@ class _MyJourneyScreenState extends ConsumerState<MyJourneyScreen> {
         .submitForPayment(eventId: eventId, applicationId: applicationId);
     if (!context.mounted) return;
     if (ok) {
-      final submittedApp =
-          ref.read(applicationViewModelProvider).dataOrNull?.application;
-      if (submittedApp?.applicationState == 'SUBMITTED') {
-        final code = submittedApp?.contestantCode?.trim();
-        await MkDialogs.celebrate(
+      final appState = ref
+          .read(applicationViewModelProvider)
+          .dataOrNull
+          ?.application
+          ?.applicationState;
+      if (appState == 'SUBMITTED') {
+        HapticFeedback.mediumImpact();
+        MkDialogs.showSnackBar(
           context,
-          title: 'Application Submitted!',
-          badgeLabel: code != null && code.isNotEmpty
-              ? 'ENTRY · $code'
-              : 'FEE WAIVER ENTRY',
-          message:
-              'Congratulations! Your Miss Karnataka application is officially submitted under the registration fee waiver.',
-          icon: Icons.workspace_premium_rounded,
-          accentColor: MkColors.champagne,
-          buttonLabel: 'Track Journey',
+          'Application submitted! Registration fee was waived for this edition.',
         );
       } else {
         context.push(RoutePaths.payment);

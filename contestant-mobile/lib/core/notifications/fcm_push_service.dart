@@ -40,6 +40,11 @@ class FcmPushService {
   final FlutterLocalNotificationsPlugin _localNotifications;
   bool _initialized = false;
   bool _localInitDone = false;
+  bool _tokenRegistered = false;
+  bool _handledInitialMessage = false;
+  FcmTokenRegisterCallback? _onRegisterToken;
+  FcmForegroundMessageCallback? _onForegroundMessage;
+  FcmDeepLinkTapCallback? _onDeepLinkTap;
   StreamSubscription<String>? _tokenRefreshSub;
   StreamSubscription<RemoteMessage>? _onMessageSub;
   StreamSubscription<RemoteMessage>? _onOpenedSub;
@@ -81,9 +86,7 @@ class FcmPushService {
     return '/journey';
   }
 
-  Future<void> _ensureLocalNotifications(
-    FcmDeepLinkTapCallback onDeepLinkTap,
-  ) async {
+  Future<void> _ensureLocalNotifications() async {
     if (_localInitDone || kIsWeb) return;
     const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
     const iosInit = DarwinInitializationSettings(
@@ -98,7 +101,7 @@ class FcmPushService {
         onDidReceiveNotificationResponse: (details) {
           final payload = details.payload?.trim();
           if (payload != null && payload.startsWith('/')) {
-            onDeepLinkTap(payload);
+            _onDeepLinkTap?.call(payload);
           }
         },
       );
@@ -167,10 +170,14 @@ class FcmPushService {
     required FcmForegroundMessageCallback onForegroundMessage,
     required FcmDeepLinkTapCallback onDeepLinkTap,
   }) async {
+    _onRegisterToken = onRegisterToken;
+    _onForegroundMessage = onForegroundMessage;
+    _onDeepLinkTap = onDeepLinkTap;
+
     if (Firebase.apps.isEmpty || kIsWeb) return false;
     try {
       final messaging = FirebaseMessaging.instance;
-      await _ensureLocalNotifications(onDeepLinkTap);
+      await _ensureLocalNotifications();
 
       final settings = await messaging.requestPermission(
         alert: true,
@@ -192,9 +199,16 @@ class FcmPushService {
       }
 
       final platform = Platform.isIOS ? 'IOS' : 'ANDROID';
-      final fcmToken = await messaging.getToken();
-      if (fcmToken != null && fcmToken.length >= 20) {
-        await onRegisterToken(platform, fcmToken);
+      if (!_tokenRegistered) {
+        try {
+          final fcmToken = await messaging.getToken();
+          if (fcmToken != null && fcmToken.length >= 20) {
+            await onRegisterToken(platform, fcmToken);
+            _tokenRegistered = true;
+          }
+        } catch (_) {
+          // Keep listeners active so foreground/background taps and token refresh still work.
+        }
       }
 
       if (!_initialized) {
@@ -202,12 +216,20 @@ class FcmPushService {
 
         _tokenRefreshSub = messaging.onTokenRefresh.listen((newToken) {
           if (newToken.length >= 20) {
-            unawaited(onRegisterToken(platform, newToken));
+            final registerCb = _onRegisterToken;
+            if (registerCb != null) {
+              unawaited(
+                registerCb(platform, newToken).then(
+                  (_) => _tokenRegistered = true,
+                  onError: (_) {},
+                ),
+              );
+            }
           }
         });
 
         _onMessageSub = FirebaseMessaging.onMessage.listen((message) {
-          onForegroundMessage(message);
+          _onForegroundMessage?.call(message);
           if (kIsWeb || !Platform.isIOS) {
             // On iOS, setForegroundNotificationPresentationOptions already shows the banner.
             unawaited(showForegroundBanner(message));
@@ -220,17 +242,20 @@ class FcmPushService {
             title: message.notification?.title,
             body: message.notification?.body,
           );
-          onDeepLinkTap(deepLink);
+          _onDeepLinkTap?.call(deepLink);
         });
 
-        final initialMessage = await messaging.getInitialMessage();
-        if (initialMessage != null) {
-          final deepLink = resolveDeepLink(
-            data: initialMessage.data,
-            title: initialMessage.notification?.title,
-            body: initialMessage.notification?.body,
-          );
-          onDeepLinkTap(deepLink);
+        if (!_handledInitialMessage) {
+          _handledInitialMessage = true;
+          final initialMessage = await messaging.getInitialMessage();
+          if (initialMessage != null) {
+            final deepLink = resolveDeepLink(
+              data: initialMessage.data,
+              title: initialMessage.notification?.title,
+              body: initialMessage.notification?.body,
+            );
+            _onDeepLinkTap?.call(deepLink);
+          }
         }
       }
 
@@ -247,6 +272,10 @@ class FcmPushService {
     _tokenRefreshSub = null;
     _onMessageSub = null;
     _onOpenedSub = null;
+    _onRegisterToken = null;
+    _onForegroundMessage = null;
+    _onDeepLinkTap = null;
     _initialized = false;
+    _tokenRegistered = false;
   }
 }

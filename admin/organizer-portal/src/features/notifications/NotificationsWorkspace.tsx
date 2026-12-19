@@ -1,22 +1,27 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
-  Activity,
   Ban,
   Bell,
   CalendarClock,
+  Check,
   CheckCircle2,
+  Clock,
   Eye,
   Image as ImageIcon,
   Layers,
+  Mail,
+  Plus,
   RefreshCw,
   RotateCcw,
+  Search,
   Send,
+  Sparkles,
   Upload,
   Users,
 } from 'lucide-react';
@@ -27,14 +32,9 @@ import { PermissionGate } from '../../permissions/PermissionGate';
 import { notificationsService } from '../../services/notifications.service';
 import { selectionService } from '../../services/selection.service';
 import { getErrorMessage } from '../../services/api/error-handler';
-import type {
-  NotificationCampaignQueryParams,
-  QueuedJobSummary,
-  SingleQueueInspectorSnapshot,
-} from '../../services/api/types';
+import type { NotificationCampaignQueryParams } from '../../services/api/types';
 import { formatIstDateTime } from '../../lib/format';
-import { PanelCard } from '../../components/cards/Cards';
-import { ConfirmDialog } from '../../components/dialogs/ConfirmDialog';
+import { ConfirmDialog, ModalDialog } from '../../components/dialogs/ConfirmDialog';
 import {
   AlertBanner,
   EmptyState,
@@ -47,12 +47,20 @@ import {
   FormField,
   PrimaryButton,
   SecondaryButton,
-  SelectField,
   TextAreaField,
   TextInput,
 } from '../../components/forms/FormFields';
 import { OrganizerAppShell } from '../../components/shell/OrganizerAppShell';
-import { PageHeader } from '../../components/shell/PageLayout';
+import {
+  DirectoryPagination,
+  GlassPanel,
+  StudioDropdown,
+  StudioPageHeader,
+  StudioStatCard,
+} from '../../components/studio/StudioPrimitives';
+import { humanizeEnum } from '../contestants/contestant-labels';
+import { NotificationStudioPreview, type PreviewChannelTab } from './NotificationStudioPreview';
+import { DeliveryHealthCard, QueuesAndSchedulePanel } from './NotificationDeliveryHealthCard';
 
 const campaignSchema = z.object({
   title: z.string().trim().min(3).max(120),
@@ -69,6 +77,73 @@ const campaignSchema = z.object({
 
 type CampaignForm = z.infer<typeof campaignSchema>;
 
+const SEGMENT_OPTIONS = [
+  { value: 'ALL_APPLICANTS', label: 'All active applicants' },
+  { value: 'SUBMITTED_APPLICANTS', label: 'Submitted & paid applicants' },
+  { value: 'ACTION_REQUIRED', label: 'Action required (re-upload pending)' },
+  { value: 'STAGE_RESULT', label: 'Selection stage result' },
+];
+
+const IMAGE_MODE_OPTIONS = [
+  { value: 'NONE', label: 'Without image (text only)' },
+  { value: 'UPLOAD', label: 'Upload image (JPEG / PNG)' },
+  { value: 'URL', label: 'External image URL (https://)' },
+];
+
+const SCHEDULE_MODE_OPTIONS = [
+  { value: 'IMMEDIATE', label: 'Send immediately after approval' },
+  { value: 'SCHEDULED', label: 'Schedule for a future date & time' },
+];
+
+const CAMPAIGN_STATES = [
+  'DRAFT',
+  'PENDING_APPROVAL',
+  'APPROVED',
+  'SCHEDULED',
+  'SENDING',
+  'SENT',
+  'CANCELLED',
+  'FAILED',
+] as const;
+
+interface EmailPreset {
+  key: 'announcement' | 'reminder' | 'result';
+  label: string;
+  title: (editionLabel: string) => string;
+  body: (editionLabel: string) => string;
+  segment?: CampaignForm['segment'];
+}
+
+const EMAIL_PRESETS: EmailPreset[] = [
+  {
+    key: 'announcement',
+    label: 'Announcement',
+    title: (editionLabel) => `${editionLabel}: Official Schedule & Check-In Update`,
+    body: (editionLabel) =>
+      `Greetings from Miss Karnataka ${editionLabel}. Updated reporting timings and venue guidelines are now live in your applicant portal. Please review them ahead of check-in.`,
+  },
+  {
+    key: 'reminder',
+    label: 'Action reminder',
+    segment: 'ACTION_REQUIRED',
+    title: (editionLabel) => `Action Required: Complete Verification for ${editionLabel}`,
+    body: () =>
+      'One or more portfolio photos or KYC documents require a quick re-upload before final panel screening. Sign in to the applicant portal to submit an updated file.',
+  },
+  {
+    key: 'result',
+    label: 'Stage advance',
+    segment: 'STAGE_RESULT',
+    title: (editionLabel) => `${editionLabel} Selection Update: Next Stage Instructions`,
+    body: (editionLabel) =>
+      `Thank you for participating in Miss Karnataka ${editionLabel}. Please log in to view your latest selection round status and confirm your attendance window.`,
+  },
+];
+
+function labelSegment(segment: string): string {
+  return SEGMENT_OPTIONS.find((opt) => opt.value === segment)?.label ?? humanizeEnum(segment);
+}
+
 function toDefaultLocalDateTime(): string {
   const d = new Date(Date.now() + 30 * 60 * 1000);
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -82,9 +157,12 @@ export function NotificationsWorkspace() {
   const queryClient = useQueryClient();
 
   const [activeTab, setActiveTab] = useState<'campaigns' | 'queues'>('campaigns');
+  const [editorTab, setEditorTab] = useState<PreviewChannelTab>('push');
+  const [previewTab, setPreviewTab] = useState<PreviewChannelTab>('push');
   const [stateFilter, setStateFilter] = useState<
     NonNullable<NotificationCampaignQueryParams['state']> | ''
   >('');
+  const [historySearch, setHistorySearch] = useState('');
   const [cursorStack, setCursorStack] = useState<string[]>([]);
   const currentCursor = cursorStack[cursorStack.length - 1];
   const [lookupId, setLookupId] = useState('');
@@ -103,6 +181,7 @@ export function NotificationsWorkspace() {
 
   useEffect(() => {
     setCursorStack([]);
+    setHistorySearch('');
     setSendCampaignId(null);
     setScheduleTarget(null);
     setUploadedImage(null);
@@ -128,7 +207,7 @@ export function NotificationsWorkspace() {
   const queuesQuery = useQuery({
     queryKey: ['admin', 'notification-queues', selectedEditionId],
     queryFn: () => notificationsService.getQueues(selectedEditionId!),
-    enabled: Boolean(selectedEditionId) && activeTab === 'queues',
+    enabled: Boolean(selectedEditionId),
     refetchInterval: activeTab === 'queues' ? 5000 : false,
   });
 
@@ -154,10 +233,65 @@ export function NotificationsWorkspace() {
     },
   });
 
+  const watchedTitle = form.watch('title');
+  const watchedBody = form.watch('body');
+  const watchedChannelMode = form.watch('channelMode');
   const watchedSegment = form.watch('segment');
+  const watchedStageId = form.watch('stageId');
+  const watchedStageResult = form.watch('stageResult');
   const watchedImageMode = form.watch('imageMode');
   const watchedImageUrl = form.watch('imageUrl');
   const watchedScheduleMode = form.watch('scheduleMode');
+  const watchedScheduledLocal = form.watch('scheduledLocal');
+
+  const isPushSelected = watchedChannelMode === 'FCM' || watchedChannelMode === 'BOTH';
+  const isEmailSelected = watchedChannelMode === 'EMAIL' || watchedChannelMode === 'BOTH';
+
+  const toggleDeliveryChannel = (channel: 'FCM' | 'EMAIL') => {
+    const nextPush = channel === 'FCM' ? !isPushSelected : isPushSelected;
+    const nextEmail = channel === 'EMAIL' ? !isEmailSelected : isEmailSelected;
+    if (!nextPush && !nextEmail) return;
+    form.setValue('channelMode', nextPush && nextEmail ? 'BOTH' : nextPush ? 'FCM' : 'EMAIL', {
+      shouldDirty: true,
+    });
+    if (channel === 'EMAIL' && nextEmail) {
+      setEditorTab('email');
+      setPreviewTab('email');
+    } else if (!nextPush && nextEmail) {
+      setEditorTab('email');
+      setPreviewTab('email');
+    } else if (nextPush && !nextEmail) {
+      setEditorTab('push');
+      setPreviewTab('push');
+    }
+  };
+
+  const resetDraftComposer = () => {
+    form.reset({
+      title: '',
+      body: '',
+      segment: 'SUBMITTED_APPLICANTS',
+      channelMode: 'BOTH',
+      imageMode: 'NONE',
+      imageUrl: '',
+      scheduleMode: 'IMMEDIATE',
+      scheduledLocal: toDefaultLocalDateTime(),
+      stageId: '',
+      stageResult: 'INVITED',
+    });
+    setUploadedImage(null);
+    setEditorTab('push');
+    setPreviewTab('push');
+  };
+
+  const applyEmailPreset = (preset: EmailPreset) => {
+    const editionLabel = selectedEdition?.editionLabel ?? 'Miss Karnataka 2026';
+    form.setValue('title', preset.title(editionLabel), { shouldDirty: true, shouldValidate: true });
+    form.setValue('body', preset.body(editionLabel), { shouldDirty: true, shouldValidate: true });
+    if (preset.segment) {
+      form.setValue('segment', preset.segment, { shouldDirty: true });
+    }
+  };
 
   const invalidateAll = async () => {
     await Promise.all([
@@ -249,19 +383,7 @@ export function NotificationsWorkspace() {
     },
     onSuccess: async () => {
       await invalidateAll();
-      form.reset({
-        title: '',
-        body: '',
-        segment: 'SUBMITTED_APPLICANTS',
-        channelMode: 'BOTH',
-        imageMode: 'NONE',
-        imageUrl: '',
-        scheduleMode: 'IMMEDIATE',
-        scheduledLocal: toDefaultLocalDateTime(),
-        stageId: '',
-        stageResult: 'INVITED',
-      });
-      setUploadedImage(null);
+      resetDraftComposer();
       notify({
         title: 'Campaign drafted',
         description: 'Run Audience Preview next before requesting approval.',
@@ -352,523 +474,964 @@ export function NotificationsWorkspace() {
       notify({ title: 'Campaign lookup failed', description: getErrorMessage(err), tone: 'error' }),
   });
 
-  const campaigns = campaignsQuery.data?.items ?? [];
+  const campaigns = useMemo(() => campaignsQuery.data?.items ?? [], [campaignsQuery.data?.items]);
+
+  const filteredCampaigns = useMemo(() => {
+    const q = historySearch.trim().toLowerCase();
+    if (!q) return campaigns;
+    return campaigns.filter(
+      (c) =>
+        c.title.toLowerCase().includes(q) ||
+        c.body.toLowerCase().includes(q) ||
+        c.id.toLowerCase().includes(q),
+    );
+  }, [campaigns, historySearch]);
+
+  const metrics = useMemo(() => {
+    const awaitingApproval = campaigns.filter(
+      (c) => c.state === 'DRAFT' || c.state === 'PENDING_APPROVAL',
+    ).length;
+    const scheduled = campaigns.filter((c) => c.state === 'SCHEDULED').length;
+    const sent = campaigns.filter((c) => c.state === 'SENT').length;
+    return {
+      total: campaigns.length,
+      awaitingApproval,
+      scheduled,
+      sent,
+    };
+  }, [campaigns]);
+
+  const previewBannerUrl =
+    watchedImageMode === 'UPLOAD'
+      ? uploadedImage?.previewUrl
+      : watchedImageMode === 'URL' && watchedImageUrl && /^https?:\/\//i.test(watchedImageUrl)
+        ? watchedImageUrl
+        : undefined;
+
+  const audienceSummary = useMemo(() => {
+    if (watchedSegment !== 'STAGE_RESULT') return labelSegment(watchedSegment);
+    const stageName = (stagesQuery.data ?? []).find((s) => s.id === watchedStageId)?.name;
+    const resultLabel = watchedStageResult === 'ADVANCED' ? 'Advanced' : 'Invited';
+    return stageName ? `${stageName} · ${resultLabel}` : `Stage result · ${resultLabel}`;
+  }, [stagesQuery.data, watchedSegment, watchedStageId, watchedStageResult]);
+
+  const channelSummary =
+    watchedChannelMode === 'BOTH'
+      ? 'Push (FCM) + Email'
+      : watchedChannelMode === 'EMAIL'
+        ? 'Email only'
+        : 'Push (FCM) only';
+
+  const scheduleSummary = useMemo(() => {
+    if (watchedScheduleMode !== 'SCHEDULED') return 'Manual send after approval';
+    if (!watchedScheduledLocal) return 'Scheduled dispatch';
+    const dt = new Date(watchedScheduledLocal);
+    return Number.isNaN(dt.getTime()) ? 'Scheduled dispatch' : formatIstDateTime(dt.toISOString());
+  }, [watchedScheduleMode, watchedScheduledLocal]);
 
   return (
     <OrganizerAppShell section="Notifications">
-      <PageHeader
-        eyebrow={
-          selectedEdition ? `${selectedEdition.editionLabel} · FCM & EMAIL` : 'NOTIFICATIONS'
-        }
-        title="Notification Campaigns, Schedules & Queues"
-        description="Draft rich-image or text notifications for FCM & Email, schedule delayed delivery, monitor BullMQ queues, and enforce dual-approver governance."
-        actions={
-          selectedEditionId ? (
-            <div className="inline-flex rounded-full border border-[var(--line)] bg-[#FAF7FC] p-1">
-              <button
-                type="button"
-                onClick={() => setActiveTab('campaigns')}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                  activeTab === 'campaigns'
-                    ? 'bg-[#5B2472] text-white shadow-sm'
-                    : 'text-[#5C4C66] hover:text-[#24142C]'
-                }`}
-              >
-                <Bell className="h-3.5 w-3.5" />
-                Campaigns
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('queues')}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                  activeTab === 'queues'
-                    ? 'bg-[#5B2472] text-white shadow-sm'
-                    : 'text-[#5C4C66] hover:text-[#24142C]'
-                }`}
-              >
-                <Layers className="h-3.5 w-3.5" />
-                Queues &amp; Schedule
-              </button>
-            </div>
-          ) : null
-        }
-      />
-
-      {!selectedEditionId ? (
-        <EmptyState
-          showPalace
-          title="Select an edition"
-          description="Choose a Miss Karnataka edition from the top bar to manage notification campaigns."
-        />
-      ) : activeTab === 'queues' ? (
-        <QueuesAndSchedulePanel
-          queuesQuery={queuesQuery}
-          onRefresh={() => void queuesQuery.refetch()}
-          onSendNow={(id) => setSendCampaignId(id)}
-          onCancel={(id) => cancelMutation.mutate(id)}
-          onRetryJob={(queueName, jobId) => retryJobMutation.mutate({ queueName, jobId })}
-          isRetrying={retryJobMutation.isPending}
-        />
-      ) : (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_1.25fr]">
-          {/* Draft Campaign Form */}
-          <PanelCard
-            title="Draft new campaign"
-            subtitle="Supports FCM + Email, optional banner image, and immediate or scheduled dispatch."
-          >
-            <PermissionGate
-              capability="NOTIFICATION_DRAFT"
-              fallback={
-                <AlertBanner tone="warning" title="Drafting restricted">
-                  Your role does not include <code>NOTIFICATION_DRAFT</code>.
-                </AlertBanner>
-              }
-            >
-              <form
-                onSubmit={form.handleSubmit((v) => createMutation.mutate(v))}
-                className="space-y-4"
-              >
-                <FormField label="Delivery channels" htmlFor="nt-chan" required>
-                  <SelectField id="nt-chan" {...form.register('channelMode')}>
-                    <option value="BOTH">Push (FCM) + Email</option>
-                    <option value="FCM">Push Notification (FCM) only</option>
-                    <option value="EMAIL">Email only</option>
-                  </SelectField>
-                </FormField>
-
-                <FormField label="Target audience segment" htmlFor="nt-seg" required>
-                  <SelectField id="nt-seg" {...form.register('segment')}>
-                    <option value="ALL_APPLICANTS">All active applicants</option>
-                    <option value="SUBMITTED_APPLICANTS">Submitted & paid applicants</option>
-                    <option value="ACTION_REQUIRED">Action required (re-upload pending)</option>
-                    <option value="STAGE_RESULT">Selection stage result</option>
-                  </SelectField>
-                </FormField>
-
-                {watchedSegment === 'STAGE_RESULT' && (
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <FormField label="Selection stage" htmlFor="nt-stage">
-                      <SelectField id="nt-stage" {...form.register('stageId')}>
-                        <option value="">Any stage</option>
-                        {(stagesQuery.data ?? []).map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.name}
-                          </option>
-                        ))}
-                      </SelectField>
-                    </FormField>
-                    <FormField label="Stage result" htmlFor="nt-st-res">
-                      <SelectField id="nt-st-res" {...form.register('stageResult')}>
-                        <option value="INVITED">INVITED</option>
-                        <option value="ADVANCED">ADVANCED</option>
-                      </SelectField>
-                    </FormField>
-                  </div>
-                )}
-
-                <FormField
-                  label="Notification title"
-                  htmlFor="nt-title"
-                  error={form.formState.errors.title?.message}
-                  required
+      <div className="space-y-4">
+        <StudioPageHeader
+          eyebrow={
+            selectedEdition
+              ? `${selectedEdition.editionLabel} · HYBRID STUDIO`
+              : 'NOTIFICATIONS · HYBRID STUDIO'
+          }
+          title="Notification Campaigns"
+          description="Compose dual-channel Push (FCM) and Email updates in one studio, inspect live previews, route through dual approval, and track BullMQ dispatch health."
+          actions={
+            selectedEditionId ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <div
+                  role="tablist"
+                  aria-label="Notifications view"
+                  className="inline-flex rounded-full border border-white/95 bg-white/80 p-1 shadow-[0_5px_16px_rgba(69,48,105,0.05)]"
                 >
-                  <TextInput
-                    id="nt-title"
-                    placeholder="Bengaluru Audition Check-In Times"
-                    {...form.register('title')}
-                  />
-                </FormField>
-
-                <FormField
-                  label="Message body"
-                  htmlFor="nt-body"
-                  error={form.formState.errors.body?.message}
-                  required
-                >
-                  <TextAreaField
-                    id="nt-body"
-                    rows={4}
-                    placeholder="Please arrive at the venue by 9:00 AM IST with your original ID proof."
-                    {...form.register('body')}
-                  />
-                </FormField>
-
-                <div className="space-y-2 rounded-xl border border-[var(--line)] bg-[#FAF7FC] p-3.5">
-                  <FormField label="Rich media image (optional)" htmlFor="nt-img-mode">
-                    <SelectField id="nt-img-mode" {...form.register('imageMode')}>
-                      <option value="NONE">Without image (text only)</option>
-                      <option value="UPLOAD">Upload image (JPEG / PNG)</option>
-                      <option value="URL">External image URL (https://)</option>
-                    </SelectField>
-                  </FormField>
-
-                  {watchedImageMode === 'UPLOAD' && (
-                    <div className="space-y-2">
-                      <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-[#9A74B8] bg-white px-3 py-2 text-xs font-semibold text-[#5B2472] hover:bg-[#F7F1FB]">
-                        <Upload className="h-3.5 w-3.5" />
-                        {uploadingImage
-                          ? 'Uploading & scanning…'
-                          : uploadedImage
-                            ? `Replace: ${uploadedImage.fileName}`
-                            : 'Choose JPEG or PNG image'}
-                        <input
-                          type="file"
-                          accept="image/jpeg,image/png"
-                          className="hidden"
-                          disabled={uploadingImage}
-                          onChange={(e) => void handleImageFileSelect(e)}
-                        />
-                      </label>
-                      {uploadedImage && (
-                        <div className="overflow-hidden rounded-lg border border-[var(--line)] bg-white p-1.5">
-                          <img
-                            src={uploadedImage.previewUrl}
-                            alt="Uploaded notification banner"
-                            className="h-28 w-full rounded object-cover"
-                          />
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {watchedImageMode === 'URL' && (
-                    <div className="space-y-2">
-                      <TextInput
-                        id="nt-img-url"
-                        placeholder="https://cdn.example.com/miss-karnataka-banner.jpg"
-                        {...form.register('imageUrl')}
-                      />
-                      {watchedImageUrl && /^https?:\/\//i.test(watchedImageUrl) && (
-                        <div className="overflow-hidden rounded-lg border border-[var(--line)] bg-white p-1.5">
-                          <img
-                            src={watchedImageUrl}
-                            alt="Campaign image preview"
-                            className="h-28 w-full rounded object-cover"
-                          />
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                <div className="space-y-2 rounded-xl border border-[var(--line)] bg-[#FAF7FC] p-3.5">
-                  <FormField label="Delivery schedule" htmlFor="nt-sched-mode">
-                    <SelectField id="nt-sched-mode" {...form.register('scheduleMode')}>
-                      <option value="IMMEDIATE">Send immediately after approval</option>
-                      <option value="SCHEDULED">Schedule for a future date &amp; time</option>
-                    </SelectField>
-                  </FormField>
-
-                  {watchedScheduleMode === 'SCHEDULED' && (
-                    <FormField label="Scheduled date & time" htmlFor="nt-sched-at" required>
-                      <TextInput
-                        id="nt-sched-at"
-                        type="datetime-local"
-                        {...form.register('scheduledLocal')}
-                      />
-                    </FormField>
-                  )}
-                </div>
-
-                <FormActions>
-                  <PrimaryButton
-                    type="submit"
-                    disabled={createMutation.isPending || uploadingImage}
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'campaigns'}
+                    onClick={() => setActiveTab('campaigns')}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-bold transition-all ${
+                      activeTab === 'campaigns'
+                        ? 'bg-[#30253e] text-white shadow-[0_5px_12px_rgba(48,37,62,0.16)]'
+                        : 'text-[#7b7089] hover:text-[#241d30]'
+                    }`}
                   >
-                    <Bell className="h-4 w-4" />
-                    {createMutation.isPending ? 'Creating draft…' : 'Create Campaign Draft'}
-                  </PrimaryButton>
-                </FormActions>
-              </form>
-            </PermissionGate>
-          </PanelCard>
+                    <Bell className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Campaigns</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'queues'}
+                    onClick={() => setActiveTab('queues')}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-bold transition-all ${
+                      activeTab === 'queues'
+                        ? 'bg-[#30253e] text-white shadow-[0_5px_12px_rgba(48,37,62,0.16)]'
+                        : 'text-[#7b7089] hover:text-[#241d30]'
+                    }`}
+                  >
+                    <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Queues &amp; Schedule</span>
+                  </button>
+                </div>
 
-          {/* Campaign Lifecycle & Lookup */}
-          <div className="space-y-5">
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowCampaignLookup((v) => !v)}
-                  className="text-[11px] font-semibold text-[#7955A5] underline-offset-2 hover:underline"
-                >
-                  {showCampaignLookup
-                    ? 'Hide campaign ID lookup'
-                    : 'Find campaign by ID (advanced)'}
-                </button>
-                {campaigns.some((c) => c.state === 'SENDING' || c.state === 'SCHEDULED') && (
-                  <span className="text-[11px] text-[#7D5E29]">
-                    Active / scheduled queue items auto-refreshing…
-                  </span>
+                {activeTab === 'campaigns' && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => void invalidateAll()}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-[11px] border border-[#eae3f0] bg-white px-3 text-[11px] font-bold text-[#6e5f80] transition-colors hover:bg-[#faf7fd]"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Refresh</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        resetDraftComposer();
+                        const el = document.getElementById('nt-title');
+                        el?.focus();
+                      }}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-[11px] bg-[#211a2b] px-3.5 text-[11px] font-bold text-white shadow-[0_8px_18px_rgba(33,26,43,0.14)] transition-colors hover:bg-[#342845]"
+                    >
+                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>New campaign</span>
+                    </button>
+                  </>
                 )}
               </div>
+            ) : null
+          }
+        />
 
-              {showCampaignLookup && (
-                <PanelCard
-                  title="Inspect existing campaign by ID"
-                  subtitle="Load any campaign created by another organizer to approve or check delivery status."
+        {!selectedEditionId ? (
+          <EmptyState
+            showPalace
+            title="Select an edition"
+            description="Choose a Miss Karnataka edition from the top bar to manage notification campaigns."
+          />
+        ) : activeTab === 'queues' ? (
+          <QueuesAndSchedulePanel
+            queuesQuery={queuesQuery}
+            onRefresh={() => void queuesQuery.refetch()}
+            onSendNow={(id) => setSendCampaignId(id)}
+            onCancel={(id) => cancelMutation.mutate(id)}
+            onRetryJob={(queueName, jobId) => retryJobMutation.mutate({ queueName, jobId })}
+            isRetrying={retryJobMutation.isPending}
+          />
+        ) : (
+          <>
+            {/* 4 Campaign Summary Cards */}
+            <section
+              aria-label="Campaign metrics"
+              className="grid grid-cols-2 gap-2.5 lg:grid-cols-4"
+            >
+              <StudioStatCard
+                label="Loaded campaigns"
+                value={
+                  campaignsQuery.data?.nextCursor
+                    ? `${metrics.total}+`
+                    : metrics.total.toLocaleString('en-IN')
+                }
+                note="Current edition page"
+                icon={<Bell className="h-4 w-4" />}
+                tone="violet"
+                loading={campaignsQuery.isLoading}
+              />
+              <StudioStatCard
+                label="Awaiting approval"
+                value={metrics.awaitingApproval.toLocaleString('en-IN')}
+                note="Needs distinct approver"
+                icon={<Clock className="h-4 w-4" />}
+                tone="amber"
+                loading={campaignsQuery.isLoading}
+              />
+              <StudioStatCard
+                label="Scheduled"
+                value={metrics.scheduled.toLocaleString('en-IN')}
+                note="Queued for future dispatch"
+                icon={<CalendarClock className="h-4 w-4" />}
+                tone="rose"
+                loading={campaignsQuery.isLoading}
+              />
+              <StudioStatCard
+                label="Delivered"
+                value={metrics.sent.toLocaleString('en-IN')}
+                note="Completed dispatches"
+                icon={<CheckCircle2 className="h-4 w-4" />}
+                tone="green"
+                loading={campaignsQuery.isLoading}
+              />
+            </section>
+
+            {/* Primary Hybrid Studio Row: Composer (Left) + Live Preview (Right) */}
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.06fr)_minmax(380px,0.94fr)] xl:items-start">
+              {/* Left: Create Campaign */}
+              <GlassPanel
+                className="overflow-visible"
+                title="Create campaign"
+                subtitle="Configure audience rules once, choose Push and/or Email delivery, and inspect the live preview."
+                action={
+                  <span className="rounded-full bg-[#f4efff] px-2.5 py-0.5 text-[9.5px] font-extrabold tracking-[0.06em] text-[#6f49b7] uppercase">
+                    New draft
+                  </span>
+                }
+              >
+                <PermissionGate
+                  capability="NOTIFICATION_DRAFT"
+                  fallback={
+                    <AlertBanner tone="warning" title="Drafting restricted">
+                      Your role does not include <code>NOTIFICATION_DRAFT</code>.
+                    </AlertBanner>
+                  }
                 >
                   <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      if (lookupId.trim()) refreshMutation.mutate(lookupId.trim());
-                    }}
-                    className="flex flex-wrap gap-2.5"
+                    onSubmit={form.handleSubmit((v) => createMutation.mutate(v))}
+                    className="space-y-4"
                   >
-                    <div className="min-w-[220px] flex-1">
-                      <TextInput
-                        placeholder="Paste campaign ID…"
-                        value={lookupId}
-                        onChange={(e) => setLookupId(e.target.value)}
-                      />
-                    </div>
-                    <SecondaryButton
-                      type="submit"
-                      disabled={refreshMutation.isPending || !lookupId.trim()}
-                    >
-                      Load Campaign
-                    </SecondaryButton>
-                  </form>
-                </PanelCard>
-              )}
-            </div>
+                    {/* 1. Shared Campaign Settings */}
+                    <div className="space-y-3 rounded-[16px] border border-[#eee7f6] bg-[#faf7fd] p-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[10px] font-extrabold tracking-[0.11em] text-[#6f49b7] uppercase">
+                          1 · Shared campaign settings
+                        </span>
+                        <span className="text-[10px] font-semibold text-[#877a96]">
+                          Applied across selected channels
+                        </span>
+                      </div>
 
-            <PanelCard
-              title="Campaign history & delivery"
-              subtitle="Persisted across reloads with drafter/approver separation, schedules, images, and delivery counts."
-              action={
-                <SelectField
-                  aria-label="Filter campaign state"
-                  value={stateFilter}
-                  onChange={(e) => {
-                    setStateFilter(
-                      e.target.value as NonNullable<NotificationCampaignQueryParams['state']> | '',
-                    );
-                    setCursorStack([]);
-                  }}
-                  className="h-9 w-44 py-1 text-xs"
-                >
-                  <option value="">All statuses</option>
-                  {[
-                    'DRAFT',
-                    'PENDING_APPROVAL',
-                    'APPROVED',
-                    'SCHEDULED',
-                    'SENDING',
-                    'SENT',
-                    'CANCELLED',
-                    'FAILED',
-                  ].map((st) => (
-                    <option key={st} value={st}>
-                      {st}
-                    </option>
-                  ))}
-                </SelectField>
-              }
-            >
-              {campaignsQuery.isLoading ? (
-                <LoadingSkeleton className="h-44" />
-              ) : campaignsQuery.error ? (
-                <ErrorState
-                  error={campaignsQuery.error}
-                  onRetry={() => void campaignsQuery.refetch()}
-                />
-              ) : campaigns.length === 0 ? (
-                <EmptyState
-                  title="No notification campaigns found"
-                  description="Draft a new campaign on the left or clear your status filter."
-                />
-              ) : (
-                <div className="space-y-4">
-                  {campaigns.map((c) => {
-                    const isSelfDrafter = Boolean(user?.id && c.draftedByUserId === user.id);
-                    return (
-                      <div
-                        key={c.id}
-                        className="space-y-3 rounded-xl border border-[var(--line)] bg-[#FCFAFC] p-4"
-                      >
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <div>
-                            <h3 className="font-editorial m-0 text-xl font-semibold text-[var(--ink)]">
-                              {c.title}
-                            </h3>
-                            <p
-                              className="mt-0.5 text-[11px] text-[var(--muted)]"
-                              title={`Campaign ID: ${c.id}`}
-                            >
-                              Segment:{' '}
-                              <span className="font-semibold">{c.audienceSpecJson.segment}</span>
-                              {' · '}
-                              Channels:{' '}
-                              <span className="font-semibold">
-                                {(c.channels && c.channels.length > 0 ? c.channels : ['FCM']).join(
-                                  ' + ',
-                                )}
-                              </span>
-                              {c.imageUrl && (
-                                <span className="ml-2 inline-flex items-center gap-1 font-semibold text-[#5B2472]">
-                                  <ImageIcon className="h-3 w-3" /> With Image
-                                </span>
-                              )}
-                            </p>
-                          </div>
-                          <StatusBadge status={c.state} />
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div className="space-y-1.5">
+                          <label
+                            htmlFor="nt-seg"
+                            className="block text-[10px] font-extrabold tracking-[0.09em] text-[#7b6e8d] uppercase"
+                          >
+                            Target audience <span className="text-[#c45d70]">*</span>
+                          </label>
+                          <StudioDropdown
+                            id="nt-seg"
+                            ariaLabel="Target audience segment"
+                            value={watchedSegment}
+                            onChange={(val) =>
+                              form.setValue('segment', val as CampaignForm['segment'], {
+                                shouldDirty: true,
+                              })
+                            }
+                            options={SEGMENT_OPTIONS}
+                          />
                         </div>
 
-                        {c.imageUrl && (
-                          <div className="overflow-hidden rounded-lg border border-[var(--line)] bg-white">
-                            <img
-                              src={c.imageUrl}
-                              alt={c.title}
-                              className="h-32 w-full object-cover"
+                        <div className="space-y-1.5">
+                          <label
+                            htmlFor="nt-sched-mode"
+                            className="block text-[10px] font-extrabold tracking-[0.09em] text-[#7b6e8d] uppercase"
+                          >
+                            Delivery schedule
+                          </label>
+                          <StudioDropdown
+                            id="nt-sched-mode"
+                            ariaLabel="Delivery schedule"
+                            value={watchedScheduleMode}
+                            onChange={(val) =>
+                              form.setValue('scheduleMode', val as CampaignForm['scheduleMode'], {
+                                shouldDirty: true,
+                              })
+                            }
+                            options={SCHEDULE_MODE_OPTIONS}
+                            menuAlign="right"
+                          />
+                        </div>
+                      </div>
+
+                      {watchedSegment === 'STAGE_RESULT' && (
+                        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                          <div className="space-y-1.5">
+                            <label
+                              htmlFor="nt-stage"
+                              className="block text-[10px] font-extrabold tracking-[0.09em] text-[#7b6e8d] uppercase"
+                            >
+                              Selection stage
+                            </label>
+                            <StudioDropdown
+                              id="nt-stage"
+                              ariaLabel="Selection stage"
+                              value={watchedStageId ?? ''}
+                              onChange={(val) =>
+                                form.setValue('stageId', val, { shouldDirty: true })
+                              }
+                              options={[
+                                { value: '', label: 'Any stage' },
+                                ...(stagesQuery.data ?? []).map((s) => ({
+                                  value: s.id,
+                                  label: s.name,
+                                })),
+                              ]}
                             />
+                          </div>
+                          <div className="space-y-1.5">
+                            <label
+                              htmlFor="nt-st-res"
+                              className="block text-[10px] font-extrabold tracking-[0.09em] text-[#7b6e8d] uppercase"
+                            >
+                              Stage result
+                            </label>
+                            <StudioDropdown
+                              id="nt-st-res"
+                              ariaLabel="Stage result"
+                              value={watchedStageResult ?? 'INVITED'}
+                              onChange={(val) =>
+                                form.setValue('stageResult', val as 'INVITED' | 'ADVANCED', {
+                                  shouldDirty: true,
+                                })
+                              }
+                              options={[
+                                { value: 'INVITED', label: 'Invited' },
+                                { value: 'ADVANCED', label: 'Advanced' },
+                              ]}
+                              menuAlign="right"
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      {watchedScheduleMode === 'SCHEDULED' && (
+                        <FormField label="Scheduled date & time" htmlFor="nt-sched-at" required>
+                          <TextInput
+                            id="nt-sched-at"
+                            type="datetime-local"
+                            className="h-9 rounded-[10px] border-[#eae4f0] bg-white text-xs"
+                            {...form.register('scheduledLocal')}
+                          />
+                        </FormField>
+                      )}
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[11px] border border-[#eae1f5] bg-white px-3 py-2 text-[11px] text-[#5e526e]">
+                        <span className="inline-flex items-center gap-1.5 font-semibold">
+                          <Users className="h-3.5 w-3.5 text-[#8d63d7]" aria-hidden="true" />
+                          Target: <strong className="text-[#241d30]">{audienceSummary}</strong>
+                        </span>
+                        <span className="text-[10px] font-semibold text-[#877a96]">
+                          Use Preview Audience after saving to resolve exact recipient count
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* 2. Delivery Channels */}
+                    <div className="space-y-2">
+                      <span className="block text-[10px] font-extrabold tracking-[0.11em] text-[#7b6e8d] uppercase">
+                        2 · Delivery channels
+                      </span>
+                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                        <button
+                          type="button"
+                          aria-label="Push (FCM)"
+                          aria-pressed={isPushSelected}
+                          onClick={() => toggleDeliveryChannel('FCM')}
+                          className={`flex items-center justify-between gap-3 rounded-[14px] border px-3.5 py-2.5 text-left transition-all ${
+                            isPushSelected
+                              ? 'border-[#8d63d7] bg-[#f4efff] shadow-[0_6px_14px_rgba(111,73,183,0.1)]'
+                              : 'border-[#eee7f6] bg-white hover:bg-[#faf7fd]'
+                          }`}
+                        >
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <span
+                              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] ${
+                                isPushSelected
+                                  ? 'bg-[#211a2b] text-white'
+                                  : 'bg-[#f4effa] text-[#6e5f80]'
+                              }`}
+                            >
+                              <Bell className="h-4 w-4" aria-hidden="true" />
+                            </span>
+                            <div className="min-w-0">
+                              <div className="text-[12px] font-bold text-[#241d30]">Push (FCM)</div>
+                              <div className="truncate text-[10px] text-[#7b6e8d]">
+                                Mobile &amp; portal tray alert
+                              </div>
+                            </div>
+                          </div>
+                          <span
+                            aria-hidden="true"
+                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                              isPushSelected
+                                ? 'border-[#6f49b7] bg-[#6f49b7] text-white'
+                                : 'border-[#d6cbe4] bg-white'
+                            }`}
+                          >
+                            {isPushSelected && <Check className="h-3 w-3" />}
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          aria-label="Email"
+                          aria-pressed={isEmailSelected}
+                          onClick={() => toggleDeliveryChannel('EMAIL')}
+                          className={`flex items-center justify-between gap-3 rounded-[14px] border px-3.5 py-2.5 text-left transition-all ${
+                            isEmailSelected
+                              ? 'border-[#8d63d7] bg-[#f4efff] shadow-[0_6px_14px_rgba(111,73,183,0.1)]'
+                              : 'border-[#eee7f6] bg-white hover:bg-[#faf7fd]'
+                          }`}
+                        >
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <span
+                              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] ${
+                                isEmailSelected
+                                  ? 'bg-[#211a2b] text-white'
+                                  : 'bg-[#f4effa] text-[#6e5f80]'
+                              }`}
+                            >
+                              <Mail className="h-4 w-4" aria-hidden="true" />
+                            </span>
+                            <div className="min-w-0">
+                              <div className="text-[12px] font-bold text-[#241d30]">Email</div>
+                              <div className="truncate text-[10px] text-[#7b6e8d]">
+                                Branded applicant mailer
+                              </div>
+                            </div>
+                          </div>
+                          <span
+                            aria-hidden="true"
+                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                              isEmailSelected
+                                ? 'border-[#6f49b7] bg-[#6f49b7] text-white'
+                                : 'border-[#d6cbe4] bg-white'
+                            }`}
+                          >
+                            {isEmailSelected && <Check className="h-3 w-3" />}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* 3. Channel Editor Tabs */}
+                    <div className="space-y-3 rounded-[16px] border border-[#eee7f6] bg-white p-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[10px] font-extrabold tracking-[0.11em] text-[#7b6e8d] uppercase">
+                          3 · Message content
+                        </span>
+                        <div className="inline-flex rounded-[10px] border border-[#eee7f6] bg-[#faf7fd] p-0.5">
+                          <button
+                            type="button"
+                            disabled={!isPushSelected}
+                            onClick={() => {
+                              setEditorTab('push');
+                              setPreviewTab('push');
+                            }}
+                            className={`inline-flex items-center gap-1 rounded-[8px] px-2.5 py-1 text-[10.5px] font-bold transition-colors disabled:opacity-40 ${
+                              editorTab === 'push'
+                                ? 'bg-[#30253e] text-white'
+                                : 'text-[#6e5f80] hover:text-[#241d30]'
+                            }`}
+                          >
+                            <Bell className="h-3 w-3" aria-hidden="true" />
+                            <span>Push content</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={!isEmailSelected}
+                            onClick={() => {
+                              setEditorTab('email');
+                              setPreviewTab('email');
+                            }}
+                            className={`inline-flex items-center gap-1 rounded-[8px] px-2.5 py-1 text-[10.5px] font-bold transition-colors disabled:opacity-40 ${
+                              editorTab === 'email'
+                                ? 'bg-[#30253e] text-white'
+                                : 'text-[#6e5f80] hover:text-[#241d30]'
+                            }`}
+                          >
+                            <Mail className="h-3 w-3" aria-hidden="true" />
+                            <span>Email template</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      {editorTab === 'email' && (
+                        <div className="space-y-2 rounded-[12px] border border-[#eee7f6] bg-[#faf7fd] p-2.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1 text-[10px] font-extrabold tracking-[0.06em] text-[#6f49b7] uppercase">
+                              <Sparkles className="h-3 w-3" aria-hidden="true" />
+                              Starter email presets
+                            </span>
+                            <div className="flex flex-wrap gap-1.5">
+                              {EMAIL_PRESETS.map((preset) => (
+                                <button
+                                  key={preset.key}
+                                  type="button"
+                                  onClick={() => applyEmailPreset(preset)}
+                                  className="rounded-full border border-[#dfd3f1] bg-white px-2.5 py-0.5 text-[10px] font-bold text-[#523780] transition-colors hover:bg-[#f4efff]"
+                                >
+                                  {preset.label}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                          <p className="m-0 text-[10.5px] leading-relaxed text-[#7b6e8d]">
+                            Email subject and copy sync with your campaign title and message below.
+                            The official Miss Karnataka header, portal link, and footer are applied
+                            automatically by the email worker.
+                          </p>
+                        </div>
+                      )}
+
+                      <div>
+                        <FormField
+                          label="Notification title"
+                          htmlFor="nt-title"
+                          hint={
+                            editorTab === 'email'
+                              ? 'Used as Email Subject & Headline'
+                              : 'Push headline'
+                          }
+                          error={form.formState.errors.title?.message}
+                          required
+                        >
+                          <TextInput
+                            id="nt-title"
+                            maxLength={120}
+                            placeholder="e.g. Bengaluru Audition Check-In Times"
+                            className="h-9 rounded-[11px] border-[#eae4f0] text-xs"
+                            {...form.register('title')}
+                          />
+                        </FormField>
+                        <div className="mt-1 text-right text-[10px] text-[#a198af] tabular-nums">
+                          {watchedTitle?.length ?? 0}/120 characters
+                        </div>
+                      </div>
+
+                      <div>
+                        <FormField
+                          label="Message body"
+                          htmlFor="nt-body"
+                          error={form.formState.errors.body?.message}
+                          required
+                        >
+                          <TextAreaField
+                            id="nt-body"
+                            rows={3}
+                            maxLength={500}
+                            placeholder="Write the message contestants will receive…"
+                            className="rounded-[11px] border-[#eae4f0] text-xs"
+                            {...form.register('body')}
+                          />
+                        </FormField>
+                        <div className="mt-1 text-right text-[10px] text-[#a198af] tabular-nums">
+                          {watchedBody?.length ?? 0}/500 characters
+                        </div>
+                      </div>
+
+                      {/* Optional Rich Media Image */}
+                      <div className="space-y-2.5 rounded-[13px] border border-[#f0eaf7] bg-[#faf7fd] p-3">
+                        <label
+                          htmlFor="nt-img-mode"
+                          className="block text-[10px] font-extrabold tracking-[0.11em] text-[#7b6e8d] uppercase"
+                        >
+                          Rich media banner · optional
+                        </label>
+                        <StudioDropdown
+                          id="nt-img-mode"
+                          ariaLabel="Rich media image"
+                          value={watchedImageMode}
+                          onChange={(val) =>
+                            form.setValue('imageMode', val as CampaignForm['imageMode'], {
+                              shouldDirty: true,
+                            })
+                          }
+                          options={IMAGE_MODE_OPTIONS}
+                        />
+
+                        {watchedImageMode === 'UPLOAD' && (
+                          <div className="space-y-2">
+                            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-[11px] border border-dashed border-[#c9b8df] bg-white px-3 py-2.5 text-[11px] font-bold text-[#6f49b7] transition-colors hover:bg-[#fbf8ff]">
+                              <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>
+                                {uploadingImage
+                                  ? 'Uploading & scanning…'
+                                  : uploadedImage
+                                    ? `Replace: ${uploadedImage.fileName}`
+                                    : 'Choose JPEG or PNG banner'}
+                              </span>
+                              <input
+                                type="file"
+                                accept="image/jpeg,image/png"
+                                className="hidden"
+                                disabled={uploadingImage}
+                                onChange={(e) => void handleImageFileSelect(e)}
+                              />
+                            </label>
+                            {uploadedImage && (
+                              <div className="overflow-hidden rounded-[10px] border border-[var(--lav-line)] bg-white p-1">
+                                <img
+                                  src={uploadedImage.previewUrl}
+                                  alt="Uploaded notification banner"
+                                  className="h-24 w-full rounded-[8px] object-cover"
+                                />
+                              </div>
+                            )}
                           </div>
                         )}
 
-                        <p className="m-0 text-xs text-[#4C3E54]">{c.body}</p>
-
-                        <div className="flex flex-wrap items-center gap-4 text-[11px] text-[var(--muted)]">
-                          <span className="inline-flex items-center gap-1 font-semibold text-[var(--ink)]">
-                            <Users className="h-3.5 w-3.5 text-[#7955A5]" />
-                            Resolved audience: {c.resolvedCount ?? 'Not previewed'}
-                          </span>
-                          {c.scheduledFor && (
-                            <span className="inline-flex items-center gap-1 font-semibold text-[#5B2472]">
-                              <CalendarClock className="h-3.5 w-3.5" />
-                              Scheduled: {formatIstDateTime(c.scheduledFor)}
-                            </span>
-                          )}
-                          {c.owner && (
-                            <span>
-                              Owner:{' '}
-                              {c.owner.displayName ||
-                                c.owner.staffEmail ||
-                                c.draftedByUserId.slice(0, 8)}
-                            </span>
-                          )}
-                          {c.deliverySummary && c.deliverySummary.total > 0 && (
-                            <span className="font-mono text-[10px]">
-                              Sent {c.deliverySummary.sent}/{c.deliverySummary.total}
-                              {c.deliverySummary.failed > 0
-                                ? ` · Failed ${c.deliverySummary.failed}`
-                                : ''}
-                            </span>
-                          )}
-                          <span>Updated: {formatIstDateTime(c.updatedAt)}</span>
-                        </div>
-
-                        <div className="flex flex-wrap gap-2 border-t border-[var(--line)] pt-3">
-                          <SecondaryButton
-                            type="button"
-                            onClick={() => previewMutation.mutate(c.id)}
-                            disabled={previewMutation.isPending}
-                            className="px-3 py-1.5 text-[11px]"
-                          >
-                            <Eye className="h-3.5 w-3.5" />
-                            Preview Audience
-                          </SecondaryButton>
-
-                          {c.state === 'DRAFT' && (
-                            <PermissionGate capability="NOTIFICATION_APPROVE">
-                              <SecondaryButton
-                                type="button"
-                                disabled={isSelfDrafter || approveMutation.isPending}
-                                title={
-                                  isSelfDrafter
-                                    ? 'Drafter cannot self-approve bulk notifications.'
-                                    : 'Approve campaign'
-                                }
-                                onClick={() => approveMutation.mutate(c.id)}
-                                className="px-3 py-1.5 text-[11px]"
-                              >
-                                <CheckCircle2 className="h-3.5 w-3.5 text-[#438A6C]" />
-                                {isSelfDrafter ? 'Needs Distinct Approver' : 'Approve'}
-                              </SecondaryButton>
-                            </PermissionGate>
-                          )}
-
-                          {(c.state === 'APPROVED' || c.state === 'SCHEDULED') && (
-                            <PermissionGate capability="NOTIFICATION_SEND">
-                              <PrimaryButton
-                                type="button"
-                                onClick={() => setSendCampaignId(c.id)}
-                                className="px-3 py-1.5 text-[11px]"
-                              >
-                                <Send className="h-3.5 w-3.5" />
-                                {c.state === 'SCHEDULED' ? 'Send Now' : 'Send Campaign'}
-                              </PrimaryButton>
-                              <SecondaryButton
-                                type="button"
-                                onClick={() => {
-                                  setScheduleDialogLocal(toDefaultLocalDateTime());
-                                  setScheduleTarget({ id: c.id, title: c.title });
-                                }}
-                                className="px-3 py-1.5 text-[11px]"
-                              >
-                                <CalendarClock className="h-3.5 w-3.5 text-[#5B2472]" />
-                                {c.state === 'SCHEDULED' ? 'Reschedule' : 'Schedule'}
-                              </SecondaryButton>
-                            </PermissionGate>
-                          )}
-
-                          {(c.state === 'DRAFT' ||
-                            c.state === 'APPROVED' ||
-                            c.state === 'SCHEDULED') && (
-                            <PermissionGate capability="NOTIFICATION_SEND">
-                              <SecondaryButton
-                                type="button"
-                                onClick={() => cancelMutation.mutate(c.id)}
-                                disabled={cancelMutation.isPending}
-                                className="px-3 py-1.5 text-[11px]"
-                              >
-                                <Ban className="h-3.5 w-3.5 text-[#B45353]" />
-                                Cancel
-                              </SecondaryButton>
-                            </PermissionGate>
-                          )}
-
-                          <SecondaryButton
-                            type="button"
-                            onClick={() => refreshMutation.mutate(c.id)}
-                            className="px-3 py-1.5 text-[11px]"
-                          >
-                            <RefreshCw className="h-3.5 w-3.5" />
-                            Refresh
-                          </SecondaryButton>
-                        </div>
+                        {watchedImageMode === 'URL' && (
+                          <TextInput
+                            id="nt-img-url"
+                            placeholder="https://cdn.example.com/miss-karnataka-banner.jpg"
+                            className="h-9 rounded-[10px] border-[#eae4f0] bg-white text-xs"
+                            {...form.register('imageUrl')}
+                          />
+                        )}
                       </div>
-                    );
-                  })}
-                  {(cursorStack.length > 0 || campaignsQuery.data?.nextCursor) && (
-                    <div className="flex items-center justify-between pt-2">
-                      <SecondaryButton
+                    </div>
+
+                    {/* Review Summary & Submit */}
+                    <div className="space-y-3 rounded-[14px] border border-[#eee7f6] bg-[#faf7fd] p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#5e526e]">
+                        <span>
+                          <strong className="text-[#241d30]">Ready to save:</strong>{' '}
+                          {channelSummary}
+                        </span>
+                        <span className="font-semibold text-[#6f49b7]">{scheduleSummary}</span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="submit"
+                          disabled={createMutation.isPending}
+                          className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-[12px] bg-[#211a2b] px-4 text-[12px] font-bold text-white shadow-[0_10px_20px_rgba(33,26,43,0.16)] transition-colors hover:bg-[#342845] disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>
+                            {createMutation.isPending ? 'Creating Draft…' : 'Create Campaign Draft'}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={resetDraftComposer}
+                          className="inline-flex h-10 items-center justify-center rounded-[12px] border border-[#eae3f0] bg-white px-3.5 text-[11px] font-bold text-[#6e5f80] transition-colors hover:bg-[#faf7fd]"
+                        >
+                          Reset
+                        </button>
+                      </div>
+                    </div>
+                  </form>
+                </PermissionGate>
+              </GlassPanel>
+
+              {/* Right: Live Channel Preview */}
+              <NotificationStudioPreview
+                previewTab={previewTab}
+                onPreviewTabChange={setPreviewTab}
+                title={watchedTitle}
+                body={watchedBody}
+                audienceSummary={audienceSummary}
+                channelSummary={channelSummary}
+                scheduleSummary={scheduleSummary}
+                editionName={selectedEdition?.editionLabel ?? 'Miss Karnataka Edition'}
+                imageUrl={previewBannerUrl}
+                hasPush={isPushSelected}
+                hasEmail={isEmailSelected}
+              />
+            </div>
+
+            {/* Bottom Row: Campaign History (Left) + Live Delivery Health (Right) */}
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(340px,0.75fr)] xl:items-start">
+              {/* Bottom-Left: Campaign History & Approval Pipeline */}
+              <GlassPanel
+                className="overflow-visible"
+                title="Campaign history & delivery"
+                subtitle="1. Save Draft -> 2. Preview Audience -> 3. Separate Approver -> 4. Schedule or Send Now."
+                action={
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowCampaignLookup((v) => !v)}
+                      className={`inline-flex h-8 items-center gap-1.5 rounded-[10px] border px-2.5 text-[10.5px] font-bold transition-colors ${
+                        showCampaignLookup
+                          ? 'border-[#8d63d7] bg-[#f4efff] text-[#4b3175]'
+                          : 'border-[#eae3f0] bg-white text-[#6e5f80] hover:bg-[#faf7fd]'
+                      }`}
+                    >
+                      <Search className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Campaign ID lookup</span>
+                    </button>
+                    <StudioDropdown
+                      ariaLabel="Filter campaign state"
+                      className="w-40"
+                      menuAlign="right"
+                      value={stateFilter}
+                      onChange={(val) => {
+                        setCursorStack([]);
+                        setStateFilter(
+                          val as NonNullable<NotificationCampaignQueryParams['state']> | '',
+                        );
+                      }}
+                      options={[
+                        { value: '', label: 'All states' },
+                        ...CAMPAIGN_STATES.map((s) => ({ value: s, label: humanizeEnum(s) })),
+                      ]}
+                    />
+                  </div>
+                }
+              >
+                <div className="space-y-3">
+                  {/* Search Filter Bar */}
+                  <div className="relative">
+                    <Search
+                      className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#9185a3]"
+                      aria-hidden="true"
+                    />
+                    <TextInput
+                      aria-label="Search campaign history"
+                      placeholder="Search loaded campaigns by title, copy, or ID…"
+                      value={historySearch}
+                      onChange={(e) => setHistorySearch(e.target.value)}
+                      className="h-9 rounded-[11px] border-[#eae4f0] bg-[#faf7fd] pl-9 text-xs"
+                    />
+                  </div>
+
+                  {showCampaignLookup && (
+                    <div className="flex flex-col gap-2 rounded-[13px] border border-[#eee7f6] bg-[#faf7fd] p-3 sm:flex-row">
+                      <TextInput
+                        aria-label="Campaign ID lookup"
+                        placeholder="Paste full campaign UUID to refresh / inspect…"
+                        value={lookupId}
+                        onChange={(e) => setLookupId(e.target.value)}
+                        className="h-8 rounded-[10px] border-[#eae4f0] bg-white text-xs"
+                      />
+                      <button
                         type="button"
-                        disabled={cursorStack.length === 0}
-                        onClick={() => setCursorStack((prev) => prev.slice(0, -1))}
-                        className="px-3 py-1.5 text-xs"
+                        disabled={!lookupId.trim() || refreshMutation.isPending}
+                        onClick={() => refreshMutation.mutate(lookupId.trim())}
+                        className="inline-flex h-8 shrink-0 items-center justify-center rounded-[10px] bg-[#211a2b] px-3 text-[11px] font-bold text-white transition-colors hover:bg-[#342845] disabled:opacity-45"
                       >
-                        Previous
-                      </SecondaryButton>
-                      <SecondaryButton
-                        type="button"
-                        disabled={!campaignsQuery.data?.nextCursor}
-                        onClick={() => {
-                          if (campaignsQuery.data?.nextCursor) {
-                            setCursorStack((prev) => [...prev, campaignsQuery.data!.nextCursor!]);
-                          }
-                        }}
-                        className="px-3 py-1.5 text-xs"
-                      >
-                        Next Page
-                      </SecondaryButton>
+                        {refreshMutation.isPending ? 'Checking…' : 'Find campaign'}
+                      </button>
+                    </div>
+                  )}
+
+                  {campaignsQuery.isLoading ? (
+                    <LoadingSkeleton className="h-44" />
+                  ) : campaignsQuery.error ? (
+                    <ErrorState
+                      error={campaignsQuery.error}
+                      onRetry={() => void campaignsQuery.refetch()}
+                    />
+                  ) : filteredCampaigns.length === 0 ? (
+                    <EmptyState
+                      title="No notification campaigns found"
+                      description={
+                        historySearch.trim()
+                          ? 'No loaded campaigns match your search query.'
+                          : 'Draft a new campaign on the studio composer above or clear your status filter.'
+                      }
+                    />
+                  ) : (
+                    <div className="space-y-3">
+                      {filteredCampaigns.map((c) => {
+                        const isSelfDrafter = Boolean(user?.id && c.draftedByUserId === user.id);
+                        return (
+                          <article
+                            key={c.id}
+                            className="space-y-2.5 rounded-[16px] border border-[#eee9f4] bg-gradient-to-br from-white to-[#fdfbff] p-3.5 transition-all hover:border-[#dfd1f1] hover:shadow-[0_9px_20px_rgba(69,48,105,0.06)]"
+                          >
+                            <div className="flex flex-wrap items-start justify-between gap-2">
+                              <div className="min-w-0 flex-1">
+                                <h3 className="m-0 text-[14px] font-bold text-[#241d30]">
+                                  {c.title}
+                                </h3>
+                                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                  <span className="rounded-full bg-[#f2edf9] px-2 py-0.5 text-[9.5px] font-bold text-[#6f5599]">
+                                    {labelSegment(c.audienceSpecJson.segment)}
+                                  </span>
+                                  <span className="rounded-full bg-[#f2edf9] px-2 py-0.5 text-[9.5px] font-bold text-[#6f5599]">
+                                    {(c.channels && c.channels.length > 0
+                                      ? c.channels
+                                      : ['FCM']
+                                    ).join(' + ')}
+                                  </span>
+                                  {c.imageUrl && (
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-[#faeafa] px-2 py-0.5 text-[9.5px] font-bold text-[#8a4d80]">
+                                      <ImageIcon className="h-3 w-3" aria-hidden="true" />
+                                      With Image
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                              <StatusBadge status={c.state} />
+                            </div>
+
+                            {c.imageUrl && (
+                              <div className="overflow-hidden rounded-[11px] border border-[var(--lav-line)] bg-white">
+                                <img
+                                  src={c.imageUrl}
+                                  alt={c.title}
+                                  className="h-28 w-full object-cover"
+                                />
+                              </div>
+                            )}
+
+                            <p className="m-0 text-[11.5px] leading-relaxed text-[#6b6078]">
+                              {c.body}
+                            </p>
+
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-y border-dashed border-[#eee8f3] py-2 text-[10.5px] text-[#92889f]">
+                              <span className="inline-flex items-center gap-1 font-semibold text-[#3f3450]">
+                                <Users className="h-3.5 w-3.5 text-[#7955A5]" aria-hidden="true" />
+                                Audience: {c.resolvedCount ?? 'Not previewed'}
+                              </span>
+                              {c.scheduledFor && (
+                                <span className="inline-flex items-center gap-1 font-semibold text-[#6f49b7]">
+                                  <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
+                                  Scheduled: {formatIstDateTime(c.scheduledFor)}
+                                </span>
+                              )}
+                              {c.owner && (
+                                <span>
+                                  Drafter:{' '}
+                                  <b className="font-bold text-[#51445f]">
+                                    {c.owner.displayName ||
+                                      c.owner.staffEmail ||
+                                      c.draftedByUserId.slice(0, 8)}
+                                  </b>
+                                </span>
+                              )}
+                              {c.deliverySummary && c.deliverySummary.total > 0 && (
+                                <span className="font-mono text-[10px] font-semibold text-[#51445f]">
+                                  Sent {c.deliverySummary.sent}/{c.deliverySummary.total}
+                                  {c.deliverySummary.failed > 0
+                                    ? ` · Failed ${c.deliverySummary.failed}`
+                                    : ''}
+                                </span>
+                              )}
+                              <span>Updated {formatIstDateTime(c.updatedAt)}</span>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => previewMutation.mutate(c.id)}
+                                disabled={previewMutation.isPending}
+                                className="inline-flex h-7 items-center gap-1 rounded-[9px] border border-[#eee8f4] bg-white px-2.5 text-[10.5px] font-bold text-[#655777] transition-colors hover:bg-[#faf7fd] disabled:opacity-45"
+                              >
+                                <Eye className="h-3 w-3 text-[#8d63d7]" aria-hidden="true" />
+                                Preview Audience
+                              </button>
+
+                              {c.state === 'DRAFT' && (
+                                <PermissionGate capability="NOTIFICATION_APPROVE">
+                                  <button
+                                    type="button"
+                                    disabled={isSelfDrafter || approveMutation.isPending}
+                                    title={
+                                      isSelfDrafter
+                                        ? 'Drafter cannot self-approve bulk notifications.'
+                                        : 'Approve campaign'
+                                    }
+                                    onClick={() => approveMutation.mutate(c.id)}
+                                    className="inline-flex h-7 items-center gap-1 rounded-[9px] border border-[#eee6f6] bg-[#f5f0fa] px-2.5 text-[10.5px] font-bold text-[#694b94] transition-colors hover:bg-[#ebe1fa] disabled:cursor-not-allowed disabled:opacity-45"
+                                  >
+                                    <CheckCircle2
+                                      className="h-3 w-3 text-[#438A6C]"
+                                      aria-hidden="true"
+                                    />
+                                    {isSelfDrafter ? 'Needs Distinct Approver' : 'Approve'}
+                                  </button>
+                                </PermissionGate>
+                              )}
+
+                              {(c.state === 'APPROVED' || c.state === 'SCHEDULED') && (
+                                <PermissionGate capability="NOTIFICATION_SEND">
+                                  <button
+                                    type="button"
+                                    onClick={() => setSendCampaignId(c.id)}
+                                    className="inline-flex h-7 items-center gap-1 rounded-[9px] bg-[#211a2b] px-2.5 text-[10.5px] font-bold text-white transition-colors hover:bg-[#342845]"
+                                  >
+                                    <Send className="h-3 w-3" aria-hidden="true" />
+                                    {c.state === 'SCHEDULED' ? 'Send Now' : 'Send Campaign'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setScheduleDialogLocal(toDefaultLocalDateTime());
+                                      setScheduleTarget({ id: c.id, title: c.title });
+                                    }}
+                                    className="inline-flex h-7 items-center gap-1 rounded-[9px] border border-[#eee8f4] bg-white px-2.5 text-[10.5px] font-bold text-[#655777] transition-colors hover:bg-[#faf7fd]"
+                                  >
+                                    <CalendarClock
+                                      className="h-3 w-3 text-[#6f49b7]"
+                                      aria-hidden="true"
+                                    />
+                                    {c.state === 'SCHEDULED' ? 'Reschedule' : 'Schedule'}
+                                  </button>
+                                </PermissionGate>
+                              )}
+
+                              {(c.state === 'DRAFT' ||
+                                c.state === 'APPROVED' ||
+                                c.state === 'SCHEDULED') && (
+                                <PermissionGate capability="NOTIFICATION_SEND">
+                                  <button
+                                    type="button"
+                                    onClick={() => cancelMutation.mutate(c.id)}
+                                    disabled={cancelMutation.isPending}
+                                    className="inline-flex h-7 items-center gap-1 rounded-[9px] border border-[#f7dfe4] bg-[#fff4f5] px-2.5 text-[10.5px] font-bold text-[#bf586b] transition-colors hover:bg-[#fcebef] disabled:opacity-45"
+                                  >
+                                    <Ban className="h-3 w-3" aria-hidden="true" />
+                                    Cancel
+                                  </button>
+                                </PermissionGate>
+                              )}
+
+                              <button
+                                type="button"
+                                onClick={() => refreshMutation.mutate(c.id)}
+                                className="inline-flex h-7 items-center gap-1 rounded-[9px] border border-[#eee8f4] bg-white px-2.5 text-[10.5px] font-bold text-[#655777] transition-colors hover:bg-[#faf7fd]"
+                              >
+                                <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                                Refresh
+                              </button>
+                            </div>
+
+                            {isSelfDrafter && c.state === 'DRAFT' && (
+                              <p className="m-0 rounded-[9px] bg-[#faf7fd] px-2.5 py-1.5 text-[10px] text-[#8c809d]">
+                                You drafted this campaign. A different staff account must approve it
+                                (dual-approver control).
+                              </p>
+                            )}
+                          </article>
+                        );
+                      })}
                     </div>
                   )}
                 </div>
-              )}
-            </PanelCard>
-          </div>
-        </div>
-      )}
+
+                {(cursorStack.length > 0 || campaignsQuery.data?.nextCursor) && (
+                  <DirectoryPagination
+                    pageLabel={`Page ${cursorStack.length + 1} · Showing ${campaigns.length} campaigns`}
+                    hasPrevious={cursorStack.length > 0}
+                    hasNext={Boolean(campaignsQuery.data?.nextCursor)}
+                    onPrevious={() => setCursorStack((prev) => prev.slice(0, -1))}
+                    onNext={() => {
+                      if (campaignsQuery.data?.nextCursor) {
+                        setCursorStack((prev) => [...prev, campaignsQuery.data!.nextCursor!]);
+                      }
+                    }}
+                  />
+                )}
+              </GlassPanel>
+
+              {/* Bottom-Right: Live Delivery Health */}
+              <DeliveryHealthCard
+                queuesQuery={queuesQuery}
+                onRefresh={() => void queuesQuery.refetch()}
+                onOpenQueuesTab={() => setActiveTab('queues')}
+              />
+            </div>
+          </>
+        )}
+      </div>
 
       <ConfirmDialog
         open={Boolean(sendCampaignId)}
@@ -901,278 +1464,51 @@ export function NotificationsWorkspace() {
         }}
       />
 
-      {scheduleTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md space-y-4 rounded-2xl border border-[var(--line)] bg-white p-5 shadow-xl">
-            <div>
-              <p className="text-[11px] font-bold tracking-wider text-[#7955A5] uppercase">
-                Delayed BullMQ Schedule
-              </p>
-              <h3 className="font-editorial mt-1 text-xl font-semibold text-[var(--ink)]">
-                Schedule &ldquo;{scheduleTarget.title}&rdquo;
-              </h3>
-            </div>
-            <FormField label="Target dispatch date & time" htmlFor="dlg-sched" required>
-              <TextInput
-                id="dlg-sched"
-                type="datetime-local"
-                value={scheduleDialogLocal}
-                onChange={(e) => setScheduleDialogLocal(e.target.value)}
-              />
-            </FormField>
-            <div className="flex justify-end gap-2 pt-2">
-              <SecondaryButton type="button" onClick={() => setScheduleTarget(null)}>
-                Close
-              </SecondaryButton>
-              <PrimaryButton
-                type="button"
-                disabled={scheduleMutation.isPending}
-                onClick={() => {
-                  const dt = new Date(scheduleDialogLocal);
-                  if (Number.isNaN(dt.getTime()) || dt.getTime() <= Date.now() + 5_000) {
-                    notify({
-                      title: 'Invalid schedule time',
-                      description: 'Choose a date and time in the future.',
-                      tone: 'error',
-                    });
-                    return;
-                  }
-                  scheduleMutation.mutate({
-                    campaignId: scheduleTarget.id,
-                    scheduledFor: dt.toISOString(),
+      <ModalDialog
+        open={Boolean(scheduleTarget)}
+        onClose={() => setScheduleTarget(null)}
+        title={scheduleTarget ? `Schedule "${scheduleTarget.title}"` : 'Schedule campaign'}
+        eyebrow="DELAYED BULLMQ SCHEDULE"
+      >
+        <div className="space-y-4">
+          <FormField label="Target dispatch date & time" htmlFor="dlg-sched" required>
+            <TextInput
+              id="dlg-sched"
+              type="datetime-local"
+              value={scheduleDialogLocal}
+              onChange={(e) => setScheduleDialogLocal(e.target.value)}
+            />
+          </FormField>
+          <FormActions>
+            <SecondaryButton type="button" onClick={() => setScheduleTarget(null)}>
+              Close
+            </SecondaryButton>
+            <PrimaryButton
+              type="button"
+              disabled={scheduleMutation.isPending}
+              onClick={() => {
+                if (!scheduleTarget) return;
+                const dt = new Date(scheduleDialogLocal);
+                if (Number.isNaN(dt.getTime()) || dt.getTime() <= Date.now() + 5_000) {
+                  notify({
+                    title: 'Invalid schedule time',
+                    description: 'Choose a date and time in the future.',
+                    tone: 'error',
                   });
-                }}
-              >
-                <CalendarClock className="h-4 w-4" />
-                {scheduleMutation.isPending ? 'Scheduling…' : 'Confirm Schedule'}
-              </PrimaryButton>
-            </div>
-          </div>
+                  return;
+                }
+                scheduleMutation.mutate({
+                  campaignId: scheduleTarget.id,
+                  scheduledFor: dt.toISOString(),
+                });
+              }}
+            >
+              <CalendarClock className="h-4 w-4" aria-hidden="true" />
+              {scheduleMutation.isPending ? 'Scheduling…' : 'Confirm Schedule'}
+            </PrimaryButton>
+          </FormActions>
         </div>
-      )}
+      </ModalDialog>
     </OrganizerAppShell>
-  );
-}
-
-function QueueCountsCard({
-  title,
-  subtitle,
-  snapshot,
-  outboxPending,
-}: {
-  title: string;
-  subtitle: string;
-  snapshot: SingleQueueInspectorSnapshot;
-  outboxPending: number;
-}) {
-  const stats = [
-    { label: 'Waiting', val: snapshot.counts.waiting },
-    { label: 'Active', val: snapshot.counts.active },
-    { label: 'Delayed', val: snapshot.counts.delayed },
-    { label: 'Completed', val: snapshot.counts.completed },
-    { label: 'Failed', val: snapshot.counts.failed },
-    { label: 'Outbox Pending', val: outboxPending },
-  ];
-  return (
-    <PanelCard title={title} subtitle={subtitle}>
-      <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-6">
-        {stats.map((s) => (
-          <div
-            key={s.label}
-            className="rounded-xl border border-[var(--line)] bg-[#FAF7FC] px-3 py-2 text-center"
-          >
-            <div className="text-lg font-bold text-[var(--ink)]">{s.val}</div>
-            <div className="text-[10px] font-semibold tracking-wide text-[var(--muted)] uppercase">
-              {s.label}
-            </div>
-          </div>
-        ))}
-      </div>
-    </PanelCard>
-  );
-}
-
-function QueuesAndSchedulePanel({
-  queuesQuery,
-  onRefresh,
-  onSendNow,
-  onCancel,
-  onRetryJob,
-  isRetrying,
-}: {
-  queuesQuery: ReturnType<typeof useQuery<Awaited<ReturnType<typeof notificationsService.getQueues>>>>;
-  onRefresh: () => void;
-  onSendNow: (campaignId: string) => void;
-  onCancel: (campaignId: string) => void;
-  onRetryJob: (queueName: 'notifications' | 'email-delivery', jobId: string) => void;
-  isRetrying: boolean;
-}) {
-  if (queuesQuery.isLoading) {
-    return <LoadingSkeleton className="h-56" />;
-  }
-  if (queuesQuery.error) {
-    return <ErrorState error={queuesQuery.error} onRetry={onRefresh} />;
-  }
-  const data = queuesQuery.data;
-  if (!data) return null;
-
-  const failedRows: Array<{ queue: 'notifications' | 'email-delivery'; job: QueuedJobSummary }> = [
-    ...data.notifications.failedJobs.map((job) => ({ queue: 'notifications' as const, job })),
-    ...data.emailDelivery.failedJobs.map((job) => ({ queue: 'email-delivery' as const, job })),
-  ];
-
-  return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex items-center gap-2 text-xs text-[var(--muted)]">
-          <Activity className="h-4 w-4 text-[#5B2472]" />
-          BullMQ / Redis status:{' '}
-          <span className="font-semibold text-[var(--ink)]">
-            {data.redisAvailable ? 'Connected' : 'Unavailable (using DB outbox fallback)'}
-          </span>
-        </div>
-        <SecondaryButton type="button" onClick={onRefresh} className="px-3 py-1.5 text-xs">
-          <RefreshCw className="h-3.5 w-3.5" />
-          Refresh Queues
-        </SecondaryButton>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <QueueCountsCard
-          title="Push Notification Queue (notifications)"
-          subtitle="Handles bulk FCM campaigns, scheduled delayed jobs, and per-user pushes."
-          snapshot={data.notifications}
-          outboxPending={data.outboxPending.notifications}
-        />
-        <QueueCountsCard
-          title="Transactional & Campaign Email Queue (email-delivery)"
-          subtitle="Handles welcome greetings, registration, receipts, KYC/review, and campaign emails."
-          snapshot={data.emailDelivery}
-          outboxPending={data.outboxPending.emailDelivery}
-        />
-      </div>
-
-      <PanelCard
-        title="Scheduled & In-Flight Campaigns"
-        subtitle="Campaigns waiting in the delayed queue or actively delivering."
-      >
-        {data.scheduledCampaigns.length === 0 ? (
-          <EmptyState
-            title="No scheduled or active campaigns"
-            description="Schedule an approved campaign from the Campaigns tab to see it queued here."
-          />
-        ) : (
-          <div className="space-y-3">
-            {data.scheduledCampaigns.map((c) => (
-              <div
-                key={c.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[#FCFAFC] p-3.5"
-              >
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-[var(--ink)]">{c.title}</span>
-                    <StatusBadge status={c.state} />
-                  </div>
-                  <div className="text-[11px] text-[var(--muted)]">
-                    Channels: {(c.channels ?? ['FCM']).join(' + ')}
-                    {c.scheduledFor
-                      ? ` · Dispatch at ${formatIstDateTime(c.scheduledFor)}`
-                      : ' · Dispatching now'}
-                    {c.imageUrl ? ' · With Image' : ''}
-                  </div>
-                </div>
-                {c.state === 'SCHEDULED' && (
-                  <div className="flex gap-2">
-                    <PrimaryButton
-                      type="button"
-                      onClick={() => onSendNow(c.id)}
-                      className="px-3 py-1.5 text-[11px]"
-                    >
-                      <Send className="h-3.5 w-3.5" />
-                      Send Now
-                    </PrimaryButton>
-                    <SecondaryButton
-                      type="button"
-                      onClick={() => onCancel(c.id)}
-                      className="px-3 py-1.5 text-[11px]"
-                    >
-                      <Ban className="h-3.5 w-3.5 text-[#B45353]" />
-                      Cancel
-                    </SecondaryButton>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </PanelCard>
-
-      <PanelCard
-        title="Delayed Queue Jobs (BullMQ)"
-        subtitle="Future-dated notification jobs currently parked in Redis delayed sets."
-      >
-        {data.notifications.delayedJobs.length === 0 ? (
-          <p className="m-0 text-xs text-[var(--muted)]">No delayed jobs in queue.</p>
-        ) : (
-          <div className="space-y-2">
-            {data.notifications.delayedJobs.map((job) => (
-              <div
-                key={job.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--line)] bg-[#FCFAFC] px-3 py-2 text-xs"
-              >
-                <div>
-                  <span className="font-mono font-semibold text-[var(--ink)]">{job.name}</span>
-                  {job.campaignId && (
-                    <span className="ml-2 text-[var(--muted)]">
-                      Campaign: {job.campaignId.slice(0, 8)}…
-                    </span>
-                  )}
-                </div>
-                <span className="text-[11px] font-semibold text-[#5B2472]">
-                  {job.processAt ? `Runs at ${formatIstDateTime(job.processAt)}` : 'Delayed'}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
-      </PanelCard>
-
-      <PanelCard
-        title="Failed Queue Jobs"
-        subtitle="Jobs that exhausted automatic retries and can be manually re-queued."
-      >
-        {failedRows.length === 0 ? (
-          <p className="m-0 text-xs text-[var(--muted)]">No failed notification or email jobs.</p>
-        ) : (
-          <div className="space-y-2">
-            {failedRows.map(({ queue, job }) => (
-              <div
-                key={`${queue}:${job.id}`}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#F2D0D0] bg-[#FFF8F8] px-3 py-2.5 text-xs"
-              >
-                <div className="space-y-0.5">
-                  <div className="font-semibold text-[var(--ink)]">
-                    [{queue}] {job.name}{' '}
-                    <span className="font-mono text-[10px] text-[var(--muted)]">#{job.id}</span>
-                  </div>
-                  <div className="text-[11px] text-[#9E3B3B]">
-                    {job.failedReason || 'Unknown worker error'} (Attempts: {job.attemptsMade})
-                  </div>
-                </div>
-                <SecondaryButton
-                  type="button"
-                  disabled={isRetrying}
-                  onClick={() => onRetryJob(queue, job.id)}
-                  className="px-3 py-1 text-[11px]"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  Retry
-                </SecondaryButton>
-              </div>
-            ))}
-          </div>
-        )}
-      </PanelCard>
-    </div>
   );
 }

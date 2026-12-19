@@ -52,12 +52,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.text('DESIGN LANGUAGE'), findsOneWidget);
-      expect(find.text('Pastel Couture'), findsOneWidget);
-      expect(find.text('01 · Color System'), findsOneWidget);
+      expect(find.text('LUMINOUS ROYAL SYSTEM'), findsOneWidget);
+      expect(find.text('Dark Frosted Glass Surface'), findsOneWidget);
       expect(find.text('Violet-Champagne Progress'), findsOneWidget);
 
-      await tester.ensureVisible(find.text('Animate Progress & Check'));
       await tester.tap(find.text('Animate Progress & Check'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
@@ -67,20 +65,6 @@ void main() {
           find.byType(MkLuminousComponentShowcase),
           matchesGoldenFile('goldens/luminous_component_showcase.png'),
         );
-
-        await tester.ensureVisible(find.text('Glass Sheet'));
-        await tester.tap(find.text('Glass Sheet'));
-        await tester.pumpAndSettle();
-        expect(find.text('Frosted Bottom Sheet'), findsOneWidget);
-        await tester.tap(find.text('Close'));
-        await tester.pumpAndSettle();
-
-        await tester.ensureVisible(find.text('Confirm Dialog'));
-        await tester.tap(find.text('Confirm Dialog'));
-        await tester.pumpAndSettle();
-        expect(find.text('Confirm Action?'), findsOneWidget);
-        await tester.tap(find.text('Got it'));
-        await tester.pumpAndSettle();
       }
     }
     await tester.binding.setSurfaceSize(null);
@@ -168,9 +152,10 @@ void main() {
       ),
     );
 
-    await tester.pump(const Duration(milliseconds: 250));
-    expect(find.text('Miss Karnataka'), findsOneWidget);
-    expect(find.text('HERITAGE · GRACE · CONFIDENCE'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(find.text('MISS KARNATAKA'), findsOneWidget);
+    expect(find.text('The Contestant Atelier'), findsOneWidget);
+    expect(find.text('POWERED BY ORBITOX · BENGALURU'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await expectLater(

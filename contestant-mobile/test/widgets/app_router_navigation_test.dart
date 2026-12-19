@@ -313,7 +313,7 @@ void main() {
     // 2. Tapping Header Sign-in/Profile button opens Auth cleanly.
     await tester.tap(find.byTooltip('Sign in'));
     await tester.pumpAndSettle();
-    expect(find.text('Welcome Back'), findsOneWidget);
+    expect(find.text('WELCOME BACK'), findsOneWidget);
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
     expect(find.text('Welcome to Miss Karnataka'), findsOneWidget);
@@ -330,7 +330,7 @@ void main() {
     // 4. Protected route redirects guest cleanly to Auth, and Back recovers Home.
     router.go(RoutePaths.eligibility);
     await tester.pumpAndSettle();
-    expect(find.text('Welcome Back'), findsOneWidget);
+    expect(find.text('WELCOME BACK'), findsOneWidget);
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
     expect(find.text('Welcome to Miss Karnataka'), findsOneWidget);
@@ -491,87 +491,6 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('Profile & Settings'), findsOneWidget);
-  });
-
-  testWidgets(
-      'Dismissing bottom sheets inside StatefulShellBranch switches tabs without popping GoRouter empty',
-      (tester) async {
-    final storage = SecureStorageService(_MemStorage());
-    await storage.setOnboardingSeen();
-    await storage.saveSession(
-      token: 'valid-jwt',
-      displayName: 'Ananya Rao',
-      phoneNumber: '+919900112233',
-      provider: 'FIREBASE',
-    );
-    final appRepo = _MockAppRepo();
-    final container = createContainer(
-      storage: storage,
-      publicRepo: _MockPublicRepo(),
-      appRepo: appRepo,
-      accountRepo: _MockAccountRepo(),
-      idRepo: _MockIdentityRepo(),
-      gateway: _MockAuthGateway(),
-      bio: _MockBio(),
-      initialToken: 'valid-jwt',
-    );
-    addTearDown(container.dispose);
-
-    await container.read(authProvider.notifier).restoreSession();
-
-    when(() => appRepo.getMyApplication('evt-1')).thenAnswer(
-      (_) async => const ApplicationModel(
-        id: 'app-1',
-        eventId: 'evt-1',
-        contestantCode: 'MK27-001',
-        applicationState: 'SUBMITTED',
-        eligibilityState: 'PASSED',
-        identityVerificationState: 'VERIFIED',
-        reviewState: 'IN_REVIEW',
-        fullName: 'Ananya Rao',
-        dateOfBirth: '2002-05-14',
-        heightCm: 168,
-        birthDistrictId: 'd-1',
-        nativeDistrictId: 'd-1',
-        currentDistrictId: 'd-1',
-        acceptedDeclarationCodes: {'DECL_TRUE'},
-        assets: [],
-      ),
-    );
-    when(() => appRepo.getJourney('evt-1', 'app-1')).thenAnswer(
-      (_) async => const ApplicationJourney(
-        applicationId: 'app-1',
-        contestantCode: 'MK27-001',
-        applicationState: 'SUBMITTED',
-        eligibilityState: 'PASSED',
-        identityVerificationState: 'VERIFIED',
-        reviewState: 'IN_REVIEW',
-        nextAction: 'WAIT_FOR_REVIEW',
-        assets: [],
-        timeline: [],
-        notifications: [],
-      ),
-    );
-
-    final router = container.read(appRouterProvider);
-    await tester.pumpWidget(buildApp(container));
-    await tester.pump(const Duration(seconds: 1));
-    await tester.pumpAndSettle();
-
-    router.go(RoutePaths.journey);
-    await tester.pumpAndSettle();
-
-    // Open Selection & Final Outcome sheet inside the StatefulShellBranch.
-    await tester.ensureVisible(find.text('Selection Round'));
-    await tester.tap(find.text('Selection Round'));
-    await tester.pumpAndSettle();
-    expect(find.text('Explore Event Schedule'), findsOneWidget);
-
-    // Must close rootNavigator sheet cleanly and switch to Events without popping /journey stack.
-    await tester.tap(find.text('Explore Event Schedule'));
-    await tester.pumpAndSettle();
-    expect(find.text('Events & Auditions'), findsOneWidget);
-    expect(tester.takeException(), isNull);
   });
 
   testWidgets(

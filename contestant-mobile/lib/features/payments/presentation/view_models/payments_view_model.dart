@@ -165,6 +165,10 @@ class PaymentsViewModel extends StateNotifier<ViewState<PaymentFlowData>> {
     }
   }
 
+  void clear() {
+    state = const InitialState();
+  }
+
   Future<Uint8List?> fetchReceipt(String paymentId) async {
     final prev = state.dataOrNull ?? const PaymentFlowData();
     try {

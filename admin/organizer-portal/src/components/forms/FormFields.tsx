@@ -155,7 +155,7 @@ export function PrimaryButton({
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center gap-2 rounded-[10px] bg-[#28192F] px-4 py-2.5 text-xs font-semibold text-[#FFF7E8] shadow-[0_5px_12px_rgba(40,25,47,0.14)] transition-colors hover:bg-[#3C2947] disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-[11px] bg-[#211a2b] px-4 py-2.5 text-xs font-bold text-white shadow-[0_8px_18px_rgba(33,26,43,0.14)] transition-colors hover:bg-[#342845] disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
       {...props}
     >
       {children}
@@ -172,7 +172,7 @@ export function SecondaryButton({
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center gap-2 rounded-[10px] border border-[#E5DCE8] bg-white px-4 py-2.5 text-xs font-semibold text-[#5E4A68] transition-colors hover:bg-[#F9F6FA] disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-[11px] border border-[#e7dff0] bg-white/90 px-4 py-2.5 text-xs font-bold text-[#493b5c] transition-colors hover:border-[#d7c6ed] hover:bg-[#f7f3fc] disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
       {...props}
     >
       {children}

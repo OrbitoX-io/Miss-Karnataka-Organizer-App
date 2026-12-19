@@ -1,11 +1,23 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { CalendarDays, Clock, Edit3, FileText, List, MapPin, Plus } from 'lucide-react';
+import {
+  CalendarDays,
+  CheckCircle2,
+  Clock,
+  Edit3,
+  FileText,
+  Globe,
+  List,
+  MapPin,
+  Plus,
+  Sparkles,
+} from 'lucide-react';
 import { useAuth } from '../../providers/auth-provider';
 import { useEdition } from '../../providers/edition-provider';
 import { useToast } from '../../providers/toast-provider';
@@ -20,9 +32,13 @@ import {
   parseIstDateTimeInput,
   slugifyLabel,
 } from '../../lib/format';
-import { PanelCard } from '../../components/cards/Cards';
 import { ModalDialog } from '../../components/dialogs/ConfirmDialog';
-import { EmptyState, ErrorState, LoadingSkeleton } from '../../components/feedback/States';
+import {
+  AlertBanner,
+  EmptyState,
+  ErrorState,
+  LoadingSkeleton,
+} from '../../components/feedback/States';
 import { StatusBadge } from '../../components/feedback/StatusBadge';
 import {
   DateField,
@@ -30,22 +46,96 @@ import {
   FormField,
   PrimaryButton,
   SecondaryButton,
-  SelectField,
   TextAreaField,
   TextInput,
 } from '../../components/forms/FormFields';
 import { OrganizerAppShell } from '../../components/shell/OrganizerAppShell';
-import { PageHeader } from '../../components/shell/PageLayout';
+import {
+  GlassPanel,
+  StudioDropdown,
+  StudioPageHeader,
+  StudioStatCard,
+} from '../../components/studio/StudioPrimitives';
 
-const scheduleSchema = z.object({
-  title: z.string().trim().min(2),
-  description: z.string().optional(),
-  scheduleType: z.string().trim().min(2),
-  startsAt: z.string().min(10),
-  endsAt: z.string().min(10),
-  venueDetails: z.string().optional(),
-  published: z.boolean().optional(),
-});
+const SCHEDULE_TYPE_OPTIONS = [
+  { value: 'AUDITION', label: 'Audition Round', description: 'Regional or state audition day' },
+  { value: 'TALENT_ROUND', label: 'Talent Round', description: 'Sub-contest & talent evaluation' },
+  {
+    value: 'BOOTCAMP',
+    label: 'Bootcamp & Mentorship',
+    description: 'Grooming & training sessions',
+  },
+  { value: 'FINALE', label: 'Grand Finale', description: 'Main crowning ceremony night' },
+  {
+    value: 'GENERAL',
+    label: 'General Milestone',
+    description: 'Check-in, briefing, or orientation',
+  },
+];
+
+const SCHEDULE_FILTER_OPTIONS = [
+  { value: '', label: 'All schedules' },
+  { value: 'true', label: 'Published only' },
+  { value: 'false', label: 'Drafts only' },
+];
+
+const CONTENT_TYPE_OPTIONS = [
+  { value: 'ANNOUNCEMENT', label: 'Announcement' },
+  { value: 'EDITORIAL', label: 'Editorial Page' },
+  { value: 'FAQ', label: 'Contestant FAQ' },
+];
+
+function buildDefaultIstScheduleRange(): { startsAt: string; endsAt: string } {
+  const istTodayDate = formatIstDateTimeInput(new Date().toISOString()).slice(0, 10);
+  if (istTodayDate) {
+    return {
+      startsAt: `${istTodayDate}T10:00`,
+      endsAt: `${istTodayDate}T18:00`,
+    };
+  }
+  const now = new Date();
+  const later = new Date(now.getTime() + 4 * 60 * 60 * 1000);
+  return {
+    startsAt: formatIstDateTimeInput(now.toISOString()),
+    endsAt: formatIstDateTimeInput(later.toISOString()),
+  };
+}
+
+const scheduleSchema = z
+  .object({
+    title: z.string().trim().min(2, 'Enter an event title (at least 2 characters).'),
+    description: z.string().optional(),
+    scheduleType: z.string().trim().min(2, 'Select a schedule type.'),
+    startsAt: z.string().trim().min(10, 'Select a valid start date and time (IST).'),
+    endsAt: z.string().trim().min(10, 'Select a valid end date and time (IST).'),
+    venueDetails: z.string().optional(),
+    published: z.boolean().optional(),
+  })
+  .superRefine((values, ctx) => {
+    const startIso = parseIstDateTimeInput(values.startsAt);
+    const endIso = parseIstDateTimeInput(values.endsAt);
+    if (!startIso) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['startsAt'],
+        message: 'Select a valid start date and time (IST).',
+      });
+    }
+    if (!endIso) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['endsAt'],
+        message: 'Select a valid end date and time (IST).',
+      });
+    }
+    if (startIso && endIso && new Date(endIso) < new Date(startIso)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['endsAt'],
+        message: 'End time must be after or equal to start time.',
+      });
+    }
+  });
 
 const contentSchema = z.object({
   slug: z.string().trim().min(2),
@@ -55,7 +145,8 @@ const contentSchema = z.object({
   published: z.boolean().optional(),
 });
 
-export function EventsScheduleWorkspace() {
+function EventsScheduleWorkspaceInner() {
+  const searchParams = useSearchParams();
   const { hasCapability } = useAuth();
   const { selectedEdition, selectedEditionId } = useEdition();
   const { notify } = useToast();
@@ -72,8 +163,10 @@ export function EventsScheduleWorkspace() {
   const [contentModalOpen, setContentModalOpen] = useState(false);
   const [editingContentSlug, setEditingContentSlug] = useState<string | null>(null);
   const contentSlugEditedRef = useRef(false);
+  const handledDeepLinkRef = useRef<string | null>(null);
 
   const canReadAdminSchedules = hasCapability('EVENT_READ');
+  const canManageSchedule = hasCapability('SCHEDULE_MANAGE');
 
   useEffect(() => {
     setCursorStack([]);
@@ -123,13 +216,15 @@ export function EventsScheduleWorkspace() {
   });
 
   const openCreateModal = () => {
+    const defaults = buildDefaultIstScheduleRange();
+    saveMutation.reset();
     setEditingSchedule(null);
     form.reset({
       title: '',
       description: '',
       scheduleType: 'AUDITION',
-      startsAt: '',
-      endsAt: '',
+      startsAt: defaults.startsAt,
+      endsAt: defaults.endsAt,
       venueDetails: '',
       published: true,
     });
@@ -137,6 +232,7 @@ export function EventsScheduleWorkspace() {
   };
 
   const openEditModal = (item: EventScheduleRecord) => {
+    saveMutation.reset();
     setEditingSchedule(item);
     form.reset({
       title: item.title,
@@ -151,6 +247,7 @@ export function EventsScheduleWorkspace() {
   };
 
   const openNewContentModal = () => {
+    contentMutation.reset();
     setEditingContentSlug(null);
     contentSlugEditedRef.current = false;
     contentForm.reset({
@@ -164,6 +261,7 @@ export function EventsScheduleWorkspace() {
   };
 
   const openEditContentModal = (block: AdminContentRecord) => {
+    contentMutation.reset();
     setEditingContentSlug(block.slug);
     contentSlugEditedRef.current = true;
     const rawMarkdown =
@@ -184,6 +282,9 @@ export function EventsScheduleWorkspace() {
 
   const saveMutation = useMutation({
     mutationFn: async (v: z.infer<typeof scheduleSchema>) => {
+      if (!selectedEditionId) {
+        throw new Error('Select a Miss Karnataka edition from the top bar first.');
+      }
       const startsAtIso = parseIstDateTimeInput(v.startsAt);
       const endsAtIso = parseIstDateTimeInput(v.endsAt);
       if (!startsAtIso || !endsAtIso) {
@@ -193,7 +294,7 @@ export function EventsScheduleWorkspace() {
         throw new Error('End time must be after or equal to start time.');
       }
       if (editingSchedule) {
-        return eventsService.updateSchedule(selectedEditionId!, editingSchedule.id, {
+        return eventsService.updateSchedule(selectedEditionId, editingSchedule.id, {
           title: v.title,
           description: v.description?.trim() ?? '',
           scheduleType: v.scheduleType,
@@ -203,7 +304,7 @@ export function EventsScheduleWorkspace() {
           published: Boolean(v.published),
         });
       }
-      return eventsService.createSchedule(selectedEditionId!, {
+      return eventsService.createSchedule(selectedEditionId, {
         title: v.title,
         description: v.description?.trim() || undefined,
         scheduleType: v.scheduleType,
@@ -238,14 +339,18 @@ export function EventsScheduleWorkspace() {
   });
 
   const contentMutation = useMutation({
-    mutationFn: (v: z.infer<typeof contentSchema>) =>
-      eventsService.upsertContent(selectedEditionId!, {
+    mutationFn: (v: z.infer<typeof contentSchema>) => {
+      if (!selectedEditionId) {
+        throw new Error('Select a Miss Karnataka edition from the top bar first.');
+      }
+      return eventsService.upsertContent(selectedEditionId, {
         slug: v.slug,
         contentType: v.contentType,
         title: v.title,
         bodyJson: { markdown: v.summary },
         published: Boolean(v.published),
-      }),
+      });
+    },
     onSuccess: async (saved) => {
       await queryClient.invalidateQueries({ queryKey: ['admin', 'content', selectedEditionId] });
       setContentModalOpen(false);
@@ -265,6 +370,61 @@ export function EventsScheduleWorkspace() {
   const nextScheduleCursor = schedulesQuery.data?.nextCursor ?? null;
   const scheduleTimezone = schedulesQuery.data?.timezone || 'Asia/Kolkata';
 
+  const createParam = searchParams.get('create');
+  const scheduleIdParam = searchParams.get('scheduleId');
+
+  useEffect(() => {
+    if (createParam !== '1' && handledDeepLinkRef.current === 'create=1') {
+      handledDeepLinkRef.current = null;
+    }
+    if (!selectedEditionId) return;
+    if (createParam === '1' && canManageSchedule && handledDeepLinkRef.current !== 'create=1') {
+      const defaults = buildDefaultIstScheduleRange();
+      handledDeepLinkRef.current = 'create=1';
+      saveMutation.reset();
+      setEditingSchedule(null);
+      form.reset({
+        title: '',
+        description: '',
+        scheduleType: 'AUDITION',
+        startsAt: defaults.startsAt,
+        endsAt: defaults.endsAt,
+        venueDetails: '',
+        published: true,
+      });
+      setModalOpen(true);
+      return;
+    }
+    if (
+      scheduleIdParam &&
+      schedules.length > 0 &&
+      handledDeepLinkRef.current !== `schedule=${scheduleIdParam}`
+    ) {
+      const target = schedules.find((s) => s.id === scheduleIdParam);
+      if (target && canManageSchedule) {
+        handledDeepLinkRef.current = `schedule=${scheduleIdParam}`;
+        saveMutation.reset();
+        setEditingSchedule(target);
+        form.reset({
+          title: target.title,
+          description: target.description ?? '',
+          scheduleType: target.scheduleType,
+          startsAt: formatIstDateTimeInput(target.startsAt),
+          endsAt: formatIstDateTimeInput(target.endsAt),
+          venueDetails: target.venueDetails ?? '',
+          published: target.published,
+        });
+        setModalOpen(true);
+      }
+    }
+  }, [createParam, scheduleIdParam, selectedEditionId, canManageSchedule, schedules, form]);
+
+  const publishedSchedulesCount = useMemo(
+    () => schedules.filter((item) => item.published).length,
+    [schedules],
+  );
+  const draftSchedulesCount = schedules.length - publishedSchedulesCount;
+
   const groupedByMonth = useMemo(() => {
     const map = new Map<string, typeof schedules>();
     for (const s of schedules) {
@@ -282,336 +442,386 @@ export function EventsScheduleWorkspace() {
 
   return (
     <OrganizerAppShell section="Events & Schedule">
-      <PageHeader
-        eyebrow={
-          selectedEdition ? `${selectedEdition.editionLabel} · ASIA/KOLKATA (IST)` : 'SCHEDULE'
-        }
-        title="Events & Schedule"
-        description="Publish auditions, bootcamp sessions, editorial updates, and the Grand State Finale directly to the contestant app."
-        actions={
-          <>
-            <PermissionGate capability="CONTENT_MANAGE">
-              <SecondaryButton type="button" onClick={openNewContentModal}>
-                <FileText className="h-3.5 w-3.5" />
-                Publish Content Block
-              </SecondaryButton>
-            </PermissionGate>
-            <PermissionGate capability="SCHEDULE_MANAGE">
-              <PrimaryButton type="button" onClick={openCreateModal}>
-                <Plus className="h-3.5 w-3.5" />
-                Add Event Milestone
-              </PrimaryButton>
-            </PermissionGate>
-          </>
-        }
-      />
-
-      {!selectedEditionId ? (
-        <EmptyState
-          showPalace
-          title="Select an edition"
-          description="Choose a Miss Karnataka edition from the top bar to manage schedules."
-        />
-      ) : (
-        <div className="space-y-5">
-          {/* View Mode Switcher */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="inline-flex rounded-xl border border-[var(--line)] bg-white p-1">
-              {(
-                [
-                  ['timeline', 'Timeline', Clock],
-                  ['calendar', 'Month Calendar', CalendarDays],
-                  ['list', 'List View', List],
-                  ['content', 'Editorial Content', FileText],
-                ] as const
-              ).map(([key, label, Icon]) => (
-                <button
-                  key={key}
+      <div className="space-y-4">
+        <StudioPageHeader
+          eyebrow={
+            selectedEdition ? `${selectedEdition.editionLabel} · ASIA/KOLKATA (IST)` : 'SCHEDULE'
+          }
+          title="Events & Schedule"
+          description="Publish auditions, bootcamp sessions, editorial updates, and the Grand State Finale directly to the contestant app."
+          actions={
+            <>
+              <PermissionGate capability="CONTENT_MANAGE">
+                <SecondaryButton
                   type="button"
-                  onClick={() => setViewMode(key)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                    viewMode === key
-                      ? 'bg-[#28192F] text-[#FFF7E8]'
-                      : 'text-[#5E4A68] hover:bg-[#FAF7FB]'
-                  }`}
+                  onClick={openNewContentModal}
+                  className="h-9 px-3.5 text-[11px]"
                 >
-                  <Icon className="h-3.5 w-3.5" />
-                  {label}
-                </button>
-              ))}
-            </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <SelectField
-                aria-label="Filter schedule publication status"
-                value={publishedFilter}
-                onChange={(e) => {
-                  setPublishedFilter(e.target.value as '' | 'true' | 'false');
-                  setCursorStack([]);
-                }}
-                className="h-9 w-40 py-1 text-xs"
-              >
-                <option value="">All schedules</option>
-                <option value="true">Published only</option>
-                <option value="false">Drafts only</option>
-              </SelectField>
-              <span className="text-xs text-[var(--muted)]">
-                All timestamps rendered in <code>{scheduleTimezone}</code>
-              </span>
-            </div>
-          </div>
+                  <FileText className="h-3.5 w-3.5 text-[#8d63d7]" />
+                  Publish Content Block
+                </SecondaryButton>
+              </PermissionGate>
+              <PermissionGate capability="SCHEDULE_MANAGE">
+                <PrimaryButton
+                  type="button"
+                  onClick={openCreateModal}
+                  disabled={!selectedEditionId}
+                  className="h-9 px-3.5 text-[11px]"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Add Event Milestone
+                </PrimaryButton>
+              </PermissionGate>
+            </>
+          }
+        />
 
-          {viewMode === 'content' ? (
-            <PanelCard
-              title="Editorial content & FAQ blocks"
-              subtitle="Create or edit public announcements, editorial pages, and contestant FAQs."
-              action={
-                <PermissionGate capability="CONTENT_MANAGE">
-                  <SecondaryButton
-                    type="button"
-                    onClick={openNewContentModal}
-                    className="px-3 py-1.5 text-[11px]"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    New Content Block
-                  </SecondaryButton>
-                </PermissionGate>
-              }
+        {!selectedEditionId ? (
+          <EmptyState
+            showPalace
+            title="Select an edition"
+            description="Choose a Miss Karnataka edition from the top bar to manage schedules."
+          />
+        ) : (
+          <div className="space-y-4">
+            <section
+              aria-label="Events schedule summary"
+              className="grid grid-cols-2 gap-2.5 lg:grid-cols-4"
             >
-              {contentQuery.isLoading ? (
-                <LoadingSkeleton className="h-44" />
-              ) : contentQuery.error ? (
-                <ErrorState
-                  error={contentQuery.error}
-                  onRetry={() => void contentQuery.refetch()}
-                />
-              ) : (contentQuery.data?.items.length ?? 0) === 0 ? (
-                <EmptyState
-                  showPalace
-                  title="No editorial content blocks yet"
-                  description="Create announcements, FAQs, or guidelines to power the contestant mobile app."
-                />
-              ) : (
-                <div className="space-y-3">
-                  {contentQuery.data!.items.map((block) => (
-                    <div
-                      key={block.id}
-                      className="flex flex-col justify-between gap-3 rounded-xl border border-[var(--line)] bg-[#FCFAFC] p-4 sm:flex-row sm:items-center"
+              <StudioStatCard
+                label="Total milestones"
+                value={schedules.length.toLocaleString('en-IN')}
+                note="Scheduled in current filter"
+                icon={<CalendarDays className="h-4 w-4" />}
+                tone="violet"
+                loading={schedulesQuery.isLoading}
+              />
+              <StudioStatCard
+                label="Published live"
+                value={publishedSchedulesCount.toLocaleString('en-IN')}
+                note="Visible to contestants"
+                icon={<CheckCircle2 className="h-4 w-4" />}
+                tone="green"
+                loading={schedulesQuery.isLoading}
+              />
+              <StudioStatCard
+                label="Draft milestones"
+                value={draftSchedulesCount.toLocaleString('en-IN')}
+                note="Awaiting publication"
+                icon={<Sparkles className="h-4 w-4" />}
+                tone="amber"
+                loading={schedulesQuery.isLoading}
+              />
+              <StudioStatCard
+                label="Schedule timezone"
+                value={scheduleTimezone}
+                note="Official pageant clock (IST)"
+                icon={<Globe className="h-4 w-4" />}
+                tone="rose"
+                loading={false}
+              />
+            </section>
+
+            {/* View Mode Switcher & Filter */}
+            <GlassPanel className="overflow-visible relative z-20">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(
+                    [
+                      ['timeline', 'Timeline', Clock],
+                      ['calendar', 'Month Calendar', CalendarDays],
+                      ['list', 'List View', List],
+                      ['content', 'Editorial Content', FileText],
+                    ] as const
+                  ).map(([key, label, Icon]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setViewMode(key)}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[11px] font-bold transition-all ${
+                        viewMode === key
+                          ? 'border-[#30253e] bg-[#30253e] text-white shadow-[0_5px_12px_rgba(48,37,62,0.14)]'
+                          : 'border-[#84709f]/15 bg-white/80 text-[#726580] hover:border-[#d7c6ed] hover:bg-white'
+                      }`}
                     >
-                      <div className="space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="rounded-full bg-[#F1EBF7] px-2.5 py-0.5 text-[10px] font-bold text-[#6E4A97]">
-                            {block.contentType}
-                          </span>
-                          <StatusBadge
-                            status={block.published ? 'VERIFIED' : 'DRAFT'}
-                            label={block.published ? 'Published' : 'Draft'}
-                          />
-                          <span className="font-mono text-[10px] text-[var(--muted)]">
-                            /{block.slug}
-                          </span>
-                        </div>
-                        <h3 className="font-editorial m-0 text-lg font-semibold text-[var(--ink)]">
-                          {block.title}
-                        </h3>
-                        <p className="m-0 text-[11px] text-[var(--muted)]">
-                          Updated {formatIstDateTime(block.updatedAt)}
-                        </p>
-                      </div>
-                      <PermissionGate capability="CONTENT_MANAGE">
-                        <SecondaryButton
-                          type="button"
-                          onClick={() => openEditContentModal(block)}
-                          className="shrink-0 px-3 py-1.5 text-[11px]"
-                        >
-                          <Edit3 className="h-3.5 w-3.5" />
-                          Edit Content
-                        </SecondaryButton>
-                      </PermissionGate>
-                    </div>
+                      <Icon className="h-3.5 w-3.5" />
+                      {label}
+                    </button>
                   ))}
                 </div>
-              )}
-            </PanelCard>
-          ) : schedulesQuery.isLoading ? (
-            <LoadingSkeleton className="h-64" />
-          ) : schedulesQuery.error ? (
-            <ErrorState
-              error={schedulesQuery.error}
-              onRetry={() => void schedulesQuery.refetch()}
-            />
-          ) : schedules.length === 0 ? (
-            <EmptyState
-              showPalace
-              title="No published schedule milestones"
-              description="Add audition rounds, grooming bootcamp workshops, and finale dates for contestants."
-            />
-          ) : viewMode === 'timeline' ? (
-            <PanelCard title="Edition milestone timeline">
-              <div className="relative space-y-6 border-l-2 border-[#E3D7EC] pl-6">
-                {schedules.map((item) => {
-                  const dt = formatIstMonthDay(item.startsAt);
-                  return (
-                    <div key={item.id} className="relative">
-                      <span className="absolute -left-[31px] top-1.5 h-3.5 w-3.5 rounded-full border-2 border-white bg-[#7955A5]" />
-                      <div className="flex flex-col justify-between gap-3 rounded-xl border border-[var(--line)] bg-[#FCFAFC] p-4 sm:flex-row sm:items-center">
+                <div className="flex flex-wrap items-center gap-3">
+                  <StudioDropdown
+                    ariaLabel="Filter schedule publication status"
+                    value={publishedFilter}
+                    onChange={(val) => {
+                      setPublishedFilter(val as '' | 'true' | 'false');
+                      setCursorStack([]);
+                    }}
+                    options={SCHEDULE_FILTER_OPTIONS}
+                    placeholder="All schedules"
+                    className="w-44"
+                    menuAlign="right"
+                  />
+                </div>
+              </div>
+            </GlassPanel>
+
+            {viewMode === 'content' ? (
+              <GlassPanel
+                title="Editorial content & FAQ blocks"
+                subtitle="Create or edit public announcements, editorial pages, and contestant FAQs."
+                action={
+                  <PermissionGate capability="CONTENT_MANAGE">
+                    <SecondaryButton
+                      type="button"
+                      onClick={openNewContentModal}
+                      className="h-8 rounded-[9px] px-3 py-1 text-[11px]"
+                    >
+                      <Plus className="h-3.5 w-3.5 text-[#8d63d7]" />
+                      New Content Block
+                    </SecondaryButton>
+                  </PermissionGate>
+                }
+              >
+                {contentQuery.isLoading ? (
+                  <LoadingSkeleton className="h-44" />
+                ) : contentQuery.error ? (
+                  <ErrorState
+                    error={contentQuery.error}
+                    onRetry={() => void contentQuery.refetch()}
+                  />
+                ) : (contentQuery.data?.items.length ?? 0) === 0 ? (
+                  <EmptyState
+                    showPalace
+                    title="No editorial content blocks yet"
+                    description="Create announcements, FAQs, or guidelines to power the contestant mobile app."
+                  />
+                ) : (
+                  <div className="space-y-3">
+                    {contentQuery.data!.items.map((block) => (
+                      <div
+                        key={block.id}
+                        className="flex flex-col justify-between gap-3 rounded-[16px] border border-[#eee7f6] bg-[#faf7fd]/80 p-4 sm:flex-row sm:items-center"
+                      >
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="rounded-full bg-[#F1EBF7] px-2.5 py-0.5 text-[10px] font-bold text-[#6E4A97]">
-                              {item.scheduleType}
+                            <span className="rounded-full bg-[#f1eaff] px-2.5 py-0.5 text-[10px] font-bold text-[#6e4da7]">
+                              {block.contentType}
                             </span>
                             <StatusBadge
-                              status={item.published ? 'VERIFIED' : 'DRAFT'}
-                              label={item.published ? 'Published' : 'Draft'}
+                              status={block.published ? 'VERIFIED' : 'DRAFT'}
+                              label={block.published ? 'Published' : 'Draft'}
                             />
-                          </div>
-                          <h3 className="font-editorial m-0 text-xl font-semibold text-[var(--ink)]">
-                            {item.title}
-                          </h3>
-                          {item.description && (
-                            <p className="m-0 text-xs text-[var(--muted)]">{item.description}</p>
-                          )}
-                          <p className="m-0 flex flex-wrap items-center gap-3 text-[11px] text-[#5C4E63]">
-                            <span>
-                              {formatIstDateTime(item.startsAt)} → {formatIstDateTime(item.endsAt)}
+                            <span className="font-mono text-[10px] text-[#8c849a]">
+                              /{block.slug}
                             </span>
-                            {item.venueDetails && (
-                              <span className="inline-flex items-center gap-1">
-                                <MapPin className="h-3 w-3 text-[#7955A5]" />
-                                {item.venueDetails}
-                              </span>
-                            )}
+                          </div>
+                          <h3 className="m-0 text-base font-bold text-[#211b2b]">{block.title}</h3>
+                          <p className="m-0 text-[11px] text-[#8c849a]">
+                            Updated {formatIstDateTime(block.updatedAt)}
                           </p>
                         </div>
-                        <div className="flex items-center gap-3">
-                          <PermissionGate capability="SCHEDULE_MANAGE">
-                            <SecondaryButton
-                              type="button"
-                              onClick={() => openEditModal(item)}
-                              className="px-2.5 py-1.5 text-[11px]"
-                            >
-                              <Edit3 className="h-3.5 w-3.5" />
-                              Edit
-                            </SecondaryButton>
-                          </PermissionGate>
-                          <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl bg-[#28192F] text-[#F2DFB8]">
-                            <span className="text-[9px] font-bold">{dt.month}</span>
-                            <strong className="font-editorial text-xl leading-none">
-                              {dt.day}
-                            </strong>
+                        <PermissionGate capability="CONTENT_MANAGE">
+                          <SecondaryButton
+                            type="button"
+                            onClick={() => openEditContentModal(block)}
+                            className="h-8 shrink-0 rounded-[9px] px-3 py-1 text-[11px]"
+                          >
+                            <Edit3 className="h-3.5 w-3.5" />
+                            Edit Content
+                          </SecondaryButton>
+                        </PermissionGate>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </GlassPanel>
+            ) : schedulesQuery.isLoading ? (
+              <LoadingSkeleton className="h-64" />
+            ) : schedulesQuery.error ? (
+              <ErrorState
+                error={schedulesQuery.error}
+                onRetry={() => void schedulesQuery.refetch()}
+              />
+            ) : schedules.length === 0 ? (
+              <EmptyState
+                showPalace
+                title="No published schedule milestones"
+                description="Add audition rounds, grooming bootcamp workshops, and finale dates for contestants."
+              />
+            ) : viewMode === 'timeline' ? (
+              <GlassPanel title="Edition milestone timeline">
+                <div className="relative space-y-5 border-l-2 border-[#e3d7f4] pl-6">
+                  {schedules.map((item) => {
+                    const dt = formatIstMonthDay(item.startsAt);
+                    return (
+                      <div key={item.id} className="relative">
+                        <span className="absolute -left-[31px] top-1.5 h-3.5 w-3.5 rounded-full border-2 border-white bg-[#7c55c3]" />
+                        <div className="flex flex-col justify-between gap-3 rounded-[16px] border border-[#eee7f6] bg-[#faf7fd]/80 p-4 sm:flex-row sm:items-center">
+                          <div className="space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="rounded-full bg-[#f1eaff] px-2.5 py-0.5 text-[10px] font-bold text-[#6e4da7]">
+                                {item.scheduleType}
+                              </span>
+                              <StatusBadge
+                                status={item.published ? 'VERIFIED' : 'DRAFT'}
+                                label={item.published ? 'Published' : 'Draft'}
+                              />
+                            </div>
+                            <h3 className="m-0 text-[17px] font-bold text-[#211b2b]">
+                              {item.title}
+                            </h3>
+                            {item.description && (
+                              <p className="m-0 text-xs text-[#7c718c]">{item.description}</p>
+                            )}
+                            <p className="m-0 flex flex-wrap items-center gap-3 text-[11px] text-[#5c4e63]">
+                              <span>
+                                {formatIstDateTime(item.startsAt)} →{' '}
+                                {formatIstDateTime(item.endsAt)}
+                              </span>
+                              {item.venueDetails && (
+                                <span className="inline-flex items-center gap-1">
+                                  <MapPin className="h-3 w-3 text-[#7c55c3]" />
+                                  {item.venueDetails}
+                                </span>
+                              )}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-3">
+                            <PermissionGate capability="SCHEDULE_MANAGE">
+                              <SecondaryButton
+                                type="button"
+                                onClick={() => openEditModal(item)}
+                                className="h-8 rounded-[9px] px-2.5 py-1 text-[11px]"
+                              >
+                                <Edit3 className="h-3.5 w-3.5" />
+                                Edit
+                              </SecondaryButton>
+                            </PermissionGate>
+                            <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-[13px] bg-[#211a2b] text-white shadow-[0_6px_14px_rgba(33,26,43,0.14)]">
+                              <span className="text-[9px] font-bold text-[#d9c0f7]">
+                                {dt.month}
+                              </span>
+                              <strong className="text-lg font-extrabold leading-none tabular-nums">
+                                {dt.day}
+                              </strong>
+                            </div>
                           </div>
                         </div>
                       </div>
+                    );
+                  })}
+                </div>
+              </GlassPanel>
+            ) : viewMode === 'calendar' ? (
+              <div className="space-y-4">
+                {groupedByMonth.map(([monthLabel, items]) => (
+                  <GlassPanel key={monthLabel} title={monthLabel}>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      {items.map((item) => {
+                        const dt = formatIstMonthDay(item.startsAt);
+                        return (
+                          <div
+                            key={item.id}
+                            className="flex items-start gap-3 rounded-[16px] border border-[#eee7f6] bg-[#faf7fd]/80 p-4"
+                          >
+                            <div className="flex h-12 w-11 shrink-0 flex-col items-center justify-center rounded-[11px] bg-[#f1eaff] text-[#6f49b7]">
+                              <span className="text-[9px] font-bold">{dt.month}</span>
+                              <strong className="text-base font-extrabold leading-none tabular-nums">
+                                {dt.day}
+                              </strong>
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="m-0 font-bold text-sm text-[#211b2b]">{item.title}</p>
+                              <p className="mt-1 mb-0 text-[11px] text-[#8c849a]">
+                                {dt.time} · {item.venueDetails || item.scheduleType}
+                              </p>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
-                  );
-                })}
+                  </GlassPanel>
+                ))}
               </div>
-            </PanelCard>
-          ) : viewMode === 'calendar' ? (
-            <div className="space-y-5">
-              {groupedByMonth.map(([monthLabel, items]) => (
-                <PanelCard key={monthLabel} title={monthLabel}>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {items.map((item) => {
-                      const dt = formatIstMonthDay(item.startsAt);
-                      return (
-                        <div
-                          key={item.id}
-                          className="flex items-start gap-3 rounded-xl border border-[var(--line)] bg-[#FAF7F2] p-4"
-                        >
-                          <div className="flex h-12 w-11 shrink-0 flex-col items-center justify-center rounded-lg bg-[#F1EBF7] text-[#7955A5]">
-                            <span className="text-[9px] font-bold">{dt.month}</span>
-                            <strong className="font-editorial text-lg leading-none">
-                              {dt.day}
-                            </strong>
-                          </div>
-                          <div className="min-w-0">
-                            <p className="m-0 font-semibold text-sm text-[var(--ink)]">
-                              {item.title}
-                            </p>
-                            <p className="mt-1 mb-0 text-[11px] text-[var(--muted)]">
-                              {dt.time} · {item.venueDetails || item.scheduleType}
-                            </p>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </PanelCard>
-              ))}
-            </div>
-          ) : (
-            <PanelCard title="All schedule items" noPadding>
-              <div className="overflow-x-auto px-5 py-4">
-                <table className="w-full min-w-[600px] border-collapse text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-[var(--line)] bg-[#F8F5F9] text-[10px] font-bold tracking-wider text-[#8E8193] uppercase">
-                      <th className="px-3 py-2.5">Title</th>
-                      <th className="px-3 py-2.5">Type</th>
-                      <th className="px-3 py-2.5">Status</th>
-                      <th className="px-3 py-2.5">Starts (IST)</th>
-                      <th className="px-3 py-2.5">Ends (IST)</th>
-                      <th className="px-3 py-2.5">Venue</th>
-                      <th className="px-3 py-2.5 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#F0ECF1]">
-                    {schedules.map((s) => (
-                      <tr key={s.id}>
-                        <td className="px-3 py-3 font-semibold text-[var(--ink)]">{s.title}</td>
-                        <td className="px-3 py-3">{s.scheduleType}</td>
-                        <td className="px-3 py-3">
-                          <StatusBadge
-                            status={s.published ? 'VERIFIED' : 'DRAFT'}
-                            label={s.published ? 'Published' : 'Draft'}
-                          />
-                        </td>
-                        <td className="px-3 py-3 tabular-nums">{formatIstDateTime(s.startsAt)}</td>
-                        <td className="px-3 py-3 tabular-nums">{formatIstDateTime(s.endsAt)}</td>
-                        <td className="px-3 py-3 text-[var(--muted)]">{s.venueDetails || '—'}</td>
-                        <td className="px-3 py-3 text-right">
-                          <PermissionGate capability="SCHEDULE_MANAGE">
-                            <SecondaryButton
-                              type="button"
-                              onClick={() => openEditModal(s)}
-                              className="px-2.5 py-1 text-[11px]"
-                            >
-                              Edit
-                            </SecondaryButton>
-                          </PermissionGate>
-                        </td>
+            ) : (
+              <GlassPanel title="All schedule items" noPadding>
+                <div className="overflow-x-auto px-4 py-3">
+                  <table className="w-full min-w-[600px] border-collapse text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-[var(--lav-line)] bg-[#faf7fd]/80 text-[10px] font-bold tracking-wider text-[#8e8193] uppercase">
+                        <th className="px-3 py-2.5">Title</th>
+                        <th className="px-3 py-2.5">Type</th>
+                        <th className="px-3 py-2.5">Status</th>
+                        <th className="px-3 py-2.5">Starts (IST)</th>
+                        <th className="px-3 py-2.5">Ends (IST)</th>
+                        <th className="px-3 py-2.5">Venue</th>
+                        <th className="px-3 py-2.5 text-right">Actions</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--lav-line)]">
+                      {schedules.map((s) => (
+                        <tr key={s.id} className="hover:bg-[#faf7fd]/75">
+                          <td className="px-3 py-3 font-bold text-[#211b2b]">{s.title}</td>
+                          <td className="px-3 py-3 text-[#5c4e63]">{s.scheduleType}</td>
+                          <td className="px-3 py-3">
+                            <StatusBadge
+                              status={s.published ? 'VERIFIED' : 'DRAFT'}
+                              label={s.published ? 'Published' : 'Draft'}
+                            />
+                          </td>
+                          <td className="px-3 py-3 tabular-nums text-[#7c718c]">
+                            {formatIstDateTime(s.startsAt)}
+                          </td>
+                          <td className="px-3 py-3 tabular-nums text-[#7c718c]">
+                            {formatIstDateTime(s.endsAt)}
+                          </td>
+                          <td className="px-3 py-3 text-[#8c849a]">{s.venueDetails || '—'}</td>
+                          <td className="px-3 py-3 text-right">
+                            <PermissionGate capability="SCHEDULE_MANAGE">
+                              <SecondaryButton
+                                type="button"
+                                onClick={() => openEditModal(s)}
+                                className="h-8 rounded-[9px] px-2.5 py-1 text-[11px]"
+                              >
+                                Edit
+                              </SecondaryButton>
+                            </PermissionGate>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </GlassPanel>
+            )}
+            {viewMode !== 'content' && (cursorStack.length > 0 || nextScheduleCursor) && (
+              <div className="flex items-center justify-end gap-2">
+                <SecondaryButton
+                  type="button"
+                  disabled={cursorStack.length === 0}
+                  onClick={() => setCursorStack((prev) => prev.slice(0, -1))}
+                  className="h-8 rounded-[9px] px-3 py-1 text-xs"
+                >
+                  Previous
+                </SecondaryButton>
+                <SecondaryButton
+                  type="button"
+                  disabled={!nextScheduleCursor}
+                  onClick={() => {
+                    if (nextScheduleCursor) {
+                      setCursorStack((prev) => [...prev, nextScheduleCursor]);
+                    }
+                  }}
+                  className="h-8 rounded-[9px] px-3 py-1 text-xs"
+                >
+                  Next page
+                </SecondaryButton>
               </div>
-            </PanelCard>
-          )}
-          {viewMode !== 'content' && (cursorStack.length > 0 || nextScheduleCursor) && (
-            <div className="flex items-center justify-end gap-2">
-              <SecondaryButton
-                type="button"
-                disabled={cursorStack.length === 0}
-                onClick={() => setCursorStack((prev) => prev.slice(0, -1))}
-                className="px-3 py-1.5 text-xs"
-              >
-                Previous
-              </SecondaryButton>
-              <SecondaryButton
-                type="button"
-                disabled={!nextScheduleCursor}
-                onClick={() => {
-                  if (nextScheduleCursor) {
-                    setCursorStack((prev) => [...prev, nextScheduleCursor]);
-                  }
-                }}
-                className="px-3 py-1.5 text-xs"
-              >
-                Next page
-              </SecondaryButton>
-            </div>
-          )}
-        </div>
-      )}
+            )}
+          </div>
+        )}
+      </div>
 
       {/* Add / Edit Schedule Milestone Modal */}
       <ModalDialog
@@ -619,11 +829,22 @@ export function EventsScheduleWorkspace() {
         onClose={() => {
           setModalOpen(false);
           setEditingSchedule(null);
+          saveMutation.reset();
         }}
         title={editingSchedule ? 'Edit Event Schedule Item' : 'Create Event Schedule Item'}
         eyebrow="SCHEDULE_MANAGE"
       >
         <form onSubmit={form.handleSubmit((v) => saveMutation.mutate(v))} className="space-y-4">
+          {saveMutation.isError && (
+            <AlertBanner
+              tone="danger"
+              title={
+                editingSchedule ? 'Unable to update schedule' : 'Unable to create event milestone'
+              }
+            >
+              {getErrorMessage(saveMutation.error)}
+            </AlertBanner>
+          )}
           <FormField
             label="Event title"
             htmlFor="ev-title"
@@ -643,13 +864,15 @@ export function EventsScheduleWorkspace() {
               error={form.formState.errors.scheduleType?.message}
               required
             >
-              <SelectField id="ev-type" {...form.register('scheduleType')}>
-                <option value="AUDITION">AUDITION</option>
-                <option value="TALENT_ROUND">TALENT_ROUND</option>
-                <option value="BOOTCAMP">BOOTCAMP</option>
-                <option value="FINALE">FINALE</option>
-                <option value="GENERAL">GENERAL</option>
-              </SelectField>
+              <StudioDropdown
+                id="ev-type"
+                ariaLabel="Schedule type"
+                value={form.watch('scheduleType') || 'AUDITION'}
+                onChange={(val) =>
+                  form.setValue('scheduleType', val, { shouldValidate: true, shouldDirty: true })
+                }
+                options={SCHEDULE_TYPE_OPTIONS}
+              />
             </FormField>
             <FormField
               label="Venue details"
@@ -692,8 +915,8 @@ export function EventsScheduleWorkspace() {
               {...form.register('description')}
             />
           </FormField>
-          <label className="flex items-center gap-2 text-xs font-medium text-[var(--ink)]">
-            <input type="checkbox" {...form.register('published')} className="accent-[#7955A5]" />
+          <label className="flex items-center gap-2 text-xs font-medium text-[#211b2b]">
+            <input type="checkbox" {...form.register('published')} className="accent-[#6f49b7]" />
             <span>Published to contestant app</span>
           </label>
           <FormActions>
@@ -702,6 +925,7 @@ export function EventsScheduleWorkspace() {
               onClick={() => {
                 setModalOpen(false);
                 setEditingSchedule(null);
+                saveMutation.reset();
               }}
             >
               Cancel
@@ -723,6 +947,7 @@ export function EventsScheduleWorkspace() {
         onClose={() => {
           setContentModalOpen(false);
           setEditingContentSlug(null);
+          contentMutation.reset();
         }}
         title={
           editingContentSlug ? 'Edit Editorial Content Block' : 'Publish Editorial Content Block'
@@ -733,6 +958,11 @@ export function EventsScheduleWorkspace() {
           onSubmit={contentForm.handleSubmit((v) => contentMutation.mutate(v))}
           className="space-y-4"
         >
+          {contentMutation.isError && (
+            <AlertBanner tone="danger" title="Unable to save editorial content">
+              {getErrorMessage(contentMutation.error)}
+            </AlertBanner>
+          )}
           <FormField
             label="Title"
             htmlFor="cnt-title"
@@ -781,11 +1011,18 @@ export function EventsScheduleWorkspace() {
               error={contentForm.formState.errors.contentType?.message}
               required
             >
-              <SelectField id="cnt-type" {...contentForm.register('contentType')}>
-                <option value="ANNOUNCEMENT">ANNOUNCEMENT</option>
-                <option value="EDITORIAL">EDITORIAL</option>
-                <option value="FAQ">FAQ</option>
-              </SelectField>
+              <StudioDropdown
+                id="cnt-type"
+                ariaLabel="Content type"
+                value={contentForm.watch('contentType') || 'ANNOUNCEMENT'}
+                onChange={(val) =>
+                  contentForm.setValue('contentType', val, {
+                    shouldValidate: true,
+                    shouldDirty: true,
+                  })
+                }
+                options={CONTENT_TYPE_OPTIONS}
+              />
             </FormField>
           </div>
           <FormField
@@ -801,11 +1038,11 @@ export function EventsScheduleWorkspace() {
               {...contentForm.register('summary')}
             />
           </FormField>
-          <label className="flex items-center gap-2 text-xs font-medium text-[var(--ink)]">
+          <label className="flex items-center gap-2 text-xs font-medium text-[#211b2b]">
             <input
               type="checkbox"
               {...contentForm.register('published')}
-              className="accent-[#7955A5]"
+              className="accent-[#6f49b7]"
             />
             <span>Published</span>
           </label>
@@ -815,6 +1052,7 @@ export function EventsScheduleWorkspace() {
               onClick={() => {
                 setContentModalOpen(false);
                 setEditingContentSlug(null);
+                contentMutation.reset();
               }}
             >
               Cancel
@@ -826,5 +1064,13 @@ export function EventsScheduleWorkspace() {
         </form>
       </ModalDialog>
     </OrganizerAppShell>
+  );
+}
+
+export function EventsScheduleWorkspace() {
+  return (
+    <Suspense fallback={<LoadingSkeleton className="h-96" />}>
+      <EventsScheduleWorkspaceInner />
+    </Suspense>
   );
 }

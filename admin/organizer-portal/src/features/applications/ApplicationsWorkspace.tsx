@@ -4,34 +4,51 @@ import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import type { ColumnDef } from '@tanstack/react-table';
-import { ExternalLink, FilterX, Images, ShieldCheck, SlidersHorizontal } from 'lucide-react';
+import {
+  ArrowUpRight,
+  Award,
+  BadgeCheck,
+  Clock,
+  FilterX,
+  Images,
+  Search,
+  ShieldCheck,
+  SlidersHorizontal,
+  Users,
+} from 'lucide-react';
 import { useEdition } from '../../providers/edition-provider';
 import { useAuth } from '../../providers/auth-provider';
 import { applicationsService } from '../../services/applications.service';
 import { editionsService } from '../../services/editions.service';
+import { reportsService } from '../../services/reports.service';
 import { selectionService } from '../../services/selection.service';
 import type {
-  ApplicationListItem,
   ApplicationReviewState,
   ApplicationState,
   IdentityFilterValue,
   IdentityVerificationState,
   PaymentState,
 } from '../../services/api/types';
-import { formatIstDateTime, getInitials } from '../../lib/format';
-import { DataTable, SearchInput } from '../../components/tables/DataTable';
+import { getInitials } from '../../lib/format';
 import { KycStatusBadge, toCanonicalKycStatus } from '../../components/kyc/KycStatusBadge';
 import { StatusBadge } from '../../components/feedback/StatusBadge';
-import { EmptyState } from '../../components/feedback/States';
 import {
-  DateField,
-  PrimaryButton,
-  SecondaryButton,
-  SelectField,
-} from '../../components/forms/FormFields';
+  EmptyState,
+  ErrorState,
+  LoadingSkeleton,
+  TableSkeleton,
+} from '../../components/feedback/States';
+import { DateField } from '../../components/forms/FormFields';
 import { OrganizerAppShell } from '../../components/shell/OrganizerAppShell';
-import { PageHeader } from '../../components/shell/PageLayout';
+import {
+  CircularProgressRing,
+  DirectoryPagination,
+  DistrictBreakdownList,
+  GlassPanel,
+  StudioDropdown,
+  StudioPageHeader,
+  StudioStatCard,
+} from '../../components/studio/StudioPrimitives';
 import {
   APPLICATION_STATE_OPTIONS,
   getContestantCodeSummary,
@@ -40,144 +57,27 @@ import {
   REVIEW_STATE_OPTIONS,
 } from '../contestants/contestant-labels';
 
-type TriagePresetKey =
-  | 'all'
-  | 'kyc_missing'
-  | 'kyc_incomplete'
-  | 'kyc_pending'
-  | 'kyc_under_review'
-  | 'kyc_action_required'
-  | 'kyc_verified'
-  | 'kyc_rejected'
-  | 'in_review'
-  | 'action_required'
-  | 'verified'
-  | 'drafts';
-
-const TRIAGE_PRESETS: Array<{
-  key: TriagePresetKey;
-  label: string;
-  apply: () => {
-    applicationState: ApplicationState | '';
-    reviewState: ApplicationReviewState | '';
-    identityVerificationState: IdentityFilterValue | '';
-  };
-}> = [
-  {
-    key: 'all',
-    label: 'All Contestants',
-    apply: () => ({
-      applicationState: '',
-      reviewState: '',
-      identityVerificationState: '',
-    }),
-  },
-  {
-    key: 'kyc_missing',
-    label: 'KYC Missing',
-    apply: () => ({
-      applicationState: '',
-      reviewState: '',
-      identityVerificationState: 'NOT_STARTED',
-    }),
-  },
-  {
-    key: 'kyc_incomplete',
-    label: 'KYC Incomplete',
-    apply: () => ({
-      applicationState: '',
-      reviewState: '',
-      identityVerificationState: 'INCOMPLETE',
-    }),
-  },
-  {
-    key: 'kyc_pending',
-    label: 'KYC Pending',
-    apply: () => ({
-      applicationState: '',
-      reviewState: '',
-      identityVerificationState: 'PENDING_REVIEW',
-    }),
-  },
-  {
-    key: 'kyc_under_review',
-    label: 'KYC Under Review',
-    apply: () => ({
-      applicationState: '',
-      reviewState: '',
-      identityVerificationState: 'UNDER_REVIEW',
-    }),
-  },
-  {
-    key: 'kyc_action_required',
-    label: 'KYC Action Required',
-    apply: () => ({
-      applicationState: '',
-      reviewState: '',
-      identityVerificationState: 'REUPLOAD_REQUESTED',
-    }),
-  },
-  {
-    key: 'kyc_verified',
-    label: 'KYC Verified',
-    apply: () => ({
-      applicationState: '',
-      reviewState: '',
-      identityVerificationState: 'VERIFIED',
-    }),
-  },
-  {
-    key: 'kyc_rejected',
-    label: 'KYC Rejected',
-    apply: () => ({
-      applicationState: '',
-      reviewState: '',
-      identityVerificationState: 'REJECTED',
-    }),
-  },
-  {
-    key: 'in_review',
-    label: 'App In Review',
-    apply: () => ({
-      applicationState: '',
-      reviewState: 'IN_REVIEW',
-      identityVerificationState: '',
-    }),
-  },
-  {
-    key: 'action_required',
-    label: 'App Action Required',
-    apply: () => ({
-      applicationState: '',
-      reviewState: 'ACTION_REQUIRED',
-      identityVerificationState: '',
-    }),
-  },
-  {
-    key: 'verified',
-    label: 'App Verified',
-    apply: () => ({
-      applicationState: '',
-      reviewState: 'VERIFIED',
-      identityVerificationState: '',
-    }),
-  },
-  {
-    key: 'drafts',
-    label: 'Drafts',
-    apply: () => ({
-      applicationState: 'DRAFT',
-      reviewState: '',
-      identityVerificationState: '',
-    }),
-  },
-];
+const AVATAR_TONES = [
+  'bg-gradient-to-br from-[#e7dafb] to-[#f6e1f2] text-[#654b8d]',
+  'bg-gradient-to-br from-[#f7e3ef] to-[#f8e8d7] text-[#a16a8b]',
+  'bg-gradient-to-br from-[#dfeafb] to-[#eee7fb] text-[#637cae]',
+  'bg-gradient-to-br from-[#e1f2ec] to-[#f1edff] text-[#5d927d]',
+  'bg-gradient-to-br from-[#f8e7d8] to-[#f7e5f0] text-[#a07862]',
+  'bg-gradient-to-br from-[#e4e2fa] to-[#e0effa] text-[#6b70a7]',
+] as const;
 
 function ApplicationsListInner({ mode }: { mode: 'contestants' | 'applications' }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { hasCapability } = useAuth();
   const { selectedEdition, selectedEditionId } = useEdition();
+
+  const canReadDashboard = hasCapability('DASHBOARD_READ');
+  const canReadAnalytics = hasCapability('REPORT_READ');
+  const canReadStages = hasCapability('SELECTION_READ');
+  const canReviewPortfolio =
+    hasCapability('PORTFOLIO_REVIEW') || hasCapability('REVIEW_QUEUE_READ');
+  const canVerifyKyc = hasCapability('IDENTITY_DOCUMENT_READ') || hasCapability('IDENTITY_VERIFY');
 
   const [search, setSearch] = useState(searchParams.get('search') ?? '');
   const [debouncedSearch, setDebouncedSearch] = useState(searchParams.get('search') ?? '');
@@ -212,6 +112,27 @@ function ApplicationsListInner({ mode }: { mode: 'contestants' | 'applications' 
   const [filtersExpanded, setFiltersExpanded] = useState(advancedFilterCount > 0);
   const currentCursor = cursorStack[cursorStack.length - 1];
 
+  const dashboardQuery = useQuery({
+    queryKey: ['admin', 'dashboard', selectedEditionId],
+    queryFn: () => applicationsService.getDashboard(selectedEditionId!),
+    enabled: Boolean(selectedEditionId) && canReadDashboard,
+    staleTime: 30_000,
+  });
+
+  const analyticsOverviewQuery = useQuery({
+    queryKey: ['admin', 'analytics', 'overview', selectedEditionId],
+    queryFn: () => reportsService.getAnalyticsOverview(selectedEditionId!),
+    enabled: Boolean(selectedEditionId) && canReadAnalytics,
+    staleTime: 30_000,
+  });
+
+  const analyticsDistrictsQuery = useQuery({
+    queryKey: ['admin', 'analytics', 'districts', selectedEditionId],
+    queryFn: () => reportsService.getDistrictAnalytics(selectedEditionId!),
+    enabled: Boolean(selectedEditionId) && canReadAnalytics,
+    staleTime: 60_000,
+  });
+
   const districtsQuery = useQuery({
     queryKey: ['public', 'districts'],
     queryFn: () => editionsService.listDistricts(),
@@ -221,7 +142,7 @@ function ApplicationsListInner({ mode }: { mode: 'contestants' | 'applications' 
   const stagesQuery = useQuery({
     queryKey: ['admin', 'stages', selectedEditionId],
     queryFn: () => selectionService.listStages(selectedEditionId!),
-    enabled: Boolean(selectedEditionId) && hasCapability('SELECTION_READ'),
+    enabled: Boolean(selectedEditionId) && canReadStages,
   });
 
   useEffect(() => {
@@ -269,24 +190,6 @@ function ApplicationsListInner({ mode }: { mode: 'contestants' | 'applications' 
     mode,
     router,
   ]);
-
-  const activeTriageKey: TriagePresetKey | null = useMemo(() => {
-    if (!appState && !reviewState && !identityState) return 'all';
-    if (!appState && !reviewState && identityState === 'NOT_STARTED') return 'kyc_missing';
-    if (!appState && !reviewState && identityState === 'INCOMPLETE') return 'kyc_incomplete';
-    if (!appState && !reviewState && identityState === 'PENDING_REVIEW') return 'kyc_pending';
-    if (!appState && !reviewState && identityState === 'UNDER_REVIEW') return 'kyc_under_review';
-    if (!appState && !reviewState && identityState === 'REUPLOAD_REQUESTED') {
-      return 'kyc_action_required';
-    }
-    if (!appState && !reviewState && identityState === 'VERIFIED') return 'kyc_verified';
-    if (!appState && !reviewState && identityState === 'REJECTED') return 'kyc_rejected';
-    if (!appState && reviewState === 'IN_REVIEW' && !identityState) return 'in_review';
-    if (!appState && reviewState === 'ACTION_REQUIRED' && !identityState) return 'action_required';
-    if (!appState && reviewState === 'VERIFIED' && !identityState) return 'verified';
-    if (appState === 'DRAFT' && !reviewState && !identityState) return 'drafts';
-    return null;
-  }, [appState, reviewState, identityState]);
 
   const hasAnyFilter = Boolean(
     search ||
@@ -350,423 +253,601 @@ function ApplicationsListInner({ mode }: { mode: 'contestants' | 'applications' 
     enabled: Boolean(selectedEditionId),
   });
 
-  const columns = useMemo<ColumnDef<ApplicationListItem, unknown>[]>(
-    () => [
-      {
-        id: 'contestant',
-        header: 'Contestant',
-        accessorFn: (row) => row.fullName || row.contestantCode || row.id,
-        cell: ({ row }) => {
-          const item = row.original;
-          const codeSummary = getContestantCodeSummary(item);
-          return (
-            <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#28192F] text-xs font-bold text-[#F2DFB8]">
-                {getInitials(item.fullName, 'MK')}
-              </span>
-              <div className="min-w-0">
-                <p className="m-0 truncate font-semibold text-[var(--ink)]">
-                  {item.fullName || 'Unnamed Applicant'}
-                </p>
-                <p className="m-0 truncate text-[11px] text-[var(--muted)]">
-                  <span
-                    className={codeSummary.isCode ? 'font-mono font-semibold text-[#5E3E82]' : ''}
-                  >
-                    {codeSummary.label}
-                  </span>
-                  {item.currentDistrict?.name ? ` · ${item.currentDistrict.name}` : ''}
-                </p>
-              </div>
-            </div>
-          );
-        },
-      },
-      {
-        id: 'applicationState',
-        header: 'Application',
-        accessorKey: 'applicationState',
-        cell: ({ row }) => <StatusBadge status={row.original.applicationState} />,
-      },
-      {
-        id: 'identityVerificationState',
-        header: 'KYC Status',
-        accessorKey: 'identityVerificationState',
-        cell: ({ row }) => (
-          <KycStatusBadge
-            status={
-              row.original.kycStatus ?? toCanonicalKycStatus(row.original.identityVerificationState)
-            }
-          />
-        ),
-      },
-      {
-        id: 'reviewState',
-        header: 'Overall Review',
-        accessorKey: 'reviewState',
-        cell: ({ row }) => <StatusBadge status={row.original.reviewState} />,
-      },
-      {
-        id: 'paymentState',
-        header: 'Payment',
-        accessorFn: (row) => row.latestPaymentState ?? 'NOT_STARTED',
-        cell: ({ row }) => {
-          const item = row.original;
-          if (
-            item.applicationState === 'SUBMITTED' &&
-            (!item.latestPaymentState || item.latestPaymentState === 'NOT_STARTED')
-          ) {
-            return <StatusBadge status="SUBMITTED" label="Submitted (₹0)" tone="green" />;
-          }
-          return <StatusBadge status={item.latestPaymentState ?? 'NOT_STARTED'} />;
-        },
-      },
-      {
-        id: 'selection',
-        header: 'Selection',
-        accessorFn: (row) => row.finalOutcome || row.currentSelectionResult || 'PENDING',
-        cell: ({ row }) => {
-          const outcome = row.original.finalOutcome;
-          const stageRes = row.original.currentSelectionResult;
-          if (outcome && outcome !== 'NONE') {
-            return <StatusBadge status={outcome} />;
-          }
-          if (stageRes) {
-            return <StatusBadge status={stageRes} />;
-          }
-          return <span className="text-[11px] text-[var(--muted)]">Not evaluated</span>;
-        },
-      },
-      {
-        id: 'submittedAt',
-        header: 'Activity (IST)',
-        accessorFn: (row) => row.submittedAt || row.createdAt || '',
-        cell: ({ row }) => (
-          <span className="tabular-nums text-[11px] text-[var(--muted)]">
-            {formatIstDateTime(row.original.submittedAt || row.original.createdAt)}
-          </span>
-        ),
-      },
-      {
-        id: 'actions',
-        header: '',
-        enableHiding: false,
-        enableSorting: false,
-        cell: ({ row }) => (
-          <div className="flex items-center justify-end gap-2">
-            <Link
-              href={`/contestants/${row.original.id}`}
-              onClick={(e) => e.stopPropagation()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E0D4EE] bg-[#FAF6FE] px-3 py-1.5 text-[11px] font-semibold text-[#5E3E82] no-underline transition-colors hover:bg-[#EFE7FA]"
-            >
-              Open Profile
-              <ExternalLink className="h-3 w-3" />
-            </Link>
-          </div>
-        ),
-      },
-    ],
-    [],
-  );
+  const dashboard = dashboardQuery.data;
+  const overview = analyticsOverviewQuery.data;
 
+  const totalContestants = overview?.totalApplications ?? dashboard?.totalApplications ?? 0;
+  const submittedCount = overview?.submittedCount ?? dashboard?.submittedCount ?? 0;
+  const pendingReviewCount = dashboard?.pendingReviewCount ?? overview?.pendingReviewCount ?? 0;
+  const pendingIdCount = dashboard?.pendingIdCount ?? overview?.pendingIdentityCount ?? 0;
+  const actionRequiredCount =
+    dashboard?.actionRequiredCount ?? overview?.byReviewState?.ACTION_REQUIRED ?? 0;
+  const needAttentionCount = pendingReviewCount + actionRequiredCount;
+  const verifiedCount = overview?.verifiedCount ?? dashboard?.verifiedCount ?? 0;
+  const pendingSelectionCount = dashboard?.pendingSelectionCount ?? 0;
+  const statsLoading = dashboardQuery.isLoading || analyticsOverviewQuery.isLoading;
+
+  const reviewProgressPct = useMemo(() => {
+    if (submittedCount <= 0) return 0;
+    const processed = Math.max(0, submittedCount - pendingReviewCount);
+    return Math.min(100, Math.round((processed / submittedCount) * 100));
+  }, [submittedCount, pendingReviewCount]);
+
+  const items = query.data?.items ?? [];
   const sectionLabel = mode === 'contestants' ? 'Contestants' : 'Applications';
 
-  return (
-    <OrganizerAppShell section={sectionLabel}>
-      <PageHeader
-        eyebrow={selectedEdition ? `${selectedEdition.editionLabel} · ROSTER` : 'CONTESTANT ROSTER'}
-        title={mode === 'contestants' ? 'Contestants Directory' : 'Applications Queue'}
-        description={
-          mode === 'contestants'
-            ? 'Find contestants, inspect profile details, review KYC (identity document verification) & 4-slot portfolios, and record application decisions.'
-            : 'Filter submitted and in-progress applications, inspect KYC status and review readiness, and open contestant files.'
-        }
-        actions={
-          <>
-            <Link href="/portfolio-review" className="no-underline">
-              <SecondaryButton type="button">
-                <Images className="h-3.5 w-3.5" />
-                Portfolio Queue
-              </SecondaryButton>
-            </Link>
-            <Link href="/identity-verification" className="no-underline">
-              <PrimaryButton type="button">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                KYC Queue
-              </PrimaryButton>
-            </Link>
-          </>
-        }
-      />
+  const rightRail = !selectedEditionId ? undefined : (
+    <>
+      <div className="px-0.5">
+        <h2 className="m-0 text-[14px] font-bold text-[#211b2b]">Review overview</h2>
+        <p className="mt-0.5 mb-0 text-[10.5px] text-[#a29aaa]">Active queues for this edition.</p>
+      </div>
 
-      {!selectedEditionId ? (
-        <EmptyState
-          showPalace
-          title="Select an edition"
-          description="Choose a Miss Karnataka edition from the top bar to view contestant applications."
-        />
-      ) : (
-        <div className="space-y-4">
-          {/* Quick Triage Chip Strip */}
-          <div
-            role="group"
-            aria-label="Quick contestant triage filters"
-            className="flex flex-wrap items-center gap-2"
+      <GlassPanel
+        title="Review progress"
+        action={
+          <Link
+            href="/contestants?applicationState=SUBMITTED"
+            className="text-[10px] font-bold text-[#8a69b8] no-underline hover:underline"
           >
-            {TRIAGE_PRESETS.map((preset) => {
-              const isActive = activeTriageKey === preset.key;
-              return (
-                <button
-                  key={preset.key}
-                  type="button"
-                  onClick={() => {
-                    const next = preset.apply();
-                    setAppState(next.applicationState);
-                    setReviewState(next.reviewState);
-                    setIdentityState(next.identityVerificationState);
-                    setCursorStack([]);
-                  }}
-                  aria-pressed={isActive}
-                  className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                    isActive
-                      ? 'border-[#28192F] bg-[#28192F] text-[#FFF7E8]'
-                      : 'border-[var(--line)] bg-white text-[#5E4A68] hover:border-[#CBB8D9] hover:bg-[#FAF7FB]'
-                  }`}
-                >
-                  {preset.label}
-                </button>
-              );
-            })}
+            View roster
+          </Link>
+        }
+      >
+        <div className="flex items-center gap-3 pb-3 border-b border-[var(--lav-line)]">
+          <CircularProgressRing
+            percentage={reviewProgressPct}
+            ariaLabel={`Submitted review progress ${reviewProgressPct}%`}
+          />
+          <div className="min-w-0">
+            <b className="block text-[12px] font-bold text-[#211b2b]">Applications reviewed</b>
+            <span className="mt-0.5 block text-[10.5px] leading-snug text-[#8c849a]">
+              {submittedCount > 0
+                ? `${Math.max(0, submittedCount - pendingReviewCount)} of ${submittedCount} submitted profiles reviewed.`
+                : 'No submitted applications yet.'}
+            </span>
           </div>
+        </div>
 
-          <DataTable
-            data={query.data?.items ?? []}
-            columns={columns}
-            isLoading={query.isLoading}
-            error={query.error}
-            onRetry={() => void query.refetch()}
-            showPalaceInEmpty
-            emptyTitle="No matching contestant applications"
-            emptyDescription="No contestant records matched your active search or state filters in this edition."
-            onRowClick={(row) => router.push(`/contestants/${row.id}`)}
-            toolbar={
-              <div className="w-full space-y-2.5">
-                {/* Primary Filter Row */}
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <SearchInput
-                    value={search}
-                    onChange={setSearch}
-                    placeholder="Search contestant code or full name…"
-                    ariaLabel="Search contestants by code or name"
-                  />
-                  <SelectField
-                    aria-label="Filter by application state"
+        <div className="mt-1 divide-y divide-[var(--lav-line)]">
+          {canReviewPortfolio && (
+            <Link
+              href="/portfolio-review"
+              className="flex items-center gap-2.5 py-2.5 no-underline transition-opacity hover:opacity-80"
+            >
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[10px] bg-[#f1eaff] text-[#8b67bd]">
+                <Images className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <b className="block text-[11px] font-bold text-[#211b2b]">Portfolio review</b>
+                <small className="block text-[9.5px] text-[#8c849a]">
+                  Awaiting photo decisions
+                </small>
+              </div>
+              <strong className="text-[13px] font-extrabold text-[#5b4b70] tabular-nums">
+                {statsLoading ? '—' : pendingReviewCount}
+              </strong>
+            </Link>
+          )}
+          {canVerifyKyc && (
+            <Link
+              href="/identity-verification"
+              className="flex items-center gap-2.5 py-2.5 no-underline transition-opacity hover:opacity-80"
+            >
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[10px] bg-[#faeafa] text-[#be78b4]">
+                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <b className="block text-[11px] font-bold text-[#211b2b]">KYC verification</b>
+                <small className="block text-[9.5px] text-[#8c849a]">
+                  Awaiting identity review
+                </small>
+              </div>
+              <strong className="text-[13px] font-extrabold text-[#5b4b70] tabular-nums">
+                {statsLoading ? '—' : pendingIdCount}
+              </strong>
+            </Link>
+          )}
+          {canReadStages && (
+            <Link
+              href="/selection"
+              className="flex items-center gap-2.5 py-2.5 no-underline transition-opacity hover:opacity-80"
+            >
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[10px] bg-[#e9f6f0] text-[#5b9b83]">
+                <Award className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <b className="block text-[11px] font-bold text-[#211b2b]">Selection placement</b>
+                <small className="block text-[9.5px] text-[#8c849a]">Verified awaiting stage</small>
+              </div>
+              <strong className="text-[13px] font-extrabold text-[#5b4b70] tabular-nums">
+                {statsLoading ? '—' : pendingSelectionCount}
+              </strong>
+            </Link>
+          )}
+        </div>
+      </GlassPanel>
+
+      {canReadAnalytics && (
+        <GlassPanel
+          title="Top districts"
+          action={
+            <Link
+              href="/reports"
+              className="text-[10px] font-bold text-[#8a69b8] no-underline hover:underline"
+            >
+              Explore
+            </Link>
+          }
+        >
+          {analyticsDistrictsQuery.isLoading ? (
+            <LoadingSkeleton className="h-24" />
+          ) : analyticsDistrictsQuery.error ? (
+            <ErrorState
+              title="Unable to load districts"
+              error={analyticsDistrictsQuery.error}
+              onRetry={() => void analyticsDistrictsQuery.refetch()}
+            />
+          ) : (
+            <DistrictBreakdownList
+              districts={analyticsDistrictsQuery.data?.districts ?? []}
+              totalApplications={analyticsDistrictsQuery.data?.totalApplications ?? 0}
+              maxItems={5}
+            />
+          )}
+        </GlassPanel>
+      )}
+
+      {(canReviewPortfolio || canVerifyKyc) && (
+        <GlassPanel title="Quick access">
+          <div className="space-y-2">
+            {canReviewPortfolio && (
+              <Link
+                href="/portfolio-review"
+                className="flex items-center gap-2.5 rounded-[12px] bg-[#f8f5fb]/90 p-2.5 no-underline transition-colors hover:bg-[#f1eaff]"
+              >
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[10px] bg-white text-[#8b68bc]">
+                  <Images className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <b className="block text-[11px] font-bold text-[#211b2b]">Portfolio queue</b>
+                  <small className="block text-[9.5px] text-[#8c849a]">
+                    Review contestant photos
+                  </small>
+                </div>
+                <em className="not-italic text-[12px] font-extrabold text-[#75549f] tabular-nums">
+                  {statsLoading ? '—' : pendingReviewCount}
+                </em>
+              </Link>
+            )}
+            {canVerifyKyc && (
+              <Link
+                href="/identity-verification"
+                className="flex items-center gap-2.5 rounded-[12px] bg-[#f8f5fb]/90 p-2.5 no-underline transition-colors hover:bg-[#f1eaff]"
+              >
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[10px] bg-white text-[#8b68bc]">
+                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <b className="block text-[11px] font-bold text-[#211b2b]">KYC queue</b>
+                  <small className="block text-[9.5px] text-[#8c849a]">
+                    Verify identity documents
+                  </small>
+                </div>
+                <em className="not-italic text-[12px] font-extrabold text-[#75549f] tabular-nums">
+                  {statsLoading ? '—' : pendingIdCount}
+                </em>
+              </Link>
+            )}
+          </div>
+        </GlassPanel>
+      )}
+    </>
+  );
+
+  return (
+    <OrganizerAppShell section={sectionLabel} rightRail={rightRail}>
+      <div className="space-y-4">
+        <StudioPageHeader
+          eyebrow={
+            selectedEdition
+              ? `${selectedEdition.editionLabel} · CONTESTANT ROSTER`
+              : 'CONTESTANT ROSTER'
+          }
+          title={mode === 'contestants' ? 'Contestants Directory' : 'Applications Queue'}
+          description={
+            mode === 'contestants'
+              ? 'Find profiles, track application progress, review KYC & 4-slot portfolios, and record application decisions.'
+              : 'Filter submitted and in-progress applications, inspect KYC status and review readiness, and open contestant files.'
+          }
+          actions={
+            <>
+              <Link
+                href="/portfolio-review"
+                className="inline-flex h-9 items-center gap-1.5 rounded-[11px] border border-white/95 bg-white/85 px-3 text-[11px] font-bold text-[#6f5d85] no-underline shadow-[0_5px_14px_rgba(92,72,130,0.04)] transition-colors hover:bg-white hover:text-[#211b2b]"
+              >
+                <Images className="h-3.5 w-3.5 text-[#8d63d7]" aria-hidden="true" />
+                <span>Portfolio Queue</span>
+              </Link>
+              <Link
+                href="/identity-verification"
+                className="inline-flex h-9 items-center gap-1.5 rounded-[11px] bg-[#211a2b] px-3.5 text-[11px] font-bold text-white no-underline shadow-[0_8px_18px_rgba(33,26,43,0.14)] transition-colors hover:bg-[#342845]"
+              >
+                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>KYC Queue</span>
+                <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+              </Link>
+            </>
+          }
+        />
+
+        {!selectedEditionId ? (
+          <EmptyState
+            showPalace
+            title="Select an edition"
+            description="Choose a Miss Karnataka edition from the top bar to view contestant applications."
+          />
+        ) : (
+          <div className="space-y-4">
+            {/* 3 Summary Cards */}
+            <section
+              aria-label="Contestant overview"
+              className="grid grid-cols-1 gap-2.5 sm:grid-cols-3"
+            >
+              <StudioStatCard
+                label="Total contestants"
+                value={totalContestants.toLocaleString('en-IN')}
+                note="Across this edition"
+                icon={<Users className="h-4 w-4" />}
+                tone="violet"
+                loading={statsLoading}
+              />
+              <StudioStatCard
+                label="Need attention"
+                value={needAttentionCount.toLocaleString('en-IN')}
+                note="Pending review or action"
+                icon={<Clock className="h-4 w-4" />}
+                tone="rose"
+                loading={statsLoading}
+              />
+              <StudioStatCard
+                label="Application verified"
+                value={verifiedCount.toLocaleString('en-IN')}
+                note="Ready for next stage"
+                icon={<BadgeCheck className="h-4 w-4" />}
+                tone="green"
+                loading={statsLoading}
+              />
+            </section>
+
+            {/* Unified Lavender Contestant Directory */}
+            <GlassPanel noPadding className="overflow-visible pb-0">
+              <div className="flex flex-wrap items-start justify-between gap-3 rounded-t-[21px] border-b border-[var(--lav-line)] px-4 py-3.5">
+                <div className="min-w-0">
+                  <h2 className="m-0 text-[14px] font-bold tracking-[-0.015em] text-[#211b2b]">
+                    Contestant directory
+                  </h2>
+                  <p className="mt-0.5 mb-0 text-[10.5px] text-[#a29aaa]">
+                    {query.isLoading
+                      ? 'Loading contestant profiles…'
+                      : `Showing ${items.length} profile${items.length === 1 ? '' : 's'} · ${selectedEdition?.title ?? 'Selected edition'}`}
+                  </p>
+                </div>
+
+                <div className="flex w-full flex-wrap items-center gap-1.5 lg:w-auto lg:justify-end">
+                  <div className="relative w-full sm:w-44">
+                    <Search
+                      className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#9d92aa]"
+                      aria-hidden="true"
+                    />
+                    <input
+                      type="search"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder="Search code or name…"
+                      aria-label="Search contestants by code or name"
+                      className="h-8 w-full rounded-[10px] border border-[#eee8f3] bg-[#f8f5fb] pr-2.5 pl-8 text-[11px] font-medium text-[#3b304c] placeholder-[#a89eb4] outline-none transition-colors focus:border-[#d6c2ef] focus:bg-white"
+                    />
+                  </div>
+
+                  <StudioDropdown
+                    ariaLabel="Filter by application state"
                     value={appState}
-                    onChange={(e) => {
-                      setAppState(e.target.value as ApplicationState | '');
+                    onChange={(nextVal) => {
+                      setAppState(nextVal as ApplicationState | '');
                       setCursorStack([]);
                     }}
-                    className="h-10 w-full py-1.5 text-xs sm:w-44"
-                  >
-                    <option value="">Application: All</option>
-                    {APPLICATION_STATE_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </SelectField>
-                  <SelectField
-                    aria-label="Filter by review state"
-                    value={reviewState}
-                    onChange={(e) => {
-                      setReviewState(e.target.value as ApplicationReviewState | '');
-                      setCursorStack([]);
-                    }}
-                    className="h-10 w-full py-1.5 text-xs sm:w-44"
-                  >
-                    <option value="">Review: All</option>
-                    {REVIEW_STATE_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </SelectField>
-                  <SelectField
-                    aria-label="Filter by KYC verification state"
-                    value={identityState}
-                    onChange={(e) => {
-                      setIdentityState(e.target.value as IdentityFilterValue | '');
-                      setCursorStack([]);
-                    }}
-                    className="h-10 w-full py-1.5 text-xs sm:w-44"
-                  >
-                    <option value="">KYC Status: All</option>
-                    {IDENTITY_STATE_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </SelectField>
+                    options={[
+                      { value: '', label: 'Application · All' },
+                      ...APPLICATION_STATE_OPTIONS,
+                    ]}
+                    className="w-full sm:w-[152px]"
+                  />
 
-                  <SecondaryButton
+                  <StudioDropdown
+                    ariaLabel="Filter by review state"
+                    value={reviewState}
+                    onChange={(nextVal) => {
+                      setReviewState(nextVal as ApplicationReviewState | '');
+                      setCursorStack([]);
+                    }}
+                    options={[{ value: '', label: 'Review · All' }, ...REVIEW_STATE_OPTIONS]}
+                    className="w-full sm:w-[144px]"
+                    menuAlign="right"
+                  />
+
+                  <StudioDropdown
+                    ariaLabel="Filter by KYC verification state"
+                    value={identityState}
+                    onChange={(nextVal) => {
+                      setIdentityState(nextVal as IdentityFilterValue | '');
+                      setCursorStack([]);
+                    }}
+                    options={[{ value: '', label: 'KYC · All' }, ...IDENTITY_STATE_OPTIONS]}
+                    className="w-full sm:w-[140px]"
+                    menuAlign="right"
+                  />
+
+                  <button
                     type="button"
                     aria-expanded={filtersExpanded}
                     onClick={() => setFiltersExpanded((v) => !v)}
-                    className="h-10 px-3 text-xs"
+                    className={`inline-flex h-8 items-center gap-1.5 rounded-[10px] border px-2.5 text-[11px] font-bold transition-colors ${filtersExpanded || advancedFilterCount > 0
+                      ? 'border-[#d6c2ef] bg-[#f4effb] text-[#6f49b7]'
+                      : 'border-[#eae3f0] bg-white text-[#6e5f80] hover:bg-[#faf7fd]'
+                      }`}
                   >
-                    <SlidersHorizontal className="h-3.5 w-3.5" />
+                    <SlidersHorizontal className="h-3 w-3 text-[#8d63d7]" aria-hidden="true" />
                     More Filters{advancedFilterCount > 0 ? ` (${advancedFilterCount})` : ''}
-                  </SecondaryButton>
+                  </button>
 
                   {hasAnyFilter && (
-                    <SecondaryButton
+                    <button
                       type="button"
                       onClick={clearAllFilters}
-                      className="h-10 px-3 text-xs"
+                      className="inline-flex h-8 items-center gap-1 rounded-[10px] border border-[#eae3f0] bg-white px-2.5 text-[11px] font-semibold text-[#6e5f80] transition-colors hover:bg-[#faf7fd]"
                     >
-                      <FilterX className="h-3.5 w-3.5" />
+                      <FilterX className="h-3 w-3" aria-hidden="true" />
                       Clear
-                    </SecondaryButton>
+                    </button>
                   )}
                 </div>
-
-                {/* Expandable Secondary Filter Drawer */}
-                {filtersExpanded && (
-                  <div className="grid grid-cols-1 gap-3 rounded-xl border border-[var(--line)] bg-[#FCFAFC] p-3.5 sm:grid-cols-2 lg:grid-cols-5">
-                    <div className="space-y-1">
-                      <label
-                        htmlFor="filter-district"
-                        className="block text-[11px] font-semibold text-[#5E4A68]"
-                      >
-                        District
-                      </label>
-                      <SelectField
-                        id="filter-district"
-                        value={districtId}
-                        onChange={(e) => {
-                          setDistrictId(e.target.value);
-                          setCursorStack([]);
-                        }}
-                        className="h-9 py-1 text-xs"
-                      >
-                        <option value="">All districts</option>
-                        {(districtsQuery.data ?? []).map((d) => (
-                          <option key={d.id} value={d.id}>
-                            {d.name}
-                          </option>
-                        ))}
-                      </SelectField>
-                    </div>
-
-                    <div className="space-y-1">
-                      <label
-                        htmlFor="filter-payment"
-                        className="block text-[11px] font-semibold text-[#5E4A68]"
-                      >
-                        Payment state
-                      </label>
-                      <SelectField
-                        id="filter-payment"
-                        value={paymentState}
-                        onChange={(e) => {
-                          setPaymentState(e.target.value as PaymentState | '');
-                          setCursorStack([]);
-                        }}
-                        className="h-9 py-1 text-xs"
-                      >
-                        <option value="">All payment states</option>
-                        {PAYMENT_STATE_OPTIONS.map((opt) => (
-                          <option key={opt.value} value={opt.value}>
-                            {opt.label}
-                          </option>
-                        ))}
-                      </SelectField>
-                    </div>
-
-                    <div className="space-y-1">
-                      <label
-                        htmlFor="filter-stage"
-                        className="block text-[11px] font-semibold text-[#5E4A68]"
-                      >
-                        Selection stage
-                      </label>
-                      <SelectField
-                        id="filter-stage"
-                        value={selectionStageId}
-                        onChange={(e) => {
-                          setSelectionStageId(e.target.value);
-                          setCursorStack([]);
-                        }}
-                        className="h-9 py-1 text-xs"
-                      >
-                        <option value="">All selection stages</option>
-                        {(stagesQuery.data ?? []).map((st) => (
-                          <option key={st.id} value={st.id}>
-                            {st.name}
-                          </option>
-                        ))}
-                      </SelectField>
-                    </div>
-
-                    <div className="space-y-1">
-                      <label
-                        htmlFor="filter-created-from"
-                        className="block text-[11px] font-semibold text-[#5E4A68]"
-                      >
-                        Created from
-                      </label>
-                      <DateField
-                        id="filter-created-from"
-                        type="date"
-                        value={createdFrom}
-                        onChange={(e) => {
-                          setCreatedFrom(e.target.value);
-                          setCursorStack([]);
-                        }}
-                        className="h-9 py-1 text-xs"
-                      />
-                    </div>
-
-                    <div className="space-y-1">
-                      <label
-                        htmlFor="filter-created-to"
-                        className="block text-[11px] font-semibold text-[#5E4A68]"
-                      >
-                        Created to
-                      </label>
-                      <DateField
-                        id="filter-created-to"
-                        type="date"
-                        value={createdTo}
-                        onChange={(e) => {
-                          setCreatedTo(e.target.value);
-                          setCursorStack([]);
-                        }}
-                        className="h-9 py-1 text-xs"
-                      />
-                    </div>
-                  </div>
-                )}
               </div>
-            }
-            pagination={{
-              hasNext: Boolean(query.data?.nextCursor),
-              hasPrevious: cursorStack.length > 0,
-              pageLabel: `Page ${cursorStack.length + 1} · ${query.data?.items.length ?? 0} rows`,
-              onPrevious: () => setCursorStack((prev) => prev.slice(0, -1)),
-              onNext: () => {
-                if (query.data?.nextCursor) {
-                  setCursorStack((prev) => [...prev, query.data!.nextCursor!]);
-                }
-              },
-            }}
-          />
-        </div>
-      )}
+
+              {filtersExpanded && (
+                <div className="grid grid-cols-1 gap-2.5 border-b border-[var(--lav-line)] bg-[#f8f5fc]/85 p-3.5 sm:grid-cols-2 lg:grid-cols-5">
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="filter-district"
+                      className="block text-[10px] font-bold text-[#7c708a]"
+                    >
+                      District
+                    </label>
+                    <StudioDropdown
+                      id="filter-district"
+                      ariaLabel="District"
+                      value={districtId}
+                      onChange={(nextVal) => {
+                        setDistrictId(nextVal);
+                        setCursorStack([]);
+                      }}
+                      options={[
+                        { value: '', label: 'All districts' },
+                        ...(districtsQuery.data ?? []).map((d) => ({
+                          value: d.id,
+                          label: d.name,
+                        })),
+                      ]}
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="filter-payment"
+                      className="block text-[10px] font-bold text-[#7c708a]"
+                    >
+                      Payment state
+                    </label>
+                    <StudioDropdown
+                      id="filter-payment"
+                      ariaLabel="Payment state"
+                      value={paymentState}
+                      onChange={(nextVal) => {
+                        setPaymentState(nextVal as PaymentState | '');
+                        setCursorStack([]);
+                      }}
+                      options={[
+                        { value: '', label: 'All payment states' },
+                        ...PAYMENT_STATE_OPTIONS,
+                      ]}
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="filter-stage"
+                      className="block text-[10px] font-bold text-[#7c708a]"
+                    >
+                      Selection stage
+                    </label>
+                    <StudioDropdown
+                      id="filter-stage"
+                      ariaLabel="Selection stage"
+                      value={selectionStageId}
+                      onChange={(nextVal) => {
+                        setSelectionStageId(nextVal);
+                        setCursorStack([]);
+                      }}
+                      options={[
+                        { value: '', label: 'All selection stages' },
+                        ...(stagesQuery.data ?? []).map((st) => ({
+                          value: st.id,
+                          label: st.name,
+                        })),
+                      ]}
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="filter-created-from"
+                      className="block text-[10px] font-bold text-[#7c708a]"
+                    >
+                      Created from
+                    </label>
+                    <DateField
+                      id="filter-created-from"
+                      type="date"
+                      value={createdFrom}
+                      onChange={(e) => {
+                        setCreatedFrom(e.target.value);
+                        setCursorStack([]);
+                      }}
+                      className="h-8 rounded-[10px] border-[#eae3f0] px-2.5 py-0.5 text-[11px]"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="filter-created-to"
+                      className="block text-[10px] font-bold text-[#7c708a]"
+                    >
+                      Created to
+                    </label>
+                    <DateField
+                      id="filter-created-to"
+                      type="date"
+                      value={createdTo}
+                      onChange={(e) => {
+                        setCreatedTo(e.target.value);
+                        setCursorStack([]);
+                      }}
+                      className="h-8 rounded-[10px] border-[#eae3f0] px-2.5 py-0.5 text-[11px]"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {query.isLoading ? (
+                <TableSkeleton rows={6} columns={5} />
+              ) : query.error ? (
+                <div className="p-4">
+                  <ErrorState
+                    title="Unable to load contestants"
+                    error={query.error}
+                    onRetry={() => void query.refetch()}
+                  />
+                </div>
+              ) : items.length === 0 ? (
+                <div className="p-4">
+                  <EmptyState
+                    showPalace
+                    title="No matching contestant applications"
+                    description="No contestant records matched your active search or state filters in this edition."
+                  />
+                </div>
+              ) : (
+                <div>
+                  <div className="hidden md:grid md:grid-cols-[minmax(170px,1.55fr)_minmax(96px,0.85fr)_minmax(108px,0.88fr)_minmax(104px,0.85fr)_104px] items-center gap-2 px-4 py-2 text-[9px] font-bold tracking-[0.1em] text-[#a69cab] uppercase">
+                    <span>Contestant</span>
+                    <span>Application</span>
+                    <span>KYC Status</span>
+                    <span>Overall Review</span>
+                    <span className="text-right">Profile</span>
+                  </div>
+
+                  <div>
+                    {items.map((item, idx) => {
+                      const codeSummary = getContestantCodeSummary(item);
+                      const toneClass = AVATAR_TONES[idx % AVATAR_TONES.length];
+                      const kycStatus =
+                        item.kycStatus ?? toCanonicalKycStatus(item.identityVerificationState);
+                      return (
+                        <div
+                          key={item.id}
+                          onClick={() => router.push(`/contestants/${item.id}`)}
+                          className="grid cursor-pointer grid-cols-2 items-center gap-2.5 border-t border-[var(--lav-line)] px-4 py-2.5 transition-colors hover:bg-[#f7f3fc]/90 md:grid-cols-[minmax(170px,1.55fr)_minmax(96px,0.85fr)_minmax(108px,0.88fr)_minmax(104px,0.85fr)_104px] md:gap-2"
+                        >
+                          <div className="col-span-2 flex min-w-0 items-center gap-2.5 md:col-span-1">
+                            <span
+                              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[13px] text-[11px] font-extrabold shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] ${toneClass}`}
+                            >
+                              {getInitials(item.fullName, 'MK')}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <p className="m-0 truncate text-[12px] font-bold text-[#241d30]">
+                                {item.fullName || 'Unnamed Applicant'}
+                              </p>
+                              <p className="m-0 mt-0.5 truncate text-[10.5px] text-[#91889d]">
+                                <span
+                                  className={
+                                    codeSummary.isCode
+                                      ? 'font-mono font-bold text-[#6f49b7]'
+                                      : 'font-medium'
+                                  }
+                                >
+                                  {codeSummary.label}
+                                </span>
+                                {item.currentDistrict?.name
+                                  ? ` · ${item.currentDistrict.name}`
+                                  : ''}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="min-w-0">
+                            <StatusBadge status={item.applicationState} />
+                          </div>
+
+                          <div className="min-w-0">
+                            <KycStatusBadge status={kycStatus} />
+                          </div>
+
+                          <div className="min-w-0">
+                            <StatusBadge status={item.reviewState} />
+                          </div>
+
+                          <div className="flex justify-end">
+                            <Link
+                              href={`/contestants/${item.id}`}
+                              onClick={(e) => e.stopPropagation()}
+                              className="inline-flex h-7 items-center gap-1 rounded-[9px] border border-[#e7dff1] bg-white px-2.5 text-[10.5px] font-bold whitespace-nowrap text-[#6f49b7] no-underline transition-colors hover:border-[#d5c3ee] hover:bg-[#f4effb]"
+                            >
+                              <span>Open Profile</span>
+                              <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                            </Link>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <DirectoryPagination
+                pageLabel={`Page ${cursorStack.length + 1} · Showing ${items.length} profile${items.length === 1 ? '' : 's'}`}
+                hasPrevious={cursorStack.length > 0}
+                hasNext={Boolean(query.data?.nextCursor)}
+                onPrevious={() => setCursorStack((prev) => prev.slice(0, -1))}
+                onNext={() => {
+                  if (query.data?.nextCursor) {
+                    setCursorStack((prev) => [...prev, query.data!.nextCursor!]);
+                  }
+                }}
+              />
+            </GlassPanel>
+          </div>
+        )}
+      </div>
     </OrganizerAppShell>
   );
 }
 
-export function ApplicationsWorkspace({ mode }: { mode: 'contestants' | 'applications' }) {
+export function ApplicationsWorkspace({
+  mode = 'contestants',
+}: {
+  mode?: 'contestants' | 'applications';
+}) {
   return (
     <Suspense fallback={<div className="p-8 text-xs text-[var(--muted)]">Loading roster…</div>}>
       <ApplicationsListInner mode={mode} />

@@ -11,13 +11,11 @@ class MkProgressBar extends StatelessWidget {
     required this.value,
     this.height = 7,
     this.trackColor,
-    this.enableGlow = false,
   });
 
   final double value;
   final double height;
   final Color? trackColor;
-  final bool enableGlow;
 
   @override
   Widget build(BuildContext context) {
@@ -37,21 +35,9 @@ class MkProgressBar extends StatelessWidget {
           child: Container(
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [
-                  MkColors.softViolet,
-                  Color(0xFFA68BD9),
-                  MkColors.champagne,
-                ],
+                colors: [MkColors.softViolet, MkColors.champagne],
               ),
               borderRadius: MkRadii.pillAll,
-              boxShadow: enableGlow && safeValue > 0
-                  ? [
-                      BoxShadow(
-                        color: MkColors.champagne.withValues(alpha: 0.45),
-                        blurRadius: 8,
-                      ),
-                    ]
-                  : null,
             ),
           ),
         ),
