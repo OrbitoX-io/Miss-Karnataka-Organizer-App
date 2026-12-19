@@ -7,6 +7,12 @@ import {
 } from '../../src/lib/youtube';
 import { registerTokenProvider } from '../../src/services/api/api-client';
 import { videosService } from '../../src/services/videos.service';
+import type { StageVideoRecord } from '../../src/services/api/types';
+import {
+  buildOptionalStageVideoSlugPayload,
+  createEmptyDraft,
+  draftFromRecord,
+} from '../../src/features/videos/VideosWorkspace';
 
 function jsonOk(data: unknown) {
   return new Response(
@@ -55,6 +61,70 @@ describe('Smart YouTube Studio utilities', () => {
 });
 
 describe('videosService endpoints', () => {
+  describe('Stage Video Studio slug draft payloads', () => {
+    const existingVideo = {
+      id: 'video-1',
+      eventId: 'event-1',
+      slug: 'runway-poise-masterclass',
+      title: 'Runway Poise',
+      published: true,
+      sortOrder: 0,
+      youtubeVideoId: 'M7lc1UVf-VE',
+      sourceUrl: 'https://www.youtube.com/watch?v=M7lc1UVf-VE',
+      category: 'Runway & Poise',
+      instructor: 'Kavya Menon',
+      durationLabel: '10:00',
+      totalSeconds: 600,
+      viewsLabel: 'Stage Academy',
+      description: 'Posture and runway technique',
+      isFeatured: false,
+      isLiveStream: false,
+      startAtSeconds: 0,
+      tags: ['Runway', 'Poise'],
+      chapters: [],
+      watchUrl: 'https://www.youtube.com/watch?v=M7lc1UVf-VE',
+      embedUrl: 'https://www.youtube.com/embed/M7lc1UVf-VE',
+      thumbnailUrl: 'https://i.ytimg.com/vi/M7lc1UVf-VE/hqdefault.jpg',
+      updatedAt: '2026-12-19T10:00:00Z',
+    } as StageVideoRecord;
+
+    it('creates with an explicitly supplied slug', () => {
+      expect(buildOptionalStageVideoSlugPayload(' runway-poise ')).toEqual({
+        slug: 'runway-poise',
+      });
+    });
+
+    it('omits a blank create slug so backend generation remains in effect', () => {
+      expect(buildOptionalStageVideoSlugPayload('   ')).toEqual({});
+    });
+
+    it('loads an existing record slug into the edit draft', () => {
+      expect(draftFromRecord(existingVideo).slug).toBe(existingVideo.slug);
+    });
+
+    it('submits an expected changed slug during update', () => {
+      expect(buildOptionalStageVideoSlugPayload('advanced-runway-poise')).toEqual({
+        slug: 'advanced-runway-poise',
+      });
+    });
+
+    it('preserves an unchanged existing slug by submitting it', () => {
+      const draft = draftFromRecord(existingVideo);
+      expect(buildOptionalStageVideoSlugPayload(draft.slug)).toEqual({
+        slug: 'runway-poise-masterclass',
+      });
+    });
+
+    it('keeps existing create defaults when slug is added to the draft', () => {
+      expect(createEmptyDraft()).toMatchObject({
+        id: null,
+        slug: '',
+        youtubeUrlOrId: '',
+        published: true,
+      });
+    });
+  });
+
   afterEach(() => {
     vi.restoreAllMocks();
     registerTokenProvider(() => null);

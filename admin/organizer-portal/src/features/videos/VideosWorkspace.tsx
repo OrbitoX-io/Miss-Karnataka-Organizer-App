@@ -65,10 +65,11 @@ interface ChapterEditorRow {
   title: string;
 }
 
-interface VideoEditorDraft {
+export interface VideoEditorDraft {
   id: string | null;
   youtubeUrlOrId: string;
   title: string;
+  slug: string;
   category: string;
   customCategory: string;
   instructor: string;
@@ -82,11 +83,12 @@ interface VideoEditorDraft {
   chapters: ChapterEditorRow[];
 }
 
-function createEmptyDraft(): VideoEditorDraft {
+export function createEmptyDraft(): VideoEditorDraft {
   return {
     id: null,
     youtubeUrlOrId: '',
     title: '',
+    slug: '',
     category: STAGE_VIDEO_CATEGORIES[0],
     customCategory: '',
     instructor: '',
@@ -103,12 +105,13 @@ function createEmptyDraft(): VideoEditorDraft {
   };
 }
 
-function draftFromRecord(record: StageVideoRecord): VideoEditorDraft {
+export function draftFromRecord(record: StageVideoRecord): VideoEditorDraft {
   const isPreset = (STAGE_VIDEO_CATEGORIES as readonly string[]).includes(record.category);
   return {
     id: record.id,
     youtubeUrlOrId: record.watchUrl || record.youtubeVideoId,
     title: record.title,
+    slug: record.slug,
     category: isPreset ? record.category : '__CUSTOM__',
     customCategory: isPreset ? '' : record.category,
     instructor: record.instructor,
@@ -125,6 +128,11 @@ function draftFromRecord(record: StageVideoRecord): VideoEditorDraft {
       title: ch.title,
     })),
   };
+}
+
+export function buildOptionalStageVideoSlugPayload(slug: string): { slug: string } | Record<string, never> {
+  const trimmedSlug = slug.trim();
+  return trimmedSlug ? { slug: trimmedSlug } : {};
 }
 
 function buildNormalizedChapters(
@@ -283,6 +291,7 @@ export function VideosWorkspace() {
       const payload = {
         youtubeUrlOrId: draft.youtubeUrlOrId.trim(),
         title: draft.title.trim(),
+        ...buildOptionalStageVideoSlugPayload(draft.slug),
         category: resolvedCategory,
         instructor: draft.instructor.trim(),
         totalSeconds: resolvedDurationSeconds,
@@ -854,6 +863,20 @@ export function VideosWorkspace() {
                 placeholder="Mastering the Crown Runway Walk & Poise"
                 value={draft.title}
                 onChange={(e) => setDraft((p) => ({ ...p, title: e.target.value }))}
+              />
+            </FormField>
+
+            <FormField
+              label="Slug (optional)"
+              htmlFor="studio-slug"
+              hint="Used in the video URL. Leave blank during creation to use the backend-generated slug."
+            >
+              <TextInput
+                id="studio-slug"
+                maxLength={90}
+                placeholder="runway-poise-masterclass"
+                value={draft.slug}
+                onChange={(e) => setDraft((p) => ({ ...p, slug: e.target.value }))}
               />
             </FormField>
 
