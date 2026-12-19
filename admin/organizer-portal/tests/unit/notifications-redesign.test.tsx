@@ -6,6 +6,7 @@ import { AuthProvider, useAuth } from '../../src/providers/auth-provider';
 import { EditionProvider } from '../../src/providers/edition-provider';
 import { ToastProvider } from '../../src/providers/toast-provider';
 import { SELECTED_EDITION_STORAGE_KEY } from '../../src/lib/format';
+import { applicationsService } from '../../src/services/applications.service';
 import { authService } from '../../src/services/auth.service';
 import { editionsService } from '../../src/services/editions.service';
 import { notificationsService } from '../../src/services/notifications.service';
@@ -83,6 +84,28 @@ describe('NotificationsWorkspace lavender redesign', () => {
     vi.spyOn(authService, 'getSession').mockResolvedValue(buildSession());
     vi.spyOn(authService, 'getMe').mockResolvedValue({ id: 'notif-user-1' } as MeProfile);
     vi.spyOn(editionsService, 'listEvents').mockResolvedValue([EDITION]);
+    vi.spyOn(applicationsService, 'getDashboard').mockResolvedValue({
+      eventId: EDITION.id,
+      totalApplications: 10,
+      submittedCount: 8,
+      verifiedCount: 5,
+      shortlistedCount: 2,
+      pendingReviewCount: 3,
+      pendingIdCount: 1,
+      actionRequiredCount: 0,
+      pendingSelectionCount: 0,
+      paymentExceptions: 0,
+      pendingRefundCount: 0,
+      kycCounts: {
+        notStarted: 0,
+        incomplete: 0,
+        pendingReview: 1,
+        underReview: 0,
+        actionRequired: 0,
+        verified: 7,
+        rejected: 0,
+      },
+    });
     vi.spyOn(selectionService, 'listStages').mockResolvedValue([]);
     vi.spyOn(systemHealthService, 'getReadiness').mockResolvedValue({
       status: 'ok',
@@ -187,22 +210,18 @@ describe('NotificationsWorkspace lavender redesign', () => {
         expect(
           screen.getByRole('heading', { level: 1, name: /Notification Campaigns/i }),
         ).toBeInTheDocument();
-        expect(screen.getByText('Live message preview')).toBeInTheDocument();
         expect(screen.getByText('Portfolio Re-upload Reminder')).toBeInTheDocument();
         expect(screen.getByText('Bengaluru Audition Schedule')).toBeInTheDocument();
       },
       { timeout: 4000 },
     );
 
+    // Delivery health monitor is removed from the Campaigns view
+    expect(screen.queryByText('Delivery health')).not.toBeInTheDocument();
+
     // Self-drafted campaign blocks self-approval; peer-drafted allows approval
     expect(screen.getByRole('button', { name: /Needs Distinct Approver/i })).toBeDisabled();
     expect(screen.getByRole('button', { name: /^Approve$/i })).toBeEnabled();
-
-    // Embedded Delivery health monitor loads immediately on Campaigns view
-    await waitFor(() => {
-      expect(screen.getByText('Delivery health')).toBeInTheDocument();
-      expect(screen.getByText('Redis connected')).toBeInTheDocument();
-    });
 
     // Search filter narrows loaded campaign history
     const historySearch = screen.getByLabelText(/Search campaign history/i);
@@ -211,10 +230,14 @@ describe('NotificationsWorkspace lavender redesign', () => {
     expect(screen.queryByText('Portfolio Re-upload Reminder')).not.toBeInTheDocument();
     fireEvent.change(historySearch, { target: { value: '' } });
 
+    // Switch to the Create Campaign tab/slide for composer + live preview
+    fireEvent.click(screen.getByRole('tab', { name: /Create Campaign/i }));
+    expect(screen.getByText('Live message preview')).toBeInTheDocument();
+
     // Switch to Email template tab + test starter preset + switch preview tabs
     fireEvent.click(screen.getByRole('button', { name: /Email template/i }));
     fireEvent.click(screen.getByRole('button', { name: /^Announcement$/i }));
-    expect(screen.getByText(/Official Update/i)).toBeInTheDocument();
+    expect(screen.getByText(/Official update for Miss Karnataka/i)).toBeInTheDocument();
     expect(screen.getByText(/Open Applicant Portal/i)).toBeInTheDocument();
 
     // Switch preview back to Push and toggle Email off (leaving FCM only) + submit draft
@@ -241,11 +264,97 @@ describe('NotificationsWorkspace lavender redesign', () => {
       );
     });
 
-    // Open queues via embedded Delivery health CTA or top tab
-    fireEvent.click(screen.getByRole('button', { name: /Open queues & schedule/i }));
+    // Open queues via top tab
+    fireEvent.click(screen.getByRole('tab', { name: /Queues & Schedule/i }));
     await waitFor(() => {
       expect(screen.getByText('Push Notification Queue (notifications)')).toBeInTheDocument();
       expect(screen.getByText('Scheduled & In-Flight Campaigns')).toBeInTheDocument();
     });
   }, 15000);
+
+  it('allows deleting a non-sending campaign with confirmation', async () => {
+    vi.spyOn(notificationsService, 'listCampaigns').mockResolvedValue({
+      items: [
+        {
+          id: 'cmp-del-1',
+          eventId: EDITION.id,
+          title: 'Old Draft Campaign',
+          body: 'Draft body copy.',
+          channels: ['FCM'],
+          imageUrl: null,
+          imageAssetId: null,
+          audienceSpecJson: { segment: 'ALL_APPLICANTS' },
+          resolvedCount: 10,
+          state: 'DRAFT',
+          scheduledFor: null,
+          draftedByUserId: 'notif-user-1',
+          approvedByUserId: null,
+          createdAt: '2026-12-16T08:00:00.000Z',
+          updatedAt: '2026-12-16T08:00:00.000Z',
+          deliverySummary: { total: 0, sent: 0, failed: 0, pending: 0 },
+        },
+      ],
+      nextCursor: null,
+    });
+    vi.spyOn(notificationsService, 'getQueues').mockResolvedValue({
+      redisAvailable: true,
+      notifications: {
+        counts: { waiting: 0, active: 0, delayed: 0, completed: 0, failed: 0, paused: 0 },
+        delayedJobs: [],
+        failedJobs: [],
+        activeJobs: [],
+      },
+      emailDelivery: {
+        counts: { waiting: 0, active: 0, delayed: 0, completed: 0, failed: 0, paused: 0 },
+        delayedJobs: [],
+        failedJobs: [],
+        activeJobs: [],
+      },
+      outboxPending: { notifications: 0, emailDelivery: 0 },
+      scheduledCampaigns: [],
+    });
+    const deleteSpy = vi
+      .spyOn(notificationsService, 'deleteCampaign')
+      .mockResolvedValue({ deleted: true, id: 'cmp-del-1' });
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    let authRef!: ReturnType<typeof useAuth>;
+    function AuthBoot() {
+      authRef = useAuth();
+      return null;
+    }
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ToastProvider>
+          <AuthProvider>
+            <AuthBoot />
+            <EditionProvider>
+              <NotificationsWorkspace />
+            </EditionProvider>
+          </AuthProvider>
+        </ToastProvider>
+      </QueryClientProvider>,
+    );
+
+    await act(async () => {
+      await authRef.signInWithBearerToken('tok-notifications');
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('Old Draft Campaign')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /^Delete$/i }));
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Delete Campaign/i })).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Delete Campaign/i }));
+
+    await waitFor(() => {
+      expect(deleteSpy).toHaveBeenCalledWith(EDITION.id, 'cmp-del-1');
+    });
+  });
 });

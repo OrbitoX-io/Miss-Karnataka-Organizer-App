@@ -51,6 +51,11 @@ export const notificationsService = {
       `/admin/events/${eventId}/notification-campaigns/${campaignId}/cancel`,
       { method: 'POST' },
     ),
+  deleteCampaign: (eventId: string, campaignId: string) =>
+    apiFetch<{ deleted: boolean; id: string }>(
+      `/admin/events/${eventId}/notification-campaigns/${campaignId}`,
+      { method: 'DELETE' },
+    ),
   sendCampaign: (eventId: string, campaignId: string) =>
     apiFetch<NotificationCampaignRecord>(
       `/admin/events/${eventId}/notification-campaigns/${campaignId}/send`,

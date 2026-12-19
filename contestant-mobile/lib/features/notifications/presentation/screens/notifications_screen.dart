@@ -17,34 +17,65 @@ import '../../../application/presentation/view_models/application_view_model.dar
 import '../../../home/presentation/view_models/home_view_model.dart';
 import '../view_models/notifications_view_model.dart';
 
-class NotificationsScreen extends ConsumerWidget {
+class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
 
-  Future<void> _refreshAlerts(WidgetRef ref) async {
-    await ref.read(homeViewModelProvider.notifier).load();
-    final selectedEdition =
-        ref.read(homeViewModelProvider).dataOrNull?.selectedEdition;
-    final auth = ref.read(authProvider);
-    if (auth.isAuthenticated) {
-      await ref.read(notificationsViewModelProvider.notifier).syncFromServer();
+  @override
+  ConsumerState<NotificationsScreen> createState() =>
+      _NotificationsScreenState();
+}
+
+class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _refreshAlerts();
+      }
+    });
+  }
+
+  Future<void> _refreshAlerts() async {
+    if (mounted) {
+      setState(() => _isLoading = true);
     }
-    final eventId = selectedEdition?.id;
-    if (auth.isAuthenticated && eventId != null) {
-      await ref.read(applicationViewModelProvider.notifier).loadForEvent(
-            eventId,
-            isAuthenticated: true,
-            activeFeeTotalPaise: selectedEdition?.activeFeeTotalPaise,
-          );
+    try {
+      await ref.read(homeViewModelProvider.notifier).load();
+      final selectedEdition =
+          ref.read(homeViewModelProvider).dataOrNull?.selectedEdition;
+      final auth = ref.read(authProvider);
+      if (auth.isAuthenticated) {
+        await ref
+            .read(notificationsViewModelProvider.notifier)
+            .syncFromServer();
+      }
+      final eventId = selectedEdition?.id;
+      if (auth.isAuthenticated && eventId != null) {
+        await ref.read(applicationViewModelProvider.notifier).loadForEvent(
+              eventId,
+              isAuthenticated: true,
+              activeFeeTotalPaise: selectedEdition?.activeFeeTotalPaise,
+            );
+      }
       final journey =
           ref.read(applicationViewModelProvider).dataOrNull?.journey;
-      await ref
-          .read(notificationsViewModelProvider.notifier)
-          .syncFromJourney(journey);
+      await ref.read(notificationsViewModelProvider.notifier).syncFromJourney(
+            journey,
+          );
+    } catch (_) {
+      // Keep the screen usable if a refresh provider is temporarily unavailable.
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final notifState = ref.watch(notificationsViewModelProvider);
     final notifier = ref.read(notificationsViewModelProvider.notifier);
     final visible = notifState.visibleItems;
@@ -52,7 +83,7 @@ class NotificationsScreen extends ConsumerWidget {
     return MkScaffold(
       body: RefreshIndicator(
         color: MkColors.softViolet,
-        onRefresh: () => _refreshAlerts(ref),
+        onRefresh: _refreshAlerts,
         child: MkPageScroll(
           bottomPadding: MkPageScroll.floatingNavClearance(context),
           physics: const BouncingScrollPhysics(
@@ -96,7 +127,7 @@ class NotificationsScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Alerts & Updates',
+                          'Notifications',
                           style: MkTypography.serifDisplayFont(
                             color: MkColors.primaryInk,
                             fontSize: 28,
@@ -156,7 +187,18 @@ class NotificationsScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 20),
-              if (visible.isEmpty)
+              if (_isLoading)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 48),
+                  child: Center(
+                    child: SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  ),
+                )
+              else if (visible.isEmpty)
                 MkEmptyState(
                   title: notifState.filter == NotificationFilter.unread
                       ? 'All Caught Up'

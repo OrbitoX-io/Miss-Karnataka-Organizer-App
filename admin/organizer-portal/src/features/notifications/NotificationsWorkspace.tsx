@@ -6,7 +6,6 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
-  Ban,
   Bell,
   CalendarClock,
   Check,
@@ -22,6 +21,7 @@ import {
   Search,
   Send,
   Sparkles,
+  Trash2,
   Upload,
   Users,
 } from 'lucide-react';
@@ -60,7 +60,7 @@ import {
 } from '../../components/studio/StudioPrimitives';
 import { humanizeEnum } from '../contestants/contestant-labels';
 import { NotificationStudioPreview, type PreviewChannelTab } from './NotificationStudioPreview';
-import { DeliveryHealthCard, QueuesAndSchedulePanel } from './NotificationDeliveryHealthCard';
+import { QueuesAndSchedulePanel } from './NotificationDeliveryHealthCard';
 
 const campaignSchema = z.object({
   title: z.string().trim().min(3).max(120),
@@ -120,7 +120,7 @@ const EMAIL_PRESETS: EmailPreset[] = [
     label: 'Announcement',
     title: (editionLabel) => `${editionLabel}: Official Schedule & Check-In Update`,
     body: (editionLabel) =>
-      `Greetings from Miss Karnataka ${editionLabel}. Updated reporting timings and venue guidelines are now live in your applicant portal. Please review them ahead of check-in.`,
+      `Official update for Miss Karnataka ${editionLabel}. Updated reporting timings and venue guidelines are now live in your applicant portal. Please review them ahead of check-in.`,
   },
   {
     key: 'reminder',
@@ -156,7 +156,7 @@ export function NotificationsWorkspace() {
   const { notify } = useToast();
   const queryClient = useQueryClient();
 
-  const [activeTab, setActiveTab] = useState<'campaigns' | 'queues'>('campaigns');
+  const [activeTab, setActiveTab] = useState<'campaigns' | 'create' | 'queues'>('campaigns');
   const [editorTab, setEditorTab] = useState<PreviewChannelTab>('push');
   const [previewTab, setPreviewTab] = useState<PreviewChannelTab>('push');
   const [stateFilter, setStateFilter] = useState<
@@ -169,6 +169,7 @@ export function NotificationsWorkspace() {
   const [showCampaignLookup, setShowCampaignLookup] = useState(false);
   const [sendCampaignId, setSendCampaignId] = useState<string | null>(null);
   const [sendingCampaign, setSendingCampaign] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null);
   const [scheduleTarget, setScheduleTarget] = useState<{ id: string; title: string } | null>(null);
   const [scheduleDialogLocal, setScheduleDialogLocal] = useState<string>(toDefaultLocalDateTime);
   const [uploadedImage, setUploadedImage] = useState<{
@@ -183,6 +184,7 @@ export function NotificationsWorkspace() {
     setCursorStack([]);
     setHistorySearch('');
     setSendCampaignId(null);
+    setDeleteTarget(null);
     setScheduleTarget(null);
     setUploadedImage(null);
   }, [selectedEditionId]);
@@ -384,6 +386,7 @@ export function NotificationsWorkspace() {
     onSuccess: async () => {
       await invalidateAll();
       resetDraftComposer();
+      setActiveTab('campaigns');
       notify({
         title: 'Campaign drafted',
         description: 'Run Audience Preview next before requesting approval.',
@@ -444,6 +447,18 @@ export function NotificationsWorkspace() {
     },
     onError: (err) =>
       notify({ title: 'Cancel failed', description: getErrorMessage(err), tone: 'error' }),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (campaignId: string) =>
+      notificationsService.deleteCampaign(selectedEditionId!, campaignId),
+    onSuccess: async () => {
+      setDeleteTarget(null);
+      await invalidateAll();
+      notify({ title: 'Campaign deleted', tone: 'success' });
+    },
+    onError: (err) =>
+      notify({ title: 'Delete failed', description: getErrorMessage(err), tone: 'error' }),
   });
 
   const retryJobMutation = useMutation({
@@ -565,6 +580,20 @@ export function NotificationsWorkspace() {
                   <button
                     type="button"
                     role="tab"
+                    aria-selected={activeTab === 'create'}
+                    onClick={() => setActiveTab('create')}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-bold transition-all ${
+                      activeTab === 'create'
+                        ? 'bg-[#30253e] text-white shadow-[0_5px_12px_rgba(48,37,62,0.16)]'
+                        : 'text-[#7b7089] hover:text-[#241d30]'
+                    }`}
+                  >
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Create Campaign</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
                     aria-selected={activeTab === 'queues'}
                     onClick={() => setActiveTab('queues')}
                     className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-bold transition-all ${
@@ -592,8 +621,7 @@ export function NotificationsWorkspace() {
                       type="button"
                       onClick={() => {
                         resetDraftComposer();
-                        const el = document.getElementById('nt-title');
-                        el?.focus();
+                        setActiveTab('create');
                       }}
                       className="inline-flex h-9 items-center gap-1.5 rounded-[11px] bg-[#211a2b] px-3.5 text-[11px] font-bold text-white shadow-[0_8px_18px_rgba(33,26,43,0.14)] transition-colors hover:bg-[#342845]"
                     >
@@ -622,53 +650,8 @@ export function NotificationsWorkspace() {
             onRetryJob={(queueName, jobId) => retryJobMutation.mutate({ queueName, jobId })}
             isRetrying={retryJobMutation.isPending}
           />
-        ) : (
-          <>
-            {/* 4 Campaign Summary Cards */}
-            <section
-              aria-label="Campaign metrics"
-              className="grid grid-cols-2 gap-2.5 lg:grid-cols-4"
-            >
-              <StudioStatCard
-                label="Loaded campaigns"
-                value={
-                  campaignsQuery.data?.nextCursor
-                    ? `${metrics.total}+`
-                    : metrics.total.toLocaleString('en-IN')
-                }
-                note="Current edition page"
-                icon={<Bell className="h-4 w-4" />}
-                tone="violet"
-                loading={campaignsQuery.isLoading}
-              />
-              <StudioStatCard
-                label="Awaiting approval"
-                value={metrics.awaitingApproval.toLocaleString('en-IN')}
-                note="Needs distinct approver"
-                icon={<Clock className="h-4 w-4" />}
-                tone="amber"
-                loading={campaignsQuery.isLoading}
-              />
-              <StudioStatCard
-                label="Scheduled"
-                value={metrics.scheduled.toLocaleString('en-IN')}
-                note="Queued for future dispatch"
-                icon={<CalendarClock className="h-4 w-4" />}
-                tone="rose"
-                loading={campaignsQuery.isLoading}
-              />
-              <StudioStatCard
-                label="Delivered"
-                value={metrics.sent.toLocaleString('en-IN')}
-                note="Completed dispatches"
-                icon={<CheckCircle2 className="h-4 w-4" />}
-                tone="green"
-                loading={campaignsQuery.isLoading}
-              />
-            </section>
-
-            {/* Primary Hybrid Studio Row: Composer (Left) + Live Preview (Right) */}
-            <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.06fr)_minmax(380px,0.94fr)] xl:items-start">
+        ) : activeTab === 'create' ? (
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.06fr)_minmax(380px,0.94fr)] xl:items-start">
               {/* Left: Create Campaign */}
               <GlassPanel
                 className="overflow-visible"
@@ -1134,14 +1117,56 @@ export function NotificationsWorkspace() {
                 hasEmail={isEmailSelected}
               />
             </div>
+        ) : (
+          <div className="space-y-4">
+            {/* 4 Campaign Summary Cards */}
+            <section
+              aria-label="Campaign metrics"
+              className="grid grid-cols-2 gap-2.5 lg:grid-cols-4"
+            >
+              <StudioStatCard
+                label="Loaded campaigns"
+                value={
+                  campaignsQuery.data?.nextCursor
+                    ? `${metrics.total}+`
+                    : metrics.total.toLocaleString('en-IN')
+                }
+                note="Current edition page"
+                icon={<Bell className="h-4 w-4" />}
+                tone="violet"
+                loading={campaignsQuery.isLoading}
+              />
+              <StudioStatCard
+                label="Awaiting approval"
+                value={metrics.awaitingApproval.toLocaleString('en-IN')}
+                note="Needs distinct approver"
+                icon={<Clock className="h-4 w-4" />}
+                tone="amber"
+                loading={campaignsQuery.isLoading}
+              />
+              <StudioStatCard
+                label="Scheduled"
+                value={metrics.scheduled.toLocaleString('en-IN')}
+                note="Queued for future dispatch"
+                icon={<CalendarClock className="h-4 w-4" />}
+                tone="rose"
+                loading={campaignsQuery.isLoading}
+              />
+              <StudioStatCard
+                label="Delivered"
+                value={metrics.sent.toLocaleString('en-IN')}
+                note="Completed dispatches"
+                icon={<CheckCircle2 className="h-4 w-4" />}
+                tone="green"
+                loading={campaignsQuery.isLoading}
+              />
+            </section>
 
-            {/* Bottom Row: Campaign History (Left) + Live Delivery Health (Right) */}
-            <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(340px,0.75fr)] xl:items-start">
-              {/* Bottom-Left: Campaign History & Approval Pipeline */}
-              <GlassPanel
-                className="overflow-visible"
-                title="Campaign history & delivery"
-                subtitle="1. Save Draft -> 2. Preview Audience -> 3. Separate Approver -> 4. Schedule or Send Now."
+            {/* Campaign History & Approval Pipeline */}
+            <GlassPanel
+              className="overflow-visible"
+              title="Campaign history & delivery"
+              subtitle="1. Save Draft -> 2. Preview Audience -> 3. Separate Approver -> 4. Schedule or Send Now."
                 action={
                   <div className="flex flex-wrap items-center gap-2">
                     <button
@@ -1224,11 +1249,11 @@ export function NotificationsWorkspace() {
                       description={
                         historySearch.trim()
                           ? 'No loaded campaigns match your search query.'
-                          : 'Draft a new campaign on the studio composer above or clear your status filter.'
+                          : 'Click "New campaign" or switch to the Create Campaign tab to draft a notification.'
                       }
                     />
                   ) : (
-                    <div className="space-y-3">
+                    <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                       {filteredCampaigns.map((c) => {
                         const isSelfDrafter = Boolean(user?.id && c.draftedByUserId === user.id);
                         return (
@@ -1272,7 +1297,7 @@ export function NotificationsWorkspace() {
                               </div>
                             )}
 
-                            <p className="m-0 text-[11.5px] leading-relaxed text-[#6b6078]">
+                            <p className="m-0 line-clamp-2 text-[11.5px] leading-relaxed text-[#6b6078]">
                               {c.body}
                             </p>
 
@@ -1319,7 +1344,7 @@ export function NotificationsWorkspace() {
                                 Preview Audience
                               </button>
 
-                              {c.state === 'DRAFT' && (
+                              {(c.state === 'DRAFT' || c.state === 'PENDING_APPROVAL') && (
                                 <PermissionGate capability="NOTIFICATION_APPROVE">
                                   <button
                                     type="button"
@@ -1368,38 +1393,28 @@ export function NotificationsWorkspace() {
                                 </PermissionGate>
                               )}
 
-                              {(c.state === 'DRAFT' ||
-                                c.state === 'APPROVED' ||
-                                c.state === 'SCHEDULED') && (
-                                <PermissionGate capability="NOTIFICATION_SEND">
+                              <PermissionGate capability="NOTIFICATION_DRAFT">
+                                {c.state !== 'SENDING' && (
                                   <button
                                     type="button"
-                                    onClick={() => cancelMutation.mutate(c.id)}
-                                    disabled={cancelMutation.isPending}
+                                    onClick={() => setDeleteTarget({ id: c.id, title: c.title })}
+                                    disabled={deleteMutation.isPending}
                                     className="inline-flex h-7 items-center gap-1 rounded-[9px] border border-[#f7dfe4] bg-[#fff4f5] px-2.5 text-[10.5px] font-bold text-[#bf586b] transition-colors hover:bg-[#fcebef] disabled:opacity-45"
                                   >
-                                    <Ban className="h-3 w-3" aria-hidden="true" />
-                                    Cancel
+                                    <Trash2 className="h-3 w-3" aria-hidden="true" />
+                                    Delete
                                   </button>
-                                </PermissionGate>
-                              )}
-
-                              <button
-                                type="button"
-                                onClick={() => refreshMutation.mutate(c.id)}
-                                className="inline-flex h-7 items-center gap-1 rounded-[9px] border border-[#eee8f4] bg-white px-2.5 text-[10.5px] font-bold text-[#655777] transition-colors hover:bg-[#faf7fd]"
-                              >
-                                <RefreshCw className="h-3 w-3" aria-hidden="true" />
-                                Refresh
-                              </button>
+                                )}
+                              </PermissionGate>
                             </div>
 
-                            {isSelfDrafter && c.state === 'DRAFT' && (
-                              <p className="m-0 rounded-[9px] bg-[#faf7fd] px-2.5 py-1.5 text-[10px] text-[#8c809d]">
-                                You drafted this campaign. A different staff account must approve it
-                                (dual-approver control).
-                              </p>
-                            )}
+                            {isSelfDrafter &&
+                              (c.state === 'DRAFT' || c.state === 'PENDING_APPROVAL') && (
+                                <p className="m-0 rounded-[9px] bg-[#faf7fd] px-2.5 py-1.5 text-[10px] text-[#8c809d]">
+                                  You drafted this campaign. A different staff account must approve it
+                                  (dual-approver control).
+                                </p>
+                              )}
                           </article>
                         );
                       })}
@@ -1421,15 +1436,7 @@ export function NotificationsWorkspace() {
                   />
                 )}
               </GlassPanel>
-
-              {/* Bottom-Right: Live Delivery Health */}
-              <DeliveryHealthCard
-                queuesQuery={queuesQuery}
-                onRefresh={() => void queuesQuery.refetch()}
-                onOpenQueuesTab={() => setActiveTab('queues')}
-              />
-            </div>
-          </>
+          </div>
         )}
       </div>
 
@@ -1461,6 +1468,20 @@ export function NotificationsWorkspace() {
           } finally {
             setSendingCampaign(false);
           }
+        }}
+      />
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        destructive
+        title={deleteTarget ? `Delete "${deleteTarget.title}"?` : 'Delete Campaign?'}
+        description="This permanently removes the campaign record from the organizer console. Any scheduled dispatch will also be cancelled."
+        confirmLabel="Delete Campaign"
+        loading={deleteMutation.isPending}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={async () => {
+          if (!deleteTarget || !selectedEditionId) return;
+          await deleteMutation.mutateAsync(deleteTarget.id);
         }}
       />
 

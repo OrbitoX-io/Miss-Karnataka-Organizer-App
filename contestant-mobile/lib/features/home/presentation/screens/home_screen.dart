@@ -85,19 +85,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final selectedEdition =
         ref.read(homeViewModelProvider).dataOrNull?.selectedEdition;
     final eventId = selectedEdition?.id;
+    final isAuth = ref.read(authProvider).isAuthenticated;
+    final notifVm = ref.read(notificationsViewModelProvider.notifier);
+    if (isAuth) {
+      await notifVm.syncFromServer();
+    }
+
     if (eventId == null) return;
 
-    final isAuth = ref.read(authProvider).isAuthenticated;
     await ref.read(applicationViewModelProvider.notifier).loadForEvent(
           eventId,
           isAuthenticated: isAuth,
           activeFeeTotalPaise: selectedEdition?.activeFeeTotalPaise,
         );
     final journey = ref.read(applicationViewModelProvider).dataOrNull?.journey;
-    final notifVm = ref.read(notificationsViewModelProvider.notifier);
-    if (isAuth) {
-      await notifVm.syncFromServer();
-    }
     await notifVm.syncFromJourney(journey);
   }
 

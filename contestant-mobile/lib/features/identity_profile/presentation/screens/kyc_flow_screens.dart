@@ -17,6 +17,7 @@ import '../../../../core/design_system/tokens/mk_colors.dart';
 import '../../../../core/design_system/tokens/mk_shadows.dart';
 import '../../../../core/design_system/tokens/mk_spacing.dart';
 import '../../../../core/design_system/tokens/mk_typography.dart';
+import '../../../../core/state/async_state.dart';
 import '../../data/models/identity_profile_models.dart';
 import '../view_models/identity_profile_view_model.dart';
 import '../widgets/kyc_components.dart';
@@ -71,6 +72,42 @@ class _KycStatusScreenState extends ConsumerState<KycStatusScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<ViewState<GovernmentIdProfile>>(
+      identityProfileViewModelProvider,
+      (prev, next) {
+        final prevProfile = prev?.dataOrNull;
+        final nextProfile = next.dataOrNull;
+        if (prevProfile == null || nextProfile == null) return;
+        final prevCanonical = parseCanonicalKycStatus(
+          prevProfile.effectiveKycStatus,
+          exists: prevProfile.exists,
+          hasIncompleteDetails: prevProfile.isIncomplete,
+        );
+        final nextCanonical = parseCanonicalKycStatus(
+          nextProfile.effectiveKycStatus,
+          exists: nextProfile.exists,
+          hasIncompleteDetails: nextProfile.isIncomplete,
+        );
+        if (prevCanonical != CanonicalKycStatus.verified &&
+            nextCanonical == CanonicalKycStatus.verified &&
+            mounted) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            MkDialogs.celebrate(
+              context,
+              title: 'KYC Complete!',
+              badgeLabel: '${nextProfile.documentLabel} · VERIFIED',
+              message:
+                  'Your ${nextProfile.documentLabel} has been verified by Miss Karnataka organizers.',
+              icon: Icons.verified_rounded,
+              accentColor: MkColors.success,
+              buttonLabel: 'Wonderful!',
+            );
+          });
+        }
+      },
+    );
+
     final profile =
         ref.watch(identityProfileViewModelProvider).dataOrNull ??
             GovernmentIdProfile.empty();
@@ -144,20 +181,34 @@ class _KycStatusScreenState extends ConsumerState<KycStatusScreen> {
               children: [
                 MkStaggeredEntrance(
                   index: 0,
-                  child: Container(
-                    padding: const EdgeInsets.all(30),
-                    decoration: BoxDecoration(
-                      color: accentColor.withValues(alpha: 0.12),
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: accentColor.withValues(alpha: 0.22),
-                          blurRadius: 40,
-                          spreadRadius: 8,
-                        ),
-                      ],
+                  child: GestureDetector(
+                    onTap: canonical == CanonicalKycStatus.verified
+                        ? () => MkDialogs.celebrate(
+                              context,
+                              title: 'KYC Complete!',
+                              badgeLabel: '${profile.documentLabel} · VERIFIED',
+                              message:
+                                  'Your ${profile.documentLabel} has been verified by Miss Karnataka organizers.',
+                              icon: Icons.verified_rounded,
+                              accentColor: MkColors.success,
+                              buttonLabel: 'Wonderful!',
+                            )
+                        : null,
+                    child: Container(
+                      padding: const EdgeInsets.all(30),
+                      decoration: BoxDecoration(
+                        color: accentColor.withValues(alpha: 0.12),
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: accentColor.withValues(alpha: 0.22),
+                            blurRadius: 40,
+                            spreadRadius: 8,
+                          ),
+                        ],
+                      ),
+                      child: Icon(emblemIcon, color: accentColor, size: 64),
                     ),
-                    child: Icon(emblemIcon, color: accentColor, size: 64),
                   ),
                 ),
                 const SizedBox(height: 28),

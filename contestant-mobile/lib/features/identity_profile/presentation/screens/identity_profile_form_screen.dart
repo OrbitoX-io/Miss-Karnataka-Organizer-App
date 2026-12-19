@@ -16,7 +16,6 @@ import '../../../../core/design_system/components/mk_buttons.dart';
 import '../../../../core/design_system/components/mk_dialogs.dart';
 import '../../../../core/design_system/components/mk_layout.dart';
 import '../../../../core/design_system/components/mk_luminous_surfaces.dart';
-import '../../../../core/design_system/components/mk_pastel_dialogs.dart';
 import '../../../../core/design_system/components/mk_progress_bar.dart';
 import '../../../../core/design_system/components/mk_scaffold.dart';
 import '../../../../core/design_system/components/mk_text_field.dart';
@@ -282,7 +281,7 @@ class _IdentityProfileFormScreenState
             label: 'Capture Photo with Camera',
             icon: Icons.camera_alt_outlined,
             onPressed: () {
-              Navigator.of(context).pop();
+              MkDialogs.dismissSheet(context);
               _pickImage(ImageSource.camera, isBack: isBack);
             },
           ),
@@ -291,7 +290,7 @@ class _IdentityProfileFormScreenState
             label: 'Choose Image from Gallery',
             icon: Icons.photo_library_outlined,
             onPressed: () {
-              Navigator.of(context).pop();
+              MkDialogs.dismissSheet(context);
               _pickImage(ImageSource.gallery, isBack: isBack);
             },
           ),
@@ -300,7 +299,7 @@ class _IdentityProfileFormScreenState
             label: 'Browse PDF / Document',
             icon: Icons.picture_as_pdf_outlined,
             onPressed: () {
-              Navigator.of(context).pop();
+              MkDialogs.dismissSheet(context);
               _pickFile(isBack: isBack);
             },
           ),
@@ -384,25 +383,25 @@ class _IdentityProfileFormScreenState
       final docLabel = latestProfile?.documentLabel.isNotEmpty == true
           ? latestProfile!.documentLabel
           : _documentType;
+      final versionNum = latestProfile?.currentVersion?.versionNumber;
       _idNumberCtrl.clear();
       setState(() {
         _frontBytes = null;
         _backBytes = null;
       });
-      await MkCelebrationDialog.show(
+      await MkDialogs.celebrate(
         context,
         title: 'KYC Submitted!',
+        badgeLabel:
+            versionNum != null ? '$docLabel · v$versionNum' : 'ENCRYPTED VAULT',
         message:
             'Your $docLabel has been encrypted and queued for verification by authorized Miss Karnataka organizers.',
-        buttonLabel: 'Back to Home',
+        icon: Icons.verified_user_rounded,
+        accentColor: MkColors.success,
+        buttonLabel: 'View Status',
       );
       if (!mounted) return;
-      final router = GoRouter.maybeOf(context);
-      if (router != null) {
-        router.go(RoutePaths.home);
-      } else {
-        await openKycStatusRoute(context, replace: true);
-      }
+      await openKycStatusRoute(context, replace: true);
     } else {
       final state = ref.read(identityProfileViewModelProvider);
       if (state is RecoverableErrorState<GovernmentIdProfile>) {

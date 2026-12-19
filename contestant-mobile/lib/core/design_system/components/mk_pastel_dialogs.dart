@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../tokens/mk_colors.dart';
 import '../tokens/mk_shadows.dart';
 import '../tokens/mk_spacing.dart';
@@ -282,18 +283,28 @@ class MkCelebrationDialog extends StatefulWidget {
     required this.title,
     required this.message,
     this.buttonLabel = 'Wonderful!',
+    this.icon = Icons.emoji_events_rounded,
+    this.accentColor = MkColors.champagne,
+    this.badgeLabel,
   });
 
   final String title;
   final String message;
   final String buttonLabel;
+  final IconData icon;
+  final Color accentColor;
+  final String? badgeLabel;
 
   static Future<void> show(
     BuildContext context, {
     required String title,
     required String message,
     String buttonLabel = 'Wonderful!',
+    IconData icon = Icons.emoji_events_rounded,
+    Color accentColor = MkColors.champagne,
+    String? badgeLabel,
   }) {
+    HapticFeedback.mediumImpact();
     return showGeneralDialog<void>(
       context: context,
       barrierDismissible: true,
@@ -304,6 +315,9 @@ class MkCelebrationDialog extends StatefulWidget {
         title: title,
         message: message,
         buttonLabel: buttonLabel,
+        icon: icon,
+        accentColor: accentColor,
+        badgeLabel: badgeLabel,
       ),
       transitionBuilder: (_, anim, __, child) {
         return FadeTransition(
@@ -406,16 +420,44 @@ class _MkCelebrationDialogState extends State<MkCelebrationDialog>
                 Container(
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
-                    color: MkColors.champagne.withValues(alpha: 0.22),
+                    color: widget.accentColor.withValues(alpha: 0.18),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
-                    Icons.emoji_events_rounded,
-                    color: MkColors.champagne,
+                  child: Icon(
+                    widget.icon,
+                    color: widget.accentColor,
                     size: 44,
                   ),
                 ),
-                const SizedBox(height: 20),
+                if (widget.badgeLabel != null &&
+                    widget.badgeLabel!.trim().isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: widget.accentColor.withValues(alpha: 0.14),
+                      borderRadius: MkRadii.pillAll,
+                      border: Border.all(
+                        color: widget.accentColor.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Text(
+                      widget.badgeLabel!.trim().toUpperCase(),
+                      textAlign: TextAlign.center,
+                      style: MkTypography.eyebrow.copyWith(
+                        fontSize: 10,
+                        letterSpacing: 1.4,
+                        color: widget.accentColor == MkColors.champagne
+                            ? MkColors.primaryInk
+                            : widget.accentColor,
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 18),
                 Text(
                   widget.title,
                   textAlign: TextAlign.center,
