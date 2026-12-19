@@ -219,9 +219,10 @@ describe('NotificationsWorkspace lavender redesign', () => {
     // Delivery health monitor is removed from the Campaigns view
     expect(screen.queryByText('Delivery health')).not.toBeInTheDocument();
 
-    // Self-drafted campaign blocks self-approval; peer-drafted allows approval
-    expect(screen.getByRole('button', { name: /Needs Distinct Approver/i })).toBeDisabled();
-    expect(screen.getByRole('button', { name: /^Approve$/i })).toBeEnabled();
+    // Super Admin is allowed to approve its own campaign.
+    const approveButtons = screen.getAllByRole('button', { name: /^Approve$/i });
+    expect(approveButtons).toHaveLength(2);
+    approveButtons.forEach((button) => expect(button).toBeEnabled());
 
     // Search filter narrows loaded campaign history
     const historySearch = screen.getByLabelText(/Search campaign history/i);

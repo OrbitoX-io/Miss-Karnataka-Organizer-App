@@ -151,7 +151,7 @@ function toDefaultLocalDateTime(): string {
 }
 
 export function NotificationsWorkspace() {
-  const { user } = useAuth();
+  const { user, session } = useAuth();
   const { selectedEdition, selectedEditionId } = useEdition();
   const { notify } = useToast();
   const queryClient = useQueryClient();
@@ -1256,6 +1256,15 @@ export function NotificationsWorkspace() {
                     <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                       {filteredCampaigns.map((c) => {
                         const isSelfDrafter = Boolean(user?.id && c.draftedByUserId === user.id);
+                        const isSuperAdmin = Boolean(
+                          session?.assignedRoles.some(
+                            (assignment) => assignment.roleCode === 'SUPER_ADMIN',
+                          ),
+                        );
+                        const isDraftAwaitingDistinctApprover =
+                          (c.state === 'DRAFT' || c.state === 'PENDING_APPROVAL') &&
+                          isSelfDrafter &&
+                          !isSuperAdmin;
                         return (
                           <article
                             key={c.id}
@@ -1284,7 +1293,15 @@ export function NotificationsWorkspace() {
                                   )}
                                 </div>
                               </div>
-                              <StatusBadge status={c.state} />
+                              <StatusBadge
+                                status={c.state}
+                                label={
+                                  isDraftAwaitingDistinctApprover
+                                    ? 'Awaiting Distinct Approver'
+                                    : undefined
+                                }
+                                tone={isDraftAwaitingDistinctApprover ? 'gold' : undefined}
+                              />
                             </div>
 
                             {c.imageUrl && (
@@ -1348,9 +1365,11 @@ export function NotificationsWorkspace() {
                                 <PermissionGate capability="NOTIFICATION_APPROVE">
                                   <button
                                     type="button"
-                                    disabled={isSelfDrafter || approveMutation.isPending}
+                                    disabled={
+                                      isDraftAwaitingDistinctApprover || approveMutation.isPending
+                                    }
                                     title={
-                                      isSelfDrafter
+                                      isDraftAwaitingDistinctApprover
                                         ? 'Drafter cannot self-approve bulk notifications.'
                                         : 'Approve campaign'
                                     }
@@ -1361,7 +1380,9 @@ export function NotificationsWorkspace() {
                                       className="h-3 w-3 text-[#438A6C]"
                                       aria-hidden="true"
                                     />
-                                    {isSelfDrafter ? 'Needs Distinct Approver' : 'Approve'}
+                                    {isDraftAwaitingDistinctApprover
+                                      ? 'Needs Distinct Approver'
+                                      : 'Approve'}
                                   </button>
                                 </PermissionGate>
                               )}
@@ -1408,13 +1429,13 @@ export function NotificationsWorkspace() {
                               </PermissionGate>
                             </div>
 
-                            {isSelfDrafter &&
-                              (c.state === 'DRAFT' || c.state === 'PENDING_APPROVAL') && (
+                            {isDraftAwaitingDistinctApprover && (
                                 <p className="m-0 rounded-[9px] bg-[#faf7fd] px-2.5 py-1.5 text-[10px] text-[#8c809d]">
-                                  You drafted this campaign. A different staff account must approve it
-                                  (dual-approver control).
+                                  Sign in with a different staff account with
+                                  NOTIFICATION_APPROVE access, open Campaigns, preview the campaign,
+                                  then approve it.
                                 </p>
-                              )}
+                            )}
                           </article>
                         );
                       })}

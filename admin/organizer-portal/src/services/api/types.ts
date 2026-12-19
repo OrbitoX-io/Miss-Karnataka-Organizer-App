@@ -156,10 +156,14 @@ export interface PageantEdition {
   title: string;
   editionLabel: string;
   publicSlug: string;
+  logoAssetId?: string | null;
+  coverAssetId?: string | null;
+  heroAssetId?: string | null;
   state: EditionState;
   timezone: string;
   registrationOpensAt: string | null;
   registrationClosesAt: string | null;
+  supportConfigJson?: Record<string, unknown> | null;
   activeEligibilityVersionId: string | null;
   activeFeeVersionId: string | null;
   scheduleCount?: number;
@@ -644,11 +648,20 @@ export interface EventScheduleRecord {
   id: string;
   eventId: string;
   title: string;
+  subtitle: string | null;
   description: string | null;
+  category: string | null;
   scheduleType: string;
   startsAt: string;
   endsAt: string;
+  venueName: string | null;
   venueDetails: string | null;
+  venueAddress: string | null;
+  instructions: string | null;
+  additionalDetails: string | null;
+  registrationInfo: string | null;
+  relevantLinks: Record<string, string> | null;
+  bannerAssetId: string | null;
   published: boolean;
   createdAt: string;
 }
