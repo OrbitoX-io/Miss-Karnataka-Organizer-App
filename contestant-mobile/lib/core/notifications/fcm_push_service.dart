@@ -110,6 +110,7 @@ class FcmPushService {
           .resolvePlatformSpecificImplementation<
               AndroidFlutterLocalNotificationsPlugin>();
       if (androidImpl != null) {
+        await androidImpl.requestNotificationsPermission();
         await androidImpl.createNotificationChannel(
           const AndroidNotificationChannel(
             mkNotificationChannelId,
@@ -119,6 +120,14 @@ class FcmPushService {
           ),
         );
       }
+      final iosImpl = _localNotifications
+          .resolvePlatformSpecificImplementation<
+              IOSFlutterLocalNotificationsPlugin>();
+      await iosImpl?.requestPermissions(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
       _localInitDone = true;
     } catch (_) {}
   }
@@ -237,10 +246,14 @@ class FcmPushService {
         });
 
         _onOpenedSub = FirebaseMessaging.onMessageOpenedApp.listen((message) {
+          final title = message.notification?.title ??
+              message.data['title']?.toString();
+          final body =
+              message.notification?.body ?? message.data['body']?.toString();
           final deepLink = resolveDeepLink(
             data: message.data,
-            title: message.notification?.title,
-            body: message.notification?.body,
+            title: title,
+            body: body,
           );
           _onDeepLinkTap?.call(deepLink);
         });
@@ -249,10 +262,14 @@ class FcmPushService {
           _handledInitialMessage = true;
           final initialMessage = await messaging.getInitialMessage();
           if (initialMessage != null) {
+            final title = initialMessage.notification?.title ??
+                initialMessage.data['title']?.toString();
+            final body = initialMessage.notification?.body ??
+                initialMessage.data['body']?.toString();
             final deepLink = resolveDeepLink(
               data: initialMessage.data,
-              title: initialMessage.notification?.title,
-              body: initialMessage.notification?.body,
+              title: title,
+              body: body,
             );
             _onDeepLinkTap?.call(deepLink);
           }

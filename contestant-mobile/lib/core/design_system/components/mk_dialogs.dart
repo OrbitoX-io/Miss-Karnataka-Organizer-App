@@ -157,6 +157,26 @@ class MkDialogs {
     );
   }
 
+  static Future<void> celebrate(
+    BuildContext context, {
+    required String title,
+    required String message,
+    String buttonLabel = 'Wonderful!',
+    IconData icon = Icons.emoji_events_rounded,
+    Color accentColor = MkColors.champagne,
+    String? badgeLabel,
+  }) {
+    return MkCelebrationDialog.show(
+      context,
+      title: title,
+      message: message,
+      buttonLabel: buttonLabel,
+      icon: icon,
+      accentColor: accentColor,
+      badgeLabel: badgeLabel,
+    );
+  }
+
   static Future<T?> showSheet<T>(
     BuildContext context, {
     required String title,
@@ -176,6 +196,12 @@ class MkDialogs {
         child: child,
       ),
     );
+  }
+
+  /// Dismisses the active modal sheet presented via [showSheet] without
+  /// accidentally popping a nested GoRouter shell branch navigator.
+  static Future<bool> dismissSheet<T>(BuildContext context, [T? result]) {
+    return Navigator.of(context, rootNavigator: true).maybePop<T>(result);
   }
 
   static void showSnackBar(

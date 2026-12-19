@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:miss_karnataka_contestant/core/design_system/components/mk_pastel_dialogs.dart';
 import 'package:miss_karnataka_contestant/core/design_system/tokens/mk_typography.dart';
 import 'package:miss_karnataka_contestant/core/state/async_state.dart';
 import 'package:miss_karnataka_contestant/features/application/data/models/application_models.dart';
@@ -473,6 +474,15 @@ void main() {
       expect(find.text('Verification Complete'), findsOneWidget);
       expect(find.text('Update KYC Document'), findsNothing);
       expect(find.text('Back to Home'), findsOneWidget);
+
+      // Tapping the verified emblem celebrates milestone completion.
+      await tester.tap(find.byIcon(Icons.verified_rounded));
+      await tester.pumpAndSettle();
+      expect(find.byType(MkCelebrationDialog), findsOneWidget);
+      expect(find.text('KYC Complete!'), findsOneWidget);
+      await tester.tap(find.text('Wonderful!'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MkCelebrationDialog), findsNothing);
 
       await tester.tap(find.text('View Submitted Documents'));
       await tester.pumpAndSettle();
