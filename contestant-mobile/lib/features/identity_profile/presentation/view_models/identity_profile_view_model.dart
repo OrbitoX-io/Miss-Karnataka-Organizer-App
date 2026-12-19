@@ -14,19 +14,42 @@ class IdentityProfileViewModel
 
   final IdentityProfileRepository _repo;
   CancelToken? _activeCancelToken;
+  int _generation = 0;
+  Future<void>? _inFlightLoad;
 
   double uploadProgress = 0;
   String? uploadStepMessage;
 
   Future<void> load({bool silent = false}) async {
+    if (_inFlightLoad != null) {
+      return _inFlightLoad!;
+    }
+    final gen = _generation;
+    final task = _performLoad(silent: silent, generation: gen);
+    _inFlightLoad = task;
+    try {
+      await task;
+    } finally {
+      if (identical(_inFlightLoad, task)) {
+        _inFlightLoad = null;
+      }
+    }
+  }
+
+  Future<void> _performLoad({
+    required bool silent,
+    required int generation,
+  }) async {
     final prev = state.dataOrNull;
     if (!silent && prev == null) {
       state = const LoadingState(message: 'Loading My KYC details...');
     }
     try {
       final profile = await _repo.getIdentityProfile();
+      if (!mounted || generation != _generation) return;
       state = LoadedState(profile);
     } catch (err) {
+      if (!mounted || generation != _generation) return;
       state = RecoverableErrorState(
         ErrorMapper.fromObject(err),
         previousData: prev,
@@ -182,6 +205,8 @@ class IdentityProfileViewModel
   }
 
   void clearSensitiveMemory() {
+    _generation++;
+    _inFlightLoad = null;
     _activeCancelToken?.cancel();
     uploadProgress = 0;
     uploadStepMessage = null;

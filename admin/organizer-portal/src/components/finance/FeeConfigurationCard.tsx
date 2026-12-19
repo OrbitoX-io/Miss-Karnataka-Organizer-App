@@ -13,7 +13,6 @@ import { getErrorMessage } from '../../services/api/error-handler';
 import type { FeeVersionItem } from '../../services/api/types';
 import { formatInrFromPaise, formatIstDateTime } from '../../lib/format';
 import { calculateFeeBreakdown, formatPaiseToRupeeInput, type GstFeeMode } from '../../lib/money';
-import { PanelCard } from '../cards/Cards';
 import { AlertBanner, LoadingSkeleton } from '../feedback/States';
 import { StatusBadge } from '../feedback/StatusBadge';
 import {
@@ -21,9 +20,16 @@ import {
   FormField,
   PrimaryButton,
   SecondaryButton,
-  SelectField,
   TextInput,
 } from '../forms/FormFields';
+import { GlassPanel, StudioDropdown } from '../studio/StudioPrimitives';
+
+const GST_MODE_OPTIONS = [
+  { value: 'GST_18_EXCLUSIVE', label: '18% GST added on top (+18%)' },
+  { value: 'GST_18_INCLUSIVE', label: 'Total includes 18% GST' },
+  { value: 'EXEMPT', label: 'No GST / Exempt (0%)' },
+  { value: 'CUSTOM', label: 'Custom base + custom tax' },
+];
 
 const FEE_PRESETS: Array<{ label: string; mode: 'FREE' | 'PAID'; amountRupees: string }> = [
   { label: 'Free (₹0)', mode: 'FREE', amountRupees: '0' },
@@ -286,7 +292,8 @@ export function FeeConfigurationCard({
     <div className="space-y-6">
       <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
         {/* Left: Fee & Payment Option Editor */}
-        <PanelCard
+        <GlassPanel
+          className="overflow-visible"
           title="Registration Fee & Payment Control"
           subtitle="Configure whether contestants pay online via Razorpay or submit free (₹0 fee-waived). Unused fee versions can be edited directly; active orders lock prior versions for audit integrity."
           action={
@@ -400,18 +407,31 @@ export function FeeConfigurationCard({
             ) : (
               <>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <FormField
-                    label="GST calculation mode"
-                    htmlFor="fee-gst-mode"
-                    error={feeForm.formState.errors.gstMode?.message}
-                  >
-                    <SelectField id="fee-gst-mode" {...feeForm.register('gstMode')}>
-                      <option value="GST_18_EXCLUSIVE">18% GST added on top (+18%)</option>
-                      <option value="GST_18_INCLUSIVE">Total includes 18% GST</option>
-                      <option value="EXEMPT">No GST / Exempt (0%)</option>
-                      <option value="CUSTOM">Custom base + custom tax</option>
-                    </SelectField>
-                  </FormField>
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="fee-gst-mode"
+                      className="block text-xs font-semibold tracking-wide text-[#49394F]"
+                    >
+                      GST calculation mode
+                    </label>
+                    <StudioDropdown
+                      id="fee-gst-mode"
+                      ariaLabel="GST calculation mode"
+                      value={watchedGstMode}
+                      onChange={(val) =>
+                        feeForm.setValue('gstMode', val as GstFeeMode, {
+                          shouldDirty: true,
+                          shouldValidate: true,
+                        })
+                      }
+                      options={GST_MODE_OPTIONS}
+                    />
+                    {feeForm.formState.errors.gstMode?.message && (
+                      <p role="alert" className="m-0 text-[11px] font-medium text-[#B3261E]">
+                        {feeForm.formState.errors.gstMode.message}
+                      </p>
+                    )}
+                  </div>
 
                   <FormField
                     label={
@@ -559,10 +579,10 @@ export function FeeConfigurationCard({
               </FormActions>
             </PermissionGate>
           </form>
-        </PanelCard>
+        </GlassPanel>
 
         {/* Right: Fee Version History & Quick Switcher */}
-        <PanelCard
+        <GlassPanel
           title="Fee Version History"
           subtitle="Select any unused version to edit it, or activate a prior schedule in one click."
         >
@@ -655,7 +675,7 @@ export function FeeConfigurationCard({
               })}
             </div>
           )}
-        </PanelCard>
+        </GlassPanel>
       </div>
     </div>
   );

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router/route_paths.dart';
 import '../../../../core/authentication/auth_provider.dart';
 import '../../../../core/authentication/auth_session.dart';
+import '../../../../core/authentication/session_sync.dart';
 import '../../../../core/design_system/animations/mk_animations.dart';
 import '../../../../core/design_system/components/mk_buttons.dart';
 import '../../../../core/design_system/components/mk_dialogs.dart';
@@ -618,10 +619,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 await ref
                     .read(notificationsViewModelProvider.notifier)
                     .unregisterPushOnLogout();
-                ref.read(applicationViewModelProvider.notifier).clear();
-                ref
-                    .read(identityProfileViewModelProvider.notifier)
-                    .clearSensitiveMemory();
+                SessionSyncCoordinator.clearUserSessionData(ref);
                 await ref.read(authProvider.notifier).logout();
                 if (context.mounted) context.go(RoutePaths.home);
               },

@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
-import '../../../../core/design_system/components/mk_floating_background.dart';
-import '../../../../core/design_system/components/mk_luminous_surfaces.dart';
 import '../../../../core/design_system/components/mk_skeleton.dart';
 import '../../../../core/design_system/components/mk_state_views.dart';
-import '../../../../core/design_system/tokens/mk_colors.dart';
 import '../../../../core/design_system/tokens/mk_motion.dart';
-import '../../../../core/design_system/tokens/mk_shadows.dart';
 import '../../../../core/design_system/tokens/mk_spacing.dart';
 import '../../../../core/errors/api_error.dart';
+import '../../../../core/theme/mk_context.dart';
+import '../../../../core/theme/mk_tokens.dart';
+import '../../../../core/theme/mk_widgets.dart';
 
 /// Bespoke Luminous Royal Home skeleton matching the atmospheric upper canopy,
 /// Masthead, Edition Hero, translucent overlapping Status band, Quick Access
@@ -17,135 +16,132 @@ class HomeLoadingState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.mk;
     final topInset = MediaQuery.paddingOf(context).top;
 
-    return SingleChildScrollView(
-      physics: const NeverScrollableScrollPhysics(),
-      child: Stack(
-        children: [
-          const Positioned.fill(child: MkFloatingBackground()),
-          Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: MkBreakpoints.maxContentWidth,
+    return MKAurora(
+      animate: false,
+      child: SingleChildScrollView(
+        physics: const NeverScrollableScrollPhysics(),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: MkBreakpoints.maxContentWidth,
+            ),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                MkSpacing.screenPadding.left,
+                topInset + 12,
+                MkSpacing.screenPadding.right,
+                32,
               ),
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  MkSpacing.screenPadding.left,
-                  topInset + 12,
-                  MkSpacing.screenPadding.right,
-                  32,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Container(
-                                height: 9,
-                                width: 100,
-                                decoration: BoxDecoration(
-                                  color: MkColors.pearlLavender
-                                      .withValues(alpha: 0.65),
-                                  borderRadius: MkRadii.pillAll,
-                                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              height: 9,
+                              width: 108,
+                              decoration: BoxDecoration(
+                                color: c.lavender.withValues(alpha: 0.65),
+                                borderRadius: MKRadius.pillAll,
                               ),
-                              const SizedBox(height: 6),
-                              Container(
-                                height: 22,
-                                width: 185,
-                                decoration: BoxDecoration(
-                                  color: MkColors.pearlLavender
-                                      .withValues(alpha: 0.45),
-                                  borderRadius: MkRadii.smAll,
-                                ),
+                            ),
+                            const SizedBox(height: 6),
+                            Container(
+                              height: 22,
+                              width: 185,
+                              decoration: BoxDecoration(
+                                color: c.lavender.withValues(alpha: 0.45),
+                                borderRadius: BorderRadius.circular(10),
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
-                        Container(
-                          height: 40,
-                          width: 40,
-                          decoration: BoxDecoration(
-                            color: MkColors.pureWhite,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: MkColors.border),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          height: 40,
-                          width: 40,
-                          decoration: BoxDecoration(
-                            color: MkColors.pureWhite,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: MkColors.border),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Container(
-                      height: 296,
-                      decoration: BoxDecoration(
-                        color: MkColors.pearlLavender.withValues(alpha: 0.45),
-                        borderRadius: const BorderRadius.only(
-                          topLeft: Radius.circular(44),
-                          topRight: Radius.circular(18),
-                          bottomLeft: Radius.circular(18),
-                          bottomRight: Radius.circular(44),
-                        ),
-                        border: Border.all(color: MkColors.pureWhite),
                       ),
+                      Container(
+                        height: 38,
+                        width: 38,
+                        decoration: BoxDecoration(
+                          color: c.white,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: c.white, width: 1.2),
+                          boxShadow: MKShadow.soft,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        height: 38,
+                        width: 38,
+                        decoration: BoxDecoration(
+                          color: c.white,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: c.white, width: 1.2),
+                          boxShadow: MKShadow.soft,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    height: 270,
+                    decoration: BoxDecoration(
+                      color: c.lavender.withValues(alpha: 0.45),
+                      borderRadius: MKRadius.pebbleLg,
+                      border: Border.all(color: c.white, width: 1.5),
                     ),
-                    const SizedBox(height: 14),
-                    MkGlassSurface(
-                      variant: MkGlassVariant.lightFrosted,
-                      borderRadius: MkRadii.xlAll,
-                      padding: const EdgeInsets.all(18),
-                      shadows: MkShadows.floatingGlass,
-                      child: const Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                  ),
+                  Transform.translate(
+                    offset: const Offset(0, -24),
+                    child: MKGlassCard(
+                      borderRadius: MKRadius.cardAll,
+                      padding: const EdgeInsets.all(16),
+                      child: const Row(
                         children: [
-                          MkSkeletonBox(height: 12, width: 110),
-                          SizedBox(height: 10),
-                          MkSkeletonBox(height: 20, width: 200),
-                          SizedBox(height: 10),
-                          MkSkeletonBox(height: 38),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        for (var i = 0; i < 3; i++) ...[
-                          if (i > 0) const SizedBox(width: 10),
+                          MkSkeletonBox(
+                            height: 54,
+                            width: 54,
+                            borderRadius: BorderRadius.all(Radius.circular(27)),
+                          ),
+                          SizedBox(width: 12),
                           Expanded(
-                            child: MkSkeletonBox(
-                              height: 54,
-                              borderRadius: MkRadii.lgAll,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                MkSkeletonBox(height: 10, width: 100),
+                                SizedBox(height: 8),
+                                MkSkeletonBox(height: 18, width: 170),
+                                SizedBox(height: 6),
+                                MkSkeletonBox(height: 12),
+                              ],
                             ),
                           ),
                         ],
-                      ],
+                      ),
                     ),
-                    const SizedBox(height: 24),
-                    const MkSkeletonBox(height: 20, width: 160),
-                    const SizedBox(height: 12),
-                    MkSkeletonBox(
-                      height: 78,
-                      borderRadius: MkRadii.lgAll,
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 4),
+                  const MkSkeletonBox(height: 20, width: 140),
+                  const SizedBox(height: 12),
+                  MkSkeletonBox(
+                    height: 140,
+                    borderRadius: BorderRadius.circular(22),
+                  ),
+                  const SizedBox(height: 12),
+                  MkSkeletonBox(
+                    height: 76,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                ],
               ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }

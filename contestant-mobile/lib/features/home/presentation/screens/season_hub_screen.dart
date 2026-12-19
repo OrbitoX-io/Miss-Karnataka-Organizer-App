@@ -18,23 +18,59 @@ import '../../data/repositories/public_discovery_repository.dart';
 import '../view_models/home_view_model.dart';
 import '../widgets/home_feed_sections.dart';
 
-enum _SeasonTab { all, events, news, court }
+enum _SeasonTab { all, events, news, court, partners }
+
+final eventSponsorsProvider =
+    FutureProvider.autoDispose.family<List<SponsorItem>, String>((ref, id) async {
+  final repo = ref.watch(publicDiscoveryRepositoryProvider);
+  final fallback =
+      ref.watch(homeViewModelProvider).dataOrNull?.homeFeed.sponsors ??
+          const <SponsorItem>[];
+  try {
+    final fullList = await repo.listSponsors(id);
+    return fullList.isNotEmpty ? fullList : fallback;
+  } catch (_) {
+    return fallback;
+  }
+});
 
 /// Production Pastel Couture Season Hub backed by [homeViewModelProvider].
 class SeasonHubScreen extends ConsumerStatefulWidget {
-  const SeasonHubScreen({super.key});
+  const SeasonHubScreen({super.key, this.initialTab});
+
+  final String? initialTab;
 
   @override
   ConsumerState<SeasonHubScreen> createState() => _SeasonHubScreenState();
 }
 
 class _SeasonHubScreenState extends ConsumerState<SeasonHubScreen> {
-  _SeasonTab _selectedTab = _SeasonTab.all;
+  late _SeasonTab _selectedTab;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedTab = switch (widget.initialTab?.toLowerCase()) {
+      'partners' || 'sponsors' => _SeasonTab.partners,
+      'events' => _SeasonTab.events,
+      'news' => _SeasonTab.news,
+      'court' => _SeasonTab.court,
+      _ => _SeasonTab.all,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
     final data = ref.watch(homeViewModelProvider).dataOrNull;
     final repo = ref.read(publicDiscoveryRepositoryProvider);
+    final sponsors = data == null
+        ? const <SponsorItem>[]
+        : ref
+            .watch(eventSponsorsProvider(data.selectedEdition.id))
+            .maybeWhen(
+              data: (list) => list,
+              orElse: () => data.homeFeed.sponsors,
+            );
 
     return MkScaffold(
       body: data == null
@@ -135,6 +171,14 @@ class _SeasonHubScreenState extends ConsumerState<SeasonHubScreen> {
                           onTap: () =>
                               setState(() => _selectedTab = _SeasonTab.court),
                         ),
+                        const SizedBox(width: 8),
+                        MkFilterPill(
+                          label: 'Partners',
+                          selected: _selectedTab == _SeasonTab.partners,
+                          onTap: () => setState(
+                            () => _selectedTab = _SeasonTab.partners,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -189,10 +233,11 @@ class _SeasonHubScreenState extends ConsumerState<SeasonHubScreen> {
                       ),
                     ),
                   ],
-                  if (_selectedTab == _SeasonTab.all) ...[
+                  if (_selectedTab == _SeasonTab.all ||
+                      _selectedTab == _SeasonTab.partners) ...[
                     const SizedBox(height: 24),
                     SponsorsSection(
-                      sponsors: data.homeFeed.sponsors,
+                      sponsors: sponsors,
                       repo: repo,
                       onPartnerInquiry: () => _showPartnerInquirySheet(
                         context,
@@ -200,6 +245,8 @@ class _SeasonHubScreenState extends ConsumerState<SeasonHubScreen> {
                         repo,
                       ),
                     ),
+                  ],
+                  if (_selectedTab == _SeasonTab.all) ...[
                     const SizedBox(height: 20),
                     HomeHandbookLink(
                       onTap: () => _showFaqSheet(context, data.faqs),

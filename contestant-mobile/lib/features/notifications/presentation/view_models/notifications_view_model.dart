@@ -23,6 +23,8 @@ class ContestantNotification {
     required this.channel,
     required this.isRead,
     this.eventId,
+    this.campaignId,
+    this.category,
     this.imageUrl,
     this.deepLinkPath,
   });
@@ -34,6 +36,8 @@ class ContestantNotification {
   final String channel;
   final bool isRead;
   final String? eventId;
+  final String? campaignId;
+  final String? category;
   final String? imageUrl;
   final String? deepLinkPath;
 
@@ -46,6 +50,8 @@ class ContestantNotification {
       channel: channel,
       isRead: isRead ?? this.isRead,
       eventId: eventId,
+      campaignId: campaignId,
+      category: category,
       imageUrl: imageUrl,
       deepLinkPath: deepLinkPath,
     );
@@ -97,14 +103,62 @@ class NotificationsViewModel extends StateNotifier<NotificationsState> {
   final AccountRepository _accountRepo;
   final SecureStorageService _storage;
   final FcmPushService _pushService;
+  int _generation = 0;
+  bool _serverSynced = false;
+
+  void clear() {
+    _generation++;
+    _serverSynced = false;
+    state = const NotificationsState();
+  }
 
   Future<void> syncFromServer() async {
+    final gen = _generation;
     try {
       final page = await _accountRepo.listNotifications(limit: 50);
       final readIds = await _storage.readNotificationIds();
+      if (!mounted || gen != _generation) return;
+      _serverSynced = true;
+
       final map = <String, ContestantNotification>{
         for (final existing in state.items) existing.id: existing,
       };
+
+      final serverIds = {for (final item in page.items) item.id};
+      final serverCampaignIds = {
+        for (final item in page.items)
+          if (item.campaignId != null && item.campaignId!.isNotEmpty)
+            item.campaignId!,
+      };
+      final serverKycKeys = {
+        for (final item in page.items)
+          if (item.category.toUpperCase() == 'KYC')
+            '${item.title.trim()}|${item.body.trim()}',
+      };
+
+      // Remove temporary foreground/journey duplicates now superseded by canonical server UUID rows.
+      final keysToRemove = <String>[];
+      final inheritedReadCampaigns = <String>{};
+      for (final entry in map.entries) {
+        if (serverIds.contains(entry.key)) continue;
+        final existing = entry.value;
+        final campId = existing.campaignId;
+        final matchesServerCampaign =
+            serverCampaignIds.contains(entry.key) ||
+                (campId != null && serverCampaignIds.contains(campId));
+        final matchesServerKyc = entry.key.startsWith('kyc-event-') &&
+            serverKycKeys
+                .contains('${existing.title.trim()}|${existing.body.trim()}');
+        if (matchesServerCampaign || matchesServerKyc) {
+          if (existing.isRead && campId != null && campId.isNotEmpty) {
+            inheritedReadCampaigns.add(campId);
+          }
+          keysToRemove.add(entry.key);
+        }
+      }
+      for (final k in keysToRemove) {
+        map.remove(k);
+      }
 
       for (final item in page.items) {
         final deepLink = (item.deepLinkPath != null &&
@@ -115,14 +169,20 @@ class NotificationsViewModel extends StateNotifier<NotificationsState> {
                 title: item.title,
                 body: item.body,
               );
+        final wasRead = item.isRead ||
+            readIds.contains(item.id) ||
+            (item.campaignId != null &&
+                inheritedReadCampaigns.contains(item.campaignId));
         map[item.id] = ContestantNotification(
           id: item.id,
           title: item.title,
           body: item.body,
           sentAt: item.createdAt,
           channel: item.channel,
-          isRead: item.isRead || readIds.contains(item.id),
+          isRead: wasRead,
           eventId: item.eventId,
+          campaignId: item.campaignId,
+          category: item.category,
           imageUrl: item.imageUrl,
           deepLinkPath: deepLink,
         );
@@ -147,6 +207,25 @@ class NotificationsViewModel extends StateNotifier<NotificationsState> {
 
     if (journey != null) {
       for (final item in journey.notifications) {
+        final hasServerCampaign = item.campaignId.isNotEmpty &&
+            map.values.any(
+              (existing) =>
+                  _uuidPattern.hasMatch(existing.id) &&
+                  existing.campaignId == item.campaignId,
+            );
+        final hasServerKyc = _serverSynced &&
+            item.notificationId.startsWith('kyc-event-') &&
+            map.values.any(
+              (existing) =>
+                  existing.category?.toUpperCase() == 'KYC' &&
+                  existing.title.trim() == item.title.trim() &&
+                  existing.body.trim() == item.body.trim(),
+            );
+        if (hasServerCampaign || hasServerKyc) {
+          continue;
+        }
+
+        final existing = map[item.notificationId];
         final deepLink = FcmPushService.resolveDeepLink(
           title: item.title,
           body: item.body,
@@ -157,8 +236,10 @@ class NotificationsViewModel extends StateNotifier<NotificationsState> {
           body: item.body,
           sentAt: item.sentAt,
           channel: item.channel,
-          isRead: readIds.contains(item.notificationId),
+          isRead: (existing?.isRead ?? false) ||
+              readIds.contains(item.notificationId),
           eventId: item.eventId,
+          campaignId: item.campaignId.isNotEmpty ? item.campaignId : null,
           deepLinkPath: deepLink,
         );
       }
@@ -199,6 +280,8 @@ class NotificationsViewModel extends StateNotifier<NotificationsState> {
               'Miss Karnataka Update',
           body: msg.notification?.body ?? msg.data['body']?.toString() ?? '',
           eventId: msg.data['eventId']?.toString(),
+          campaignId: msg.data['campaignId']?.toString(),
+          category: msg.data['category']?.toString(),
           imageUrl: imageUrl,
           deepLinkPath: msg.data['deepLinkPath']?.toString(),
         );
@@ -211,6 +294,8 @@ class NotificationsViewModel extends StateNotifier<NotificationsState> {
   }
 
   Future<void> unregisterPushOnLogout() async {
+    _generation++;
+    _serverSynced = false;
     final tokenId = await _storage.readDeviceTokenId();
     if (tokenId != null && tokenId.isNotEmpty) {
       try {
@@ -223,7 +308,9 @@ class NotificationsViewModel extends StateNotifier<NotificationsState> {
       } catch (_) {}
     }
     await _pushService.dispose();
-    state = const NotificationsState();
+    if (mounted) {
+      state = const NotificationsState();
+    }
   }
 
   Future<void> ingestPushMessage({
@@ -231,6 +318,8 @@ class NotificationsViewModel extends StateNotifier<NotificationsState> {
     required String title,
     required String body,
     String? eventId,
+    String? campaignId,
+    String? category,
     String? imageUrl,
     String? deepLinkPath,
   }) async {
@@ -238,7 +327,14 @@ class NotificationsViewModel extends StateNotifier<NotificationsState> {
     final resolvedDeepLink =
         (deepLinkPath != null && deepLinkPath.startsWith('/'))
             ? deepLinkPath
-            : FcmPushService.resolveDeepLink(title: title, body: body);
+            : FcmPushService.resolveDeepLink(
+                data: {
+                  if (category != null && category.isNotEmpty)
+                    'category': category,
+                },
+                title: title,
+                body: body,
+              );
     final updated = List<ContestantNotification>.from(state.items)
       ..removeWhere((n) => n.id == notificationId)
       ..insert(
@@ -251,6 +347,8 @@ class NotificationsViewModel extends StateNotifier<NotificationsState> {
           channel: 'FCM',
           isRead: readIds.contains(notificationId),
           eventId: eventId,
+          campaignId: campaignId,
+          category: category,
           imageUrl: imageUrl,
           deepLinkPath: resolvedDeepLink,
         ),

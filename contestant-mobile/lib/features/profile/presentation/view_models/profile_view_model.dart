@@ -48,12 +48,32 @@ class ProfileViewModel extends StateNotifier<ViewState<ProfileDashboardData>> {
   final AccountRepository _repo;
   final SecureStorageService _storage;
   final BiometricService _biometrics;
+  int _generation = 0;
+  Future<void>? _inFlightLoad;
 
   void clear() {
+    _generation++;
+    _inFlightLoad = null;
     state = const InitialState();
   }
 
   Future<void> load() async {
+    if (_inFlightLoad != null) {
+      return _inFlightLoad!;
+    }
+    final gen = _generation;
+    final task = _performLoad(gen);
+    _inFlightLoad = task;
+    try {
+      await task;
+    } finally {
+      if (identical(_inFlightLoad, task)) {
+        _inFlightLoad = null;
+      }
+    }
+  }
+
+  Future<void> _performLoad(int generation) async {
     final prev = state.dataOrNull;
     if (prev == null) {
       state = const LoadingState(message: 'Loading contestant profile...');
@@ -64,6 +84,7 @@ class ProfileViewModel extends StateNotifier<ViewState<ProfileDashboardData>> {
       final requests = await _repo.listPrivacyRequests();
       final bioSupported = await _biometrics.isSupported();
       final bioEnabled = await _storage.isBiometricEnabled();
+      if (!mounted || generation != _generation) return;
 
       state = LoadedState(
         ProfileDashboardData(
@@ -74,6 +95,7 @@ class ProfileViewModel extends StateNotifier<ViewState<ProfileDashboardData>> {
         ),
       );
     } catch (err) {
+      if (!mounted || generation != _generation) return;
       state = RecoverableErrorState(
         ErrorMapper.fromObject(err),
         previousData: prev,

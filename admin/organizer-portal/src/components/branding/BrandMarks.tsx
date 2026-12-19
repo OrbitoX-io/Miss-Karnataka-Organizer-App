@@ -21,7 +21,7 @@ export function MissKarnatakaLogo({
   variant = 'sidebar',
   className = '',
 }: {
-  variant?: 'sidebar' | 'lockup';
+  variant?: 'sidebar' | 'lockup' | 'studio';
   className?: string;
 }) {
   if (variant === 'lockup') {
@@ -31,6 +31,24 @@ export function MissKarnatakaLogo({
         alt="Miss Karnataka"
         className={`h-auto w-52 select-none object-contain ${className}`}
       />
+    );
+  }
+
+  if (variant === 'studio') {
+    return (
+      <div className={`flex items-center gap-2.5 ${className}`}>
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] bg-[#1e1928] p-1.5 shadow-[0_8px_18px_rgba(35,25,48,0.18)]">
+          <CrownMark className="h-6 w-7" />
+        </div>
+        <div className="min-w-0">
+          <div className="truncate text-[13.5px] font-extrabold tracking-[-0.03em] text-[#211b2b]">
+            MISS KARNATAKA
+          </div>
+          <div className="mt-0.5 truncate text-[9px] font-semibold tracking-[0.16em] text-[#8c849a] uppercase">
+            ORGANIZER STUDIO
+          </div>
+        </div>
+      </div>
     );
   }
 

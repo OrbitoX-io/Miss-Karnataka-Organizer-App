@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Miss Karnataka · Campaign Studio</title>
+<style>
+:root{
+ --ink:#2c2436;--muted:#94899f;--line:#eee8f3;--lav:#f1eafa;--lav2:#faf7fd;
+ --purple:#8966bd;--purple-dark:#6e4c9d;--plum:#281d31;--pink:#f7eaf2;
+ --green:#57977a;--amber:#b88645;--red:#ba667a;--white:rgba(255,255,255,.88);
+ --shadow:0 18px 48px rgba(82,64,115,.09)
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:
+ radial-gradient(ellipse at 9% 8%,#f9eafa 0,transparent 31%),
+ radial-gradient(ellipse at 92% 88%,#e1def9 0,transparent 36%),#efedfb;
+ color:var(--ink);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.app{max-width:1580px;margin:18px auto;padding:13px;display:grid;grid-template-columns:224px minmax(0,1fr);gap:14px;min-height:calc(100vh - 36px)}
+.sidebar,.main{background:var(--white);border:1px solid #fff;border-radius:27px;box-shadow:var(--shadow);backdrop-filter:blur(18px)}
+.sidebar{padding:20px 13px;display:flex;flex-direction:column;min-height:calc(100vh - 36px)}
+.brand{display:flex;align-items:center;gap:10px;padding:0 8px 25px}
+.brandmark{height:39px;width:39px;border-radius:14px;background:#241b2c;color:#e4d2a8;display:grid;place-items:center;font-size:18px}
+.brand b{display:block;font-size:12px}.brand small{font-size:9px;color:#a197aa;letter-spacing:.13em}
+.navlabel{padding:14px 10px 6px;color:#aaa0b3;font-size:9px;letter-spacing:.15em;font-weight:800}
+.nav a{display:flex;align-items:center;gap:11px;padding:10px 11px;margin:2px 0;border-radius:13px;text-decoration:none;color:#81788d;font-size:11px}
+.nav a.active{background:linear-gradient(110deg,#eee7fa,#f8edf8);color:#704d9d;font-weight:750;box-shadow:inset 0 0 0 1px #eee4f8}
+.nav .ic{width:18px;text-align:center;font-size:14px}
+.guide{margin-top:auto;padding:13px;border-radius:17px;background:linear-gradient(145deg,#f8eafa,#ece7fb);border:1px solid white}
+.guide small{font-size:9px;color:#a18eaf;letter-spacing:.12em}.guide b{display:block;font-size:12px;margin:5px 0}.guide p{font-size:10px;color:#94889e;margin:0 0 8px}.guide a{font-size:10px;color:#8060ad;text-decoration:none;font-weight:800}
+.profile{display:flex;align-items:center;gap:9px;border-top:1px solid var(--line);padding:13px 4px 0;margin-top:13px}
+.avatar{height:31px;width:31px;border-radius:50%;background:#eddef8;color:#76569d;display:grid;place-items:center;font-weight:800;font-size:10px}
+.profile b{font-size:10px;display:block}.profile small{color:var(--muted);font-size:9px}
+.main{padding:21px 24px 25px;min-width:0}
+.topbar{height:47px;display:flex;align-items:center;gap:11px;padding:0 13px;margin-bottom:22px;background:#fff9;border:1px solid white;border-radius:16px;box-shadow:0 5px 18px #77648f0b}
+.crumb{font-size:9px;letter-spacing:.13em;color:#a198aa;font-weight:800;white-space:nowrap}.crumb b{color:#65527d}
+.search{margin-left:auto;display:flex;align-items:center;gap:7px;width:min(235px,30%);padding:7px 11px;border:1px solid var(--line);border-radius:30px;background:#faf8fc}
+.search input{width:100%;border:0;outline:0;background:transparent;font-size:10px}
+.edition{border:0;border-radius:25px;background:#f4eff9;color:#705b87;padding:8px 11px;font-size:10px;font-weight:750}
+.user{display:flex;align-items:center;gap:7px;font-size:10px}.user small{display:block;color:var(--muted);font-size:9px}
+.pagehead{display:flex;justify-content:space-between;align-items:flex-end;gap:15px;margin-bottom:17px}
+.eyebrow{font-size:9px;letter-spacing:.17em;color:#a18caf;font-weight:850}
+.pagehead h1{font-size:27px;letter-spacing:-.045em;margin:4px 0 3px}.pagehead p{font-size:11px;color:var(--muted);margin:0;max-width:710px}
+.actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:white;color:#746783;border-radius:12px;padding:9px 13px;font-size:10px;font-weight:750;white-space:nowrap}
+.btn.primary{background:var(--plum);border-color:var(--plum);color:white;box-shadow:0 8px 18px #30213c20}
+.btn.lav{background:#f3edfa;color:#7859a4;border-color:#eee5f7}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.stat{display:flex;align-items:center;gap:11px;padding:12px 14px;background:#fff9;border:1px solid white;border-radius:18px;box-shadow:0 8px 22px #77648f0a}
+.staticon{height:34px;width:34px;border-radius:12px;background:#f1eafa;color:#8662b8;display:grid;place-items:center;font-size:15px}
+.stat:nth-child(2) .staticon{background:#fff4e4;color:#bd8c4c}.stat:nth-child(3) .staticon{background:#fbeaf2;color:#c17b9b}.stat:nth-child(4) .staticon{background:#eaf5ef;color:#599a7c}
+.stat small{display:block;color:#9a90a4;font-size:9px}.stat strong{font-size:21px;line-height:1.15;display:block}.stat em{font-size:9px;color:#aaa0b1;font-style:normal}
+.layout{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(390px,.96fr);gap:13px;align-items:start}
+.panel{min-width:0;overflow:hidden;background:#fff9;border:1px solid white;border-radius:22px;box-shadow:0 10px 26px #77648f0b}
+.panelhead{padding:15px 17px 13px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.panelhead h2{font-size:13px;margin:0 0 3px}.panelhead p{font-size:10px;color:var(--muted);margin:0}
+.tag{font-size:9px;font-weight:850;color:#7959a6;background:#f2ebfa;border-radius:30px;padding:5px 9px;white-space:nowrap}
+.formbody{padding:15px 17px 17px;display:grid;gap:13px}
+.field label{display:block;color:#756a80;font-size:10px;font-weight:750;margin-bottom:5px}
+.field input,.field select,.field textarea{width:100%;border:1px solid #eae3f0;background:white;border-radius:11px;padding:10px 11px;color:#4b4057;font:inherit;font-size:11px;outline:0}
+.field textarea{min-height:75px;resize:vertical}.field input:focus,.field textarea:focus,.field select:focus{border-color:#bda7d8;box-shadow:0 0 0 3px #eee6f8}
+.sectionlabel{font-size:9px;letter-spacing:.13em;font-weight:850;color:#9d91a7;margin-bottom:7px}
+.channel-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.channel{position:relative;display:flex;align-items:center;gap:7px;padding:10px 9px;border-radius:13px;border:1px solid var(--line);background:#fff;color:#7e738b;font-size:10px;font-weight:750;cursor:pointer}
+.channel input{accent-color:#8966bd}.channel:has(input:checked){background:#f2ebfa;border-color:#d9c9eb;color:#75529f}
+.shared{padding:12px;border:1px solid #eee7f4;background:#faf7fc;border-radius:15px}
+.twocol{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.audience-summary{display:flex;justify-content:space-between;align-items:center;margin-top:8px;color:#8f849a;font-size:9px}.audience-summary b{color:#74539b;font-size:11px}
+.editor-tabs{display:flex;gap:5px;background:#f8f5fc;border:1px solid white;padding:4px;border-radius:14px}
+.editor-tab{flex:1;border:0;border-radius:10px;background:transparent;padding:9px 7px;color:#8f849a;font-size:10px;font-weight:800}
+.editor-tab.active{background:white;color:#704e9b;box-shadow:0 4px 12px #76618f16}
+.channel-editor{display:none;gap:12px}.channel-editor.active{display:grid}
+.editor-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.editor-title b{font-size:11px}.editor-title span{font-size:9px;color:#9b90a5}
+.upload{border:1px dashed #c8b4dc;border-radius:11px;background:#fff;padding:12px;text-align:center;color:#8668aa;font-size:10px;cursor:pointer}
+.upload input{display:none}
+.helper{font-size:9px;color:#a59aaa;margin-top:3px}.counter{text-align:right;font-size:9px;color:#a59aaa;margin-top:3px}
+.preview-tabs{display:flex;gap:6px}.preview-tabs button{border:1px solid var(--line);border-radius:30px;background:white;color:#887d95;padding:6px 10px;font-size:9px;font-weight:750}
+.preview-tabs button.active{background:#f1eafa;color:#7652a4;border-color:#e5d9f1}
+.previewwrap{padding:15px 17px 17px}
+.device{max-width:355px;margin:0 auto;background:linear-gradient(145deg,#f9f5fc,#eee9f7);border:7px solid #fff;border-radius:25px;padding:13px;box-shadow:0 12px 30px #76618f17}
+.devicebar{display:flex;justify-content:space-between;color:#92889a;font-size:8px;margin-bottom:11px}
+.pushcard{background:#fff;border-radius:15px;padding:13px;box-shadow:0 6px 18px #4c3c6012}
+.mini-brand{display:flex;align-items:center;gap:7px;font-size:9px;font-weight:850}.mini-logo{height:21px;width:21px;border-radius:7px;background:#261c2d;color:#e8d6a9;display:grid;place-items:center}
+.mini-brand time{margin-left:auto;color:#aaa1b0;font-weight:500}
+.p-title{font-size:12px;font-weight:850;margin:9px 0 4px}.p-body{font-size:10px;color:#847a8e;line-height:1.5;overflow-wrap:anywhere}
+.push-image{display:none;height:90px;margin-top:9px;border-radius:10px;background:linear-gradient(120deg,#e9dff5,#f8e8f1);place-items:center;color:#9379b3;font-size:10px}.push-image.show{display:grid}
+.preview-foot{text-align:center;font-size:8px;color:#aaa0ad;margin-top:9px}
+.email-preview{display:none;max-width:480px;margin:0 auto;background:#fff;border:1px solid #eee8f3;border-radius:13px;overflow:hidden;box-shadow:0 12px 28px #76618f13}
+.email-top{padding:10px 15px;background:#faf8fc;border-bottom:1px solid #eee8f3;font-size:9px;color:#95899f;display:flex;justify-content:space-between}
+.email-brand{padding:18px 20px 12px;text-align:center;color:#6f548a;font:19px Georgia,serif}
+.email-hero{margin:0 17px;height:91px;border-radius:10px;background:linear-gradient(110deg,#eee5f7,#faeaf1);display:grid;place-items:center;color:#9279ae;font:11px Georgia,serif}
+.email-content{padding:18px 22px 22px}.email-content h3{font:20px Georgia,serif;margin:0 0 10px;color:#33283e}.email-content p{font-size:10px;color:#82788c;line-height:1.7}.email-cta{display:inline-block;margin:8px 0;padding:9px 17px;background:#30233a;color:#fff;border-radius:7px;font-size:9px}.email-footer{background:#faf8fc;padding:12px 18px;text-align:center;color:#a197aa;font-size:8px}
+.preview-info{max-width:480px;margin:13px auto 0;display:grid;gap:7px}.info-row{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;background:#faf7fc;border-radius:10px;font-size:9px}.info-row span{color:#978ca1}.info-row b{font-weight:750;text-align:right}
+.process{padding:14px 17px 16px;border-top:1px solid var(--line);display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.step{display:flex;align-items:center;gap:6px;color:#847a91;font-size:9px}.step i{font-style:normal;width:19px;height:19px;border-radius:7px;background:#f0eafa;color:#8665b7;display:grid;place-items:center;font-size:9px}.arr{color:#c0b5ca;font-size:10px}
+.bottom{display:grid;grid-template-columns:1.25fr .75fr;gap:13px;margin-top:13px}
+.list-tools{display:flex;gap:7px;padding:11px 14px;border-bottom:1px solid var(--line)}.list-tools input,.list-tools select{min-width:0;border:1px solid var(--line);border-radius:10px;background:#fff;padding:8px 10px;font-size:10px}.list-tools input{flex:1}
+.campaign-list{padding:5px 14px 11px}.campaign{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:9px;padding:10px 2px;border-bottom:1px solid #f1edf4}.campaign:last-child{border:0}
+.cicon{height:31px;width:31px;border-radius:11px;background:#f1eafa;color:#8967b7;display:grid;place-items:center}.ctext{min-width:0}.ctext b{display:block;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ctext small{font-size:9px;color:#a096a9}
+.state{font-size:8px;font-weight:850;padding:5px 8px;border-radius:20px;background:#f1eafa;color:#805da9;white-space:nowrap}.state.pending{background:#fff3df;color:#b18443}.state.sent{background:#eaf5ef;color:#579477}.state.failed{background:#fbeaf0;color:#b9667a}
+.queue{padding:13px 15px}.queue-row{display:flex;justify-content:space-between;gap:9px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:10px}.queue-row:last-child{border:0}.queue-row span{color:#92879c}.queue-row b{font-size:10px}
+.footer-actions{display:flex;gap:7px;margin-top:10px;flex-wrap:wrap}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#2e2438;color:white;border-radius:30px;padding:10px 16px;font-size:10px;opacity:0;transition:.2s;pointer-events:none;z-index:20}
+.modal{position:fixed;inset:0;display:none;place-items:center;padding:20px;background:#30213c55;backdrop-filter:blur(5px);z-index:30}.modal.open{display:grid}
+.modalbox{width:min(430px,100%);padding:21px;border-radius:21px;background:#fff;box-shadow:0 24px 70px #2b1d3c40}.modalbox h3{margin:0 0 5px;font-size:15px}.modalbox p{font-size:11px;color:#92879d}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:17px}
+@media(max-width:1120px){.app{grid-template-columns:75px minmax(0,1fr)}.sidebar{padding:17px 8px}.brand{justify-content:center;padding-left:0;padding-right:0}.brand>div:last-child,.navlabel,.nav a span:not(.ic),.guide,.profile>div:last-child{display:none}.nav a{justify-content:center;padding:11px 7px}.nav .ic{font-size:16px}.layout{grid-template-columns:1fr}.bottom{grid-template-columns:1fr}}
+@media(max-width:720px){.app{display:block;margin:0;padding:7px}.sidebar{display:none}.main{padding:14px;border-radius:21px}.topbar{gap:7px;padding:0 8px}.crumb{font-size:8px}.search{width:auto;flex:1}.edition,.user>div:last-child{display:none}.pagehead{display:block}.pagehead h1{font-size:23px}.actions{margin-top:12px}.stats{grid-template-columns:1fr 1fr}.layout{grid-template-columns:1fr}.bottom{grid-template-columns:1fr}.channel-options{grid-template-columns:1fr 1fr}.process{gap:5px}.step{font-size:8px}}
+@media(max-width:420px){.twocol{grid-template-columns:1fr}.channel-options{grid-template-columns:1fr}.actions .btn{flex:1}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+ <div class="brand"><div class="brandmark">♛</div><div><b>MISS KARNATAKA</b><small>ORGANIZER STUDIO</small></div></div>
+ <div class="navlabel">PAGEANT MANAGEMENT</div><nav class="nav">
+  <a href="#"><span class="ic">⌂</span>Overview</a><a href="#"><span class="ic">♛</span>Pageant Editions</a><a href="#"><span class="ic">♙</span>Contestants</a><a href="#"><span class="ic">✧</span>Portfolio Review</a><a href="#"><span class="ic">▣</span>KYC Verification</a><a href="#"><span class="ic">◇</span>Selection & Shortlisting</a>
+ </nav>
+ <div class="navlabel">OPERATIONS & MEDIA</div><nav class="nav">
+  <a href="#"><span class="ic">▤</span>Payments & Refunds</a><a href="#"><span class="ic">♡</span>Sponsors & Partners</a><a href="#"><span class="ic">▦</span>Events & Schedule</a><a href="#"><span class="ic">◉</span>Live Broadcast</a><a href="#"><span class="ic">▣</span>Video Academy</a><a class="active" href="#"><span class="ic">♧</span>Notifications</a>
+ </nav>
+ <div class="navlabel">GOVERNANCE & ADMIN</div><nav class="nav"><a href="#"><span class="ic">▥</span>Reports & Exports</a><a href="#"><span class="ic">◷</span>Audit History</a><a href="#"><span class="ic">⚙</span>Settings</a></nav>
+ <div class="guide"><small>ORGANIZER GUIDE</small><b>One campaign. Two experiences.</b><p>Send the right message through the right channel.</p><a href="#">Explore workspace ↗</a></div>
+ <div class="profile"><div class="avatar">SU</div><div><b>superadmin@local...</b><small>Super Administrator</small></div></div>
+</aside>
+<main class="main">
+ <div class="topbar"><span class="crumb">MISS KARNATAKA　/　<b>NOTIFICATION STUDIO</b></span><div class="search">⌕ <input placeholder="Search campaigns..."></div><button class="edition">●　2027 Edition　⌄</button><button class="btn">♧</button><div class="user"><div class="avatar">SU</div><div><b>Super Administrator</b><small>Organizer account</small></div></div></div>
+ <header class="pagehead"><div><div class="eyebrow">2027 EDITION · CAMPAIGNS & DELIVERY</div><h1>Notification Studio</h1><p>Manage push notifications and branded emails in one campaign, with separate content, previews and delivery tracking.</p></div><div class="actions"><button class="btn lav" onclick="toast('Campaign history is shown below')">◷ Campaign history</button><button class="btn primary" onclick="document.getElementById('campaignName').focus()">＋ New campaign</button></div></header>
+ <div class="stats">
+  <div class="stat"><div class="staticon">♧</div><div><small>Total campaigns</small><strong>08</strong><em>Across this edition</em></div></div>
+  <div class="stat"><div class="staticon">◷</div><div><small>Awaiting approval</small><strong>02</strong><em>Separate approver needed</em></div></div>
+  <div class="stat"><div class="staticon">▣</div><div><small>Scheduled</small><strong>03</strong><em>Future dispatches</em></div></div>
+  <div class="stat"><div class="staticon">✓</div><div><small>Delivered</small><strong>124</strong><em>Completed deliveries</em></div></div>
+ </div>
+
+ <div class="layout">
+  <section class="panel">
+   <div class="panelhead"><div><h2>Create campaign</h2><p>Set one audience and build channel-specific messages.</p></div><span class="tag">NEW DRAFT</span></div>
+   <form class="formbody" id="campaignForm">
+    <div class="field"><label for="campaignName">Internal campaign name *</label><input id="campaignName" placeholder="e.g. Bengaluru audition announcement" required><div class="helper">Organizer-only name used to identify this campaign.</div></div>
+    <div class="shared">
+     <div class="sectionlabel">SHARED CAMPAIGN SETTINGS</div>
+     <div class="twocol">
+      <div class="field"><label for="audience">Target audience *</label><select id="audience"><option value="248">Submitted & paid applicants</option><option value="412">All active applicants</option><option value="36">Action required · Re-upload pending</option><option value="0">Selection stage result</option></select></div>
+      <div class="field"><label for="delivery">Delivery timing</label><select id="delivery"><option value="IMMEDIATE">Send after approval</option><option value="SCHEDULED">Schedule for later</option></select></div>
+     </div>
+     <div id="stageOptions" class="twocol" style="display:none;margin-top:10px"><div class="field"><label>Selection stage</label><select><option>Auditions</option><option>Bootcamp</option><option>Grand Finale</option></select></div><div class="field"><label>Stage result</label><select><option>Invited</option><option>Advanced</option></select></div></div>
+     <div id="scheduleField" class="field" style="display:none;margin-top:10px"><label for="scheduleAt">Scheduled date & time · IST</label><input id="scheduleAt" type="datetime-local"></div>
+     <div class="audience-summary"><span>Estimated recipients · refreshed by server in live app</span><b id="recipientCount">248 applicants</b></div>
+    </div>
+    <div>
+     <div class="sectionlabel">DELIVERY CHANNELS</div>
+     <div class="channel-options">
+      <label class="channel"><input type="checkbox" id="pushEnabled" checked> ♧ Push notification</label>
+      <label class="channel"><input type="checkbox" id="emailEnabled" checked> ✉ Email</label>
+      <label class="channel" style="justify-content:center;color:#9a8fa4">Select one or both</label>
+     </div>
+    </div>
+    <div id="editorTabs" class="editor-tabs">
+     <button type="button" class="editor-tab active" data-editor="pushEditor">♧ Push content</button>
+     <button type="button" class="editor-tab" data-editor="emailEditor">✉ Email template</button>
+    </div>
+
+    <div id="pushEditor" class="channel-editor active">
+     <div class="editor-title"><b>Push notification content</b><span>Firebase Cloud Messaging</span></div>
+     <div class="field"><label for="pushTitle">Notification title *</label><input id="pushTitle" maxlength="80" placeholder="Your audition details are ready"><div class="counter"><span id="pushTitleCount">0</span>/80</div></div>
+     <div class="field"><label for="pushBody">Message body *</label><textarea id="pushBody" maxlength="240" placeholder="Please review your audition time and venue details."></textarea><div class="counter"><span id="pushBodyCount">0</span>/240</div></div>
+     <div class="field"><label for="pushImage">Optional notification image</label><label class="upload">＋ Choose JPEG / PNG image<input id="pushImage" type="file" accept="image/png,image/jpeg"></label><div class="helper" id="pushImageName">Upload will be virus-scanned and optimized in the live application.</div></div>
+     <div class="field"><label for="deepLink">On tap · Destination</label><select id="deepLink"><option value="/events">Open Events & Schedule</option><option value="/contestant/application">Open application</option><option value="/selection">Open selection updates</option><option value="/notifications">Open notification center</option></select></div>
+    </div>
+
+    <div id="emailEditor" class="channel-editor">
+     <div class="editor-title"><b>Branded email content</b><span>Responsive HTML email</span></div>
+     <div class="field"><label for="emailTemplate">Start with a template</label><select id="emailTemplate"><option value="announcement">Event / audition announcement</option><option value="reminder">Reminder / action required</option><option value="result">Selection result</option><option value="welcome">Welcome email</option><option value="blank">Blank branded email</option></select></div>
+     <div class="field"><label for="emailSubject">Email subject *</label><input id="emailSubject" maxlength="120" placeholder="Your Bengaluru audition details"><div class="counter"><span id="subjectCount">0</span>/120</div></div>
+     <div class="field"><label for="preheader">Preheader text</label><input id="preheader" maxlength="150" placeholder="Everything you need before your audition."><div class="counter"><span id="preheaderCount">0</span>/150</div></div>
+     <div class="field"><label for="emailHeading">Email heading *</label><input id="emailHeading" placeholder="Your next chapter starts here"></div>
+     <div class="field"><label for="emailBody">Email message *</label><textarea id="emailBody" style="min-height:115px" placeholder="Hello {{first_name}},&#10;&#10;We are pleased to share your audition details..."></textarea><div class="helper">Supported personalization variables can be inserted into the email template.</div></div>
+     <div class="twocol">
+      <div class="field"><label for="ctaText">Button label</label><input id="ctaText" value="View audition details"></div>
+      <div class="field"><label for="ctaUrl">Button destination</label><select id="ctaUrl"><option>Open contestant portal</option><option>Open events schedule</option><option>Open application</option></select></div>
+     </div>
+     <div class="field"><label for="emailImage">Header image · Optional</label><label class="upload">＋ Choose email banner<input id="emailImage" type="file" accept="image/png,image/jpeg"></label><div class="helper" id="emailImageName">Use a landscape campaign image for the email header.</div></div>
+     <div class="field"><label for="footerText">Footer note</label><input id="footerText" value="You are receiving this email because you registered for Miss Karnataka."></div>
+    </div>
+    <div class="shared">
+     <div class="sectionlabel">REVIEW BEFORE SAVING</div>
+     <div class="audience-summary"><span>Selected channels</span><b id="selectedChannels">Push + Email</b></div>
+     <div class="audience-summary"><span>Audience</span><b id="summaryAudience">248 applicants</b></div>
+     <div class="audience-summary"><span>Approval route</span><b>Separate approver</b></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span class="helper">Requires NOTIFICATION_DRAFT permission.</span><button class="btn primary" type="submit">Save campaign draft →</button></div>
+   </form>
+  </section>
+
+  <section class="panel">
+   <div class="panelhead"><div><h2>Live channel preview</h2><p>Switch between mobile push and responsive email preview.</p></div><span class="tag">LIVE PREVIEW</span></div>
+   <div class="previewwrap">
+    <div class="preview-tabs" style="justify-content:center;margin-bottom:13px"><button class="active" id="pushPreviewTab">♧ Push preview</button><button id="emailPreviewTab">✉ Email preview</button></div>
+    <div id="pushPreview" class="device">
+     <div class="devicebar"><span>9:41</span><span>● ● ●　◖</span></div>
+     <div class="pushcard"><div class="mini-brand"><span class="mini-logo">♛</span><span>Miss Karnataka</span><time>now</time></div><div id="pTitle" class="p-title">Your audition details are ready</div><div id="pBody" class="p-body">Please review your audition time and venue details.</div><div id="pImage" class="push-image">Campaign image preview</div></div>
+     <div class="preview-foot">MISS KARNATAKA OFFICIAL NOTIFICATION</div>
+    </div>
+    <div id="emailPreview" class="email-preview">
+     <div class="email-top"><span id="eSubject">Your email subject</span><span>Inbox preview</span></div>
+     <div class="email-brand">♛　MISS KARNATAKA</div>
+     <div id="eImage" class="email-hero">Official campaign banner</div>
+     <div class="email-content"><div id="ePreheader" style="font-size:9px;color:#a197aa;margin-bottom:9px">Everything you need before your audition.</div><h3 id="eHeading">Your next chapter starts here</h3><p id="eGreeting">Hello {{first_name}},</p><p id="eBody">We are pleased to share your audition details. Please review the schedule and arrive on time.</p><span class="email-cta" id="eCta">View audition details</span></div>
+     <div class="email-footer" id="eFooter">You are receiving this email because you registered for Miss Karnataka.<br>Miss Karnataka Organizer Team · Karnataka, India</div>
+    </div>
+    <div class="preview-info">
+     <div class="info-row"><span>Campaign audience</span><b id="previewAudience">248 applicants</b></div>
+     <div class="info-row"><span>Delivery schedule</span><b id="previewDelivery">After approval</b></div>
+     <div class="info-row"><span>Approval workflow</span><b>Draft → Preview → Approve</b></div>
+    </div>
+   </div>
+   <div class="process">
+    <div class="step"><i>1</i> Save draft</div><span class="arr">→</span><div class="step"><i>2</i> Preview audience</div><span class="arr">→</span><div class="step"><i>3</i> Separate approval</div><span class="arr">→</span><div class="step"><i>4</i> Schedule / send</div>
+   </div>
+  </section>
+ </div>
+
+ <div class="bottom">
+  <section class="panel">
+   <div class="panelhead"><div><h2>Campaign history & delivery</h2><p>Track approval, schedule and delivery status by campaign.</p></div><span class="tag">EDITION</span></div>
+   <div class="list-tools"><input id="campaignSearch" placeholder="Search campaign name..."><select id="statusFilter"><option value="all">Status · All</option><option value="Draft">Draft</option><option value="Awaiting approval">Awaiting approval</option><option value="Scheduled">Scheduled</option><option value="Delivered">Delivered</option><option value="Failed">Failed</option></select></div>
+   <div class="campaign-list" id="campaignList">
+    <div class="campaign" data-status="Delivered"><div class="cicon">♧</div><div class="ctext"><b>Welcome to Miss Karnataka 2027</b><small>FCM + Email · 248 recipients · 2 hours ago</small></div><span class="state sent">Delivered</span></div>
+    <div class="campaign" data-status="Awaiting approval"><div class="cicon">✉</div><div class="ctext"><b>Audition document reminder</b><small>Email · 36 recipients · Yesterday</small></div><span class="state pending">Awaiting approval</span></div>
+    <div class="campaign" data-status="Scheduled"><div class="cicon">◷</div><div class="ctext"><b>Bengaluru audition check-in</b><small>FCM + Email · 248 recipients · 22 Dec, 9 AM</small></div><span class="state">Scheduled</span></div>
+    <div class="campaign" data-status="Draft"><div class="cicon">✧</div><div class="ctext"><b>Selection stage announcement</b><small>FCM · Stage result audience · Draft</small></div><span class="state">Draft</span></div>
+    <div class="campaign" data-status="Failed"><div class="cicon">!</div><div class="ctext"><b>Portfolio upload follow-up</b><small>Email · 36 recipients · Last attempt</small></div><span class="state failed">Failed</span></div>
+   </div>
+  </section>
+  <section class="panel">
+   <div class="panelhead"><div><h2>Delivery health</h2><p>Queue activity and worker status.</p></div><span class="tag">MONITOR</span></div>
+   <div class="queue">
+    <div class="queue-row"><span>FCM notifications queue</span><b style="color:var(--green)">● Healthy</b></div>
+    <div class="queue-row"><span>Email delivery queue</span><b style="color:var(--green)">● Healthy</b></div>
+    <div class="queue-row"><span>Waiting jobs</span><b>03</b></div>
+    <div class="queue-row"><span>Active jobs</span><b>01</b></div>
+    <div class="queue-row"><span>Failed jobs</span><b style="color:var(--red)">01</b></div>
+    <div class="footer-actions"><button class="btn lav" onclick="toast('Live app will load queue details from the API')">Open queues & schedule →</button><button class="btn" onclick="toast('Queue status refreshed in demo')">↻ Refresh</button></div>
+   </div>
+  </section>
+ </div>
+</main>
+</div>
+<div class="modal" id="draftModal"><div class="modalbox"><h3>Campaign draft ready</h3><p>This prototype demonstrates the recommended shared campaign settings with separate FCM and Email content. In the live app, saving should call the campaign API, and audience preview plus separate approval should happen before dispatch.</p><div class="modal-actions"><button class="btn" onclick="closeModal()">Continue editing</button><button class="btn primary" onclick="closeModal();toast('Demo only — no API request was sent')">Done</button></div></div></div>
+<div class="toast" id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+function toast(message){const t=$('toast');t.textContent=message;t.style.opacity=1;clearTimeout(window.__toast);window.__toast=setTimeout(()=>t.style.opacity=0,2300)}
+function editor(name){document.querySelectorAll('.editor-tab').forEach(b=>b.classList.toggle('active',b.dataset.editor===name));document.querySelectorAll('.channel-editor').forEach(e=>e.classList.toggle('active',e.id===name));}
+document.querySelectorAll('.editor-tab').forEach(b=>b.addEventListener('click',()=>editor(b.dataset.editor)));
+function channelState(){
+ const push=$('pushEnabled').checked,email=$('emailEnabled').checked;
+ $('editorTabs').style.display=push&&email?'flex':'none';
+ if(push&&email){
+   $('pushEditor').style.display='';
+   $('emailEditor').style.display='';
+   if(!$('pushEditor').classList.contains('active')&&!$('emailEditor').classList.contains('active')) editor('pushEditor');
+ }else if(push){
+   $('pushEditor').style.display='';
+   $('emailEditor').style.display='none';
+   editor('pushEditor');
+ }else if(email){
+   $('pushEditor').style.display='none';
+   $('emailEditor').style.display='';
+   editor('emailEditor');
+ }else{
+   $('pushEditor').style.display='none';
+   $('emailEditor').style.display='none';
+ }
+ $('selectedChannels').textContent=push&&email?'Push + Email':push?'Push only':email?'Email only':'No channel selected';
+ $('pushPreviewTab').style.display=push?'':'none';$('emailPreviewTab').style.display=email?'':'none';
+ if(push&&email){previewMode('push')}else if(push){previewMode('push')}else if(email){previewMode('email')}
+}
+$('pushEnabled').addEventListener('change',channelState);$('emailEnabled').addEventListener('change',channelState);
+function previewMode(mode){const push=mode==='push';$('pushPreview').style.display=push?'block':'none';$('emailPreview').style.display=push?'none':'block';$('pushPreviewTab').classList.toggle('active',push);$('emailPreviewTab').classList.toggle('active',!push)}
+$('pushPreviewTab').onclick=()=>previewMode('push');$('emailPreviewTab').onclick=()=>previewMode('email');
+function bindInput(input,target,empty){$(input).addEventListener('input',e=>{$(target).textContent=e.target.value||empty})}
+bindInput('pushTitle','pTitle','Your audition details are ready');bindInput('pushBody','pBody','Please review your audition time and venue details.');
+bindInput('emailSubject','eSubject','Your email subject');bindInput('emailHeading','eHeading','Your next chapter starts here');bindInput('preheader','ePreheader','Everything you need before your audition.');bindInput('emailBody','eBody','We are pleased to share your audition details. Please review the schedule and arrive on time.');bindInput('ctaText','eCta','View audition details');bindInput('footerText','eFooter','You are receiving this email because you registered for Miss Karnataka.');
+[['pushTitle','pushTitleCount'],['pushBody','pushBodyCount'],['emailSubject','subjectCount'],['preheader','preheaderCount']].forEach(([a,b])=>$(a).addEventListener('input',()=>$(b).textContent=$(a).value.length));
+$('audience').onchange=e=>{const label=e.target.options[e.target.selectedIndex].text, count=Number(e.target.value);$('recipientCount').textContent=count?`${count} applicants`:'Resolved after preview';$('summaryAudience').textContent=$('recipientCount').textContent;$('previewAudience').textContent=$('recipientCount').textContent;$('stageOptions').style.display=e.target.value==='0'?'grid':'none'};
+$('delivery').onchange=e=>{$('scheduleField').style.display=e.target.value==='SCHEDULED'?'block':'none';$('previewDelivery').textContent=e.target.value==='SCHEDULED'?'Scheduled date & time':'After approval'};
+$('pushImage').onchange=e=>{const file=e.target.files[0];if(file){$('pushImageName').textContent=file.name;$('pImage').classList.add('show');$('pImage').textContent=file.name}};
+$('emailImage').onchange=e=>{const file=e.target.files[0];if(file){$('emailImageName').textContent=file.name;$('eImage').textContent=file.name}};
+$('emailTemplate').onchange=e=>{const templates={
+ announcement:['Your audition details are ready','Everything you need before your audition.','Your next chapter starts here','Hello {{first_name}},','We are pleased to share your audition details. Please review the schedule and arrive on time.','View audition details'],
+ reminder:['Action required: complete your profile','A quick reminder from the Miss Karnataka team.','A quick reminder for you','Hello {{first_name}},','Please complete the pending details in your contestant profile before the deadline.','Complete your profile'],
+ result:['Your selection stage update','Your latest pageant selection update is available.','Your journey moves forward','Hello {{first_name}},','Your selection update is ready. Sign in to the contestant portal to view the latest information.','View selection update'],
+ welcome:['Welcome to Miss Karnataka','Your journey with Miss Karnataka begins here.','Welcome to the journey','Hello {{first_name}},','Thank you for registering. Keep your profile and application details up to date.','Open contestant portal'],
+ blank:['','','','','','']
+};const v=templates[e.target.value];$('emailSubject').value=v[0];$('preheader').value=v[1];$('emailHeading').value=v[2];$('emailBody').value=v[3]+'\\n\\n'+v[4];$('ctaText').value=v[5];$('emailSubject').dispatchEvent(new Event('input'));['preheader','emailHeading','emailBody','ctaText'].forEach(id=>$(id).dispatchEvent(new Event('input')));};
+$('campaignForm').onsubmit=e=>{e.preventDefault();const push=$('pushEnabled').checked,email=$('emailEnabled').checked;if(!push&&!email){toast('Select at least one delivery channel');return}if(push&&(!$('pushTitle').value.trim()||!$('pushBody').value.trim())){editor('pushEditor');toast('Complete push title and message');return}if(email&&(!$('emailSubject').value.trim()||!$('emailHeading').value.trim()||!$('emailBody').value.trim())){editor('emailEditor');toast('Complete email subject, heading and message');return}if($('delivery').value==='SCHEDULED'&&!$('scheduleAt').value){toast('Select a scheduled date and time');return}$('draftModal').classList.add('open')};
+function closeModal(){$('draftModal').classList.remove('open')}
+function filterCampaigns(){const q=$('campaignSearch').value.toLowerCase(),status=$('statusFilter').value;document.querySelectorAll('#campaignList .campaign').forEach(c=>{const matches=c.innerText.toLowerCase().includes(q)&&(status==='all'||c.dataset.status===status);c.style.display=matches?'grid':'none'})}
+$('campaignSearch').oninput=filterCampaigns;$('statusFilter').onchange=filterCampaigns;
+channelState();
+</script>
+</body></html>

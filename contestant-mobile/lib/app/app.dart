@@ -4,8 +4,9 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/authentication/auth_provider.dart';
 import '../core/authentication/auth_session.dart';
+import '../core/authentication/session_sync.dart';
 import '../core/localization/app_strings.dart';
-import '../features/notifications/presentation/view_models/notifications_view_model.dart';
+import '../features/home/presentation/view_models/home_view_model.dart';
 import 'router/app_router.dart';
 import 'theme/app_theme.dart';
 
@@ -28,18 +29,19 @@ class _MissKarnatakaContestantAppState
       if (!mounted) return;
       final auth = ref.read(authProvider);
       if (auth.status == AuthStatus.authenticated) {
-        _syncMessagingForAuthenticatedSession();
+        _syncAuthenticatedSession();
       }
     });
   }
 
-  void _syncMessagingForAuthenticatedSession() {
+  void _syncAuthenticatedSession() {
     if (_syncedCurrentSession) return;
     _syncedCurrentSession = true;
     final router = ref.read(appRouterProvider);
-    final notifNotifier = ref.read(notificationsViewModelProvider.notifier);
     unawaited(
-      notifNotifier.registerPushIfAvailable(
+      SessionSyncCoordinator.syncAuthenticatedSession(
+        ref,
+        isMounted: () => mounted,
         onDeepLinkTap: (path) {
           if (path.startsWith('/')) {
             router.go(path);
@@ -47,18 +49,40 @@ class _MissKarnatakaContestantAppState
         },
       ),
     );
-    unawaited(notifNotifier.syncFromServer());
   }
 
   @override
   Widget build(BuildContext context) {
     ref.listen<AuthSession>(authProvider, (prev, next) {
-      if (next.status == AuthStatus.authenticated &&
-          prev?.status != AuthStatus.authenticated) {
-        _syncMessagingForAuthenticatedSession();
-      } else if (next.status != AuthStatus.authenticated) {
+      if (next.status == AuthStatus.authenticated) {
+        final switchedAccount =
+            SessionSyncCoordinator.didSwitchAccount(prev, next);
+        if (switchedAccount) {
+          SessionSyncCoordinator.clearUserSessionData(ref);
+          _syncedCurrentSession = false;
+        }
+        if (prev?.status != AuthStatus.authenticated || switchedAccount) {
+          _syncAuthenticatedSession();
+        }
+      } else {
         _syncedCurrentSession = false;
+        if (prev?.status == AuthStatus.authenticated ||
+            next.status == AuthStatus.unauthenticated ||
+            next.status == AuthStatus.expired) {
+          SessionSyncCoordinator.clearUserSessionData(ref);
+        }
       }
+    });
+
+    ref.listen<String?>(selectedEditionIdProvider, (prevEventId, nextEventId) {
+      if (nextEventId == null || nextEventId == prevEventId) return;
+      unawaited(
+        SessionSyncCoordinator.syncEditionScopedData(
+          ref,
+          eventId: nextEventId,
+          isMounted: () => mounted,
+        ),
+      );
     });
 
     final router = ref.watch(appRouterProvider);

@@ -30,6 +30,20 @@ export const sponsorsService = {
       method: 'POST',
       body: dto,
     }),
+  updateSponsorTier: (
+    eventId: string,
+    tierId: string,
+    dto: { name?: string; displayOrder?: number },
+  ) =>
+    apiFetch<SponsorTierRecord>(`/admin/events/${eventId}/sponsor-tiers/${tierId}`, {
+      method: 'PATCH',
+      body: dto,
+    }),
+  deleteSponsorTier: (eventId: string, tierId: string) =>
+    apiFetch<{ deleted: boolean; id: string }>(
+      `/admin/events/${eventId}/sponsor-tiers/${tierId}`,
+      { method: 'DELETE' },
+    ),
   listSponsors: (eventId: string, params: SponsorQueryParams = {}) => {
     const qs = new URLSearchParams();
     if (params.published !== undefined) qs.set('published', String(params.published));
@@ -46,11 +60,30 @@ export const sponsorsService = {
       method: 'POST',
       body: dto,
     }),
-  updateSponsor: (eventId: string, sponsorId: string, dto: UpdateSponsorDto) =>
+  updateSponsor: (
+    eventId: string,
+    sponsorId: string,
+    dto: Omit<UpdateSponsorDto, 'startsAt' | 'endsAt'> & {
+      startsAt?: string | null;
+      endsAt?: string | null;
+    },
+  ) =>
     apiFetch<SponsorRecord>(`/admin/events/${eventId}/sponsors/${sponsorId}`, {
       method: 'PATCH',
       body: dto,
     }),
+  deleteSponsor: (eventId: string, sponsorId: string) =>
+    apiFetch<{ deleted: boolean; id: string }>(`/admin/events/${eventId}/sponsors/${sponsorId}`, {
+      method: 'DELETE',
+    }),
+  reorderSponsors: (eventId: string, orderedIds: string[]) =>
+    apiFetch<{ items: SponsorRecord[]; nextCursor: string | null }>(
+      `/admin/events/${eventId}/sponsors/reorder`,
+      {
+        method: 'POST',
+        body: { orderedIds },
+      },
+    ),
   createSponsorLogoUploadSession: (
     eventId: string,
     dto: CreateSponsorLogoUploadSessionDto,
@@ -103,4 +136,9 @@ export const sponsorsService = {
       method: 'PATCH',
       body: dto,
     }),
+  deletePartnerInquiry: (eventId: string, inquiryId: string) =>
+    apiFetch<{ deleted: boolean; id: string }>(
+      `/admin/events/${eventId}/partner-inquiries/${inquiryId}`,
+      { method: 'DELETE' },
+    ),
 };

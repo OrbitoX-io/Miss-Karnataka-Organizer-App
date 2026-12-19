@@ -10,6 +10,7 @@ export type NavIconKey =
   | 'identity'
   | 'selection'
   | 'payments'
+  | 'titleholders'
   | 'sponsors'
   | 'events'
   | 'live'
@@ -103,6 +104,15 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     requiredCapability: 'PAYMENT_READ',
     description:
       'Monitor Razorpay captures, receipts, reconciliation exceptions, and dual-control refunds.',
+  },
+  {
+    id: 'titleholders',
+    label: 'Titleholders',
+    href: '/titleholders',
+    icon: 'titleholders',
+    group: 'operations',
+    requiredCapability: 'EVENT_READ',
+    description: 'Manage Reigning Court winners, placements, portraits, and publication state.',
   },
   {
     id: 'sponsors',

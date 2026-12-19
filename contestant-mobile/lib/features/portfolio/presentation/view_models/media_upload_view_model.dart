@@ -285,6 +285,16 @@ class MediaUploadViewModel
     _updateSlot(slot, const SlotUploadState(phase: SlotUploadPhase.idle));
   }
 
+  void clear() {
+    for (final token in _cancelTokens.values) {
+      if (!token.isCancelled) token.cancel('Session cleared');
+    }
+    _cancelTokens.clear();
+    if (!_disposed) {
+      state = const {};
+    }
+  }
+
   @override
   void dispose() {
     _disposed = true;

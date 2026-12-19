@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router/route_paths.dart';
 import '../../../../core/authentication/auth_provider.dart';
+import '../../../../core/authentication/auth_session.dart';
+import '../../../../core/authentication/session_sync.dart';
 import '../../../../core/design_system/components/mk_dialogs.dart';
 import '../../../../core/design_system/components/mk_layout.dart';
 import '../../../../core/design_system/components/mk_scaffold.dart';
@@ -62,11 +65,49 @@ class _MyJourneyScreenState extends ConsumerState<MyJourneyScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<AuthSession>(authProvider, (prev, next) {
+      final becameAuth = next.isAuthenticated && prev?.isAuthenticated != true;
+      final switchedAccount =
+          SessionSyncCoordinator.didSwitchAccount(prev, next);
+      if (becameAuth || switchedAccount) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            unawaited(_refresh());
+          }
+        });
+      }
+    });
+
+    ref.listen<String?>(selectedEditionIdProvider, (prevEventId, nextEventId) {
+      if (nextEventId != null &&
+          nextEventId != prevEventId &&
+          ref.read(authProvider).isAuthenticated) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            unawaited(_refresh());
+          }
+        });
+      }
+    });
+
     final auth = ref.watch(authProvider);
     final selectedEdition =
         ref.watch(homeViewModelProvider).dataOrNull?.selectedEdition;
     final eventId = ref.watch(selectedEditionIdProvider);
     final appState = ref.watch(applicationViewModelProvider);
+
+    if (auth.isAuthenticated &&
+        eventId != null &&
+        appState is InitialState<ApplicationDashboardData>) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted &&
+            ref.read(authProvider).isAuthenticated &&
+            ref.read(applicationViewModelProvider)
+                is InitialState<ApplicationDashboardData>) {
+          unawaited(_refresh());
+        }
+      });
+    }
     final idProfile = ref.watch(identityProfileViewModelProvider).dataOrNull;
     final payData = ref.watch(paymentsViewModelProvider).dataOrNull;
     final unreadCount = ref.watch(

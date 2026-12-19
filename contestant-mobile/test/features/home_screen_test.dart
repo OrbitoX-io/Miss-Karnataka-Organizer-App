@@ -279,12 +279,31 @@ void main() {
     expect(find.text('Begin your contestant entry'), findsOneWidget);
     expect(find.text('Sign In / Register'), findsOneWidget);
     expect(find.text('The Season'), findsOneWidget);
+    expect(find.text('Sponsors & Partners'), findsOneWidget);
     expect(find.text('View All'), findsOneWidget);
+    expect(find.text('All Partners'), findsOneWidget);
     expect(find.text('Bengaluru Regional Auditions'), findsOneWidget);
     expect(find.text('Portfolio'), findsNothing);
-    expect(find.text('Silk House'), findsNothing);
+    expect(find.text('Silk House'), findsOneWidget);
     expect(find.text('FAQs'), findsNothing);
 
+    await tester.scrollUntilVisible(
+      find.text('Silk House'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Silk House'));
+    await tester.pumpAndSettle();
+    expect(find.text('Heritage Mysore silk couture partner'), findsOneWidget);
+    Navigator.of(tester.element(find.text('Heritage Mysore silk couture partner')))
+        .pop();
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Sign In / Register'),
+      -200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Sign In / Register'));
     await tester.pumpAndSettle();
     expect(routes, contains(RoutePaths.auth));
@@ -710,10 +729,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.runAsync(() async {
         for (final imageWidget in tester.widgetList<Image>(find.byType(Image))) {
-          await precacheImage(
-            imageWidget.image,
-            tester.element(find.byType(HomeScreen)),
-          );
+          if (imageWidget.image is AssetImage) {
+            await precacheImage(
+              imageWidget.image,
+              tester.element(find.byType(HomeScreen)),
+            );
+          }
         }
       });
       await tester.pumpAndSettle();

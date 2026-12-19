@@ -313,7 +313,7 @@ void main() {
     // 2. Tapping Header Sign-in/Profile button opens Auth cleanly.
     await tester.tap(find.byTooltip('Sign in'));
     await tester.pumpAndSettle();
-    expect(find.text('Welcome Back'), findsOneWidget);
+    expect(find.text('WELCOME BACK'), findsOneWidget);
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
     expect(find.text('Welcome to Miss Karnataka'), findsOneWidget);
@@ -330,7 +330,7 @@ void main() {
     // 4. Protected route redirects guest cleanly to Auth, and Back recovers Home.
     router.go(RoutePaths.eligibility);
     await tester.pumpAndSettle();
-    expect(find.text('Welcome Back'), findsOneWidget);
+    expect(find.text('WELCOME BACK'), findsOneWidget);
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
     expect(find.text('Welcome to Miss Karnataka'), findsOneWidget);

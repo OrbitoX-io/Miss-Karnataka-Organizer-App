@@ -7,12 +7,13 @@ import {
 import { ADMIN_NAV_ITEMS } from '../../src/permissions/nav';
 
 describe('permissions & navigation', () => {
-  it('defines all 17 organizer navigation destinations', () => {
-    expect(ADMIN_NAV_ITEMS).toHaveLength(17);
+  it('defines all 18 organizer navigation destinations', () => {
+    expect(ADMIN_NAV_ITEMS).toHaveLength(18);
     const hrefs = new Set(ADMIN_NAV_ITEMS.map((item) => item.href));
-    expect(hrefs.size).toBe(17);
+    expect(hrefs.size).toBe(18);
     expect(hrefs.has('/overview')).toBe(true);
     expect(hrefs.has('/contestants')).toBe(true);
+    expect(hrefs.has('/titleholders')).toBe(true);
     expect(hrefs.has('/videos')).toBe(true);
     expect(hrefs.has('/applications')).toBe(false);
     expect(hrefs.has('/portfolio-review')).toBe(true);

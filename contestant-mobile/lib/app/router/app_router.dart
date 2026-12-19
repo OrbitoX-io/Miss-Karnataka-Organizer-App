@@ -169,7 +169,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     pageBuilder: (context, state) =>
                         MkPageTransitions.modalSheet(
                       key: state.pageKey,
-                      child: const SeasonHubScreen(),
+                      child: SeasonHubScreen(
+                        initialTab: state.uri.queryParameters['tab'],
+                      ),
                     ),
                   ),
                 ],
