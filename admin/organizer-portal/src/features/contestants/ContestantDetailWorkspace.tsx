@@ -493,10 +493,29 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
   const closeUpAsset = portfolioAssets.find((a) => a.slot === 'CLOSE_UP');
   const journey = app ? getApplicationJourney(app, portfolioAssets, identityAsset) : null;
   const unifiedHistory = useMemo(() => (app ? buildUnifiedHistory(app) : []), [app]);
+  const approvedPortfolioCount = portfolioAssets.filter((a) => a.reviewState === 'APPROVED').length;
+  const journeySections: Array<{
+    tab: ProfileTab;
+    title: string;
+    stepNumbers: number[];
+  }> = [
+    { tab: 'overview', title: 'Personal Overview', stepNumbers: [1, 5] },
+    { tab: 'connections', title: 'Karnataka Connections', stepNumbers: [2] },
+    {
+      tab: 'portfolio',
+      title: `Portfolio (${approvedPortfolioCount}/4 Approved)`,
+      stepNumbers: [3],
+    },
+    { tab: 'assignments', title: 'KYC & Assignments', stepNumbers: [4] },
+    {
+      tab: 'history',
+      title: `Review & Decision History (${unifiedHistory.length})`,
+      stepNumbers: [6],
+    },
+  ];
 
   const codeSummary = app ? getContestantCodeSummary(app) : null;
   const readiness = app?.readiness;
-  const approvedPortfolioCount = portfolioAssets.filter((a) => a.reviewState === 'APPROVED').length;
   const isWithdrawn =
     app?.applicationState === 'WITHDRAWN' || app?.applicationState === 'WITHDRAWAL_REQUESTED';
   const isAppVerified = app?.reviewState === 'VERIFIED';
@@ -712,7 +731,7 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
             </div>
           </PanelCard>
 
-          {/* Application progress summary; section navigation lives in the tabs below. */}
+          {/* One progress-aware navigation row for the application detail sections. */}
           {journey && (
             <PanelCard
               title="Application Progress"
@@ -724,28 +743,52 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
               }
             >
               <div
-                role="list"
-                aria-label="Application progress steps"
-                className="flex gap-2.5 overflow-x-auto pb-1 md:grid md:grid-cols-3 md:overflow-visible md:pb-0 lg:grid-cols-6"
+                role="tablist"
+                aria-label="Contestant detail sections"
+                className="grid grid-cols-2 gap-2.5 md:grid-cols-3 lg:grid-cols-5"
               >
-                {journey.steps.map((step) => {
-                  const isDone = step.status === 'done';
-                  const isCurrent = step.status === 'current';
-                  const isAttention = step.status === 'attention';
+                {journeySections.map((section) => {
+                  const sectionSteps = journey.steps.filter((step) =>
+                    section.stepNumbers.includes(step.stepNumber),
+                  );
+                  const isDone = sectionSteps.every((step) => step.status === 'done');
+                  const isAttention = sectionSteps.some((step) => step.status === 'attention');
+                  const isCurrent = sectionSteps.some((step) => step.status === 'current');
+                  const status: StepStatus = isAttention
+                    ? 'attention'
+                    : isDone
+                      ? 'done'
+                      : isCurrent
+                        ? 'current'
+                        : 'upcoming';
+                  const detail = sectionSteps
+                    .map((step) => `${step.title}: ${step.detail}`)
+                    .join(' · ');
+                  const statusLabel =
+                    status === 'done'
+                      ? 'Done'
+                      : status === 'current'
+                        ? 'In progress'
+                        : status === 'attention'
+                          ? 'Attention'
+                          : 'Pending';
 
                   return (
-                    <div
-                      key={step.stepNumber}
-                      role="listitem"
-                      aria-current={isCurrent ? 'step' : undefined}
-                      className={`flex min-w-[145px] shrink-0 flex-col items-start gap-1.5 rounded-xl border p-3 md:min-w-0 ${
-                        isCurrent
+                    <button
+                      key={section.tab}
+                      type="button"
+                      role="tab"
+                      aria-selected={tab === section.tab}
+                      aria-label={`${section.title}. ${statusLabel}. ${detail}`}
+                      onClick={() => setTab(section.tab)}
+                      className={`flex min-w-0 flex-col items-start gap-1.5 rounded-xl border p-3 text-left transition-colors ${
+                        tab === section.tab
                           ? 'border-[#7955A5] bg-[#FAF6FE] ring-1 ring-[#7955A5]/30'
                           : isDone
-                            ? 'border-[#C9E4D8] bg-[#F5FBF8]'
+                            ? 'border-[#C9E4D8] bg-[#F5FBF8] hover:border-[#9FD0BA]'
                             : isAttention
-                              ? 'border-[#E9C2C2] bg-[#FDF5F5]'
-                              : 'border-[var(--line)] bg-[#FCFAFC]'
+                              ? 'border-[#E9C2C2] bg-[#FDF5F5] hover:border-[#D99B9B]'
+                              : 'border-[var(--line)] bg-[#FCFAFC] hover:bg-[#F7F3F9]'
                       }`}
                     >
                       <div className="flex w-full items-center justify-between gap-1.5">
@@ -767,65 +810,27 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
                           ) : isCurrent ? (
                             <Clock className="h-3 w-3" />
                           ) : (
-                            step.stepNumber
+                              section.stepNumbers[0]
                           )}
                         </span>
                         <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)]">
-                          {isDone
-                            ? 'Done'
-                            : isCurrent
-                              ? 'On this step'
-                              : isAttention
-                                ? 'Attention'
-                                : 'Pending'}
+                          {statusLabel}
                         </span>
                       </div>
-                      <p className="m-0 text-xs font-semibold text-[var(--ink)]">{step.title}</p>
-                      <p className="m-0 text-[11px] leading-snug text-[var(--muted)]">
-                        {step.detail}
+                      <p className="m-0 text-xs font-semibold text-[var(--ink)]">
+                        {section.title}
                       </p>
-                    </div>
+                      <p className="m-0 text-[11px] leading-snug text-[var(--muted)]">
+                        {detail}
+                      </p>
+                    </button>
                   );
                 })}
               </div>
             </PanelCard>
           )}
 
-          {/* Structured 5-Tab Workspace */}
-          <div className="-mx-1 overflow-x-auto px-1 pb-1">
-            <div
-              role="tablist"
-              aria-label="Contestant detail sections"
-              className="flex w-max min-w-full flex-nowrap gap-2 border-b border-[var(--line)] pb-3"
-            >
-              {(
-                [
-                  ['overview', 'Personal Overview'],
-                  ['connections', 'Karnataka Connections'],
-                  ['portfolio', `Portfolio (${approvedPortfolioCount}/4 Approved)`],
-                  ['assignments', 'KYC & Assignments'],
-                  ['history', `Review & Decision History (${unifiedHistory.length})`],
-                ] as Array<[ProfileTab, string]>
-              ).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === key}
-                  onClick={() => setTab(key)}
-                  className={`shrink-0 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
-                    tab === key
-                      ? 'bg-[#28192F] text-[#FFF7E8]'
-                      : 'border border-[var(--line)] bg-white text-[#5E4A68] hover:bg-[#FAF7FB]'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* TAB 1: Personal Overview + Server-Authoritative Verification Readiness */}
+          {/* Personal Overview + Server-Authoritative Verification Readiness */}
           {tab === 'overview' && (
             <ResponsiveGrid cols={2}>
               <PanelCard
