@@ -1,4 +1,4 @@
-import { apiFetch, apiFetchBlob } from './api/api-client';
+import { apiFetch, apiFetchBlob, apiUploadBinary } from './api/api-client';
 import type {
   AnalyticsDistrictsData,
   AnalyticsOverviewData,
@@ -11,7 +11,70 @@ import type {
   ExportJobRecord,
 } from './api/types';
 
+export type ContestantReportScope =
+  'COMPLETE' | 'PERSONAL' | 'APPLICATION' | 'DOCUMENTS' | 'AUDITION' | 'SELECTION';
+
+export interface ContestantReportParams {
+  scope?: ContestantReportScope;
+  format?: 'CSV' | 'XLSX';
+  applicationState?: string;
+  reviewState?: string;
+  identityVerificationState?: string;
+  selectionStageId?: string;
+  currentSelectionResult?: string;
+  createdFrom?: string;
+  createdTo?: string;
+  search?: string;
+}
+
+export interface ContestantImportPreview {
+  fileType: 'CSV' | 'XLSX';
+  totalRows: number;
+  validRows: number;
+  duplicateRows: number;
+  invalidRows: number;
+  preview: Array<{
+    rowNumber: number;
+    status: 'VALID' | 'DUPLICATE' | 'INVALID';
+    fullName: string;
+    email: string;
+    mobileNumber: string;
+    errors: string[];
+  }>;
+}
+
+export interface ContestantImportSummary {
+  totalRows: number;
+  importedRows: number;
+  skippedDuplicates: number;
+  failedRows: number;
+  errors: Array<{ rowNumber: number; errors: string[] }>;
+}
+
 export const reportsService = {
+  downloadContestantReport: (eventId: string, params: ContestantReportParams = {}) => {
+    const qs = new URLSearchParams();
+    Object.entries(params).forEach(([key, value]) => {
+      if (value) qs.set(key, String(value));
+    });
+    const query = qs.toString();
+    return apiFetchBlob(`/admin/events/${eventId}/reports/contestants${query ? `?${query}` : ''}`);
+  },
+  downloadApplicationReport: (
+    eventId: string,
+    applicationId: string,
+    format: 'CSV' | 'XLSX' = 'CSV',
+  ) =>
+    apiFetchBlob(`/admin/events/${eventId}/reports/applications/${applicationId}?format=${format}`),
+  downloadImportTemplate: (eventId: string) =>
+    apiFetchBlob(`/admin/events/${eventId}/reports/import-template`),
+  previewContestantImport: (eventId: string, file: File) =>
+    apiUploadBinary<ContestantImportPreview>(
+      `/admin/events/${eventId}/reports/import/preview`,
+      file,
+    ),
+  importContestants: (eventId: string, file: File) =>
+    apiUploadBinary<ContestantImportSummary>(`/admin/events/${eventId}/reports/import`, file),
   listExports: (eventId: string, params: ExportJobQueryParams = {}) => {
     const qs = new URLSearchParams();
     if (params.exportType) qs.set('exportType', params.exportType);

@@ -12,7 +12,9 @@ import { ToastProvider } from '../../src/providers/toast-provider';
 import { SELECTED_EDITION_STORAGE_KEY } from '../../src/lib/format';
 import { authService } from '../../src/services/auth.service';
 import { editionsService } from '../../src/services/editions.service';
+import { applicationsService } from '../../src/services/applications.service';
 import { reportsService } from '../../src/services/reports.service';
+import { selectionService } from '../../src/services/selection.service';
 import { ReportsWorkspace } from '../../src/features/reports/ReportsWorkspace';
 import type { AdminSessionData, MeProfile, PageantEdition } from '../../src/services/api/types';
 
@@ -196,7 +198,7 @@ describe('smart upgrade unit verification', () => {
     expect(window.sessionStorage.getItem(SELECTED_EDITION_STORAGE_KEY)).toBe('ed-test');
   });
 
-  it('ReportsWorkspace handles export jobs safely when requester fields are null or requestedById is omitted', async () => {
+  it('ReportsWorkspace renders direct report and import workflows', async () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     vi.spyOn(authService, 'getSession').mockResolvedValue(buildSessionFixture());
     vi.spyOn(authService, 'getMe').mockResolvedValue(buildMeFixture());
@@ -231,25 +233,11 @@ describe('smart upgrade unit verification', () => {
       stages: [],
       byFinalOutcome: {},
     });
-    vi.spyOn(reportsService, 'listExports').mockResolvedValue({
-      items: [
-        {
-          id: 'job-safe-1234',
-          eventId: 'ed-live-1',
-          requestedById: undefined as unknown as string,
-          exportType: 'APPLICATIONS_CSV',
-          state: 'COMPLETED',
-          expiresAt: null,
-          createdAt: '2027-01-02T00:00:00.000Z',
-          requester: {
-            id: 'u-1',
-            displayName: null,
-            staffEmail: null,
-          },
-        },
-      ],
+    vi.spyOn(applicationsService, 'listApplications').mockResolvedValue({
+      items: [],
       nextCursor: null,
     });
+    vi.spyOn(selectionService, 'listStages').mockResolvedValue([]);
 
     let authRef!: ReturnType<typeof useAuth>;
     function AuthBoot() {
@@ -275,7 +263,9 @@ describe('smart upgrade unit verification', () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText(/Requested by Organizer/i)).toBeInTheDocument();
+      expect(screen.getAllByText(/Reports & Data Management/i).length).toBeGreaterThan(0);
+      expect(screen.getByText(/Download contestant reports/i)).toBeInTheDocument();
+      expect(screen.getByText(/Import contestants/i)).toBeInTheDocument();
     });
   });
 });

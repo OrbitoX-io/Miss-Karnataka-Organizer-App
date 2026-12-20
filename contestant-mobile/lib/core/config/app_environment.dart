@@ -33,7 +33,7 @@ class AppEnvironment {
   //   • AppEnvName.staging     -> liveApiBaseUrl
   //   • AppEnvName.development -> localhost:3000 / 10.0.2.2:3000 (or `defaultCustomApiUrl`)
   // static const AppEnvName defaultEnvironment = AppEnvName.production;
-  static const AppEnvName defaultEnvironment = AppEnvName.development;
+  static const AppEnvName defaultEnvironment = AppEnvName.production;
   // Leave '' for the mode's default URL, or set e.g. `liveApiOrigin` to run dev mode against the live API.
   static const String defaultCustomApiUrl = '';
   static const bool defaultEnableFirebaseInDev = true;
