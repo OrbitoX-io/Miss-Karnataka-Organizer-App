@@ -209,6 +209,8 @@ describe('EditionsDirectory lavender redesign & shared components', () => {
     const dupButtons = screen.getAllByRole('button', { name: /Duplicate template/i });
     fireEvent.click(dupButtons[0]);
     expect(await screen.findByText('Create Pageant Edition')).toBeInTheDocument();
-    expect(screen.getByLabelText(/Edition title/i)).toHaveValue('Miss Karnataka 2028 (Next)');
+    expect(screen.getByRole('textbox', { name: /^Title/ })).toHaveValue(
+      'Miss Karnataka 2028 (Next)',
+    );
   }, 15000);
 });

@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { useAuth } from '../../providers/auth-provider';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -32,6 +33,7 @@ import {
 import { useEdition } from '../../providers/edition-provider';
 import { useToast } from '../../providers/toast-provider';
 import { PermissionGate } from '../../permissions/PermissionGate';
+import { getApiBaseUrl } from '../../services/api/api-client';
 import { titleholdersService } from '../../services/titleholders.service';
 import { getErrorMessage } from '../../services/api/error-handler';
 import type { WinnerRecord } from '../../services/api/types';
@@ -89,6 +91,18 @@ const OFFICIAL_LEGACY_TITLEHOLDERS = [
   },
 ] as const;
 
+const OFFICIAL_LEGACY_PORTRAIT_ASSETS: Readonly<Record<string, string>> = {
+  'Sarah Jane Dias': '3c043fb0-c804-46f7-8fbe-18af943fb449',
+  'Sini Shetty': 'd81d3a66-c393-4ccc-ab2c-7187e0f81699',
+  'Megan Edward': '578ded1e-4d39-43fd-a9af-0bd5a59d8f08',
+  'Apeksha Shetty': '7891c401-5bdb-47b9-924c-8eb932e9b27e',
+  'Khushi Ramesh Kalakeri': '90363d0b-cd98-4c6a-b772-18fa86870bdc',
+};
+
+function getOfficialLegacyPortraitAssetId(fullName: string): string | undefined {
+  return OFFICIAL_LEGACY_PORTRAIT_ASSETS[fullName];
+}
+
 function getWinnerYear(title: string, fallback?: string): string {
   return title.match(/\b(19|20)\d{2}\b/)?.[0] ?? fallback ?? '';
 }
@@ -138,6 +152,7 @@ function WinnerPortraitPreview({
   fullName,
   placement,
   validationState,
+  assetPublished = false,
   className = 'h-44',
 }: {
   eventId: string;
@@ -145,13 +160,30 @@ function WinnerPortraitPreview({
   fullName: string;
   placement: number;
   validationState?: 'QUARANTINED' | 'VALIDATING' | 'PASSED' | 'FAILED';
+  assetPublished?: boolean;
   className?: string;
 }) {
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
   const [loadError, setLoadError] = useState(false);
+  const legacyPortraitAssetId = getOfficialLegacyPortraitAssetId(fullName);
+  const resolvedAssetId = publicAssetId ?? legacyPortraitAssetId;
+  const usingLegacyPortrait = !publicAssetId && Boolean(legacyPortraitAssetId);
+  const publicMediaUrl =
+    (assetPublished || usingLegacyPortrait) && resolvedAssetId
+      ? `${getApiBaseUrl()}/public/media/${resolvedAssetId}/content`
+      : null;
 
   useEffect(() => {
-    if (!publicAssetId || (validationState && validationState !== 'PASSED')) {
+    if (assetPublished || usingLegacyPortrait) {
+      setLoadError(false);
+      setObjectUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return null;
+      });
+      return;
+    }
+
+    if (!resolvedAssetId || (validationState && validationState !== 'PASSED')) {
       setObjectUrl((prev) => {
         if (prev) URL.revokeObjectURL(prev);
         return null;
@@ -164,7 +196,7 @@ function WinnerPortraitPreview({
     setLoadError(false);
 
     titleholdersService
-      .getWinnerMediaPreview(eventId, publicAssetId)
+      .getWinnerMediaPreview(eventId, resolvedAssetId)
       .then(({ blob }) => {
         if (cancelled) return;
         localUrl = URL.createObjectURL(blob);
@@ -183,9 +215,10 @@ function WinnerPortraitPreview({
         URL.revokeObjectURL(localUrl);
       }
     };
-  }, [eventId, publicAssetId, validationState]);
+  }, [assetPublished, eventId, resolvedAssetId, usingLegacyPortrait, validationState]);
 
   const rankLabel = String(placement).padStart(2, '0');
+  const imageSrc = publicMediaUrl ?? objectUrl;
   const initials = fullName
     .trim()
     .split(/\s+/)
@@ -214,7 +247,7 @@ function WinnerPortraitPreview({
     );
   }
 
-  if (!publicAssetId || loadError || !objectUrl) {
+  if (!resolvedAssetId || loadError || !imageSrc) {
     return (
       <div
         className={`relative flex ${className} flex-col items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-[#2E2168] via-[#4C398F] to-[#7C5CFF] text-white`}
@@ -235,8 +268,9 @@ function WinnerPortraitPreview({
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={objectUrl}
+        src={imageSrc}
         alt={`${fullName} portrait`}
+        onError={() => setLoadError(true)}
         className="h-full w-full object-cover object-top"
       />
     </div>
@@ -245,14 +279,17 @@ function WinnerPortraitPreview({
 
 export function TitleholdersWorkspace() {
   const { selectedEdition, selectedEditionId } = useEdition();
+  const { hasCapability } = useAuth();
   const { notify } = useToast();
   const queryClient = useQueryClient();
+  const autoSeededEditionIds = useRef(new Set<string>());
 
   const [tab, setTab] = useState<'all' | 'published' | 'drafts' | 'missing_photo' | 'preview'>(
     'all',
   );
   const [search, setSearch] = useState('');
-  const [sortMode, setSortMode] = useState<SortMode>('placement');
+  const [sortMode, setSortMode] = useState<SortMode>('year_desc');
+  const [selectedLegacyWinnerName, setSelectedLegacyWinnerName] = useState('');
   const [activePreviewYearId, setActivePreviewYearId] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingWinner, setEditingWinner] = useState<WinnerRecord | null>(null);
@@ -323,6 +360,7 @@ export function TitleholdersWorkspace() {
     },
     onSuccess: async (saved) => {
       await invalidateWinners();
+      setSelectedLegacyWinnerName('');
       if (!editingWinner && addAnotherMode) {
         const nextPlacement = Math.max(
           saved.placement + 1,
@@ -678,6 +716,29 @@ export function TitleholdersWorkspace() {
       }),
   });
 
+  useEffect(() => {
+    const existingWinners = winnersQuery.data?.items;
+    if (
+      !selectedEditionId ||
+      !winnersQuery.isSuccess ||
+      !existingWinners ||
+      existingWinners.length > 0 ||
+      !hasCapability('CONTENT_MANAGE') ||
+      autoSeededEditionIds.current.has(selectedEditionId)
+    ) {
+      return;
+    }
+
+    autoSeededEditionIds.current.add(selectedEditionId);
+    seedLegacyMutation.mutate();
+  }, [
+    hasCapability,
+    seedLegacyMutation,
+    selectedEditionId,
+    winnersQuery.data?.items,
+    winnersQuery.isSuccess,
+  ]);
+
   const allWinners = winnersQuery.data?.items ?? [];
   const publishedWinners = useMemo(
     () => allWinners.filter((w) => w.published),
@@ -719,12 +780,13 @@ export function TitleholdersWorkspace() {
     () => Array.from(placementCounts.values()).some((c) => c > 1),
     [placementCounts],
   );
-  const missingOfficialCount = useMemo(() => {
+  const missingOfficialTitleholders = useMemo(() => {
     const existingNames = new Set(allWinners.map((w) => w.fullName.trim().toLowerCase()));
     return OFFICIAL_LEGACY_TITLEHOLDERS.filter(
       (entry) => !existingNames.has(entry.fullName.toLowerCase()),
-    ).length;
+    );
   }, [allWinners]);
+  const missingOfficialCount = missingOfficialTitleholders.length;
   const effectivePreviewWinnerId = useMemo(() => {
     if (
       activePreviewYearId &&
@@ -756,7 +818,10 @@ export function TitleholdersWorkspace() {
     const sorted = [...filtered];
     if (sortMode === 'year_desc') {
       sorted.sort(
-        (a, b) => Number(getWinnerYear(b.title) || 0) - Number(getWinnerYear(a.title) || 0),
+        (a, b) =>
+          Number(getWinnerYear(b.title) || 0) - Number(getWinnerYear(a.title) || 0) ||
+          b.placement - a.placement ||
+          b.createdAt.localeCompare(a.createdAt),
       );
     } else if (sortMode === 'year_asc') {
       sorted.sort(
@@ -832,6 +897,7 @@ export function TitleholdersWorkspace() {
 
   const openCreateModal = () => {
     setEditingWinner(null);
+    setSelectedLegacyWinnerName('');
     const nextPlacement =
       allWinners.length > 0 ? Math.max(...allWinners.map((w) => w.placement)) + 1 : 1;
     form.reset({
@@ -848,6 +914,7 @@ export function TitleholdersWorkspace() {
 
   const openEditModal = (w: WinnerRecord) => {
     setEditingWinner(w);
+    setSelectedLegacyWinnerName('');
     form.reset({
       title: w.title,
       fullName: w.fullName,
@@ -1199,7 +1266,7 @@ export function TitleholdersWorkspace() {
                       onClick={() => {
                         setSearch('');
                         setTab('all');
-                        setSortMode('placement');
+                        setSortMode('year_desc');
                       }}
                     >
                       Clear Filters
@@ -1226,7 +1293,7 @@ export function TitleholdersWorkspace() {
                       onClick={() => {
                         setTab('all');
                         setSearch('');
-                        setSortMode('placement');
+                        setSortMode('year_desc');
                       }}
                       className="font-bold text-[#7C5CFF] hover:underline"
                     >
@@ -1277,7 +1344,9 @@ export function TitleholdersWorkspace() {
                               </span>
                               {!w.photoAssetId && (
                                 <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF2F4] px-2 py-0.5 text-[9.5px] font-bold text-[#B5495B]">
-                                  No photo
+                                  {getOfficialLegacyPortraitAssetId(w.fullName)
+                                    ? 'Past portrait'
+                                    : 'No photo'}
                                 </span>
                               )}
                               {isPhotoHidden && (
@@ -1300,6 +1369,7 @@ export function TitleholdersWorkspace() {
                               fullName={w.fullName}
                               placement={w.placement}
                               validationState={w.photoAsset?.validationState}
+                              assetPublished={w.photoAsset?.published}
                               className="h-full w-full rounded-none border-0"
                             />
                             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#100A28]/90 via-transparent to-transparent" />
@@ -1573,6 +1643,7 @@ export function TitleholdersWorkspace() {
                               fullName={w.fullName}
                               placement={w.placement}
                               validationState={w.photoAsset?.validationState}
+                              assetPublished={w.photoAsset?.published}
                               className="h-full w-full rounded-none border-0"
                             />
                             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#100A28]/90 via-transparent to-transparent" />
@@ -1631,6 +1702,46 @@ export function TitleholdersWorkspace() {
             onSubmit={form.handleSubmit((values) => saveMutation.mutate(values))}
             className="space-y-4"
           >
+            {!editingWinner && (
+              <FormField
+                label="Add a previous titleholder"
+                hint={
+                  missingOfficialTitleholders.length > 0
+                    ? 'Choose a past titleholder not yet in this edition to prefill the form. Review the details before adding.'
+                    : 'All official past titleholders are already in this edition.'
+                }
+              >
+                <SelectField
+                  value={selectedLegacyWinnerName}
+                  disabled={missingOfficialTitleholders.length === 0}
+                  onChange={(event) => {
+                    const fullName = event.target.value;
+                    setSelectedLegacyWinnerName(fullName);
+                    const previousWinner = missingOfficialTitleholders.find(
+                      (winner) => winner.fullName === fullName,
+                    );
+                    if (previousWinner) {
+                      form.reset({
+                        ...previousWinner,
+                        bio: previousWinner.bio,
+                      });
+                    }
+                  }}
+                >
+                  <option value="">
+                    {missingOfficialTitleholders.length > 0
+                      ? 'Choose a past titleholder…'
+                      : 'All official titleholders added'}
+                  </option>
+                  {missingOfficialTitleholders.map((winner) => (
+                    <option key={winner.fullName} value={winner.fullName}>
+                      {winner.fullName} · {getWinnerYear(winner.title)}
+                    </option>
+                  ))}
+                </SelectField>
+              </FormField>
+            )}
+
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="sm:col-span-2">
                 <FormField label="Full Name *" error={form.formState.errors.fullName?.message}>
@@ -1791,6 +1902,7 @@ export function TitleholdersWorkspace() {
                   fullName={watchName || 'Titleholder'}
                   placement={watchPlacement}
                   validationState={editingWinner?.photoAsset?.validationState}
+                  assetPublished={editingWinner?.photoAsset?.published}
                   className="h-full w-full rounded-none border-0"
                 />
               )}
@@ -1856,6 +1968,7 @@ export function TitleholdersWorkspace() {
                   fullName={photoTarget.fullName}
                   placement={photoTarget.placement}
                   validationState={photoTarget.photoAsset?.validationState}
+                  assetPublished={photoTarget.photoAsset?.published}
                   className="h-36"
                 />
               </div>

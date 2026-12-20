@@ -31,16 +31,16 @@ describe('edition creation media', () => {
     await renderWorkspace(<EditionsDirectory />);
     fireEvent.click(await screen.findByRole('button', { name: /Create Edition/i }));
 
-    fireEvent.change(screen.getByLabelText(/Edition title/i), {
+    fireEvent.change(screen.getByRole('textbox', { name: /^Title/ }), {
       target: { value: 'Miss Karnataka 2030' },
     });
     fireEvent.change(screen.getByLabelText(/Edition label/i), {
       target: { value: '2030 Edition' },
     });
-    fireEvent.change(screen.getByLabelText(/Public URL slug/i), {
+    fireEvent.change(screen.getByLabelText(/Public Slug/i), {
       target: { value: 'miss-karnataka-2030' },
     });
-    fireEvent.drop(screen.getByRole('region', { name: 'Edition logo image' }), {
+    fireEvent.drop(screen.getByRole('region', { name: 'Logo image' }), {
       dataTransfer: { files: [new File(['logo'], 'logo.png', { type: 'image/png' })] },
     });
 

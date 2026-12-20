@@ -8,7 +8,7 @@ plugins {
 }
 
 android {
-    namespace = "in.misskarnataka.miss_karnataka_contestant"
+    namespace = "com.htcl.feminamissindiakarnataka"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -20,7 +20,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "in.misskarnataka.miss_karnataka_contestant"
+        applicationId = "com.htcl.feminamissindiakarnataka"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

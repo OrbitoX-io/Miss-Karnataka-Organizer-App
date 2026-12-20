@@ -79,7 +79,6 @@ interface JourneyStep {
   title: string;
   detail: string;
   status: StepStatus;
-  targetTab?: ProfileTab;
 }
 
 /** Derives sequential contestant journey steps from authoritative backend state. */
@@ -132,14 +131,12 @@ function getApplicationJourney(
       detail: eligibilityDone ? 'Passed' : humanizeEnum(app.eligibilityState),
       done: eligibilityDone,
       attention: eligibilityAttention,
-      targetTab: 'overview',
     },
     {
       stepNumber: 2,
       title: 'Profile & Districts',
       detail: profileDone ? 'Personal details saved' : 'Incomplete details',
       done: profileDone,
-      targetTab: 'connections',
     },
     {
       stepNumber: 3,
@@ -148,7 +145,6 @@ function getApplicationJourney(
         approvedPortfolioCount === 4 ? '4/4 approved' : `${uploadedPortfolioCount}/4 uploaded`,
       done: portfolioDone,
       attention: portfolioAttention,
-      targetTab: 'portfolio',
     },
     {
       stepNumber: 4,
@@ -164,7 +160,6 @@ function getApplicationJourney(
               : 'Not Started',
       done: idDone,
       attention: idAttention,
-      targetTab: 'assignments',
     },
     {
       stepNumber: 5,
@@ -178,7 +173,6 @@ function getApplicationJourney(
           : humanizeEnum(app.applicationState),
       done: submittedDone,
       attention: withdrawn,
-      targetTab: 'overview',
     },
     {
       stepNumber: 6,
@@ -191,7 +185,6 @@ function getApplicationJourney(
             : humanizeEnum(app.reviewState),
       done: selectionDone,
       attention: app.reviewState === 'NOT_APPROVED' || app.reviewState === 'ACTION_REQUIRED',
-      targetTab: 'history',
     },
   ];
 
@@ -202,7 +195,6 @@ function getApplicationJourney(
     stepNumber: s.stepNumber,
     title: s.title,
     detail: s.detail,
-    targetTab: s.targetTab,
     status: s.attention
       ? 'attention'
       : s.done
@@ -720,10 +712,10 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
             </div>
           </PanelCard>
 
-          {/* Application Progress Tracker (6 lifecycle steps) */}
+          {/* Application progress summary; section navigation lives in the tabs below. */}
           {journey && (
             <PanelCard
-              title="Application Progress Tracker"
+              title="Application Progress"
               subtitle={`Current step: Step ${journey.currentStep.stepNumber} of ${journey.steps.length} — ${journey.currentStep.title} (${journey.currentStep.detail})`}
               action={
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EFE8F6] px-3 py-1 text-[11px] font-semibold text-[#5E3E82]">
@@ -731,27 +723,29 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
                 </span>
               }
             >
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-6">
+              <div
+                role="list"
+                aria-label="Application progress steps"
+                className="flex gap-2.5 overflow-x-auto pb-1 md:grid md:grid-cols-3 md:overflow-visible md:pb-0 lg:grid-cols-6"
+              >
                 {journey.steps.map((step) => {
                   const isDone = step.status === 'done';
                   const isCurrent = step.status === 'current';
                   const isAttention = step.status === 'attention';
 
                   return (
-                    <button
+                    <div
                       key={step.stepNumber}
-                      type="button"
-                      onClick={() => {
-                        if (step.targetTab) setTab(step.targetTab);
-                      }}
-                      className={`flex flex-col items-start gap-1.5 rounded-xl border p-3 text-left transition-colors ${
+                      role="listitem"
+                      aria-current={isCurrent ? 'step' : undefined}
+                      className={`flex min-w-[145px] shrink-0 flex-col items-start gap-1.5 rounded-xl border p-3 md:min-w-0 ${
                         isCurrent
                           ? 'border-[#7955A5] bg-[#FAF6FE] ring-1 ring-[#7955A5]/30'
                           : isDone
-                            ? 'border-[#C9E4D8] bg-[#F5FBF8] hover:border-[#9FD0BA]'
+                            ? 'border-[#C9E4D8] bg-[#F5FBF8]'
                             : isAttention
-                              ? 'border-[#E9C2C2] bg-[#FDF5F5] hover:border-[#D99B9B]'
-                              : 'border-[var(--line)] bg-[#FCFAFC] hover:bg-[#F7F3F9]'
+                              ? 'border-[#E9C2C2] bg-[#FDF5F5]'
+                              : 'border-[var(--line)] bg-[#FCFAFC]'
                       }`}
                     >
                       <div className="flex w-full items-center justify-between gap-1.5">
@@ -790,7 +784,7 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
                       <p className="m-0 text-[11px] leading-snug text-[var(--muted)]">
                         {step.detail}
                       </p>
-                    </button>
+                    </div>
                   );
                 })}
               </div>
@@ -798,31 +792,37 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
           )}
 
           {/* Structured 5-Tab Workspace */}
-          <div role="tablist" className="flex flex-wrap gap-2 border-b border-[var(--line)] pb-3">
-            {(
-              [
-                ['overview', 'Personal Overview'],
-                ['connections', 'Karnataka Connections'],
-                ['portfolio', `Portfolio (${approvedPortfolioCount}/4 Approved)`],
-                ['assignments', 'KYC & Assignments'],
-                ['history', `Review & Decision History (${unifiedHistory.length})`],
-              ] as Array<[ProfileTab, string]>
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={tab === key}
-                onClick={() => setTab(key)}
-                className={`rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
-                  tab === key
-                    ? 'bg-[#28192F] text-[#FFF7E8]'
-                    : 'border border-[var(--line)] bg-white text-[#5E4A68] hover:bg-[#FAF7FB]'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
+          <div className="-mx-1 overflow-x-auto px-1 pb-1">
+            <div
+              role="tablist"
+              aria-label="Contestant detail sections"
+              className="flex w-max min-w-full flex-nowrap gap-2 border-b border-[var(--line)] pb-3"
+            >
+              {(
+                [
+                  ['overview', 'Personal Overview'],
+                  ['connections', 'Karnataka Connections'],
+                  ['portfolio', `Portfolio (${approvedPortfolioCount}/4 Approved)`],
+                  ['assignments', 'KYC & Assignments'],
+                  ['history', `Review & Decision History (${unifiedHistory.length})`],
+                ] as Array<[ProfileTab, string]>
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === key}
+                  onClick={() => setTab(key)}
+                  className={`shrink-0 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
+                    tab === key
+                      ? 'bg-[#28192F] text-[#FFF7E8]'
+                      : 'border border-[var(--line)] bg-white text-[#5E4A68] hover:bg-[#FAF7FB]'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
 
           {/* TAB 1: Personal Overview + Server-Authoritative Verification Readiness */}

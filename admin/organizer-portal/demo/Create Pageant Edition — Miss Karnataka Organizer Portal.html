@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Create Pageant Edition — Miss Karnataka Organizer Portal</title>
+    <style>
+        :root {
+            --ink: #211a2b;
+            --ink-soft: #3a2f4d;
+            --muted: #6f5f8a;
+            --muted-light: #9b8db5;
+            --line: #e8e3f2;
+            --line-strong: #d6cfe6;
+            --surface: #ffffff;
+            --surface-alt: #faf9fd;
+            --primary: #5b2a86;
+            --primary-dark: #47206a;
+            --primary-soft: #f2ecfa;
+            --gold: #c9a227;
+            --gold-soft: #fdf6e3;
+            --danger: #c0392b;
+            --danger-soft: #fdecea;
+            --success: #1e8e5a;
+            --success-soft: #e8f7ef;
+            --radius-lg: 16px;
+            --radius-md: 11px;
+            --radius-sm: 8px;
+            --shadow-modal: 0 32px 80px -12px rgba(33, 26, 43, 0.45), 0 8px 24px -8px rgba(33, 26, 43, 0.25);
+            --shadow-card: 0 2px 10px rgba(33, 26, 43, 0.06);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            color: var(--ink);
+            background: #f4f1f9;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ---------- Mock dashboard behind the modal ---------- */
+        .mock-page {
+            min-height: 100vh;
+            padding: 28px 32px;
+            filter: blur(1.5px);
+            opacity: 0.75;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        .mock-topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 28px;
+        }
+
+        .mock-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .mock-logo {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--primary), #8a4fc4);
+            display: grid;
+            place-items: center;
+            color: #fff;
+            font-weight: 800;
+            font-size: 15px;
+        }
+
+        .mock-brand h1 {
+            font-size: 16px;
+            margin: 0;
+            font-weight: 700;
+        }
+
+        .mock-brand p {
+            margin: 2px 0 0;
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .mock-btn {
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            padding: 11px 18px;
+            border-radius: var(--radius-md);
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        .mock-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 18px;
+        }
+
+        .mock-card {
+            background: #fff;
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: var(--shadow-card);
+        }
+
+        .mock-card-img {
+            height: 130px;
+            background: linear-gradient(135deg, #d9c9ef, #b79be0);
+        }
+
+        .mock-card-body {
+            padding: 14px 16px 18px;
+        }
+
+        .mock-card-body h3 {
+            margin: 0 0 4px;
+            font-size: 14px;
+        }
+
+        .mock-card-body p {
+            margin: 0;
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        /* ---------- Backdrop ---------- */
+        .backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(24, 18, 33, 0.55);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            padding: 32px 20px;
+            overflow-y: auto;
+            z-index: 50;
+            animation: backdropIn 0.22s ease both;
+        }
+
+        @keyframes backdropIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        /* ---------- Modal ---------- */
+        .modal {
+            width: 100%;
+            max-width: 980px;
+            background: var(--surface);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-modal);
+            animation: modalIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+            overflow: hidden;
+        }
+
+        @keyframes modalIn {
+            from {
+                opacity: 0;
+                transform: translateY(16px) scale(0.985);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* ---------- Modal header ---------- */
+        .modal-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 20px;
+            padding: 26px 30px 20px;
+            border-bottom: 1px solid var(--line);
+            background: linear-gradient(180deg, #fdfcff 0%, #ffffff 100%);
+        }
+
+        .modal-header-left {
+            display: flex;
+            gap: 16px;
+            align-items: flex-start;
+        }
+
+        .header-badge {
+            width: 46px;
+            height: 46px;
+            border-radius: 13px;
+            background: linear-gradient(135deg, var(--primary), #8a4fc4);
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+            color: #fff;
+            box-shadow: 0 6px 16px -4px rgba(91, 42, 134, 0.5);
+        }
+
+        .header-badge svg {
+            width: 22px;
+            height: 22px;
+        }
+
+        .modal-title {
+            margin: 0;
+            font-size: 19px;
+            font-weight: 800;
+            letter-spacing: -0.2px;
+            color: var(--ink);
+        }
+
+        .modal-subtitle {
+            margin: 6px 0 0;
+            font-size: 13px;
+            line-height: 1.5;
+            color: var(--muted);
+            max-width: 520px;
+        }
+
+        .close-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            border: 1px solid var(--line);
+            background: #fff;
+            color: var(--muted);
+            cursor: pointer;
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+            transition: all 0.15s ease;
+        }
+
+        .close-btn:hover {
+            background: var(--danger-soft);
+            border-color: #f2c7c2;
+            color: var(--danger);
+        }
+
+        .close-btn svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        /* ---------- Modal body ---------- */
+        .modal-body {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 340px;
+            gap: 0;
+        }
+
+        .form-column {
+            padding: 26px 30px 30px;
+            min-width: 0;
+        }
+
+        .artwork-column {
+            padding: 26px 26px 30px;
+            background: var(--surface-alt);
+            border-left: 1px solid var(--line);
+        }
+
+        /* ---------- Section headings ---------- */
+        .section-eyebrow {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.09em;
+            text-transform: uppercase;
+            color: var(--muted-light);
+            margin: 0 0 16px;
+        }
+
+        .section-eyebrow::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: var(--line);
+        }
+
+        .artwork-column .section-eyebrow::after {
+            background: var(--line-strong);
+        }
+
+        /* ---------- Form fields ---------- */
+        .field {
+            margin-bottom: 18px;
+        }
+
+        .field:last-child {
+            margin-bottom: 0;
+        }
+
+        .field-label-row {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 7px;
+        }
+
+        .field-label {
+            font-size: 12.5px;
+            font-weight: 650;
+            color: var(--ink-soft);
+        }
+
+        .field-optional {
+            font-size: 11px;
+            color: var(--muted-light);
+            font-weight: 500;
+        }
+
+        .input,
+        .textarea,
+        .select {
+            width: 100%;
+            border: 1px solid var(--line-strong);
+            background: #fff;
+            border-radius: var(--radius-md);
+            padding: 11px 13px;
+            font-size: 13.5px;
+            font-family: inherit;
+            color: var(--ink);
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+            outline: none;
+        }
+
+        .input::placeholder,
+        .textarea::placeholder {
+            color: #b3a8c7;
+        }
+
+        .input:focus,
+        .textarea:focus,
+        .select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(91, 42, 134, 0.13);
+        }
+
+        .textarea {
+            resize: vertical;
+            min-height: 84px;
+            line-height: 1.55;
+        }
+
+        .input-affix {
+            position: relative;
+        }
+
+        .input-affix .input {
+            padding-left: 38px;
+        }
+
+        .input-affix .affix {
+            position: absolute;
+            left: 13px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--muted-light);
+            font-size: 13px;
+            pointer-events: none;
+        }
+
+        .field-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        .field-hint {
+            margin-top: 6px;
+            font-size: 11.5px;
+            color: var(--muted-light);
+        }
+
+        .field-error {
+            margin-top: 6px;
+            font-size: 11.5px;
+            color: var(--danger);
+            display: none;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .field.invalid .input,
+        .field.invalid .textarea {
+            border-color: var(--danger);
+        }
+
+        .field.invalid .field-error {
+            display: flex;
+        }
+
+        /* ---------- Media upload field ---------- */
+        .media-field {
+            margin-bottom: 18px;
+        }
+
+        .media-field:last-child {
+            margin-bottom: 0;
+        }
+
+        .media-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 7px;
+        }
+
+        .media-label {
+            font-size: 12.5px;
+            font-weight: 650;
+            color: var(--ink-soft);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .media-label .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--gold);
+        }
+
+        .media-hint {
+            font-size: 10.5px;
+            color: var(--muted-light);
+            text-align: right;
+            line-height: 1.3;
+        }
+
+        .dropzone {
+            position: relative;
+            border: 1.5px dashed var(--line-strong);
+            border-radius: var(--radius-md);
+            background: #fff;
+            cursor: pointer;
+            transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+            overflow: hidden;
+        }
+
+        .dropzone:hover {
+            border-color: var(--primary);
+            background: #fcfaff;
+        }
+
+        .dropzone.dragover {
+            border-color: var(--primary);
+            background: var(--primary-soft);
+            transform: scale(1.01);
+        }
+
+        .dropzone:focus-visible {
+            outline: 3px solid rgba(91, 42, 134, 0.25);
+            outline-offset: 1px;
+        }
+
+        .dz-empty {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            padding: 20px 12px;
+            text-align: center;
+        }
+
+        .dz-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: var(--primary-soft);
+            display: grid;
+            place-items: center;
+            color: var(--primary);
+            margin-bottom: 3px;
+        }
+
+        .dz-icon svg {
+            width: 17px;
+            height: 17px;
+        }
+
+        .dz-empty p {
+            margin: 0;
+            font-size: 12.5px;
+            color: var(--muted);
+            font-weight: 500;
+        }
+
+        .dz-empty p span {
+            color: var(--primary);
+            font-weight: 700;
+            text-decoration: underline;
+            text-underline-offset: 2px;
+        }
+
+        .dz-empty small {
+            font-size: 10.5px;
+            color: var(--muted-light);
+        }
+
+        .dz-preview {
+            display: none;
+            position: relative;
+        }
+
+        .dz-preview img {
+            display: block;
+            width: 100%;
+            height: 110px;
+            object-fit: cover;
+            background: #f0ecf7;
+        }
+
+        .dz-preview.tall img {
+            height: 140px;
+        }
+
+        .dz-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(33, 26, 43, 0) 40%, rgba(33, 26, 43, 0.72) 100%);
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            padding: 8px 9px;
+            gap: 8px;
+        }
+
+        .dz-filename {
+            color: #fff;
+            font-size: 10.5px;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 150px;
+        }
+
+        .dz-status {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 3px 7px;
+            border-radius: 20px;
+            background: var(--success-soft);
+            color: var(--success);
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+        }
+
+        .dz-status svg {
+            width: 10px;
+            height: 10px;
+        }
+
+        .dz-remove {
+            position: absolute;
+            top: 7px;
+            right: 7px;
+            width: 24px;
+            height: 24px;
+            border-radius: 7px;
+            border: none;
+            background: rgba(33, 26, 43, 0.72);
+            color: #fff;
+            cursor: pointer;
+            display: grid;
+            place-items: center;
+            backdrop-filter: blur(4px);
+            transition: background 0.15s ease;
+        }
+
+        .dz-remove:hover {
+            background: var(--danger);
+        }
+
+        .dz-remove svg {
+            width: 12px;
+            height: 12px;
+        }
+
+        .media-field.has-file .dz-empty {
+            display: none;
+        }
+
+        .media-field.has-file .dz-preview {
+            display: block;
+        }
+
+        .media-field.has-file .dropzone {
+            border-style: solid;
+            border-color: var(--line);
+        }
+
+        .media-field.error .dropzone {
+            border-color: var(--danger);
+            background: var(--danger-soft);
+        }
+
+        .media-error {
+            display: none;
+            margin-top: 6px;
+            font-size: 11px;
+            color: var(--danger);
+            align-items: center;
+            gap: 5px;
+        }
+
+        .media-field.error .media-error {
+            display: flex;
+        }
+
+        /* ---------- Footer ---------- */
+        .modal-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 18px 30px;
+            border-top: 1px solid var(--line);
+            background: #fdfcff;
+            flex-wrap: wrap;
+        }
+
+        .footer-note {
+            font-size: 11.5px;
+            color: var(--muted-light);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .footer-note svg {
+            width: 13px;
+            height: 13px;
+            flex-shrink: 0;
+        }
+
+        .footer-actions {
+            display: flex;
+            gap: 10px;
+            margin-left: auto;
+        }
+
+        .btn {
+            border-radius: var(--radius-md);
+            font-family: inherit;
+            font-size: 13.5px;
+            font-weight: 650;
+            padding: 11px 20px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            border: 1px solid transparent;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-secondary {
+            background: #fff;
+            border-color: var(--line-strong);
+            color: var(--ink-soft);
+        }
+
+        .btn-secondary:hover {
+            background: var(--surface-alt);
+            border-color: var(--muted-light);
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: #fff;
+            box-shadow: 0 6px 16px -4px rgba(91, 42, 134, 0.45);
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            box-shadow: 0 8px 20px -4px rgba(91, 42, 134, 0.55);
+            transform: translateY(-1px);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn svg {
+            width: 15px;
+            height: 15px;
+        }
+
+        /* ---------- Toast ---------- */
+        .toast-wrap {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .toast {
+            background: var(--ink);
+            color: #fff;
+            font-size: 13px;
+            font-weight: 550;
+            padding: 12px 18px;
+            border-radius: var(--radius-md);
+            box-shadow: 0 12px 30px -8px rgba(33, 26, 43, 0.5);
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            animation: toastIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+
+        .toast svg {
+            width: 15px;
+            height: 15px;
+            flex-shrink: 0;
+        }
+
+        .toast.success svg {
+            color: #5fe0a0;
+        }
+
+        .toast.error svg {
+            color: #ff8a7a;
+        }
+
+        @keyframes toastIn {
+            from {
+                opacity: 0;
+                transform: translateY(12px) scale(0.96);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* ---------- Responsive ---------- */
+        @media (max-width: 860px) {
+            .modal-body {
+                grid-template-columns: 1fr;
+            }
+
+            .artwork-column {
+                border-left: none;
+                border-top: 1px solid var(--line);
+            }
+
+            .modal-header {
+                padding: 22px 20px 18px;
+            }
+
+            .form-column,
+            .artwork-column {
+                padding: 22px 20px 26px;
+            }
+
+            .modal-footer {
+                padding: 16px 20px;
+            }
+        }
+
+        @media (max-width: 520px) {
+            .backdrop {
+                padding: 14px 10px;
+            }
+
+            .field-row {
+                grid-template-columns: 1fr;
+            }
+
+            .modal-subtitle {
+                font-size: 12.5px;
+            }
+
+            .footer-actions {
+                width: 100%;
+            }
+
+            .btn {
+                flex: 1;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ============ MOCK DASHBOARD (background) ============ -->
+    <div class="mock-page" aria-hidden="true">
+        <div class="mock-topbar">
+            <div class="mock-brand">
+                <div class="mock-logo">MK</div>
+                <div>
+                    <h1>Editions</h1>
+                    <p>Miss Karnataka Organizer Portal</p>
+                </div>
+            </div>
+            <button class="mock-btn">+ Create Edition</button>
+        </div>
+        <div class="mock-grid">
+            <div class="mock-card">
+                <div class="mock-card-img"></div>
+                <div class="mock-card-body">
+                    <h3>Miss Karnataka 2026</h3>
+                    <p>Active · Registrations open</p>
+                </div>
+            </div>
+            <div class="mock-card">
+                <div class="mock-card-img"></div>
+                <div class="mock-card-body">
+                    <h3>Miss Karnataka 2025</h3>
+                    <p>Completed · 24 finalists</p>
+                </div>
+            </div>
+            <div class="mock-card">
+                <div class="mock-card-img"></div>
+                <div class="mock-card-body">
+                    <h3>Miss Karnataka 2024</h3>
+                    <p>Completed · 18 finalists</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ MODAL BACKDROP ============ -->
+    <div class="backdrop" id="backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal" id="modal">
+
+            <!-- Header -->
+            <div class="modal-header">
+                <div class="modal-header-left">
+                    <div class="header-badge" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 2l2.9 6.2 6.8.9-5 4.7 1.3 6.7L12 17.3 6 20.5l1.3-6.7-5-4.7 6.8-.9L12 2z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="modal-title" id="modalTitle">Create Pageant Edition</h2>
+                        <p class="modal-subtitle">
+                            A new chapter. Create an edition with its own story — add the details and official
+                            artwork that will introduce this year's Miss Karnataka journey.
+                        </p>
+                    </div>
+                </div>
+                <button class="close-btn" id="closeBtn" aria-label="Close modal">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round">
+                        <path d="M18 6L6 18M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Body -->
+            <div class="modal-body">
+
+                <!-- LEFT: Form -->
+                <div class="form-column">
+                    <p class="section-eyebrow">Edition Details</p>
+
+                    <div class="field" id="f-title">
+                        <div class="field-label-row">
+                            <label class="field-label" for="title">Title</label>
+                            <span class="field-optional">Required</span>
+                        </div>
+                        <input class="input" id="title" type="text" placeholder="Miss Karnataka 2027"
+                            autocomplete="off" />
+                        <div class="field-error">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="12"
+                                height="12">
+                                <circle cx="12" cy="12" r="10" />
+                                <path d="M12 8v4M12 16h.01" />
+                            </svg>
+                            <span>Please enter a title for this edition.</span>
+                        </div>
+                    </div>
+
+                    <div class="field-row">
+                        <div class="field" id="f-label">
+                            <div class="field-label-row">
+                                <label class="field-label" for="editionLabel">Edition Label</label>
+                            </div>
+                            <input class="input" id="editionLabel" type="text" placeholder="2027" autocomplete="off" />
+                            <div class="field-error">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="12"
+                                    height="12">
+                                    <circle cx="12" cy="12" r="10" />
+                                    <path d="M12 8v4M12 16h.01" />
+                                </svg>
+                                <span>Edition label is required.</span>
+                            </div>
+                        </div>
+
+                        <div class="field" id="f-slug">
+                            <div class="field-label-row">
+                                <label class="field-label" for="publicSlug">Public Slug</label>
+                            </div>
+                            <div class="input-affix">
+                                <span class="affix">/</span>
+                                <input class="input" id="publicSlug" type="text" placeholder="miss-karnataka-2027"
+                                    autocomplete="off" />
+                            </div>
+                            <div class="field-hint">Used in the public URL. Lowercase &amp; hyphens only.</div>
+                            <div class="field-error">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="12"
+                                    height="12">
+                                    <circle cx="12" cy="12" r="10" />
+                                    <path d="M12 8v4M12 16h.01" />
+                                </svg>
+                                <span>Slug must be lowercase letters, numbers and hyphens.</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="field-row">
+                        <div class="field">
+                            <div class="field-label-row">
+                                <label class="field-label" for="opens">Registration Opens</label>
+                            </div>
+                            <input class="input" id="opens" type="datetime-local" />
+                        </div>
+                        <div class="field">
+                            <div class="field-label-row">
+                                <label class="field-label" for="closes">Registration Closes</label>
+                            </div>
+                            <input class="input" id="closes" type="datetime-local" />
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <div class="field-label-row">
+                            <label class="field-label" for="description">Description</label>
+                            <span class="field-optional">Optional</span>
+                        </div>
+                        <textarea class="textarea" id="description"
+                            placeholder="Share the vision for this edition — the theme, the journey, what makes this year special..."></textarea>
+                        <div class="field-hint">A short paragraph shown on the public edition page.</div>
+                    </div>
+                </div>
+
+                <!-- RIGHT: Artwork -->
+                <div class="artwork-column">
+                    <p class="section-eyebrow">Official Artwork</p>
+
+                    <!-- Logo -->
+                    <div class="media-field" data-slot="logo">
+                        <div class="media-head">
+                            <span class="media-label"><span class="dot"></span>Logo</span>
+                            <span class="media-hint">Square · min 512×512px</span>
+                        </div>
+                        <div class="dropzone" tabindex="0" role="button" aria-label="Upload logo image">
+                            <input type="file" accept="image/jpeg,image/png" hidden />
+                            <div class="dz-empty">
+                                <div class="dz-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                        stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+                                        <path d="M17 8l-5-5-5 5" />
+                                        <path d="M12 3v12" />
+                                    </svg>
+                                </div>
+                                <p>Drag &amp; drop or <span>browse</span></p>
+                                <small>JPEG or PNG · max 10 MB</small>
+                            </div>
+                            <div class="dz-preview">
+                                <img alt="Logo preview" />
+                                <button class="dz-remove" aria-label="Remove logo">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                                        stroke-linecap="round">
+                                        <path d="M18 6L6 18M6 6l12 12" />
+                                    </svg>
+                                </button>
+                                <div class="dz-overlay">
+                                    <span class="dz-filename"></span>
+                                    <span class="dz-status">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+                                            stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M20 6L9 17l-5-5" />
+                                        </svg>
+                                        Ready
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="media-error">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="11"
+                                height="11">
+                                <circle cx="12" cy="12" r="10" />
+                                <path d="M12 8v4M12 16h.01" />
+                            </svg>
+                            <span class="media-error-text"></span>
+                        </div>
+                    </div>
+
+                    <!-- Cover -->
+                    <div class="media-field" data-slot="cover">
+                        <div class="media-head">
+                            <span class="media-label"><span class="dot"></span>Cover Image</span>
+                            <span class="media-hint">16:9 · 1920×1080px</span>
+                        </div>
+                        <div class="dropzone" tabindex="0" role="button" aria-label="Upload cover image">
+                            <input type="file" accept="image/jpeg,image/png" hidden />
+                            <div class="dz-empty">
+                                <div class="dz-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                        stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+                                        <path d="M17 8l-5-5-5 5" />
+                                        <path d="M12 3v12" />
+                                    </svg>
+                                </div>
+                                <p>Drag &amp; drop or <span>browse</span></p>
+                                <small>JPEG or PNG · max 10 MB</small>
+                            </div>
+                            <div class="dz-preview">
+                                <img alt="Cover preview" />
+                                <button class="dz-remove" aria-label="Remove cover image">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                                        stroke-linecap="round">
+                                        <path d="M18 6L6 18M6 6l12 12" />
+                                    </svg>
+                                </button>
+                                <div class="dz-overlay">
+                                    <span class="dz-filename"></span>
+                                    <span class="dz-status">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+                                            stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M20 6L9 17l-5-5" />
+                                        </svg>
+                                        Ready
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="media-error">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="11"
+                                height="11">
+                                <circle cx="12" cy="12" r="10" />
+                                <path d="M12 8v4M12 16h.01" />
+                            </svg>
+                            <span class="media-error-text"></span>
+                        </div>
+                    </div>
+
+                    <!-- Hero -->
+                    <div class="media-field" data-slot="hero">
+                        <div class="media-head">
+                            <span class="media-label"><span class="dot"></span>Hero Banner</span>
+                            <span class="media-hint">Wide · 2560×1440px</span>
+                        </div>
+                        <div class="dropzone" tabindex="0" role="button" aria-label="Upload hero banner image">
+                            <input type="file" accept="image/jpeg,image/png" hidden />
+                            <div class="dz-empty">
+                                <div class="dz-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                        stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+                                        <path d="M17 8l-5-5-5 5" />
+                                        <path d="M12 3v12" />
+                                    </svg>
+                                </div>
+                                <p>Drag &amp; drop or <span>browse</span></p>
+                                <small>JPEG or PNG · max 10 MB</small>
+                            </div>
+                            <div class="dz-preview tall">
+                                <img alt="Hero banner preview" />
+                                <button class="dz-remove" aria-label="Remove hero banner">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                                        stroke-linecap="round">
+                                        <path d="M18 6L6 18M6 6l12 12" />
+                                    </svg>
+                                </button>
+                                <div class="dz-overlay">
+                                    <span class="dz-filename"></span>
+                                    <span class="dz-status">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+                                            stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M20 6L9 17l-5-5" />
+                                        </svg>
+                                        Ready
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="media-error">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="11"
+                                height="11">
+                                <circle cx="12" cy="12" r="10" />
+                                <path d="M12 8v4M12 16h.01" />
+                            </svg>
+                            <span class="media-error-text"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="modal-footer">
+                <span class="footer-note">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10" />
+                        <path d="M12 16v-4M12 8h.01" />
+                    </svg>
+                    You can edit all details after creating the edition.
+                </span>
+                <div class="footer-actions">
+                    <button class="btn btn-secondary" id="cancelBtn" type="button">Cancel</button>
+                    <button class="btn btn-primary" id="createBtn" type="button">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 5v14M5 12h14" />
+                        </svg>
+                        Create Edition
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Toasts -->
+    <div class="toast-wrap" id="toastWrap"></div>
+
+    <script>
+        (function () {
+            "use strict";
+
+            const MAX_BYTES = 10 * 1024 * 1024; // 10 MB
+            const ALLOWED = ["image/jpeg", "image/png"];
+
+            const backdrop = document.getElementById("backdrop");
+            const closeBtn = document.getElementById("closeBtn");
+            const cancelBtn = document.getElementById("cancelBtn");
+            const createBtn = document.getElementById("createBtn");
+            const toastWrap = document.getElementById("toastWrap");
+
+            /* ---------------- Toast helper ---------------- */
+            function toast(message, type) {
+                const el = document.createElement("div");
+                el.className = "toast " + (type || "success");
+                const icon = type === "error"
+                    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>'
+                    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+                el.innerHTML = icon + "<span>" + message + "</span>";
+                toastWrap.appendChild(el);
+                setTimeout(function () {
+                    el.style.transition = "opacity .25s ease, transform .25s ease";
+                    el.style.opacity = "0";
+                    el.style.transform = "translateY(8px)";
+                    setTimeout(function () { el.remove(); }, 260);
+                }, 2600);
+            }
+
+            /* ---------------- Media upload fields ---------------- */
+            const mediaFields = document.querySelectorAll(".media-field");
+
+            mediaFields.forEach(function (field) {
+                const slot = field.dataset.slot;
+                const dropzone = field.querySelector(".dropzone");
+                const input = field.querySelector('input[type="file"]');
+                const previewImg = field.querySelector(".dz-preview img");
+                const filenameEl = field.querySelector(".dz-filename");
+                const removeBtn = field.querySelector(".dz-remove");
+                const errorText = field.querySelector(".media-error-text");
+
+                let objectUrl = null;
+
+                function clearError() {
+                    field.classList.remove("error");
+                    errorText.textContent = "";
+                }
+
+                function setError(msg) {
+                    field.classList.add("error");
+                    errorText.textContent = msg;
+                }
+
+                function openPicker() {
+                    input.click();
+                }
+
+                function handleFile(file) {
+                    clearError();
+                    if (!file) return;
+
+                    if (ALLOWED.indexOf(file.type) === -1) {
+                        setError("Only JPEG or PNG images are allowed.");
+                        toast("Unsupported file type — use JPEG or PNG.", "error");
+                        return;
+                    }
+                    if (file.size > MAX_BYTES) {
+                        setError("Image is too large. Maximum size is 10 MB.");
+                        toast("Image exceeds the 10 MB limit.", "error");
+                        return;
+                    }
+
+                    if (objectUrl) URL.revokeObjectURL(objectUrl);
+                    objectUrl = URL.createObjectURL(file);
+
+                    previewImg.src = objectUrl;
+                    filenameEl.textContent = file.name;
+                    field.classList.add("has-file");
+                }
+
+                function removeFile() {
+                    if (objectUrl) {
+                        URL.revokeObjectURL(objectUrl);
+                        objectUrl = null;
+                    }
+                    previewImg.removeAttribute("src");
+                    filenameEl.textContent = "";
+                    input.value = "";
+                    field.classList.remove("has-file");
+                    clearError();
+                }
+
+                /* Click / keyboard */
+                dropzone.addEventListener("click", function (e) {
+                    if (e.target.closest(".dz-remove")) return;
+                    openPicker();
+                });
+                dropzone.addEventListener("keydown", function (e) {
+                    if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        openPicker();
+                    }
+                });
+
+                input.addEventListener("change", function () {
+                    if (input.files && input.files[0]) handleFile(input.files[0]);
+                });
+
+                removeBtn.addEventListener("click", function (e) {
+                    e.stopPropagation();
+                    removeFile();
+                });
+
+                /* Drag & drop */
+                ["dragenter", "dragover"].forEach(function (evt) {
+                    dropzone.addEventListener(evt, function (e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        dropzone.classList.add("dragover");
+                    });
+                });
+                ["dragleave", "dragend"].forEach(function (evt) {
+                    dropzone.addEventListener(evt, function (e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        dropzone.classList.remove("dragover");
+                    });
+                });
+                dropzone.addEventListener("drop", function (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropzone.classList.remove("dragover");
+                    const files = e.dataTransfer && e.dataTransfer.files;
+                    if (files && files.length) handleFile(files[0]);
+                });
+            });
+
+            /* ---------------- Form validation ---------------- */
+            const titleInput = document.getElementById("title");
+            const labelInput = document.getElementById("editionLabel");
+            const slugInput = document.getElementById("publicSlug");
+
+            const fTitle = document.getElementById("f-title");
+            const fLabel = document.getElementById("f-label");
+            const fSlug = document.getElementById("f-slug");
+
+            const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+            function setInvalid(field, invalid) {
+                field.classList.toggle("invalid", invalid);
+            }
+
+            titleInput.addEventListener("input", function () {
+                setInvalid(fTitle, titleInput.value.trim() === "");
+            });
+            labelInput.addEventListener("input", function () {
+                setInvalid(fLabel, labelInput.value.trim() === "");
+            });
+            slugInput.addEventListener("input", function () {
+                const v = slugInput.value.trim();
+                setInvalid(fSlug, v !== "" && !slugPattern.test(v));
+            });
+
+            /* Auto-suggest slug from title */
+            titleInput.addEventListener("blur", function () {
+                if (!slugInput.value && titleInput.value.trim()) {
+                    slugInput.value = titleInput.value
+                        .toLowerCase()
+                        .trim()
+                        .replace(/[^a-z0-9\s-]/g, "")
+                        .replace(/\s+/g, "-")
+                        .replace(/-+/g, "-");
+                }
+            });
+
+            function validate() {
+                let ok = true;
+
+                if (titleInput.value.trim() === "") {
+                    setInvalid(fTitle, true);
+                    ok = false;
+                } else {
+                    setInvalid(fTitle, false);
+                }
+
+                if (labelInput.value.trim() === "") {
+                    setInvalid(fLabel, true);
+                    ok = false;
+                } else {
+                    setInvalid(fLabel, false);
+                }
+
+                const slugVal = slugInput.value.trim();
+                if (slugVal === "" || !slugPattern.test(slugVal)) {
+                    setInvalid(fSlug, true);
+                    ok = false;
+                } else {
+                    setInvalid(fSlug, false);
+                }
+
+                return ok;
+            }
+
+            /* ---------------- Create / Close ---------------- */
+            createBtn.addEventListener("click", function () {
+                if (!validate()) {
+                    toast("Please fix the highlighted fields before continuing.", "error");
+                    const firstInvalid = document.querySelector(".field.invalid .input, .field.invalid .textarea");
+                    if (firstInvalid) firstInvalid.focus();
+                    return;
+                }
+
+                const uploaded = Array.from(document.querySelectorAll(".media-field.has-file"))
+                    .map(function (f) { return f.dataset.slot; });
+
+                createBtn.disabled = true;
+                createBtn.innerHTML = "Creating…";
+
+                setTimeout(function () {
+                    createBtn.disabled = false;
+                    createBtn.innerHTML =
+                        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>Create Edition';
+
+                    const msg = uploaded.length
+                        ? "Edition created with artwork: " + uploaded.join(", ") + "."
+                        : "Edition created. You can add artwork later.";
+                    toast(msg, "success");
+                }, 900);
+            });
+
+            function closeModal() {
+                backdrop.style.transition = "opacity .18s ease";
+                backdrop.style.opacity = "0";
+                setTimeout(function () {
+                    backdrop.style.display = "none";
+                    const mock = document.querySelector(".mock-page");
+                    if (mock) { mock.style.filter = "none"; mock.style.opacity = "1"; }
+                }, 190);
+            }
+
+            closeBtn.addEventListener("click", closeModal);
+            cancelBtn.addEventListener("click", closeModal);
+
+            backdrop.addEventListener("mousedown", function (e) {
+                if (e.target === backdrop) closeModal();
+            });
+
+            document.addEventListener("keydown", function (e) {
+                if (e.key === "Escape") closeModal();
+            });
+        })();
+    </script>
+</body>
+
+</html>
