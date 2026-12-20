@@ -24,7 +24,12 @@ import { editionsService } from '../../services/editions.service';
 import { eventsService } from '../../services/events.service';
 import { selectionService } from '../../services/selection.service';
 import { getErrorMessage } from '../../services/api/error-handler';
-import type { PageantEdition } from '../../services/api/types';
+import type {
+  CreateEventDto,
+  EditionMediaSlot,
+  PageantEdition,
+  UpdateEventDto,
+} from '../../services/api/types';
 import {
   deriveEditionLabelFromTitle,
   formatIstDateTime,
@@ -60,6 +65,17 @@ import {
   StudioStatCard,
 } from '../../components/studio/StudioPrimitives';
 import { computeEditionReadiness } from '../overview/overview-utils';
+import { EditionMediaField } from './EditionMediaField';
+import {
+  EDITION_MEDIA_OPTIONS,
+  emptyEditionMediaFiles,
+  editionMediaUpdate,
+  uploadSelectedEditionMedia,
+  type EditionMediaAssetIds,
+  type EditionMediaErrors,
+  type EditionMediaFiles,
+  type EditionMediaStatuses,
+} from './edition-media';
 
 type EditionFilter = 'all' | 'live' | 'draft' | 'completed';
 type EditionSort = 'newest' | 'oldest' | 'name';
@@ -121,6 +137,53 @@ function extractEditionYear(edition: PageantEdition): number {
   return new Date(edition.createdAt).getFullYear();
 }
 
+function createEventPayload(values: CreateEditionForm): CreateEventDto {
+  return {
+    title: values.title,
+    editionLabel: values.editionLabel.trim() || undefined,
+    publicSlug: values.publicSlug.trim() || undefined,
+    registrationOpensAt: parseIstDateTimeInput(values.registrationOpensAt),
+    registrationClosesAt: parseIstDateTimeInput(values.registrationClosesAt),
+    description: values.description?.trim() || undefined,
+    tagline: values.tagline?.trim() || undefined,
+    publicInformation: values.publicInformation?.trim() || undefined,
+    supportEmail: values.supportEmail?.trim() || undefined,
+    supportPhone: values.supportPhone?.trim() || undefined,
+    initializeStarterSetup: values.initializeStarterSetup ?? false,
+  };
+}
+
+function updateEventPayload(values: CreateEditionForm): UpdateEventDto {
+  return {
+    title: values.title,
+    editionLabel: values.editionLabel,
+    publicSlug: values.publicSlug,
+    registrationOpensAt: parseIstDateTimeInput(values.registrationOpensAt),
+    registrationClosesAt: parseIstDateTimeInput(values.registrationClosesAt),
+    description: values.description?.trim() ?? '',
+    tagline: values.tagline?.trim() ?? '',
+    publicInformation: values.publicInformation?.trim() ?? '',
+    supportEmail: values.supportEmail?.trim() ?? '',
+    supportPhone: values.supportPhone?.trim() ?? '',
+  };
+}
+
+function createMediaPayload(
+  files: EditionMediaFiles,
+  assetIds: EditionMediaAssetIds,
+  removed: Record<EditionMediaSlot, boolean>,
+): Partial<UpdateEventDto> {
+  const payload: Partial<UpdateEventDto> = {};
+  for (const { slot } of EDITION_MEDIA_OPTIONS) {
+    if (removed[slot]) {
+      Object.assign(payload, editionMediaUpdate(slot, null));
+    } else if (files[slot] && assetIds[slot]) {
+      Object.assign(payload, editionMediaUpdate(slot, assetIds[slot]!));
+    }
+  }
+  return payload;
+}
+
 export function EditionsDirectory() {
   const { hasCapability } = useAuth();
   const { editions, selectedEdition, isLoading, error, refetchEditions, selectEdition } =
@@ -134,6 +197,18 @@ export function EditionsDirectory() {
   const [modalOpen, setModalOpen] = useState(false);
   const labelManuallyEditedRef = useRef(false);
   const slugManuallyEditedRef = useRef(false);
+  const [mediaFiles, setMediaFiles] = useState<EditionMediaFiles>(emptyEditionMediaFiles);
+  const [mediaAssetIds, setMediaAssetIds] = useState<EditionMediaAssetIds>({});
+  const [mediaErrors, setMediaErrors] = useState<EditionMediaErrors>({});
+  const [mediaStatuses, setMediaStatuses] = useState<EditionMediaStatuses>({});
+  const [removedMediaSlots, setRemovedMediaSlots] = useState<Record<EditionMediaSlot, boolean>>({
+    logo: false,
+    cover: false,
+    hero: false,
+  });
+  const [pendingCreatedEdition, setPendingCreatedEdition] = useState<PageantEdition | null>(null);
+  const [mediaSaveError, setMediaSaveError] = useState<string | null>(null);
+  const [mediaSaving, setMediaSaving] = useState(false);
 
   const canReadEvents = hasCapability('EVENT_READ');
   const canReadStages = hasCapability('SELECTION_READ');
@@ -177,33 +252,104 @@ export function EditionsDirectory() {
     },
   });
 
+  const finishEditionCreate = async (created: PageantEdition) => {
+    await queryClient.invalidateQueries({ queryKey: ['admin', 'editions'] });
+    selectEdition(created.id);
+    setModalOpen(false);
+    labelManuallyEditedRef.current = false;
+    slugManuallyEditedRef.current = false;
+    form.reset();
+    setMediaFiles(emptyEditionMediaFiles());
+    setMediaAssetIds({});
+    setMediaErrors({});
+    setMediaStatuses({});
+    setRemovedMediaSlots({ logo: false, cover: false, hero: false });
+    setPendingCreatedEdition(null);
+    setMediaSaveError(null);
+    notify({
+      title: 'Edition created',
+      description: `${created.title} (${created.editionLabel}) initialized in DRAFT state.`,
+      tone: 'success',
+    });
+  };
+
+  const persistCreatedEdition = async (
+    created: PageantEdition,
+    values: CreateEditionForm,
+    updateMetadata: boolean,
+  ) => {
+    setMediaSaving(true);
+    setMediaSaveError(null);
+    try {
+      if (updateMetadata) {
+        await editionsService.updateEvent(created.id, updateEventPayload(values));
+      }
+
+      const uploadResult = await uploadSelectedEditionMedia(
+        created.id,
+        mediaFiles,
+        mediaAssetIds,
+        (slot, status) => setMediaStatuses((previous) => ({ ...previous, [slot]: status })),
+      );
+      setMediaAssetIds(uploadResult.assetIds);
+      setMediaErrors(uploadResult.errors);
+
+      const mediaPayload = createMediaPayload(mediaFiles, uploadResult.assetIds, removedMediaSlots);
+      if (Object.keys(mediaPayload).length > 0) {
+        await editionsService.updateEvent(created.id, mediaPayload);
+      }
+
+      const failedSlots = Object.keys(uploadResult.errors) as EditionMediaSlot[];
+      if (failedSlots.length > 0) {
+        setMediaFiles((previous) => {
+          const next = { ...previous };
+          for (const { slot } of EDITION_MEDIA_OPTIONS) {
+            if (next[slot] && uploadResult.assetIds[slot] && !uploadResult.errors[slot]) {
+              next[slot] = null;
+            }
+          }
+          return next;
+        });
+        setRemovedMediaSlots((previous) => ({
+          logo: uploadResult.errors.logo ? previous.logo : false,
+          cover: uploadResult.errors.cover ? previous.cover : false,
+          hero: uploadResult.errors.hero ? previous.hero : false,
+        }));
+        const detail = failedSlots
+          .map((slot) => {
+            const label = EDITION_MEDIA_OPTIONS.find((option) => option.slot === slot)?.label;
+            return `${label}: ${uploadResult.errors[slot]}`;
+          })
+          .join(' ');
+        setMediaSaveError(`Edition created, but an image could not be saved. ${detail}`);
+        return;
+      }
+
+      await finishEditionCreate(created);
+    } catch (error) {
+      setMediaSaveError(
+        `Edition created, but its setup could not be fully saved. ${getErrorMessage(error)}`,
+      );
+    } finally {
+      setMediaSaving(false);
+    }
+  };
+
+  const savePendingCreatedEdition = (values: CreateEditionForm) => {
+    if (!pendingCreatedEdition) return;
+    void persistCreatedEdition(pendingCreatedEdition, values, true);
+  };
+
   const createMutation = useMutation({
     mutationFn: (values: CreateEditionForm) =>
-      editionsService.createEvent({
-        title: values.title,
-        editionLabel: values.editionLabel.trim() || undefined,
-        publicSlug: values.publicSlug.trim() || undefined,
-        registrationOpensAt: parseIstDateTimeInput(values.registrationOpensAt),
-        registrationClosesAt: parseIstDateTimeInput(values.registrationClosesAt),
-        description: values.description?.trim() || undefined,
-        tagline: values.tagline?.trim() || undefined,
-        publicInformation: values.publicInformation?.trim() || undefined,
-        supportEmail: values.supportEmail?.trim() || undefined,
-        supportPhone: values.supportPhone?.trim() || undefined,
-        initializeStarterSetup: values.initializeStarterSetup ?? false,
-      }),
-    onSuccess: async (created) => {
-      await queryClient.invalidateQueries({ queryKey: ['admin', 'editions'] });
-      selectEdition(created.id);
-      setModalOpen(false);
-      labelManuallyEditedRef.current = false;
-      slugManuallyEditedRef.current = false;
-      form.reset();
-      notify({
-        title: 'Edition created',
-        description: `${created.title} (${created.editionLabel}) initialized in DRAFT state.`,
-        tone: 'success',
-      });
+      editionsService.createEvent(createEventPayload(values)),
+    onSuccess: async (created, values) => {
+      setPendingCreatedEdition(created);
+      if (Object.values(mediaFiles).some(Boolean)) {
+        await persistCreatedEdition(created, values, false);
+      } else {
+        await finishEditionCreate(created);
+      }
     },
     onError: (err) => {
       notify({
@@ -214,8 +360,27 @@ export function EditionsDirectory() {
     },
   });
 
+  const resetCreateMedia = () => {
+    setMediaFiles(emptyEditionMediaFiles());
+    setMediaAssetIds({});
+    setMediaErrors({});
+    setMediaStatuses({});
+    setRemovedMediaSlots({ logo: false, cover: false, hero: false });
+    setPendingCreatedEdition(null);
+    setMediaSaveError(null);
+  };
+
+  const closeCreateModal = () => {
+    if (createMutation.isPending || mediaSaving) return;
+    if (pendingCreatedEdition) selectEdition(pendingCreatedEdition.id);
+    setModalOpen(false);
+    createMutation.reset();
+    resetCreateMedia();
+  };
+
   const openCreateFromTemplate = (source?: PageantEdition) => {
     createMutation.reset();
+    resetCreateMedia();
     labelManuallyEditedRef.current = Boolean(source);
     slugManuallyEditedRef.current = Boolean(source);
     if (source) {
@@ -614,141 +779,299 @@ export function EditionsDirectory() {
 
       <ModalDialog
         open={modalOpen}
-        onClose={() => {
-          setModalOpen(false);
-          createMutation.reset();
-        }}
+        onClose={closeCreateModal}
         title="Create Pageant Edition"
         eyebrow="EDITION SETUP"
-        description="New editions start in DRAFT state until eligibility rules, fees, and schedule milestones are published."
+        description="Shape the identity, artwork, and registration window for your next pageant edition."
+        maxWidthClass="max-w-5xl"
       >
         <form
-          onSubmit={form.handleSubmit((values) => createMutation.mutate(values))}
-          className="space-y-4"
+          onSubmit={form.handleSubmit((values) => {
+            if (pendingCreatedEdition) {
+              savePendingCreatedEdition(values);
+            } else {
+              createMutation.mutate(values);
+            }
+          })}
+          className="space-y-5"
         >
+          <div className="relative overflow-hidden rounded-[20px] bg-[#2b2030] px-5 py-5 text-[#fbf5e9] sm:px-7">
+            <div className="absolute -right-7 -top-10 h-40 w-40 rounded-full border border-[#d1b476]/25" />
+            <div className="absolute -right-1 -top-4 h-28 w-28 rounded-full border border-[#d1b476]/20" />
+            <div className="relative flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <p className="mb-1 text-[9px] font-bold tracking-[0.2em] text-[#d9bd82] uppercase">
+                  A new chapter
+                </p>
+                <h3 className="font-editorial mb-1 text-[25px] font-semibold leading-tight text-[#fff8e9]">
+                  Create an edition with its own story.
+                </h3>
+                <p className="mb-0 max-w-2xl text-[11px] leading-relaxed text-[#e1d7c7]">
+                  Add the details and official artwork that will introduce this year&apos;s Miss
+                  Karnataka journey.
+                </p>
+              </div>
+              <span className="rounded-full border border-[#d6bd8b]/45 bg-white/5 px-3 py-1.5 text-[9px] font-semibold tracking-[0.12em] text-[#ead8ad] uppercase">
+                Starts as draft
+              </span>
+            </div>
+          </div>
+
           {createMutation.isError && (
             <AlertBanner tone="danger" title="Unable to create edition">
               {getErrorMessage(createMutation.error)}
             </AlertBanner>
           )}
-          <FormField
-            label="Edition title"
-            htmlFor="ed-title"
-            error={form.formState.errors.title?.message}
-            required
+          {mediaSaveError && (
+            <AlertBanner tone="danger" title="Edition created; image save needs attention">
+              {mediaSaveError}
+            </AlertBanner>
+          )}
+          <fieldset
+            disabled={createMutation.isPending || mediaSaving}
+            className="m-0 min-w-0 space-y-5 border-0 p-0"
           >
-            <TextInput
-              id="ed-title"
-              placeholder="Miss Karnataka 2027"
-              {...form.register('title', {
-                onChange: (event) => {
-                  const nextTitle = event.target.value as string;
-                  if (!labelManuallyEditedRef.current) {
-                    form.setValue('editionLabel', deriveEditionLabelFromTitle(nextTitle), {
-                      shouldValidate: false,
-                    });
-                  }
-                  if (!slugManuallyEditedRef.current) {
-                    form.setValue('publicSlug', slugifyLabel(nextTitle), {
-                      shouldValidate: false,
-                    });
-                  }
-                },
-              })}
-            />
-          </FormField>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <FormField
-              label="Edition label"
-              htmlFor="ed-label"
-              hint="Auto-generated from title; editable."
-              error={form.formState.errors.editionLabel?.message}
-              required
-            >
-              <TextInput
-                id="ed-label"
-                placeholder="2027 Edition"
-                {...form.register('editionLabel', {
-                  onChange: () => {
-                    labelManuallyEditedRef.current = true;
-                  },
-                })}
+            <section className="rounded-[20px] border border-[#e6dcc9] bg-[#fffdf8] p-4 sm:p-5">
+              <div className="mb-4 flex items-center gap-3 border-b border-[#eee5d5] pb-3">
+                <span className="font-editorial text-[19px] font-semibold text-[#9b7a3d]">01</span>
+                <div>
+                  <h3 className="m-0 text-[13px] font-semibold text-[#302536]">Edition identity</h3>
+                  <p className="mb-0 mt-0.5 text-[10px] text-[#82766d]">
+                    The name and web address shown across the organizer and public experience.
+                  </p>
+                </div>
+              </div>
+              <FormField
+                label="Edition title"
+                htmlFor="ed-title"
+                error={form.formState.errors.title?.message}
+                required
+              >
+                <TextInput
+                  id="ed-title"
+                  placeholder="Miss Karnataka 2027"
+                  {...form.register('title', {
+                    onChange: (event) => {
+                      const nextTitle = event.target.value as string;
+                      if (!labelManuallyEditedRef.current) {
+                        form.setValue('editionLabel', deriveEditionLabelFromTitle(nextTitle), {
+                          shouldValidate: false,
+                        });
+                      }
+                      if (!slugManuallyEditedRef.current) {
+                        form.setValue('publicSlug', slugifyLabel(nextTitle), {
+                          shouldValidate: false,
+                        });
+                      }
+                    },
+                  })}
+                />
+              </FormField>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <FormField
+                  label="Edition label"
+                  htmlFor="ed-label"
+                  hint="Auto-generated from title; editable."
+                  error={form.formState.errors.editionLabel?.message}
+                  required
+                >
+                  <TextInput
+                    id="ed-label"
+                    placeholder="2027 Edition"
+                    {...form.register('editionLabel', {
+                      onChange: () => {
+                        labelManuallyEditedRef.current = true;
+                      },
+                    })}
+                  />
+                </FormField>
+                <FormField
+                  label="Public URL slug"
+                  htmlFor="ed-slug"
+                  hint="Unique public web path identifier."
+                  error={form.formState.errors.publicSlug?.message}
+                  required
+                >
+                  <TextInput
+                    id="ed-slug"
+                    placeholder="miss-karnataka-2027"
+                    {...form.register('publicSlug', {
+                      onChange: () => {
+                        slugManuallyEditedRef.current = true;
+                      },
+                    })}
+                  />
+                </FormField>
+              </div>
+              <FormField label="Tagline" htmlFor="ed-tagline">
+                <TextInput
+                  id="ed-tagline"
+                  placeholder="Your moment. Your legacy."
+                  {...form.register('tagline')}
+                />
+              </FormField>
+              <FormField label="Description" htmlFor="ed-description">
+                <TextAreaField
+                  id="ed-description"
+                  rows={3}
+                  placeholder="Introduce this edition and the experience it represents."
+                  {...form.register('description')}
+                />
+              </FormField>
+            </section>
+            <section className="rounded-[20px] border border-[#e6dcc9] bg-[#faf6ed] p-4 sm:p-5">
+              <div className="mb-4 flex items-center gap-3 border-b border-[#e9deca] pb-3">
+                <span className="font-editorial text-[19px] font-semibold text-[#9b7a3d]">02</span>
+                <div>
+                  <h3 className="m-0 text-[13px] font-semibold text-[#302536]">Official artwork</h3>
+                  <p className="mb-0 mt-0.5 text-[10px] text-[#82766d]">
+                    Drop or choose JPEG/PNG artwork. Every image is security-scanned before saving.
+                  </p>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+                {EDITION_MEDIA_OPTIONS.map(({ slot, label, hint }) => (
+                  <EditionMediaField
+                    key={slot}
+                    eventId={pendingCreatedEdition?.id}
+                    mediaSlot={slot}
+                    label={label}
+                    hint={hint}
+                    assetId={removedMediaSlots[slot] ? null : mediaAssetIds[slot]}
+                    file={mediaFiles[slot]}
+                    status={mediaStatuses[slot]}
+                    error={mediaErrors[slot]}
+                    disabled={createMutation.isPending || mediaSaving}
+                    onFileChange={(file) => {
+                      setMediaFiles((previous) => ({ ...previous, [slot]: file }));
+                      setMediaAssetIds((previous) => {
+                        const next = { ...previous };
+                        delete next[slot];
+                        return next;
+                      });
+                      setRemovedMediaSlots((previous) => ({ ...previous, [slot]: false }));
+                      setMediaErrors((previous) => ({ ...previous, [slot]: undefined }));
+                      setMediaStatuses((previous) => ({ ...previous, [slot]: undefined }));
+                    }}
+                    onRemove={() => {
+                      const hasPendingAsset = Boolean(mediaAssetIds[slot]);
+                      if (mediaFiles[slot]) {
+                        setMediaFiles((previous) => ({ ...previous, [slot]: null }));
+                        if (hasPendingAsset) {
+                          setRemovedMediaSlots((previous) => ({ ...previous, [slot]: true }));
+                        }
+                      } else {
+                        setRemovedMediaSlots((previous) => ({ ...previous, [slot]: true }));
+                      }
+                      setMediaAssetIds((previous) => {
+                        const next = { ...previous };
+                        delete next[slot];
+                        return next;
+                      });
+                    }}
+                    onError={(message) =>
+                      setMediaErrors((previous) => ({ ...previous, [slot]: message ?? undefined }))
+                    }
+                  />
+                ))}
+              </div>
+            </section>
+
+            <section className="rounded-[20px] border border-[#e6dcc9] bg-[#fffdf8] p-4 sm:p-5">
+              <div className="mb-4 flex items-center gap-3 border-b border-[#eee5d5] pb-3">
+                <span className="font-editorial text-[19px] font-semibold text-[#9b7a3d]">03</span>
+                <div>
+                  <h3 className="m-0 text-[13px] font-semibold text-[#302536]">
+                    Public information &amp; contact
+                  </h3>
+                  <p className="mb-0 mt-0.5 text-[10px] text-[#82766d]">
+                    Information and contact details for prospective contestants.
+                  </p>
+                </div>
+              </div>
+              <FormField label="Public-facing information" htmlFor="ed-public-information">
+                <TextAreaField
+                  id="ed-public-information"
+                  rows={3}
+                  placeholder="Share application guidance, eligibility notes, or public announcements."
+                  {...form.register('publicInformation')}
+                />
+              </FormField>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <FormField label="Contact email" htmlFor="ed-support-email">
+                  <TextInput
+                    id="ed-support-email"
+                    type="email"
+                    {...form.register('supportEmail')}
+                  />
+                </FormField>
+                <FormField label="Contact phone" htmlFor="ed-support-phone">
+                  <TextInput id="ed-support-phone" {...form.register('supportPhone')} />
+                </FormField>
+              </div>
+            </section>
+            <section className="rounded-[20px] border border-[#e6dcc9] bg-[#faf6ed] p-4 sm:p-5">
+              <div className="mb-4 flex items-center gap-3 border-b border-[#e9deca] pb-3">
+                <span className="font-editorial text-[19px] font-semibold text-[#9b7a3d]">04</span>
+                <div>
+                  <h3 className="m-0 text-[13px] font-semibold text-[#302536]">
+                    Registration window
+                  </h3>
+                  <p className="mb-0 mt-0.5 text-[10px] text-[#82766d]">
+                    Choose when applications open and close, in Indian Standard Time.
+                  </p>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <FormField
+                  label="Registration opens (IST)"
+                  htmlFor="ed-opens"
+                  error={form.formState.errors.registrationOpensAt?.message}
+                >
+                  <DateField id="ed-opens" {...form.register('registrationOpensAt')} />
+                </FormField>
+                <FormField
+                  label="Registration closes (IST)"
+                  htmlFor="ed-closes"
+                  error={form.formState.errors.registrationClosesAt?.message}
+                >
+                  <DateField id="ed-closes" {...form.register('registrationClosesAt')} />
+                </FormField>
+              </div>
+            </section>
+            <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-[#e6dcc9] bg-[#fffdf8] px-4 py-3.5 text-xs">
+              <input
+                type="checkbox"
+                {...form.register('initializeStarterSetup')}
+                disabled={createMutation.isPending || mediaSaving}
+                className="mt-0.5 h-3.5 w-3.5 rounded accent-[#9b7a3d]"
               />
-            </FormField>
-            <FormField
-              label="Public URL slug"
-              htmlFor="ed-slug"
-              hint="Unique public web path identifier."
-              error={form.formState.errors.publicSlug?.message}
-              required
-            >
-              <TextInput
-                id="ed-slug"
-                placeholder="miss-karnataka-2027"
-                {...form.register('publicSlug', {
-                  onChange: () => {
-                    slugManuallyEditedRef.current = true;
-                  },
-                })}
-              />
-            </FormField>
-          </div>
-          <FormField label="Tagline" htmlFor="ed-tagline">
-             <TextInput id="ed-tagline" {...form.register('tagline')} />
-          </FormField>
-          <FormField label="Description" htmlFor="ed-description">
-             <TextAreaField id="ed-description" {...form.register('description')} />
-          </FormField>
-          <FormField label="Public-facing information" htmlFor="ed-public-information">
-             <TextAreaField id="ed-public-information" {...form.register('publicInformation')} />
-          </FormField>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-             <FormField label="Contact email" htmlFor="ed-support-email">
-               <TextInput id="ed-support-email" type="email" {...form.register('supportEmail')} />
-             </FormField>
-             <FormField label="Contact phone" htmlFor="ed-support-phone">
-               <TextInput id="ed-support-phone" {...form.register('supportPhone')} />
-             </FormField>
-          </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <FormField
-              label="Registration opens (IST)"
-              htmlFor="ed-opens"
-              error={form.formState.errors.registrationOpensAt?.message}
-            >
-              <DateField id="ed-opens" {...form.register('registrationOpensAt')} />
-            </FormField>
-            <FormField
-              label="Registration closes (IST)"
-              htmlFor="ed-closes"
-              error={form.formState.errors.registrationClosesAt?.message}
-            >
-              <DateField id="ed-closes" {...form.register('registrationClosesAt')} />
-            </FormField>
-          </div>
-          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-[#E5DCE8] bg-[#FAF7FB] px-3.5 py-3 text-xs">
-            <input
-              type="checkbox"
-              {...form.register('initializeStarterSetup')}
-              className="mt-0.5 h-3.5 w-3.5 rounded accent-[#7251ad]"
-            />
-            <span>
-              <strong className="inline-flex items-center gap-1.5 font-semibold text-[var(--ink)]">
-                <Sparkles className="h-3.5 w-3.5 text-[#8056c7]" />
-                Initialize starter setup
-              </strong>
-              <span className="mt-0.5 block text-[11px] text-[var(--muted)]">
-                Pre-creates Auditions, Bootcamp, and Grand Finale selection stages plus Title &amp;
-                Gold sponsor tiers transactionally.
+              <span>
+                <strong className="inline-flex items-center gap-1.5 font-semibold text-[#302536]">
+                  <Sparkles className="h-3.5 w-3.5 text-[#9b7a3d]" />
+                  Initialize starter setup
+                </strong>
+                <span className="mt-0.5 block text-[11px] text-[#82766d]">
+                  Pre-creates Auditions, Bootcamp, and Grand Finale selection stages plus Title
+                  &amp; Gold sponsor tiers transactionally.
+                </span>
               </span>
-            </span>
-          </label>
+            </label>
+          </fieldset>
           <FormActions>
-            <SecondaryButton type="button" onClick={() => setModalOpen(false)}>
+            <SecondaryButton
+              type="button"
+              disabled={createMutation.isPending || mediaSaving}
+              onClick={closeCreateModal}
+            >
               Cancel
             </SecondaryButton>
-            <PrimaryButton type="submit" disabled={createMutation.isPending}>
-              {createMutation.isPending ? 'Creating…' : 'Create Edition'}
+            <PrimaryButton type="submit" disabled={createMutation.isPending || mediaSaving}>
+              {createMutation.isPending || mediaSaving
+                ? 'Saving…'
+                : pendingCreatedEdition
+                  ? 'Retry setup save'
+                  : 'Create Edition'}
             </PrimaryButton>
           </FormActions>
         </form>

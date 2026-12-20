@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -29,7 +29,7 @@ import { editionsService } from '../../services/editions.service';
 import { eventsService } from '../../services/events.service';
 import { selectionService } from '../../services/selection.service';
 import { getErrorMessage } from '../../services/api/error-handler';
-import type { EditionState } from '../../services/api/types';
+import type { EditionMediaSlot, EditionState, UpdateEventDto } from '../../services/api/types';
 import {
   formatInrFromPaise,
   formatIstDateTime,
@@ -57,6 +57,17 @@ import {
 } from '../../components/studio/StudioPrimitives';
 import { computeEditionReadiness } from '../overview/overview-utils';
 import { humanizeEnum } from '../contestants/contestant-labels';
+import { EditionMediaField } from './EditionMediaField';
+import {
+  EDITION_MEDIA_OPTIONS,
+  emptyEditionMediaFiles,
+  editionMediaUpdate,
+  uploadSelectedEditionMedia,
+  type EditionMediaAssetIds,
+  type EditionMediaErrors,
+  type EditionMediaFiles,
+  type EditionMediaStatuses,
+} from './edition-media';
 
 type TabKey = 'overview' | 'configuration' | 'eligibility' | 'fees' | 'operations';
 
@@ -164,6 +175,16 @@ function EditionDetailWorkspaceInner({ eventId }: { eventId: string }) {
     onConfirm: () => Promise<void>;
   } | null>(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
+  const [mediaFiles, setMediaFiles] = useState<EditionMediaFiles>(emptyEditionMediaFiles);
+  const [mediaAssetIds, setMediaAssetIds] = useState<EditionMediaAssetIds>({});
+  const [mediaErrors, setMediaErrors] = useState<EditionMediaErrors>({});
+  const [mediaStatuses, setMediaStatuses] = useState<EditionMediaStatuses>({});
+  const [removedMediaSlots, setRemovedMediaSlots] = useState<Record<EditionMediaSlot, boolean>>({
+    logo: false,
+    cover: false,
+    hero: false,
+  });
+  const mediaEditionIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     selectEdition(eventId);
@@ -212,6 +233,14 @@ function EditionDetailWorkspaceInner({ eventId }: { eventId: string }) {
 
   useEffect(() => {
     if (!edition) return;
+    if (mediaEditionIdRef.current !== edition.id) {
+      mediaEditionIdRef.current = edition.id;
+      setMediaFiles(emptyEditionMediaFiles());
+      setMediaAssetIds({});
+      setMediaErrors({});
+      setMediaStatuses({});
+      setRemovedMediaSlots({ logo: false, cover: false, hero: false });
+    }
     setTargetState(edition.state);
     const supportConfig =
       edition.supportConfigJson && typeof edition.supportConfigJson === 'object'
@@ -224,9 +253,7 @@ function EditionDetailWorkspaceInner({ eventId }: { eventId: string }) {
       description: typeof supportConfig.description === 'string' ? supportConfig.description : '',
       tagline: typeof supportConfig.tagline === 'string' ? supportConfig.tagline : '',
       publicInformation:
-        typeof supportConfig.publicInformation === 'string'
-          ? supportConfig.publicInformation
-          : '',
+        typeof supportConfig.publicInformation === 'string' ? supportConfig.publicInformation : '',
       supportEmail:
         typeof supportConfig.supportEmail === 'string' ? supportConfig.supportEmail : '',
       supportPhone:
@@ -235,6 +262,21 @@ function EditionDetailWorkspaceInner({ eventId }: { eventId: string }) {
       registrationClosesAt: formatIstDateTimeInput(edition.registrationClosesAt),
     });
   }, [edition, configForm]);
+
+  useEffect(() => {
+    if (!edition) return;
+    const clearedSlots = EDITION_MEDIA_OPTIONS.filter(
+      ({ slot, assetField }) => removedMediaSlots[slot] && edition[assetField] == null,
+    );
+    if (clearedSlots.length === 0) return;
+    setRemovedMediaSlots((previous) => {
+      const next = { ...previous };
+      clearedSlots.forEach(({ slot }) => {
+        next[slot] = false;
+      });
+      return next;
+    });
+  }, [edition, removedMediaSlots]);
 
   const eligForm = useForm<z.infer<typeof eligibilitySchema>>({
     resolver: zodResolver(eligibilitySchema),
@@ -294,8 +336,32 @@ function EditionDetailWorkspaceInner({ eventId }: { eventId: string }) {
   }, [edition, stagesQuery.data, schedulesQuery.data]);
 
   const updateMutation = useMutation({
-    mutationFn: (values: z.infer<typeof updateSchema>) =>
-      editionsService.updateEvent(eventId, {
+    mutationFn: async (values: z.infer<typeof updateSchema>) => {
+      const uploadResult = await uploadSelectedEditionMedia(
+        eventId,
+        mediaFiles,
+        mediaAssetIds,
+        (slot, status) => setMediaStatuses((previous) => ({ ...previous, [slot]: status })),
+      );
+      setMediaAssetIds(uploadResult.assetIds);
+      setMediaErrors(uploadResult.errors);
+
+      const mediaUpdate = EDITION_MEDIA_OPTIONS.reduce<Partial<UpdateEventDto>>(
+        (payload, { slot }) => {
+          if (removedMediaSlots[slot]) {
+            Object.assign(payload, editionMediaUpdate(slot, null));
+          } else if (
+            mediaFiles[slot] &&
+            uploadResult.assetIds[slot] &&
+            !uploadResult.errors[slot]
+          ) {
+            Object.assign(payload, editionMediaUpdate(slot, uploadResult.assetIds[slot] ?? null));
+          }
+          return payload;
+        },
+        {},
+      );
+      const saved = await editionsService.updateEvent(eventId, {
         title: values.title,
         editionLabel: values.editionLabel,
         publicSlug: values.publicSlug,
@@ -306,10 +372,38 @@ function EditionDetailWorkspaceInner({ eventId }: { eventId: string }) {
         supportPhone: values.supportPhone?.trim() ?? '',
         registrationOpensAt: parseIstDateTimeInput(values.registrationOpensAt),
         registrationClosesAt: parseIstDateTimeInput(values.registrationClosesAt),
-      }),
-    onSuccess: async () => {
+        ...mediaUpdate,
+      });
+      return { saved, uploadResult };
+    },
+    onSuccess: async ({ uploadResult }) => {
+      const successfulSlots = EDITION_MEDIA_OPTIONS.map(({ slot }) => slot).filter(
+        (slot) => mediaFiles[slot] && !uploadResult.errors[slot],
+      );
+      setMediaFiles((previous) => {
+        const next = { ...previous };
+        successfulSlots.forEach((slot) => {
+          next[slot] = null;
+        });
+        return next;
+      });
+      setMediaStatuses((previous) => {
+        const next = { ...previous };
+        successfulSlots.forEach((slot) => {
+          next[slot] = 'Saved';
+        });
+        return next;
+      });
       await queryClient.invalidateQueries({ queryKey: ['admin', 'editions'] });
-      notify({ title: 'Edition configuration saved', tone: 'success' });
+      if (Object.keys(uploadResult.errors).length > 0) {
+        notify({
+          title: 'Edition details saved; some images need attention',
+          description: 'Review the image upload errors and retry the save.',
+          tone: 'error',
+        });
+      } else {
+        notify({ title: 'Edition configuration saved', tone: 'success' });
+      }
     },
     onError: (err) =>
       notify({ title: 'Update failed', description: getErrorMessage(err), tone: 'error' }),
@@ -668,69 +762,197 @@ function EditionDetailWorkspaceInner({ eventId }: { eventId: string }) {
               >
                 <form
                   onSubmit={configForm.handleSubmit((values) => updateMutation.mutate(values))}
-                  className="max-w-2xl space-y-4"
+                  className="max-w-4xl space-y-4"
                 >
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <FormField
-                      label="Edition title"
-                      htmlFor="cfg-title"
-                      error={configForm.formState.errors.title?.message}
-                      required
-                    >
-                      <TextInput id="cfg-title" {...configForm.register('title')} />
-                    </FormField>
-                    <FormField
-                      label="Edition label"
-                      htmlFor="cfg-label"
-                      error={configForm.formState.errors.editionLabel?.message}
-                      required
-                    >
-                      <TextInput id="cfg-label" {...configForm.register('editionLabel')} />
-                    </FormField>
-                  </div>
-                   <FormField label="Public URL slug" htmlFor="cfg-slug" required>
-                     <TextInput id="cfg-slug" {...configForm.register('publicSlug')} />
-                   </FormField>
-                   <FormField label="Tagline" htmlFor="cfg-tagline">
-                     <TextInput id="cfg-tagline" {...configForm.register('tagline')} />
-                   </FormField>
-                   <FormField label="Description" htmlFor="cfg-description">
-                     <TextAreaField id="cfg-description" {...configForm.register('description')} />
-                   </FormField>
-                   <FormField label="Public-facing information" htmlFor="cfg-public-information">
-                     <TextAreaField
-                       id="cfg-public-information"
-                       {...configForm.register('publicInformation')}
-                     />
-                   </FormField>
-                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                     <FormField label="Contact email" htmlFor="cfg-support-email">
-                       <TextInput
-                         id="cfg-support-email"
-                         type="email"
-                         {...configForm.register('supportEmail')}
-                       />
-                     </FormField>
-                     <FormField label="Contact phone" htmlFor="cfg-support-phone">
-                       <TextInput id="cfg-support-phone" {...configForm.register('supportPhone')} />
-                     </FormField>
-                   </div>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <FormField
-                      label="Registration opens (IST)"
-                      htmlFor="cfg-opens"
-                      error={configForm.formState.errors.registrationOpensAt?.message}
-                    >
-                      <DateField id="cfg-opens" {...configForm.register('registrationOpensAt')} />
-                    </FormField>
-                    <FormField
-                      label="Registration closes (IST)"
-                      htmlFor="cfg-closes"
-                      error={configForm.formState.errors.registrationClosesAt?.message}
-                    >
-                      <DateField id="cfg-closes" {...configForm.register('registrationClosesAt')} />
-                    </FormField>
-                  </div>
+                  <fieldset
+                    disabled={updateMutation.isPending}
+                    className="m-0 min-w-0 space-y-4 border-0 p-0"
+                  >
+                    <section className="rounded-[20px] border border-[#e6dcc9] bg-[#fffdf8] p-4 sm:p-5">
+                      <div className="mb-4 flex items-center gap-3 border-b border-[#eee5d5] pb-3">
+                        <span className="font-editorial text-[19px] font-semibold text-[#9b7a3d]">
+                          01
+                        </span>
+                        <div>
+                          <h3 className="m-0 text-[13px] font-semibold text-[#302536]">
+                            Edition identity &amp; story
+                          </h3>
+                          <p className="mb-0 mt-0.5 text-[10px] text-[#82766d]">
+                            Public name, URL, and information for this edition.
+                          </p>
+                        </div>
+                      </div>
+                      <div className="space-y-4">
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                          <FormField
+                            label="Edition title"
+                            htmlFor="cfg-title"
+                            error={configForm.formState.errors.title?.message}
+                            required
+                          >
+                            <TextInput id="cfg-title" {...configForm.register('title')} />
+                          </FormField>
+                          <FormField
+                            label="Edition label"
+                            htmlFor="cfg-label"
+                            error={configForm.formState.errors.editionLabel?.message}
+                            required
+                          >
+                            <TextInput id="cfg-label" {...configForm.register('editionLabel')} />
+                          </FormField>
+                        </div>
+                        <FormField label="Public URL slug" htmlFor="cfg-slug" required>
+                          <TextInput id="cfg-slug" {...configForm.register('publicSlug')} />
+                        </FormField>
+                        <FormField label="Tagline" htmlFor="cfg-tagline">
+                          <TextInput id="cfg-tagline" {...configForm.register('tagline')} />
+                        </FormField>
+                        <FormField label="Description" htmlFor="cfg-description">
+                          <TextAreaField
+                            id="cfg-description"
+                            {...configForm.register('description')}
+                          />
+                        </FormField>
+                        <FormField
+                          label="Public-facing information"
+                          htmlFor="cfg-public-information"
+                        >
+                          <TextAreaField
+                            id="cfg-public-information"
+                            {...configForm.register('publicInformation')}
+                          />
+                        </FormField>
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                          <FormField label="Contact email" htmlFor="cfg-support-email">
+                            <TextInput
+                              id="cfg-support-email"
+                              type="email"
+                              {...configForm.register('supportEmail')}
+                            />
+                          </FormField>
+                          <FormField label="Contact phone" htmlFor="cfg-support-phone">
+                            <TextInput
+                              id="cfg-support-phone"
+                              {...configForm.register('supportPhone')}
+                            />
+                          </FormField>
+                        </div>
+                      </div>
+                    </section>
+
+                    <section className="rounded-[20px] border border-[#e6dcc9] bg-[#faf6ed] p-4 sm:p-5">
+                      <div className="mb-4 flex items-center gap-3 border-b border-[#e9deca] pb-3">
+                        <span className="font-editorial text-[19px] font-semibold text-[#9b7a3d]">
+                          02
+                        </span>
+                        <div>
+                          <h3 className="m-0 text-[13px] font-semibold text-[#302536]">
+                            Edition imagery
+                          </h3>
+                          <p className="mb-0 mt-0.5 text-[10px] text-[#82766d]">
+                            Drop images here or choose a file. Replacements are security-checked
+                            before they are saved.
+                          </p>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+                        {EDITION_MEDIA_OPTIONS.map(({ slot, assetField, label, hint }) => (
+                          <EditionMediaField
+                            key={slot}
+                            eventId={edition.id}
+                            mediaSlot={slot}
+                            label={label}
+                            hint={hint}
+                            assetId={
+                              removedMediaSlots[slot]
+                                ? null
+                                : (mediaAssetIds[slot] ?? edition[assetField])
+                            }
+                            file={mediaFiles[slot]}
+                            status={mediaStatuses[slot]}
+                            error={mediaErrors[slot]}
+                            disabled={updateMutation.isPending}
+                            onFileChange={(file) => {
+                              setMediaFiles((previous) => ({ ...previous, [slot]: file }));
+                              setMediaAssetIds((previous) => {
+                                const next = { ...previous };
+                                delete next[slot];
+                                return next;
+                              });
+                              setRemovedMediaSlots((previous) => ({ ...previous, [slot]: false }));
+                              setMediaErrors((previous) => ({ ...previous, [slot]: undefined }));
+                              setMediaStatuses((previous) => ({ ...previous, [slot]: undefined }));
+                            }}
+                            onRemove={() => {
+                              const hasExistingAsset = Boolean(
+                                mediaAssetIds[slot] ?? edition[assetField],
+                              );
+                              if (mediaFiles[slot]) {
+                                setMediaFiles((previous) => ({ ...previous, [slot]: null }));
+                                setRemovedMediaSlots((previous) => ({
+                                  ...previous,
+                                  [slot]: hasExistingAsset,
+                                }));
+                              } else {
+                                setRemovedMediaSlots((previous) => ({ ...previous, [slot]: true }));
+                              }
+                              setMediaAssetIds((previous) => {
+                                const next = { ...previous };
+                                delete next[slot];
+                                return next;
+                              });
+                              setMediaErrors((previous) => ({ ...previous, [slot]: undefined }));
+                              setMediaStatuses((previous) => ({ ...previous, [slot]: undefined }));
+                            }}
+                            onError={(message) =>
+                              setMediaErrors((previous) => ({
+                                ...previous,
+                                [slot]: message ?? undefined,
+                              }))
+                            }
+                          />
+                        ))}
+                      </div>
+                    </section>
+
+                    <section className="rounded-[20px] border border-[#e6dcc9] bg-[#fffdf8] p-4 sm:p-5">
+                      <div className="mb-4 flex items-center gap-3 border-b border-[#eee5d5] pb-3">
+                        <span className="font-editorial text-[19px] font-semibold text-[#9b7a3d]">
+                          03
+                        </span>
+                        <div>
+                          <h3 className="m-0 text-[13px] font-semibold text-[#302536]">
+                            Registration window
+                          </h3>
+                          <p className="mb-0 mt-0.5 text-[10px] text-[#82766d]">
+                            Set application dates in Indian Standard Time.
+                          </p>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <FormField
+                          label="Registration opens (IST)"
+                          htmlFor="cfg-opens"
+                          error={configForm.formState.errors.registrationOpensAt?.message}
+                        >
+                          <DateField
+                            id="cfg-opens"
+                            {...configForm.register('registrationOpensAt')}
+                          />
+                        </FormField>
+                        <FormField
+                          label="Registration closes (IST)"
+                          htmlFor="cfg-closes"
+                          error={configForm.formState.errors.registrationClosesAt?.message}
+                        >
+                          <DateField
+                            id="cfg-closes"
+                            {...configForm.register('registrationClosesAt')}
+                          />
+                        </FormField>
+                      </div>
+                    </section>
+                  </fieldset>
                   <FormActions>
                     <PrimaryButton type="submit" disabled={updateMutation.isPending}>
                       {updateMutation.isPending ? 'Saving…' : 'Save Configuration'}
