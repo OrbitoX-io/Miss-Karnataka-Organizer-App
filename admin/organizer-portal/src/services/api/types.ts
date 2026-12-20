@@ -69,6 +69,9 @@ export type AuditLogItem = PaginatedAuditLogsData['items'][number];
 
 export type CreateEventDto = ApiSchemas['CreateEventDto'];
 export type UpdateEventDto = ApiSchemas['UpdateEventDto'];
+export type CreateEditionMediaUploadSessionDto =
+  ApiSchemas['CreateEditionMediaUploadSessionDto'];
+export type EditionMediaSlot = CreateEditionMediaUploadSessionDto['mediaSlot'];
 export type PublicationActionDto = ApiSchemas['PublicationActionDto'];
 export type CreateEligibilityVersionDto = ApiSchemas['CreateEligibilityVersionDto'];
 export type CreateFeeVersionDto = ApiSchemas['CreateFeeVersionDto'];
