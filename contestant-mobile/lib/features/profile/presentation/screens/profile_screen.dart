@@ -21,6 +21,7 @@ import '../../../../core/design_system/tokens/mk_shadows.dart';
 import '../../../../core/design_system/tokens/mk_spacing.dart';
 import '../../../../core/design_system/tokens/mk_typography.dart';
 import '../../../../core/state/async_state.dart';
+import '../../../authentication/presentation/widgets/verification_reminder_banner.dart';
 import '../../../application/presentation/view_models/application_view_model.dart';
 import '../../../home/presentation/view_models/home_view_model.dart';
 import '../../../identity_profile/data/models/identity_profile_models.dart';
@@ -529,6 +530,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ),
             ),
             const SizedBox(height: 22),
+            const VerificationReminderBanner(),
             Text(
               'IDENTITY VAULT',
               style: MkTypography.eyebrow.copyWith(

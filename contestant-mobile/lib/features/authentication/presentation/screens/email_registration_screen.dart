@@ -1,9 +1,14 @@
+import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/router/route_paths.dart';
+import '../../../../core/authentication/auth_provider.dart';
 import '../../../../core/authentication/phone_number_utils.dart';
+import '../../../../core/authentication/registration_repository.dart';
+import '../../../../core/authentication/session_sync.dart';
 import '../../../../core/design_system/components/mk_app_bar.dart';
 import '../../../../core/design_system/components/mk_buttons.dart';
 import '../../../../core/design_system/components/mk_layout.dart';
@@ -34,6 +39,8 @@ class _EmailRegistrationScreenState
 
   CountryDialCode _country = CountryDialCode.india;
   bool _acceptTerms = true;
+  bool _socialBusy = false;
+  String? _socialError;
   String? _nameError;
   String? _emailError;
   String? _phoneError;
@@ -82,6 +89,52 @@ class _EmailRegistrationScreenState
         _emailError == null &&
         _phoneError == null &&
         _termsError == null;
+  }
+
+  Future<void> _handleSocialSignUp({required bool isApple}) async {
+    if (_socialBusy || ref.read(registrationViewModelProvider).isBusy) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _socialBusy = true;
+      _socialError = null;
+    });
+    HapticFeedback.mediumImpact();
+    try {
+      if (isApple) {
+        await ref.read(authProvider.notifier).signInWithApple();
+      } else {
+        await ref.read(authProvider.notifier).signInWithGoogle();
+      }
+
+      bool phoneVerified = false;
+      try {
+        final status =
+            await ref.read(registrationRepositoryProvider).getAuthStatus();
+        ref.read(authProvider.notifier).applyAuthStatus(status);
+        phoneVerified = status.phoneVerified;
+      } catch (_) {}
+
+      if (!mounted) return;
+      if (phoneVerified) {
+        await SessionSyncCoordinator.syncAuthenticatedSession(
+          ref,
+          isMounted: () => mounted,
+          registerPush: false,
+        );
+        if (mounted) context.go(RoutePaths.home);
+      } else {
+        context.go(RoutePaths.socialOnboarding);
+      }
+    } catch (err) {
+      if (mounted) {
+        final msg = err.toString().replaceFirst('Bad state: ', '');
+        if (!msg.toLowerCase().contains('cancelled')) {
+          setState(() => _socialError = msg);
+        }
+      }
+    } finally {
+      if (mounted) setState(() => _socialBusy = false);
+    }
   }
 
   Future<void> _submit() async {
@@ -167,7 +220,7 @@ class _EmailRegistrationScreenState
                     keyboardType: TextInputType.emailAddress,
                     prefixIcon: Icons.mail_outline_rounded,
                     errorText: _emailError,
-                    helperText: 'Required — we will send a 6-digit OTP here.',
+                    // helperText: 'Required — we will send a 6-digit OTP here.',
                   ),
                   const SizedBox(height: 18),
                   PhoneCountryInput(
@@ -244,8 +297,56 @@ class _EmailRegistrationScreenState
               label: 'Continue',
               icon: Icons.arrow_forward_rounded,
               isLoading: regState.isBusy,
-              onPressed: regState.isBusy ? null : _submit,
+              onPressed: regState.isBusy || _socialBusy ? null : _submit,
             ),
+            const SizedBox(height: 22),
+            Row(
+              children: [
+                const Expanded(child: Divider(color: MkColors.border)),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Text(
+                    'OR SIGN UP WITH',
+                    style: MkTypography.label.copyWith(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                      color: MkColors.secondaryInk.withValues(alpha: 0.72),
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                ),
+                const Expanded(child: Divider(color: MkColors.border)),
+              ],
+            ),
+            const SizedBox(height: 16),
+            if (_socialError != null) ...[
+              Text(
+                _socialError!,
+                style: MkTypography.caption.copyWith(
+                  color: MkColors.error,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 10),
+            ],
+            MkSecondaryButton(
+              label: 'Continue with Google',
+              icon: Icons.g_mobiledata_rounded,
+              onPressed: regState.isBusy || _socialBusy
+                  ? null
+                  : () => _handleSocialSignUp(isApple: false),
+            ),
+            if (!kIsWeb && (Platform.isIOS || Platform.isMacOS)) ...[
+              const SizedBox(height: 10),
+              MkPrimaryButton(
+                label: 'Continue with Apple',
+                icon: Icons.apple_rounded,
+                isLoading: _socialBusy,
+                onPressed: regState.isBusy || _socialBusy
+                    ? null
+                    : () => _handleSocialSignUp(isApple: true),
+              ),
+            ],
             const SizedBox(height: MkSpacing.sm),
             Center(
               child: TextButton(

@@ -173,6 +173,26 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
     );
   }
 
+  Future<void> _onSocialAuthenticated() async {
+    await SessionSyncCoordinator.syncAuthenticatedSession(
+      ref,
+      isMounted: () => mounted,
+      registerPush: false,
+    );
+    if (!mounted) return;
+    final auth = ref.read(authProvider);
+    if (!auth.phoneVerified) {
+      context.go(RoutePaths.socialOnboarding);
+      return;
+    }
+    final target = widget.redirectAfterLogin;
+    if (target != null && target.startsWith('/')) {
+      context.go(target);
+    } else {
+      context.go(RoutePaths.home);
+    }
+  }
+
   Future<void> _signInWithApple() async {
     if (_isSubmitting) return;
     FocusScope.of(context).unfocus();
@@ -183,7 +203,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
     HapticFeedback.mediumImpact();
     try {
       await ref.read(authProvider.notifier).signInWithApple();
-      await _onAuthenticated();
+      await _onSocialAuthenticated();
     } catch (err) {
       if (mounted) {
         final msg = err.toString().replaceFirst('Bad state: ', '');
@@ -206,7 +226,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
     HapticFeedback.mediumImpact();
     try {
       await ref.read(authProvider.notifier).signInWithGoogle();
-      await _onAuthenticated();
+      await _onSocialAuthenticated();
     } catch (err) {
       if (mounted) {
         final msg = err.toString().replaceFirst('Bad state: ', '');

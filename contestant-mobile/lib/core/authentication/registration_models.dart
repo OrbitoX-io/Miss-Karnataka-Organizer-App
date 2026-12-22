@@ -23,7 +23,14 @@ class AuthStatusSnapshot {
     required this.providers,
     required this.requiresPhoneVerification,
     required this.onboardingComplete,
-  });
+    bool? kycEligible,
+    bool? emailVerificationRequired,
+    bool? phoneVerificationRequired,
+  })  : kycEligible = kycEligible ?? (emailVerified && phoneVerified),
+        emailVerificationRequired =
+            emailVerificationRequired ?? !emailVerified,
+        phoneVerificationRequired =
+            phoneVerificationRequired ?? !phoneVerified;
 
   final String id;
   final String? displayName;
@@ -35,6 +42,9 @@ class AuthStatusSnapshot {
   final List<String> providers;
   final bool requiresPhoneVerification;
   final bool onboardingComplete;
+  final bool kycEligible;
+  final bool emailVerificationRequired;
+  final bool phoneVerificationRequired;
 
   bool get hasPasswordProvider => providers.contains('password');
   bool get hasGoogleProvider => providers.contains('google.com');
@@ -46,17 +56,28 @@ class AuthStatusSnapshot {
     final providers = rawProviders is List
         ? rawProviders.map((e) => e.toString()).toList()
         : const <String>[];
+    final emailVerified = json['emailVerified'] == true;
+    final phoneVerified = json['phoneVerified'] == true;
     return AuthStatusSnapshot(
       id: json['id']?.toString() ?? '',
       displayName: json['displayName']?.toString(),
       email: json['email']?.toString(),
-      emailVerified: json['emailVerified'] == true,
+      emailVerified: emailVerified,
       phoneNumber: json['phoneNumber']?.toString(),
-      phoneVerified: json['phoneVerified'] == true,
+      phoneVerified: phoneVerified,
       accountState: json['accountState']?.toString() ?? 'ACTIVE',
       providers: providers,
       requiresPhoneVerification: json['requiresPhoneVerification'] == true,
       onboardingComplete: json['onboardingComplete'] != false,
+      kycEligible: json['kycEligible'] is bool
+          ? json['kycEligible'] as bool
+          : (emailVerified && phoneVerified),
+      emailVerificationRequired: json['emailVerificationRequired'] is bool
+          ? json['emailVerificationRequired'] as bool
+          : !emailVerified,
+      phoneVerificationRequired: json['phoneVerificationRequired'] is bool
+          ? json['phoneVerificationRequired'] as bool
+          : !phoneVerified,
     );
   }
 }

@@ -168,6 +168,40 @@ class _SocialPhoneOnboardingScreenState
     }
   }
 
+  Future<void> _skipForLater() async {
+    final name = _nameCtrl.text.trim();
+    if (name.length >= 2) {
+      setState(() => _busy = true);
+      try {
+        final status = await ref
+            .read(registrationRepositoryProvider)
+            .completeSocialOnboarding(
+              displayName: name,
+              email: _emailCtrl.text.trim().isNotEmpty
+                  ? _emailCtrl.text.trim()
+                  : null,
+              acceptTerms: _acceptTerms,
+            );
+        ref.read(authProvider.notifier).applyAuthStatus(status);
+      } catch (_) {
+        // Proceed anyway so deferred phone never blocks normal account entry.
+      }
+      if (!mounted) return;
+    }
+    await SessionSyncCoordinator.syncAuthenticatedSession(
+      ref,
+      isMounted: () => mounted,
+      registerPush: false,
+    );
+    if (!mounted) return;
+    MkPastelToast.show(
+      context,
+      message: 'You can verify your phone anytime in Account & Security.',
+      accent: MkColors.royalViolet,
+    );
+    context.go(RoutePaths.home);
+  }
+
   Future<void> _completeOnboarding() async {
     final name = _nameCtrl.text.trim();
     if (name.length < 2) {
@@ -262,7 +296,7 @@ class _SocialPhoneOnboardingScreenState
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'ALMOST THERE',
+              'OPTIONAL FOR REGISTRATION',
               style: MkTypography.eyebrow.copyWith(
                 color: MkColors.royalViolet,
                 letterSpacing: 1.4,
@@ -270,7 +304,7 @@ class _SocialPhoneOnboardingScreenState
             ),
             const SizedBox(height: 8),
             Text(
-              'Verify your mobile number',
+              'Secure your account',
               style: MkTypography.heroDisplay.copyWith(
                 fontSize: 30,
                 color: MkColors.primaryInk,
@@ -278,7 +312,7 @@ class _SocialPhoneOnboardingScreenState
             ),
             const SizedBox(height: 8),
             Text(
-              'For contestant security and audition updates, social sign-in requires a verified mobile number. No password is needed.',
+              'Add and verify your mobile number to help protect your contestant account. You can skip this for now — both email and phone verification will be required before KYC.',
               style: MkTypography.body.copyWith(color: MkColors.secondaryInk),
             ),
             const SizedBox(height: MkSpacing.lg),
@@ -481,10 +515,10 @@ class _SocialPhoneOnboardingScreenState
             const SizedBox(height: MkSpacing.lg),
             MkPrimaryButton(
               label: _phoneLinked
-                  ? 'Complete Account Setup'
+                  ? 'Continue to App'
                   : otpSent
-                      ? 'Verify & Complete Setup'
-                      : 'Send Verification Code',
+                      ? 'Verify & Continue'
+                      : 'Verify Now',
               isLoading: _busy,
               onPressed: _busy
                   ? null
@@ -496,6 +530,13 @@ class _SocialPhoneOnboardingScreenState
                               : null)
                           : _sendSmsOtp,
             ),
+            if (!_phoneLinked) ...[
+              const SizedBox(height: 10),
+              MkSecondaryButton(
+                label: "I'll Do This Later",
+                onPressed: _busy ? null : _skipForLater,
+              ),
+            ],
           ],
         ),
       ),

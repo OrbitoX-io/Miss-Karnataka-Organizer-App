@@ -36,6 +36,14 @@ abstract class RegistrationRepository {
   });
 
   Future<AuthStatusSnapshot> syncVerifiedPhone();
+
+  Future<EmailOtpChallenge> requestMyEmailOtp({required String email});
+
+  Future<AuthStatusSnapshot> verifyMyEmailOtp({
+    required String email,
+    required String challengeId,
+    required String code,
+  });
 }
 
 class ApiRegistrationRepository implements RegistrationRepository {
@@ -146,6 +154,38 @@ class ApiRegistrationRepository implements RegistrationRepository {
   Future<AuthStatusSnapshot> syncVerifiedPhone() {
     return _client.post(
       '/me/phone/sync',
+      parser: (json) =>
+          AuthStatusSnapshot.fromJson(json as Map<String, dynamic>),
+    );
+  }
+
+  @override
+  Future<EmailOtpChallenge> requestMyEmailOtp({required String email}) {
+    return _client.post(
+      '/me/email-otp/request',
+      data: {
+        'email': email.trim().toLowerCase(),
+        'purpose': 'EMAIL_VERIFICATION',
+      },
+      parser: (json) =>
+          EmailOtpChallenge.fromJson(json as Map<String, dynamic>),
+    );
+  }
+
+  @override
+  Future<AuthStatusSnapshot> verifyMyEmailOtp({
+    required String email,
+    required String challengeId,
+    required String code,
+  }) {
+    return _client.post(
+      '/me/email-otp/verify',
+      data: {
+        'email': email.trim().toLowerCase(),
+        'challengeId': challengeId,
+        'code': code.trim(),
+        'purpose': 'EMAIL_VERIFICATION',
+      },
       parser: (json) =>
           AuthStatusSnapshot.fromJson(json as Map<String, dynamic>),
     );

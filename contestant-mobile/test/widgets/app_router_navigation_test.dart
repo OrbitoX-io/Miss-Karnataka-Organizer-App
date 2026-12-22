@@ -8,6 +8,8 @@ import 'package:miss_karnataka_contestant/app/theme/app_theme.dart';
 import 'package:miss_karnataka_contestant/core/authentication/auth_provider.dart';
 import 'package:miss_karnataka_contestant/core/authentication/auth_service.dart';
 import 'package:miss_karnataka_contestant/core/authentication/biometric_service.dart';
+import 'package:miss_karnataka_contestant/core/authentication/registration_models.dart';
+import 'package:miss_karnataka_contestant/core/authentication/registration_repository.dart';
 import 'package:miss_karnataka_contestant/core/design_system/components/mk_bottom_nav.dart';
 import 'package:miss_karnataka_contestant/core/design_system/tokens/mk_typography.dart';
 import 'package:miss_karnataka_contestant/core/errors/api_error.dart';
@@ -45,6 +47,8 @@ class _MockIdentityRepo extends Mock implements IdentityProfileRepository {}
 class _MockAuthGateway extends Mock implements AuthGateway {}
 
 class _MockBio extends Mock implements BiometricService {}
+
+class _MockRegRepo extends Mock implements RegistrationRepository {}
 
 void main() {
   setUpAll(() {
@@ -271,11 +275,28 @@ void main() {
       ),
     ).thenAnswer((_) async => pngBytes);
 
+    final regRepo = _MockRegRepo();
+    when(() => regRepo.getAuthStatus()).thenAnswer(
+      (_) async => const AuthStatusSnapshot(
+        id: 'u-1',
+        displayName: 'Ananya Rao',
+        email: 'ananya@example.com',
+        emailVerified: true,
+        phoneNumber: '+919876543210',
+        phoneVerified: true,
+        accountState: 'ACTIVE',
+        providers: ['password', 'phone'],
+        requiresPhoneVerification: false,
+        onboardingComplete: true,
+      ),
+    );
+
     return ProviderContainer(
       overrides: [
         secureStorageProvider.overrideWithValue(storage),
         authGatewayProvider.overrideWithValue(gateway),
         biometricServiceProvider.overrideWithValue(bio),
+        registrationRepositoryProvider.overrideWithValue(regRepo),
         publicDiscoveryRepositoryProvider.overrideWithValue(publicRepo),
         applicationRepositoryProvider.overrideWithValue(appRepo),
         accountRepositoryProvider.overrideWithValue(accountRepo),
