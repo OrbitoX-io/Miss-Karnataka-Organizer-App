@@ -335,6 +335,36 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
     }
   }
 
+  void _openEmailVerifySheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: MkColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (_) => _SecurityEmailVerifySheet(
+        initialEmail: _authStatus?.email ??
+            ref.read(profileViewModelProvider).dataOrNull?.account.email,
+        onRequestOtp: (email) => ref
+            .read(registrationRepositoryProvider)
+            .requestMyEmailOtp(email: email),
+        onVerifyOtp: (email, challengeId, code) async {
+          final status = await ref
+              .read(registrationRepositoryProvider)
+              .verifyMyEmailOtp(
+                email: email,
+                challengeId: challengeId,
+                code: code,
+              );
+          ref.read(authProvider.notifier).applyAuthStatus(status);
+          if (mounted) setState(() => _authStatus = status);
+          await ref.read(profileViewModelProvider.notifier).load();
+        },
+      ),
+    );
+  }
+
   void _openPhoneVerifySheet({required bool isChange}) {
     showModalBottomSheet<void>(
       context: context,
@@ -542,16 +572,56 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
                           ],
                         ),
                         const SizedBox(height: 12),
+                        if (!(_authStatus?.emailVerified ??
+                            data.account.emailVerified)) ...[
+                          MkPrimaryButton(
+                            label: 'Verify Email',
+                            icon: Icons.mark_email_read_outlined,
+                            onPressed: _openEmailVerifySheet,
+                          ),
+                          const SizedBox(height: 10),
+                        ],
                         MkSecondaryButton(
                           label: (_authStatus?.phoneVerified ??
                                   data.account.phoneVerified)
                               ? 'Change Phone'
-                              : 'Verify Phone',
+                              : ((_authStatus?.phoneNumber ??
+                                          data.account.phoneNumber ??
+                                          '')
+                                      .isEmpty
+                                  ? 'Add Phone Number'
+                                  : 'Verify Phone'),
                           icon: Icons.sms_outlined,
                           onPressed: () => _openPhoneVerifySheet(
                             isChange: _authStatus?.phoneVerified ??
                                 data.account.phoneVerified,
                           ),
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Text(
+                              'KYC Eligibility',
+                              style: MkTypography.caption.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const Spacer(),
+                            MkStatusBadge(
+                              label: ((_authStatus?.emailVerified ??
+                                          data.account.emailVerified) &&
+                                      (_authStatus?.phoneVerified ??
+                                          data.account.phoneVerified))
+                                  ? 'ELIGIBLE'
+                                  : 'LOCKED',
+                              tone: ((_authStatus?.emailVerified ??
+                                          data.account.emailVerified) &&
+                                      (_authStatus?.phoneVerified ??
+                                          data.account.phoneVerified))
+                                  ? MkBadgeTone.success
+                                  : MkBadgeTone.warning,
+                            ),
+                          ],
                         ),
                         if ((_authStatus?.providers ?? auth.providers)
                             .isNotEmpty) ...[
@@ -918,6 +988,160 @@ class _AppSettingsScreenState extends ConsumerState<AppSettingsScreen> {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _SecurityEmailVerifySheet extends StatefulWidget {
+  const _SecurityEmailVerifySheet({
+    this.initialEmail,
+    required this.onRequestOtp,
+    required this.onVerifyOtp,
+  });
+
+  final String? initialEmail;
+  final Future<EmailOtpChallenge> Function(String email) onRequestOtp;
+  final Future<void> Function(String email, String challengeId, String code)
+      onVerifyOtp;
+
+  @override
+  State<_SecurityEmailVerifySheet> createState() =>
+      _SecurityEmailVerifySheetState();
+}
+
+class _SecurityEmailVerifySheetState extends State<_SecurityEmailVerifySheet> {
+  late final TextEditingController _emailCtrl =
+      TextEditingController(text: widget.initialEmail ?? '');
+  EmailOtpChallenge? _challenge;
+  String _otpCode = '';
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _emailCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    final email = _emailCtrl.text.trim().toLowerCase();
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+      setState(() => _error = 'Enter a valid email address.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final challenge = await widget.onRequestOtp(email);
+      if (!mounted) return;
+      setState(() {
+        _challenge = challenge;
+        _busy = false;
+      });
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = e.toString().replaceFirst('Bad state: ', '');
+        });
+      }
+    }
+  }
+
+  Future<void> _verify() async {
+    if (_otpCode.length != 6 || _challenge == null) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.onVerifyOtp(
+        _challenge!.email,
+        _challenge!.challengeId,
+        _otpCode,
+      );
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      MkPastelToast.show(
+        context,
+        message: 'Email address verified successfully.',
+        accent: MkColors.success,
+      );
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = e.toString().replaceFirst('Bad state: ', '');
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final otpSent = _challenge != null;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        20,
+        20,
+        24 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Verify Email Address', style: MkTypography.cardTitle),
+          const SizedBox(height: 6),
+          Text(
+            otpSent
+                ? 'Enter the 6-digit code sent to ${PhoneNumberUtils.maskEmail(_challenge!.email)}.'
+                : 'We will send a 6-digit numeric verification code to confirm ownership.',
+            style: MkTypography.body.copyWith(
+              fontSize: 13,
+              color: MkColors.secondaryInk,
+            ),
+          ),
+          const SizedBox(height: 16),
+          if (!otpSent)
+            MkGlassTextField(
+              label: 'Email Address',
+              hintText: 'ananya@example.com',
+              controller: _emailCtrl,
+              keyboardType: TextInputType.emailAddress,
+              prefixIcon: Icons.mail_outline_rounded,
+            )
+          else
+            OtpPinInput(
+              enabled: !_busy,
+              hasError: _error != null,
+              onChanged: (v) => setState(() => _otpCode = v),
+              onCompleted: (_) => _verify(),
+            ),
+          if (_error != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              _error!,
+              style: MkTypography.caption.copyWith(
+                color: MkColors.error,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+          const SizedBox(height: 16),
+          MkPrimaryButton(
+            label: otpSent ? 'Verify & Save Email' : 'Send Email OTP',
+            isLoading: _busy,
+            onPressed: _busy
+                ? null
+                : otpSent
+                    ? (_otpCode.length == 6 ? _verify : null)
+                    : _send,
+          ),
+        ],
       ),
     );
   }

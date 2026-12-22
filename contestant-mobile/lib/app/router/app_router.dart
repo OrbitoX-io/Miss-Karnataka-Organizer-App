@@ -27,6 +27,7 @@ import '../../features/home/presentation/screens/season_hub_screen.dart';
 import '../../features/home/presentation/view_models/home_view_model.dart';
 import '../../features/identity_profile/presentation/screens/identity_profile_form_screen.dart';
 import '../../features/identity_profile/presentation/screens/kyc_flow_screens.dart';
+import '../../features/identity_profile/presentation/widgets/kyc_verification_gate.dart';
 import '../../features/live/presentation/screens/live_experience_screen.dart';
 import '../../features/notifications/presentation/screens/notifications_screen.dart';
 import '../../features/onboarding/presentation/screens/onboarding_screen.dart';
@@ -89,26 +90,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       };
 
       if (auth.status == AuthStatus.authenticated && authRoutes.contains(loc)) {
-        if (auth.needsOnboarding) {
-          return RoutePaths.socialOnboarding;
-        }
         final from = state.uri.queryParameters['from'];
         if (from != null && from.startsWith('/')) return from;
-        return RoutePaths.home;
-      }
-
-      // Redirect authenticated social users with incomplete onboarding away from protected routes.
-      if (auth.isAuthenticated &&
-          auth.needsOnboarding &&
-          loc != RoutePaths.socialOnboarding &&
-          loc != RoutePaths.splash &&
-          loc != RoutePaths.onboarding) {
-        return RoutePaths.socialOnboarding;
-      }
-
-      if (auth.isAuthenticated &&
-          !auth.needsOnboarding &&
-          loc == RoutePaths.socialOnboarding) {
         return RoutePaths.home;
       }
 
@@ -278,7 +261,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     pageBuilder: (context, state) =>
                         MkPageTransitions.editorialStep(
                       key: state.pageKey,
-                      child: const DocumentsScreen(),
+                      child: const KycVerificationGate(
+                        title: 'KYC Document Verification',
+                        child: DocumentsScreen(),
+                      ),
                     ),
                   ),
                   GoRoute(
@@ -360,7 +346,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     pageBuilder: (context, state) =>
                         MkPageTransitions.sharedAxisHorizontal(
                       key: state.pageKey,
-                      child: const IdentityProfileFormScreen(),
+                      child: const KycVerificationGate(
+                        title: 'Government ID (KYC)',
+                        child: IdentityProfileFormScreen(),
+                      ),
                     ),
                   ),
                   GoRoute(

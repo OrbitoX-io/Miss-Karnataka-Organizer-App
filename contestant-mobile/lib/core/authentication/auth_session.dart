@@ -50,8 +50,11 @@ class AuthSession {
 
   bool get isAuthenticated => status == AuthStatus.authenticated;
 
-  bool get needsOnboarding =>
-      isAuthenticated && (!onboardingComplete || requiresPhoneVerification);
+  /// Phone verification is optional during registration for all methods.
+  /// KYC eligibility requires BOTH emailVerified && phoneVerified.
+  bool get kycEligible => emailVerified && phoneVerified;
+
+  bool get needsOnboarding => false;
 
   AuthSession copyWith({
     AuthStatus? status,

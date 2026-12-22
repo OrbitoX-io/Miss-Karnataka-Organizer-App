@@ -15,6 +15,7 @@ import 'package:miss_karnataka_contestant/features/authentication/presentation/s
 import 'package:miss_karnataka_contestant/features/authentication/presentation/screens/registration_verify_screen.dart';
 import 'package:miss_karnataka_contestant/features/authentication/presentation/screens/social_phone_onboarding_screen.dart';
 import 'package:miss_karnataka_contestant/features/authentication/presentation/view_models/registration_view_model.dart';
+import 'package:miss_karnataka_contestant/features/identity_profile/presentation/widgets/kyc_verification_gate.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockRegRepo extends Mock implements RegistrationRepository {}
@@ -375,6 +376,8 @@ void main() {
       expect(find.text('Tell us about you'), findsOneWidget);
       expect(find.text('Continue'), findsOneWidget);
       expect(find.text('+91'), findsOneWidget);
+      expect(find.text('OR SIGN UP WITH'), findsOneWidget);
+      expect(find.text('Continue with Google'), findsOneWidget);
     });
 
     testWidgets('Screen A2/A3 shows Required email and Optional phone cards',
@@ -473,12 +476,127 @@ void main() {
         ),
       );
 
-      expect(find.text('Verify your mobile number'), findsOneWidget);
-      expect(find.text('Send Verification Code'), findsOneWidget);
+      expect(find.text('Secure your account'), findsOneWidget);
+      expect(find.text('Verify Now'), findsOneWidget);
+      expect(find.text("I'll Do This Later"), findsOneWidget);
       // Missing Apple name prompts for Full Name
       expect(find.text('Full Name'), findsOneWidget);
       // Must NOT ask for password
       expect(find.textContaining('Password'), findsNothing);
+    });
+
+    testWidgets('KycVerificationGate enforces email && phone verification',
+        (tester) async {
+      final gateway = _MockAuthGateway();
+      final repo = _MockRegRepo();
+      final storage = _MockSecureStorage();
+      final biometrics = _MockBiometrics();
+      when(() => gateway.idTokenChanges())
+          .thenAnswer((_) => const Stream<String?>.empty());
+
+      AuthNotifier makeAuth() => AuthNotifier(
+            gateway: gateway,
+            storage: storage,
+            biometrics: biometrics,
+          )..state = const AuthSession(
+              status: AuthStatus.authenticated,
+              bearerToken: 'tok',
+              email: 'ananya@example.com',
+              emailVerified: true,
+              phoneVerified: false,
+            );
+
+      // Scenario B: email verified, phone unverified -> blocked
+      when(() => repo.getAuthStatus()).thenAnswer(
+        (_) async => const AuthStatusSnapshot(
+          id: 'u1',
+          email: 'ananya@example.com',
+          emailVerified: true,
+          phoneVerified: false,
+          accountState: 'ACTIVE',
+          providers: ['password'],
+          requiresPhoneVerification: false,
+          onboardingComplete: true,
+        ),
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authGatewayProvider.overrideWithValue(gateway),
+            registrationRepositoryProvider.overrideWithValue(repo),
+            authProvider.overrideWith((_) => makeAuth()),
+          ],
+          child: const MaterialApp(
+            home: KycVerificationGate(child: Text('KYC_CHILD_OK')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Verify your mobile number'), findsOneWidget);
+      expect(find.text('Verify Phone Number'), findsOneWidget);
+      expect(find.text('KYC_CHILD_OK'), findsNothing);
+
+      // Scenario C: phone verified, email unverified -> blocked
+      when(() => repo.getAuthStatus()).thenAnswer(
+        (_) async => const AuthStatusSnapshot(
+          id: 'u1',
+          email: 'ananya@example.com',
+          emailVerified: false,
+          phoneNumber: '+919876543210',
+          phoneVerified: true,
+          accountState: 'ACTIVE',
+          providers: ['apple.com', 'phone'],
+          requiresPhoneVerification: false,
+          onboardingComplete: true,
+        ),
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          key: UniqueKey(),
+          overrides: [
+            authGatewayProvider.overrideWithValue(gateway),
+            registrationRepositoryProvider.overrideWithValue(repo),
+            authProvider.overrideWith((_) => makeAuth()),
+          ],
+          child: const MaterialApp(
+            home: KycVerificationGate(child: Text('KYC_CHILD_OK')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Verify your email address'), findsOneWidget);
+      expect(find.text('Verify Email Address'), findsOneWidget);
+      expect(find.text('KYC_CHILD_OK'), findsNothing);
+
+      // Scenario A: both verified -> renders child
+      when(() => repo.getAuthStatus()).thenAnswer(
+        (_) async => const AuthStatusSnapshot(
+          id: 'u1',
+          email: 'ananya@example.com',
+          emailVerified: true,
+          phoneNumber: '+919876543210',
+          phoneVerified: true,
+          accountState: 'ACTIVE',
+          providers: ['google.com', 'phone'],
+          requiresPhoneVerification: false,
+          onboardingComplete: true,
+        ),
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          key: UniqueKey(),
+          overrides: [
+            authGatewayProvider.overrideWithValue(gateway),
+            registrationRepositoryProvider.overrideWithValue(repo),
+            authProvider.overrideWith((_) => makeAuth()),
+          ],
+          child: const MaterialApp(
+            home: KycVerificationGate(child: Text('KYC_CHILD_OK')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('KYC_CHILD_OK'), findsOneWidget);
     });
   });
 }
