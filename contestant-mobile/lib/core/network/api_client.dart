@@ -202,6 +202,11 @@ final tokenProviderCallbackProvider = Provider<TokenProvider>((ref) {
   return ({bool forceRefresh = false}) async => null;
 });
 
+final appCheckTokenProviderCallbackProvider =
+    Provider<AppCheckTokenProvider>((ref) {
+  return () async => null;
+});
+
 final sessionExpiredCallbackProvider = Provider<SessionExpiredHandler>((ref) {
   return () async {};
 });
@@ -221,6 +226,7 @@ final apiClientProvider = Provider<ApiClient>((ref) {
 
   dio.interceptors.addAll([
     CorrelationIdInterceptor(),
+    AppCheckInterceptor(ref.watch(appCheckTokenProviderCallbackProvider)),
     AuthInterceptor(
       dio: dio,
       tokenProvider: ref.watch(tokenProviderCallbackProvider),

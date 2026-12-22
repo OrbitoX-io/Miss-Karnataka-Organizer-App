@@ -13,6 +13,35 @@ import {
 import { AlertBanner } from '../../../components/feedback/States';
 import { FormField, PrimaryButton, TextInput } from '../../../components/forms/FormFields';
 
+function formatLoginError(error: unknown): string {
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code?: unknown }).code ?? '')
+      : '';
+
+  switch (code) {
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+      return 'Invalid email or password for the active Firebase project. Check your credentials and try again.';
+    case 'auth/invalid-email':
+      return 'Please enter a valid staff email address.';
+    case 'auth/user-disabled':
+      return 'This Firebase user account has been disabled.';
+    case 'auth/too-many-requests':
+      return 'Too many failed sign-in attempts. Wait a moment and try again.';
+    case 'auth/unauthorized-domain':
+      return 'This browser origin is not authorized in Firebase Authentication. Open the portal on http://localhost:3001 or add this domain in Firebase Console → Authentication → Settings → Authorized domains.';
+    case 'auth/network-request-failed':
+      return 'Network error while contacting Firebase Authentication. Check your connection and try again.';
+    case 'auth/api-key-not-valid':
+    case 'auth/invalid-api-key':
+      return 'The configured Firebase Web API key is invalid for this project. Verify NEXT_PUBLIC_FIREBASE_* values and restart the portal.';
+    default:
+      return getErrorMessage(error, 'Authentication failed. Check your credentials and try again.');
+  }
+}
+
 function LoginFormContent() {
   const { status, firebaseConfigured, authError, signInWithFirebase, signInWithBearerToken } =
     useAuth();
@@ -47,9 +76,7 @@ function LoginFormContent() {
         await signInWithBearerToken(bearerToken);
       }
     } catch (err) {
-      setError(
-        getErrorMessage(err, 'Authentication failed. Check your credentials and try again.'),
-      );
+      setError(formatLoginError(err));
     } finally {
       setSubmitting(false);
     }
@@ -150,43 +177,6 @@ function LoginFormContent() {
               Authenticate with your authorized Miss Karnataka staff account. All requests route
               exclusively through the Miss Karnataka REST API.
             </p>
-
-            {firebaseConfigured && (
-              <div
-                role="group"
-                aria-label="Authentication method"
-                className="mt-5 flex gap-1 rounded-[13px] border border-[#eae3f0] bg-[#f7f3fc] p-1 text-xs"
-              >
-                <button
-                  type="button"
-                  aria-pressed={mode === 'firebase'}
-                  onClick={() => {
-                    setMode('firebase');
-                    setShowSecret(false);
-                  }}
-                  className={`flex-1 rounded-[10px] py-2 text-[11px] font-bold transition-all ${mode === 'firebase'
-                      ? 'bg-[#30253e] text-white shadow-[0_5px_12px_rgba(48,37,62,0.14)]'
-                      : 'text-[#6e6180] hover:text-[#211b2b]'
-                    }`}
-                >
-                  Staff Email &amp; Password
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={mode === 'token'}
-                  onClick={() => {
-                    setMode('token');
-                    setShowSecret(false);
-                  }}
-                  className={`flex-1 rounded-[10px] py-2 text-[11px] font-bold transition-all ${mode === 'token'
-                      ? 'bg-[#30253e] text-white shadow-[0_5px_12px_rgba(48,37,62,0.14)]'
-                      : 'text-[#6e6180] hover:text-[#211b2b]'
-                    }`}
-                >
-                  Identity Token
-                </button>
-              </div>
-            )}
 
             {!firebaseConfigured && (
               <div className="mt-5">

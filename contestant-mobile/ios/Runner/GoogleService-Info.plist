@@ -3,21 +3,21 @@
 <plist version="1.0">
 <dict>
 	<key>CLIENT_ID</key>
-	<string>607046494324-nnhe9qq8s5qf1784224pm5734050krqi.apps.googleusercontent.com</string>
+	<string>114050391479-scass41ai8fqon089ufmkm8tfdv1ej73.apps.googleusercontent.com</string>
 	<key>REVERSED_CLIENT_ID</key>
-	<string>com.googleusercontent.apps.607046494324-nnhe9qq8s5qf1784224pm5734050krqi</string>
+	<string>com.googleusercontent.apps.114050391479-scass41ai8fqon089ufmkm8tfdv1ej73</string>
 	<key>API_KEY</key>
-	<string>AIzaSyCtbviWGB8aVkyB7tBdcxs1WuNeBXwQKlY</string>
+	<string>AIzaSyBsd66O-1pWd0UpSTxyoDm827I8B0-z1Nc</string>
 	<key>GCM_SENDER_ID</key>
-	<string>607046494324</string>
+	<string>114050391479</string>
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
-	<string>in.misskarnataka.missKarnatakaContestant</string>
+	<string>com.htcl.feminamissindiakarnataka</string>
 	<key>PROJECT_ID</key>
-	<string>miss-karnataka-demo-01</string>
+	<string>htcl-miss-karnataka-2027</string>
 	<key>STORAGE_BUCKET</key>
-	<string>miss-karnataka-demo-01.firebasestorage.app</string>
+	<string>htcl-miss-karnataka-2027.firebasestorage.app</string>
 	<key>IS_ADS_ENABLED</key>
 	<false></false>
 	<key>IS_ANALYTICS_ENABLED</key>
@@ -29,6 +29,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:607046494324:ios:91a0f4f634d3ca93500921</string>
+	<string>1:114050391479:ios:3b9d832b657aa2dfbb1c32</string>
 </dict>
 </plist>

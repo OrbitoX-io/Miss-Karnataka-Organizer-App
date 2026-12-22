@@ -285,6 +285,7 @@ void main() {
     expect(find.text('Bengaluru Regional Auditions'), findsOneWidget);
     expect(find.text('Portfolio'), findsNothing);
     expect(find.text('Silk House'), findsOneWidget);
+    expect(find.text('POWERED BY HTCL TECHNOLOGIES'), findsOneWidget);
     expect(find.text('FAQs'), findsNothing);
 
     await tester.scrollUntilVisible(

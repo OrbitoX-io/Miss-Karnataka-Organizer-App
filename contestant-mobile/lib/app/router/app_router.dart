@@ -14,6 +14,10 @@ import '../../features/application/presentation/screens/my_journey_screen.dart';
 import '../../features/application/presentation/screens/registration_wizard_screen.dart';
 import '../../features/authentication/presentation/screens/auth_screen.dart';
 import '../../features/authentication/presentation/screens/biometric_lock_screen.dart';
+import '../../features/authentication/presentation/screens/create_password_screen.dart';
+import '../../features/authentication/presentation/screens/email_registration_screen.dart';
+import '../../features/authentication/presentation/screens/registration_verify_screen.dart';
+import '../../features/authentication/presentation/screens/social_phone_onboarding_screen.dart';
 import '../../features/documents/presentation/screens/documents_screen.dart';
 import '../../features/events/presentation/screens/event_detail_screen.dart';
 import '../../features/events/presentation/screens/events_screen.dart';
@@ -77,10 +81,39 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return RoutePaths.auth;
       }
 
-      if (auth.status == AuthStatus.authenticated && loc == RoutePaths.auth) {
+      final authRoutes = {
+        RoutePaths.auth,
+        RoutePaths.register,
+        RoutePaths.registerVerify,
+        RoutePaths.registerPassword,
+      };
+
+      if (auth.status == AuthStatus.authenticated && authRoutes.contains(loc)) {
+        if (auth.needsOnboarding) {
+          return RoutePaths.socialOnboarding;
+        }
         final from = state.uri.queryParameters['from'];
         if (from != null && from.startsWith('/')) return from;
         return RoutePaths.home;
+      }
+
+      // Redirect authenticated social users with incomplete onboarding away from protected routes.
+      if (auth.isAuthenticated &&
+          auth.needsOnboarding &&
+          loc != RoutePaths.socialOnboarding &&
+          loc != RoutePaths.splash &&
+          loc != RoutePaths.onboarding) {
+        return RoutePaths.socialOnboarding;
+      }
+
+      if (auth.isAuthenticated &&
+          !auth.needsOnboarding &&
+          loc == RoutePaths.socialOnboarding) {
+        return RoutePaths.home;
+      }
+
+      if (loc == RoutePaths.socialOnboarding && !auth.isAuthenticated) {
+        return RoutePaths.auth;
       }
 
       final protectedPaths = {
@@ -127,6 +160,34 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           child: AuthScreen(
             redirectAfterLogin: state.uri.queryParameters['from'],
           ),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.register,
+        pageBuilder: (context, state) => MkPageTransitions.editorialStep(
+          key: state.pageKey,
+          child: const EmailRegistrationScreen(),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.registerVerify,
+        pageBuilder: (context, state) => MkPageTransitions.editorialStep(
+          key: state.pageKey,
+          child: const RegistrationVerifyScreen(),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.registerPassword,
+        pageBuilder: (context, state) => MkPageTransitions.editorialStep(
+          key: state.pageKey,
+          child: const CreatePasswordScreen(),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.socialOnboarding,
+        pageBuilder: (context, state) => MkPageTransitions.editorialStep(
+          key: state.pageKey,
+          child: const SocialPhoneOnboardingScreen(),
         ),
       ),
       GoRoute(

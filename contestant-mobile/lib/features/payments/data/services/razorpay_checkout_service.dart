@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:razorpay_flutter/razorpay_flutter.dart';
+// import 'package:razorpay_flutter/razorpay_flutter.dart'; // Disabled: payments not required
 
 class CheckoutCallbackPayload {
   const CheckoutCallbackPayload({
@@ -48,6 +48,13 @@ class RazorpayCheckoutAdapter implements PaymentCheckoutPort {
     String? prefillContact,
     String? prefillEmail,
   }) {
+    // Razorpay checkout disabled — payments are not required.
+    return Future.error(
+      const CheckoutFailure(
+        'Online payments are currently disabled.',
+      ),
+    );
+    /*
     if (keyId.trim().isEmpty) {
       return Future.error(
         const CheckoutFailure(
@@ -103,6 +110,7 @@ class RazorpayCheckoutAdapter implements PaymentCheckoutPort {
     });
 
     return completer.future;
+    */
   }
 }
 

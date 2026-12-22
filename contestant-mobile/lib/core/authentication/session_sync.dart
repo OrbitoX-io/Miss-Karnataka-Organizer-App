@@ -12,6 +12,7 @@ import '../notifications/fcm_push_service.dart';
 import '../state/async_state.dart';
 import 'auth_provider.dart';
 import 'auth_session.dart';
+import 'registration_repository.dart';
 
 /// Coordinates clearing and re-hydrating user-scoped ViewModels across
 /// login, logout, session expiry, biometric unlock, and edition selection.
@@ -68,6 +69,17 @@ class SessionSyncCoordinator {
     final idNotifier = ref.read(identityProfileViewModelProvider.notifier);
     final notifNotifier = ref.read(notificationsViewModelProvider.notifier);
     final appNotifier = ref.read(applicationViewModelProvider.notifier);
+
+    try {
+      final status = await ref.read(registrationRepositoryProvider).getAuthStatus();
+      if (!active() || !ref.read(authProvider).isAuthenticated) return;
+      ref.read(authProvider.notifier).applyAuthStatus(status);
+      if (!status.onboardingComplete || status.requiresPhoneVerification) {
+        return;
+      }
+    } catch (_) {
+      // Fall through if auth-status endpoint is temporarily unreachable.
+    }
 
     if (registerPush) {
       unawaited(

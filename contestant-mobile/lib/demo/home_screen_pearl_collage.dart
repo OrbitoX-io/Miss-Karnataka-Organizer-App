@@ -243,6 +243,26 @@ class _MissKarnatakaPearlHomeScreenState
                     child: _buildReigningCourt(horizontalPad),
                   ),
 
+                  // Footer Credit
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 28),
+                      child: Center(
+                        child: Text(
+                          'POWERED BY HTCL TECHNOLOGIES',
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1.6,
+                            color:
+                                MKColors.inkSecondary.withValues(alpha: 0.45),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+
                   // Bottom breathing room for floating nav dock
                   const SliverToBoxAdapter(child: SizedBox(height: 130)),
                 ],

@@ -4,6 +4,10 @@ class RoutePaths {
   static const String splash = '/splash';
   static const String onboarding = '/onboarding';
   static const String auth = '/auth';
+  static const String register = '/auth/register';
+  static const String registerVerify = '/auth/register/verify';
+  static const String registerPassword = '/auth/register/password';
+  static const String socialOnboarding = '/auth/complete-profile';
   static const String biometricLock = '/biometric-lock';
   static const String issues = '/issues';
 

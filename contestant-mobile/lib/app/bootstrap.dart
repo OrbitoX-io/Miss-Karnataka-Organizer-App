@@ -1,3 +1,4 @@
+import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -38,6 +39,21 @@ Future<void> bootstrap({AppEnvName? environmentOverride}) async {
           fbConfig.authEmulatorHost,
           fbConfig.authEmulatorPort,
         );
+      } else if (!kIsWeb && Firebase.apps.isNotEmpty) {
+        try {
+          await FirebaseAppCheck.instance.activate(
+            androidProvider: kReleaseMode
+                ? AndroidProvider.playIntegrity
+                : AndroidProvider.debug,
+            appleProvider: kReleaseMode
+                ? AppleProvider.appAttestWithDeviceCheckFallback
+                : AppleProvider.debug,
+          );
+        } catch (err) {
+          if (kDebugMode) {
+            debugPrint('[Bootstrap] App Check init skipped: $err');
+          }
+        }
       }
     } catch (err) {
       if (kDebugMode) {
@@ -55,6 +71,18 @@ Future<void> bootstrap({AppEnvName? environmentOverride}) async {
         final gateway = ref.watch(authGatewayProvider);
         return ({bool forceRefresh = false}) =>
             gateway.getCurrentToken(forceRefresh: forceRefresh);
+      }),
+      appCheckTokenProviderCallbackProvider.overrideWith((ref) {
+        return () async {
+          if (Firebase.apps.isEmpty || fbConfig.useAuthEmulator) {
+            return null;
+          }
+          try {
+            return await FirebaseAppCheck.instance.getToken(false);
+          } catch (_) {
+            return null;
+          }
+        };
       }),
       sessionExpiredCallbackProvider.overrideWith((ref) {
         return () => ref.read(authProvider.notifier).handleSessionExpired();

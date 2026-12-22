@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../../app/router/route_paths.dart';
-import '../../../../core/authentication/auth_provider.dart';
+// import '../../../../core/authentication/auth_provider.dart'; // Razorpay disabled
 import '../../../../core/design_system/animations/mk_animations.dart';
 import '../../../../core/design_system/components/mk_app_bar.dart';
 import '../../../../core/design_system/components/mk_buttons.dart';
@@ -63,12 +63,12 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
     final app = appData?.application;
     final homeData = ref.watch(homeViewModelProvider).dataOrNull;
     final selectedEdition = homeData?.selectedEdition;
-    final editionTitle = selectedEdition?.title ?? 'Miss Karnataka';
+    // final editionTitle = selectedEdition?.title ?? 'Miss Karnataka'; // Razorpay disabled
     final isFreeEdition = (selectedEdition?.isFreeEntry ?? false) ||
         (appData?.isFreeEdition ?? false);
     final payState = ref.watch(paymentsViewModelProvider);
     final payData = payState.dataOrNull;
-    final auth = ref.watch(authProvider);
+    // final auth = ref.watch(authProvider); // Razorpay disabled
 
     return MkScaffold(
       safeTop: false,
@@ -326,6 +326,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                       ),
                     ),
                     const SizedBox(height: MkSpacing.md),
+                    /* Razorpay checkout disabled — payments not required.
                     MkPrimaryButton(
                       label: payData?.status?.isFailed == true
                           ? 'Retry Razorpay Payment'
@@ -373,6 +374,19 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                           }
                         }
                       },
+                    ),
+                    */
+                    MkGlassSurface(
+                      variant: MkGlassVariant.pastelFrosted,
+                      enableBlur: true,
+                      borderRadius: BorderRadius.circular(20),
+                      padding: const EdgeInsets.all(16),
+                      child: Text(
+                        'Online payment checkout is not required in this app build. Please contact the organizer if payment assistance is needed.',
+                        style: MkTypography.body.copyWith(
+                          color: MkColors.secondaryInk,
+                        ),
+                      ),
                     ),
                     if (payData?.order != null) ...[
                       const SizedBox(height: MkSpacing.sm),

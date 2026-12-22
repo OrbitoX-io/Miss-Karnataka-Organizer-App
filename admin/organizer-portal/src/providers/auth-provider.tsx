@@ -25,6 +25,7 @@ import {
   isFirebaseClientConfigured,
 } from '../lib/firebase';
 import {
+  ApiClientError,
   registerAppCheckTokenProvider,
   registerSessionIdProvider,
   registerTokenProvider,
@@ -85,6 +86,14 @@ function buildCapabilitySet(
   };
 }
 
+function isStaleAppSessionError(error: unknown): boolean {
+  return (
+    error instanceof ApiClientError &&
+    error.status === 403 &&
+    /application session/i.test(error.message)
+  );
+}
+
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -108,6 +117,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const inFlightHydrationRef = useRef<Promise<{ status: AuthStatus; error?: unknown }> | null>(
     null,
   );
+  const signingInRef = useRef(false);
   const currentUserIdRef = useRef<string | null>(null);
 
   const getToken = useCallback(async (): Promise<string | null> => {
@@ -160,10 +170,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         setAuthError(null);
         try {
-          const [sessionData, meProfile] = await Promise.all([
-            authService.getSession(establishSession),
-            authService.getMe().catch(() => null),
-          ]);
+          const hadAppSession = Boolean(appSessionIdRef.current);
+          let sessionData: AdminSessionData;
+          let meProfile: MeProfile | null;
+          try {
+            [sessionData, meProfile] = await Promise.all([
+              authService.getSession(establishSession),
+              authService.getMe().catch(() => null),
+            ]);
+          } catch (sessionErr) {
+            // Recover transparently if a previously cached app session was revoked or rotated
+            // (for example after an API/Redis restart or sign-in from another tab).
+            if (hadAppSession && isStaleAppSessionError(sessionErr)) {
+              appSessionIdRef.current = null;
+              [sessionData, meProfile] = await Promise.all([
+                authService.getSession(true),
+                authService.getMe().catch(() => null),
+              ]);
+            } else {
+              throw sessionErr;
+            }
+          }
 
           currentUserIdRef.current = sessionData.user.id;
           if (sessionData.admin.appSessionToken) {
@@ -253,7 +280,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       firebaseUserRef.current = fbUser;
       if (!fbUser) {
         lastFirebaseUidRef.current = null;
-        if (!memoryTokenRef.current) {
+        if (!memoryTokenRef.current && !signingInRef.current) {
           appSessionIdRef.current = null;
           setUser(null);
           setStatus('unauthenticated');
@@ -265,6 +292,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       lastFirebaseUidRef.current = fbUser.uid;
       if (uidChanged) {
         appSessionIdRef.current = null;
+      }
+      // During explicit sign-in, signInWithFirebase owns the single establish=true hydration.
+      if (signingInRef.current) {
+        return;
       }
       await hydrateSession(false, uidChanged);
     });
@@ -281,11 +312,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setAuthError(null);
       setStatus('loading');
       appSessionIdRef.current = null;
-      const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
-      firebaseUserRef.current = cred.user;
-      lastFirebaseUidRef.current = cred.user.uid;
-      await cred.user.getIdToken(true);
-      await hydrateSession(true, true);
+      signingInRef.current = true;
+      try {
+        const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+        firebaseUserRef.current = cred.user;
+        lastFirebaseUidRef.current = cred.user.uid;
+        if (inFlightHydrationRef.current) {
+          await inFlightHydrationRef.current.catch(() => undefined);
+        }
+        await hydrateSession(true, true);
+      } catch (err) {
+        setStatus('unauthenticated');
+        throw err;
+      } finally {
+        signingInRef.current = false;
+      }
     },
     [hydrateSession],
   );
@@ -302,7 +343,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       firebaseUserRef.current = null;
       lastFirebaseUidRef.current = null;
       memoryTokenRef.current = trimmed;
-      await hydrateSession(true, true);
+      try {
+        if (inFlightHydrationRef.current) {
+          await inFlightHydrationRef.current.catch(() => undefined);
+        }
+        await hydrateSession(true, true);
+      } catch (err) {
+        setStatus('unauthenticated');
+        throw err;
+      }
     },
     [hydrateSession],
   );
