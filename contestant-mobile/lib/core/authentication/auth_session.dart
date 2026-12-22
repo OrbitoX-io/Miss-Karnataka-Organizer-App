@@ -18,6 +18,11 @@ class AuthSession {
     this.phoneNumber,
     this.email,
     this.userId,
+    this.emailVerified = false,
+    this.phoneVerified = false,
+    this.providers = const [],
+    this.onboardingComplete = true,
+    this.requiresPhoneVerification = false,
     this.errorMessage,
   });
 
@@ -36,9 +41,17 @@ class AuthSession {
   final String? phoneNumber;
   final String? email;
   final String? userId;
+  final bool emailVerified;
+  final bool phoneVerified;
+  final List<String> providers;
+  final bool onboardingComplete;
+  final bool requiresPhoneVerification;
   final String? errorMessage;
 
   bool get isAuthenticated => status == AuthStatus.authenticated;
+
+  bool get needsOnboarding =>
+      isAuthenticated && (!onboardingComplete || requiresPhoneVerification);
 
   AuthSession copyWith({
     AuthStatus? status,
@@ -48,6 +61,11 @@ class AuthSession {
     String? phoneNumber,
     String? email,
     String? userId,
+    bool? emailVerified,
+    bool? phoneVerified,
+    List<String>? providers,
+    bool? onboardingComplete,
+    bool? requiresPhoneVerification,
     String? errorMessage,
   }) {
     return AuthSession(
@@ -58,6 +76,12 @@ class AuthSession {
       phoneNumber: phoneNumber ?? this.phoneNumber,
       email: email ?? this.email,
       userId: userId ?? this.userId,
+      emailVerified: emailVerified ?? this.emailVerified,
+      phoneVerified: phoneVerified ?? this.phoneVerified,
+      providers: providers ?? this.providers,
+      onboardingComplete: onboardingComplete ?? this.onboardingComplete,
+      requiresPhoneVerification:
+          requiresPhoneVerification ?? this.requiresPhoneVerification,
       errorMessage: errorMessage,
     );
   }

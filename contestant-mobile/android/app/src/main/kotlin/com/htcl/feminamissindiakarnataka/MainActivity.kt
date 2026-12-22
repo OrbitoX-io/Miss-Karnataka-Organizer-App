@@ -1,4 +1,4 @@
-package `in`.misskarnataka.miss_karnataka_contestant
+package com.htcl.feminamissindiakarnataka
 
 import io.flutter.embedding.android.FlutterActivity
 

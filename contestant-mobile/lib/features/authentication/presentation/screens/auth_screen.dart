@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 import 'dart:ui';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -105,6 +107,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
       registerPush: false,
     );
     if (!mounted) return;
+    if (ref.read(authProvider).needsOnboarding) {
+      context.go(RoutePaths.socialOnboarding);
+      return;
+    }
     final target = widget.redirectAfterLogin;
     if (target != null && target.startsWith('/')) {
       context.go(target);
@@ -165,6 +171,52 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
             ref.read(authProvider.notifier).sendPasswordResetEmail(email),
       ),
     );
+  }
+
+  Future<void> _signInWithApple() async {
+    if (_isSubmitting) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _isSubmitting = true;
+      _errorText = null;
+    });
+    HapticFeedback.mediumImpact();
+    try {
+      await ref.read(authProvider.notifier).signInWithApple();
+      await _onAuthenticated();
+    } catch (err) {
+      if (mounted) {
+        final msg = err.toString().replaceFirst('Bad state: ', '');
+        if (!msg.toLowerCase().contains('cancelled')) {
+          setState(() => _errorText = msg);
+        }
+      }
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
+  Future<void> _signInWithGoogle() async {
+    if (_isSubmitting) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _isSubmitting = true;
+      _errorText = null;
+    });
+    HapticFeedback.mediumImpact();
+    try {
+      await ref.read(authProvider.notifier).signInWithGoogle();
+      await _onAuthenticated();
+    } catch (err) {
+      if (mounted) {
+        final msg = err.toString().replaceFirst('Bad state: ', '');
+        if (!msg.toLowerCase().contains('cancelled')) {
+          setState(() => _errorText = msg);
+        }
+      }
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
   }
 
   void _openPhoneOtpSheet() {
@@ -411,7 +463,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
             child: _buildModeTab(
               label: 'Create Account',
               active: _mode == _AuthMode.signUp,
-              onTap: () => _switchMode(_AuthMode.signUp),
+              onTap: () {
+                HapticFeedback.selectionClick();
+                context.push(RoutePaths.register);
+              },
             ),
           ),
         ],
@@ -684,9 +739,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
                     height: 56,
                     width: double.infinity,
                     decoration: BoxDecoration(
-                      color: isSignUp
-                          ? MkColors.champagne
-                          : MkColors.softViolet,
+                      color:
+                          isSignUp ? MkColors.champagne : MkColors.softViolet,
                       borderRadius: MkRadii.pillAll,
                       boxShadow: [
                         BoxShadow(
@@ -747,27 +801,72 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
                   ],
                 ),
                 const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _quickAuthButton(
-                        icon: Icons.phone_iphone_rounded,
-                        label: 'Phone OTP',
-                        onTap: _openPhoneOtpSheet,
+                if (!kIsWeb && (Platform.isIOS || Platform.isMacOS)) ...[
+                  MkPressScale(
+                    onTap: _isSubmitting ? () {} : _signInWithApple,
+                    child: Container(
+                      height: 50,
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: MkColors.primaryInk,
+                        borderRadius: MkRadii.pillAll,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(
+                            Icons.apple_rounded,
+                            size: 20,
+                            color: MkColors.pureWhite,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Continue with Apple',
+                            style: MkTypography.label.copyWith(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: MkColors.pureWhite,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    if (isDev) ...[
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _quickAuthButton(
-                          icon: Icons.key_rounded,
-                          label: 'ID Token',
-                          onTap: _openDevTokenSheet,
-                        ),
-                      ),
-                    ],
-                  ],
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                _quickAuthButton(
+                  icon: Icons.g_mobiledata_rounded,
+                  label: 'Continue with Google',
+                  onTap: _isSubmitting ? () {} : _signInWithGoogle,
                 ),
+                const SizedBox(height: 12),
+                // Row(
+                //   children: [
+                //     Expanded(
+                //       child: _quickAuthButton(
+                //         icon: Icons.person_add_outlined,
+                //         label: 'Create Account',
+                //         onTap: () => context.push(RoutePaths.register),
+                //       ),
+                //     ),
+                //     const SizedBox(width: 12),
+                //     Expanded(
+                //       child: _quickAuthButton(
+                //         icon: Icons.phone_iphone_rounded,
+                //         label: 'Phone OTP',
+                //         onTap: _openPhoneOtpSheet,
+                //       ),
+                //     ),
+                //   ],
+                // ),
+                if (isDev) ...[
+                  const SizedBox(height: 12),
+                  _quickAuthButton(
+                    icon: Icons.key_rounded,
+                    label: 'ID Token (Dev)',
+                    onTap: _openDevTokenSheet,
+                  ),
+                ],
               ],
             ),
           ),
@@ -1117,7 +1216,8 @@ class _PhoneOtpSheetBody extends StatefulWidget {
   final String initialPhone;
   final Future<PhoneOtpChallenge> Function(String phone, int? resendToken)
       onSendOtp;
-  final Future<void> Function(String verificationId, String smsCode) onVerifyOtp;
+  final Future<void> Function(String verificationId, String smsCode)
+      onVerifyOtp;
   final Future<void> Function() onAuthenticated;
 
   @override
@@ -1202,7 +1302,8 @@ class _PhoneOtpSheetBodyState extends State<_PhoneOtpSheetBody> {
       _error = null;
     });
     try {
-      await widget.onVerifyOtp(_challenge!.verificationId, _otpCtrl.text.trim());
+      await widget.onVerifyOtp(
+          _challenge!.verificationId, _otpCtrl.text.trim());
       if (!mounted) return;
       Navigator.of(context).pop();
       await widget.onAuthenticated();
@@ -1250,8 +1351,9 @@ class _PhoneOtpSheetBodyState extends State<_PhoneOtpSheetBody> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               TextButton(
-                onPressed:
-                    (_busy || _resendSeconds > 0) ? null : () => _send(isResend: true),
+                onPressed: (_busy || _resendSeconds > 0)
+                    ? null
+                    : () => _send(isResend: true),
                 child: Text(
                   _resendSeconds > 0
                       ? 'Resend in ${_resendSeconds}s'

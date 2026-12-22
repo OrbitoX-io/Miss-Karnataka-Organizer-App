@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:miss_karnataka_contestant/app/router/route_paths.dart';
 import 'package:miss_karnataka_contestant/app/theme/app_theme.dart';
 import 'package:miss_karnataka_contestant/core/authentication/auth_service.dart';
 import 'package:miss_karnataka_contestant/core/authentication/biometric_service.dart';
@@ -463,8 +465,24 @@ void main() {
       expect(find.text('Jewellery Partner'), findsOneWidget);
     });
 
-    testWidgets('AuthScreen renders Sign In / Create Account toggle, Phone OTP sheet, and validates email input',
+    testWidgets('AuthScreen renders Sign In / Create Account toggle, Google Sign-In, and validates email input',
         (tester) async {
+      final router = GoRouter(
+        initialLocation: RoutePaths.auth,
+        routes: [
+          GoRoute(
+            path: RoutePaths.auth,
+            builder: (_, __) => const AuthScreen(),
+          ),
+          GoRoute(
+            path: RoutePaths.register,
+            builder: (_, __) => const Scaffold(
+              body: Center(child: Text('REGISTER ROUTE')),
+            ),
+          ),
+        ],
+      );
+
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -472,9 +490,9 @@ void main() {
             authGatewayProvider.overrideWithValue(gateway),
             biometricServiceProvider.overrideWithValue(MockBio()),
           ],
-          child: MaterialApp(
+          child: MaterialApp.router(
             theme: AppTheme.light(),
-            home: const AuthScreen(),
+            routerConfig: router,
           ),
         ),
       );
@@ -483,7 +501,7 @@ void main() {
       expect(find.text('WELCOME BACK'), findsOneWidget);
       expect(find.text('Sign In'), findsOneWidget);
       expect(find.text('Create Account'), findsOneWidget);
-      expect(find.text('Phone OTP'), findsOneWidget);
+      expect(find.text('Continue with Google'), findsOneWidget);
       expect(find.text('Email Address'), findsOneWidget);
 
       await tester.ensureVisible(find.text('Sign In to Atelier'));
@@ -496,8 +514,7 @@ void main() {
       await tester.ensureVisible(find.text('Create Account'));
       await tester.tap(find.text('Create Account'));
       await tester.pumpAndSettle();
-      expect(find.text('CREATE CONTESTANT PROFILE'), findsOneWidget);
-      expect(find.text('Full Name'), findsOneWidget);
+      expect(find.text('REGISTER ROUTE'), findsOneWidget);
     });
 
     testWidgets('OnboardingScreen renders 3-slide Pastel Couture carousel and Skip control',

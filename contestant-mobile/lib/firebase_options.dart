@@ -50,21 +50,18 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyB3umbX3JPsehsAhVbkx79RCwEpaQ3JQ8U',
-    appId: '1:607046494324:android:6b9d64a4b307f754500921',
-    messagingSenderId: '607046494324',
-    projectId: 'miss-karnataka-demo-01',
-    storageBucket: 'miss-karnataka-demo-01.firebasestorage.app',
+    apiKey: 'AIzaSyADAzI7Ichsie_mjLCkykLgiahJUmsWfkQ',
+    appId: '1:114050391479:android:bf7e4c146a7053d5bb1c32',
+    messagingSenderId: '114050391479',
+    projectId: 'htcl-miss-karnataka-2027',
+    storageBucket: 'htcl-miss-karnataka-2027.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyCtbviWGB8aVkyB7tBdcxs1WuNeBXwQKlY',
-    appId: '1:607046494324:ios:91a0f4f634d3ca93500921',
-    messagingSenderId: '607046494324',
-    projectId: 'miss-karnataka-demo-01',
-    storageBucket: 'miss-karnataka-demo-01.firebasestorage.app',
-    iosClientId:
-        '607046494324-nnhe9qq8s5qf1784224pm5734050krqi.apps.googleusercontent.com',
-    iosBundleId: 'in.misskarnataka.missKarnatakaContestant',
+    apiKey: 'AIzaSyBsd66O-1pWd0UpSTxyoDm827I8B0-z1Nc',
+    appId: '1:114050391479:ios:3b9d832b657aa2dfbb1c32',
+    messagingSenderId: '114050391479',
+    projectId: 'htcl-miss-karnataka-2027',
+    storageBucket: 'htcl-miss-karnataka-2027.firebasestorage.app',
+    iosBundleId: 'com.htcl.feminamissindiakarnataka',
   );
 }

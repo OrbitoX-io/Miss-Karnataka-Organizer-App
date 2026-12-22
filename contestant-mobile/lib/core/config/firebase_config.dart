@@ -12,7 +12,7 @@ class FirebaseRuntimeConfig {
     this.projectId = '',
     this.authDomain = '',
     this.storageBucket = '',
-    this.iosBundleId = 'in.misskarnataka.missKarnatakaContestant',
+    this.iosBundleId = 'com.htcl.feminamissindiakarnataka',
     this.authEmulatorHost = '',
     this.authEmulatorPort = 9099,
   });

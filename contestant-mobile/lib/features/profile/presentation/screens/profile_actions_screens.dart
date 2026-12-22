@@ -5,6 +5,10 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../../app/router/route_paths.dart';
 import '../../../../core/authentication/auth_provider.dart';
+import '../../../../core/authentication/auth_service.dart';
+import '../../../../core/authentication/phone_number_utils.dart';
+import '../../../../core/authentication/registration_models.dart';
+import '../../../../core/authentication/registration_repository.dart';
 import '../../../../core/design_system/animations/mk_page_transitions.dart';
 import '../../../../core/design_system/components/mk_app_bar.dart';
 import '../../../../core/design_system/components/mk_buttons.dart';
@@ -25,6 +29,8 @@ import '../../../../core/state/async_state.dart';
 import '../../../application/presentation/view_models/application_view_model.dart';
 import '../../../home/presentation/view_models/home_view_model.dart';
 import '../../../payments/presentation/view_models/payments_view_model.dart';
+import '../../../authentication/presentation/widgets/otp_pin_input.dart';
+import '../../../authentication/presentation/widgets/phone_country_input.dart';
 import '../view_models/profile_view_model.dart';
 
 /// Production Personal Details screen bound to [profileViewModelProvider] and
@@ -297,17 +303,101 @@ class SecurityScreen extends ConsumerStatefulWidget {
 }
 
 class _SecurityScreenState extends ConsumerState<SecurityScreen> {
+  AuthStatusSnapshot? _authStatus;
+  bool _loadingStatus = false;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted &&
-          ref.read(authProvider).isAuthenticated &&
-          ref.read(profileViewModelProvider) is InitialState) {
-        ref.read(profileViewModelProvider.notifier).load();
+      if (mounted && ref.read(authProvider).isAuthenticated) {
+        if (ref.read(profileViewModelProvider) is InitialState) {
+          ref.read(profileViewModelProvider.notifier).load();
+        }
+        _refreshAuthStatus();
       }
     });
   }
+
+  Future<void> _refreshAuthStatus() async {
+    setState(() => _loadingStatus = true);
+    try {
+      final status =
+          await ref.read(registrationRepositoryProvider).getAuthStatus();
+      if (!mounted) return;
+      ref.read(authProvider.notifier).applyAuthStatus(status);
+      setState(() {
+        _authStatus = status;
+        _loadingStatus = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loadingStatus = false);
+    }
+  }
+
+  void _openPhoneVerifySheet({required bool isChange}) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: MkColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (ctx) => _SecurityPhoneVerifySheet(
+        isChange: isChange,
+        onSendOtp: (e164, resendToken) => ref
+            .read(authProvider.notifier)
+            .requestPhoneOtpForLinking(
+              phoneNumber: e164,
+              resendToken: resendToken,
+            ),
+        onConfirmCredential: (challenge, smsCode) async {
+          if (isChange) {
+            await ref.read(authProvider.notifier).updateVerifiedPhone(
+                  verificationId: challenge.verificationId,
+                  smsCode: smsCode,
+                );
+          } else {
+            await ref.read(authProvider.notifier).linkVerifiedPhone(
+                  verificationId: challenge.verificationId,
+                  smsCode: smsCode,
+                );
+          }
+          final status = await ref
+              .read(registrationRepositoryProvider)
+              .syncVerifiedPhone();
+          ref.read(authProvider.notifier).applyAuthStatus(status);
+          if (mounted) setState(() => _authStatus = status);
+          await ref.read(profileViewModelProvider.notifier).load();
+        },
+        onAutoVerified: (cred) async {
+          if (isChange) {
+            await ref
+                .read(authProvider.notifier)
+                .updatePhoneCredentialDirect(cred);
+          } else {
+            await ref
+                .read(authProvider.notifier)
+                .linkPhoneCredentialDirect(cred);
+          }
+          final status = await ref
+              .read(registrationRepositoryProvider)
+              .syncVerifiedPhone();
+          ref.read(authProvider.notifier).applyAuthStatus(status);
+          if (mounted) setState(() => _authStatus = status);
+          await ref.read(profileViewModelProvider.notifier).load();
+        },
+      ),
+    );
+  }
+
+  String _providerLabel(String providerId) => switch (providerId) {
+        'password' => 'Email & Password',
+        'google.com' => 'Google',
+        'apple.com' => 'Apple',
+        'phone' => 'Phone SMS',
+        _ => providerId,
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -342,6 +432,152 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  MkGlassSurface(
+                    variant: MkGlassVariant.pastelFrosted,
+                    enableBlur: true,
+                    blurSigma: 14,
+                    borderRadius: BorderRadius.circular(24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'ACCOUNT VERIFICATION',
+                                style: MkTypography.eyebrow,
+                              ),
+                            ),
+                            if (_loadingStatus)
+                              const SizedBox(
+                                width: 14,
+                                height: 14,
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.mail_outline_rounded,
+                              size: 20,
+                              color: MkColors.royalViolet,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Email',
+                                    style: MkTypography.bodyMedium.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  Text(
+                                    PhoneNumberUtils.maskEmail(
+                                      _authStatus?.email ??
+                                          data.account.email ??
+                                          'Not added',
+                                    ),
+                                    style: MkTypography.caption,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            MkStatusBadge(
+                              label: (_authStatus?.emailVerified ??
+                                      data.account.emailVerified)
+                                  ? 'VERIFIED'
+                                  : 'UNVERIFIED',
+                              tone: (_authStatus?.emailVerified ??
+                                      data.account.emailVerified)
+                                  ? MkBadgeTone.success
+                                  : MkBadgeTone.warning,
+                            ),
+                          ],
+                        ),
+                        const Divider(height: 22, color: MkColors.border),
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.phone_iphone_rounded,
+                              size: 20,
+                              color: MkColors.royalViolet,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Phone',
+                                    style: MkTypography.bodyMedium.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  Text(
+                                    PhoneNumberUtils.maskPhone(
+                                      _authStatus?.phoneNumber ??
+                                          data.account.phoneNumber ??
+                                          'Not linked',
+                                    ),
+                                    style: MkTypography.caption,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            MkStatusBadge(
+                              label: (_authStatus?.phoneVerified ??
+                                      data.account.phoneVerified)
+                                  ? 'VERIFIED'
+                                  : 'NOT VERIFIED',
+                              tone: (_authStatus?.phoneVerified ??
+                                      data.account.phoneVerified)
+                                  ? MkBadgeTone.success
+                                  : MkBadgeTone.warning,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        MkSecondaryButton(
+                          label: (_authStatus?.phoneVerified ??
+                                  data.account.phoneVerified)
+                              ? 'Change Phone'
+                              : 'Verify Phone',
+                          icon: Icons.sms_outlined,
+                          onPressed: () => _openPhoneVerifySheet(
+                            isChange: _authStatus?.phoneVerified ??
+                                data.account.phoneVerified,
+                          ),
+                        ),
+                        if ((_authStatus?.providers ?? auth.providers)
+                            .isNotEmpty) ...[
+                          const Divider(height: 22, color: MkColors.border),
+                          Text(
+                            'LINKED SIGN-IN METHODS',
+                            style: MkTypography.eyebrow,
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: (_authStatus?.providers ?? auth.providers)
+                                .map(
+                                  (p) => MkStatusBadge(
+                                    label: _providerLabel(p).toUpperCase(),
+                                    tone: MkBadgeTone.plum,
+                                  ),
+                                )
+                                .toList(),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: MkSpacing.md),
                   MkGlassSurface(
                     variant: MkGlassVariant.pastelFrosted,
                     enableBlur: true,
@@ -682,6 +918,181 @@ class _AppSettingsScreenState extends ConsumerState<AppSettingsScreen> {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _SecurityPhoneVerifySheet extends StatefulWidget {
+  const _SecurityPhoneVerifySheet({
+    required this.isChange,
+    required this.onSendOtp,
+    required this.onConfirmCredential,
+    required this.onAutoVerified,
+  });
+
+  final bool isChange;
+  final Future<PhoneOtpChallenge> Function(String e164, int? resendToken)
+      onSendOtp;
+  final Future<void> Function(PhoneOtpChallenge challenge, String smsCode)
+      onConfirmCredential;
+  final Future<void> Function(dynamic credential) onAutoVerified;
+
+  @override
+  State<_SecurityPhoneVerifySheet> createState() =>
+      _SecurityPhoneVerifySheetState();
+}
+
+class _SecurityPhoneVerifySheetState extends State<_SecurityPhoneVerifySheet> {
+  final _phoneCtrl = TextEditingController();
+  CountryDialCode _country = CountryDialCode.india;
+  PhoneOtpChallenge? _challenge;
+  String _otpCode = '';
+  bool _busy = false;
+  String? _phoneError;
+  String? _error;
+
+  @override
+  void dispose() {
+    _phoneCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    final err = PhoneNumberUtils.validate(
+      rawInput: _phoneCtrl.text,
+      country: _country,
+    );
+    setState(() {
+      _phoneError = err;
+      _error = null;
+    });
+    if (err != null) return;
+    final e164 = PhoneNumberUtils.normalizeToE164(
+      rawInput: _phoneCtrl.text,
+      country: _country,
+    );
+    setState(() => _busy = true);
+    try {
+      final challenge = await widget.onSendOtp(e164, _challenge?.resendToken);
+      if (!mounted) return;
+      if (challenge.autoVerifiedCredential != null) {
+        await widget.onAutoVerified(challenge.autoVerifiedCredential);
+        if (!mounted) return;
+        Navigator.of(context).pop();
+        MkPastelToast.show(
+          context,
+          message: 'Phone number verified successfully.',
+          accent: MkColors.success,
+        );
+        return;
+      }
+      setState(() {
+        _challenge = challenge;
+        _busy = false;
+      });
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = e.toString().replaceFirst('Bad state: ', '');
+        });
+      }
+    }
+  }
+
+  Future<void> _verify() async {
+    if (_otpCode.length != 6 || _challenge == null) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.onConfirmCredential(_challenge!, _otpCode);
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      MkPastelToast.show(
+        context,
+        message: widget.isChange
+            ? 'Phone number updated and verified.'
+            : 'Phone number verified successfully.',
+        accent: MkColors.success,
+      );
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = e.toString().replaceFirst('Bad state: ', '');
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final otpSent = _challenge != null;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        20,
+        20,
+        24 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            widget.isChange ? 'Change Mobile Number' : 'Verify Mobile Number',
+            style: MkTypography.cardTitle,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            otpSent
+                ? 'Enter the 6-digit SMS code sent to ${PhoneNumberUtils.maskPhone(_challenge!.phoneNumber)}.'
+                : 'We will send a 6-digit SMS verification code to confirm ownership.',
+            style: MkTypography.body.copyWith(
+              fontSize: 13,
+              color: MkColors.secondaryInk,
+            ),
+          ),
+          const SizedBox(height: 16),
+          if (!otpSent)
+            PhoneCountryInput(
+              controller: _phoneCtrl,
+              selectedCountry: _country,
+              onCountryChanged: (c) => setState(() => _country = c),
+              errorText: _phoneError,
+              onSubmitted: _send,
+            )
+          else
+            OtpPinInput(
+              enabled: !_busy,
+              hasError: _error != null,
+              onChanged: (v) => setState(() => _otpCode = v),
+              onCompleted: (_) => _verify(),
+            ),
+          if (_error != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              _error!,
+              style: MkTypography.caption.copyWith(
+                color: MkColors.error,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+          const SizedBox(height: 16),
+          MkPrimaryButton(
+            label: otpSent ? 'Verify & Save Phone' : 'Send Verification Code',
+            isLoading: _busy,
+            onPressed: _busy
+                ? null
+                : otpSent
+                    ? (_otpCode.length == 6 ? _verify : null)
+                    : _send,
+          ),
+        ],
       ),
     );
   }

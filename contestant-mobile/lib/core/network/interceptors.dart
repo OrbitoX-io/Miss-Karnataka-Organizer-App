@@ -2,7 +2,31 @@ import 'package:dio/dio.dart';
 import 'package:uuid/uuid.dart';
 
 typedef TokenProvider = Future<String?> Function({bool forceRefresh});
+typedef AppCheckTokenProvider = Future<String?> Function();
 typedef SessionExpiredHandler = Future<void> Function();
+
+/// Attaches `X-Firebase-AppCheck` header when Firebase App Check is active.
+class AppCheckInterceptor extends Interceptor {
+  AppCheckInterceptor(this._appCheckProvider);
+
+  final AppCheckTokenProvider _appCheckProvider;
+
+  @override
+  Future<void> onRequest(
+    RequestOptions options,
+    RequestInterceptorHandler handler,
+  ) async {
+    try {
+      final token = await _appCheckProvider();
+      if (token != null && token.isNotEmpty) {
+        options.headers['X-Firebase-AppCheck'] = token;
+      }
+    } catch (_) {
+      // Never block request formation if App Check fails in dev/emulator mode.
+    }
+    handler.next(options);
+  }
+}
 
 /// Attaches a unique correlation ID (`X-Request-Id`) to every API request.
 class CorrelationIdInterceptor extends Interceptor {

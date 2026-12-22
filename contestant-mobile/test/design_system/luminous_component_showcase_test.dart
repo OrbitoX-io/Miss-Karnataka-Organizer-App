@@ -171,7 +171,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 120));
     expect(find.text('MISS KARNATAKA'), findsOneWidget);
     expect(find.text('The Contestant Atelier'), findsOneWidget);
-    expect(find.text('POWERED BY ORBITOX · BENGALURU'), findsOneWidget);
+    expect(find.text('POWERED BY HTCL TECHNOLOGIES'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await expectLater(

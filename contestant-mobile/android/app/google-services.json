@@ -1,34 +1,57 @@
 {
   "project_info": {
-    "project_number": "607046494324",
-    "project_id": "miss-karnataka-demo-01",
-    "storage_bucket": "miss-karnataka-demo-01.firebasestorage.app"
+    "project_number": "114050391479",
+    "project_id": "htcl-miss-karnataka-2027",
+    "storage_bucket": "htcl-miss-karnataka-2027.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:607046494324:android:6b9d64a4b307f754500921",
+        "mobilesdk_app_id": "1:114050391479:android:bf7e4c146a7053d5bb1c32",
         "android_client_info": {
-          "package_name": "in.misskarnataka.miss_karnataka_contestant"
+          "package_name": "com.htcl.feminamissindiakarnataka"
         }
       },
       "oauth_client": [
         {
-          "client_id": "607046494324-1epeo1p9uoeql3te56jk9e2gjs1qb9r9.apps.googleusercontent.com",
+          "client_id": "114050391479-5mdmipfoccj2310u90di802n4u4sl7vg.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.htcl.feminamissindiakarnataka",
+            "certificate_hash": "bc24ccc88cc76fb78eca2caf62b3e6cfb5a50c90"
+          }
+        },
+        {
+          "client_id": "114050391479-91mevah4ub2oafr8b0c12624j82mcbqb.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.htcl.feminamissindiakarnataka",
+            "certificate_hash": "43ac9bc7c925ff4d289798e61515f33dca326d95"
+          }
+        },
+        {
+          "client_id": "114050391479-le5ucljdah3f48mod97ap2fuc3qkhtpt.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
       "api_key": [
         {
-          "current_key": "AIzaSyB3umbX3JPsehsAhVbkx79RCwEpaQ3JQ8U"
+          "current_key": "AIzaSyADAzI7Ichsie_mjLCkykLgiahJUmsWfkQ"
         }
       ],
       "services": {
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "607046494324-1epeo1p9uoeql3te56jk9e2gjs1qb9r9.apps.googleusercontent.com",
+              "client_id": "114050391479-le5ucljdah3f48mod97ap2fuc3qkhtpt.apps.googleusercontent.com",
               "client_type": 3
+            },
+            {
+              "client_id": "114050391479-scass41ai8fqon089ufmkm8tfdv1ej73.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.htcl.feminamissindiakarnataka"
+              }
             }
           ]
         }

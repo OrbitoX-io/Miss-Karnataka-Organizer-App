@@ -5,6 +5,7 @@ import '../storage/secure_storage_service.dart';
 import 'auth_service.dart';
 import 'auth_session.dart';
 import 'biometric_service.dart';
+import 'registration_models.dart';
 
 /// Central Riverpod controller managing contestant session restoration,
 /// Firebase ID token synchronization, biometric lock, logout, and expiry.
@@ -134,6 +135,121 @@ class AuthNotifier extends StateNotifier<AuthSession> {
       verificationId: verificationId,
       smsCode: smsCode,
     );
+    state = AuthSession(
+      status: AuthStatus.authenticated,
+      bearerToken: result.token,
+      provider: result.provider,
+      displayName: result.displayName,
+      phoneNumber: result.phoneNumber,
+      email: result.email,
+    );
+  }
+
+  Future<void> signInWithGoogle() async {
+    final result = await _gateway.signInWithGoogle();
+    state = AuthSession(
+      status: AuthStatus.authenticated,
+      bearerToken: result.token,
+      provider: result.provider,
+      displayName: result.displayName,
+      phoneNumber: result.phoneNumber,
+      email: result.email,
+    );
+  }
+
+  Future<void> signInWithApple() async {
+    final result = await _gateway.signInWithApple();
+    state = AuthSession(
+      status: AuthStatus.authenticated,
+      bearerToken: result.token,
+      provider: result.provider,
+      displayName: result.displayName,
+      phoneNumber: result.phoneNumber,
+      email: result.email,
+      emailVerified: result.emailVerified,
+    );
+  }
+
+  Future<PhoneOtpChallenge> requestPhoneOtpForLinking({
+    required String phoneNumber,
+    int? resendToken,
+  }) {
+    return _gateway.requestPhoneOtpForLinking(
+      phoneNumber: phoneNumber,
+      forceResendingToken: resendToken,
+    );
+  }
+
+  Future<AuthResult> linkVerifiedPhone({
+    required String verificationId,
+    required String smsCode,
+  }) async {
+    final cred = _gateway.buildPhoneCredential(
+      verificationId: verificationId,
+      smsCode: smsCode,
+    );
+    final result = await _gateway.linkPhoneCredential(cred);
+    state = state.copyWith(
+      bearerToken: result.token,
+      phoneNumber: result.phoneNumber,
+      phoneVerified: result.phoneNumber != null && result.phoneNumber!.isNotEmpty,
+    );
+    return result;
+  }
+
+  Future<AuthResult> updateVerifiedPhone({
+    required String verificationId,
+    required String smsCode,
+  }) async {
+    final cred = _gateway.buildPhoneCredential(
+      verificationId: verificationId,
+      smsCode: smsCode,
+    );
+    final result = await _gateway.updatePhoneWithCredential(cred);
+    state = state.copyWith(
+      bearerToken: result.token,
+      phoneNumber: result.phoneNumber,
+      phoneVerified: result.phoneNumber != null && result.phoneNumber!.isNotEmpty,
+    );
+    return result;
+  }
+
+  Future<AuthResult> linkPhoneCredentialDirect(dynamic credential) async {
+    final result = await _gateway.linkPhoneCredential(credential);
+    state = state.copyWith(
+      bearerToken: result.token,
+      phoneNumber: result.phoneNumber,
+      phoneVerified: result.phoneNumber != null && result.phoneNumber!.isNotEmpty,
+    );
+    return result;
+  }
+
+  Future<AuthResult> updatePhoneCredentialDirect(dynamic credential) async {
+    final result = await _gateway.updatePhoneWithCredential(credential);
+    state = state.copyWith(
+      bearerToken: result.token,
+      phoneNumber: result.phoneNumber,
+      phoneVerified: result.phoneNumber != null && result.phoneNumber!.isNotEmpty,
+    );
+    return result;
+  }
+
+  void applyAuthStatus(AuthStatusSnapshot snapshot) {
+    state = state.copyWith(
+      userId: snapshot.id,
+      displayName: snapshot.displayName ?? state.displayName,
+      email: snapshot.email ?? state.email,
+      emailVerified: snapshot.emailVerified,
+      phoneNumber: snapshot.phoneNumber ?? state.phoneNumber,
+      phoneVerified: snapshot.phoneVerified,
+      providers: snapshot.providers,
+      onboardingComplete: snapshot.onboardingComplete,
+      requiresPhoneVerification: snapshot.requiresPhoneVerification,
+    );
+  }
+
+  Future<void> signInWithCustomToken(String customToken) async {
+    final result = await _gateway.signInWithCustomToken(customToken);
     state = AuthSession(
       status: AuthStatus.authenticated,
       bearerToken: result.token,

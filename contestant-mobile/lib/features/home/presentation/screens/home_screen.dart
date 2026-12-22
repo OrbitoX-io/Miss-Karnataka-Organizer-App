@@ -442,6 +442,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               ),
                             ),
                           ],
+
+                          // 8. Footer Credit
+                          const SizedBox(height: 28),
+                          MkStaggeredEntrance(
+                            index: 6,
+                            child: Center(
+                              child: Text(
+                                'POWERED BY HTCL TECHNOLOGIES',
+                                textAlign: TextAlign.center,
+                                style: context.mkText.labelSmall!.copyWith(
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 1.6,
+                                  color: c.muted.withValues(alpha: 0.6),
+                                ),
+                              ),
+                            ),
+                          ),
                         ],
                       ),
                     ),

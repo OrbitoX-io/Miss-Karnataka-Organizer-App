@@ -565,7 +565,7 @@ class _MissKarnatakaSplashScreenState extends State<MissKarnatakaSplashScreen>
 
           // Footer micro-brand
           Text(
-            "POWERED BY ORBITOX · BENGALURU",
+            "POWERED BY HTCL TECHNOLOGIES",
             style: PCTokens.sans(
               size: 9,
               weight: FontWeight.w700,

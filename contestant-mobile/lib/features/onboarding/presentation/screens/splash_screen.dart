@@ -502,7 +502,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
           ),
           const SizedBox(height: 18),
           Text(
-            'POWERED BY ORBITOX · BENGALURU',
+            'POWERED BY HTCL TECHNOLOGIES',
             style: MkTypography.label.copyWith(
               fontSize: 9,
               fontWeight: FontWeight.w700,
