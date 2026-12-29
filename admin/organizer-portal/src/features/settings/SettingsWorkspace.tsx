@@ -21,6 +21,7 @@ import {
 } from '../../components/forms/FormFields';
 import { OrganizerAppShell } from '../../components/shell/OrganizerAppShell';
 import { PageHeader, ResponsiveGrid } from '../../components/shell/PageLayout';
+import { AppVersionSettingsCard } from './AppVersionSettingsCard';
 
 export function SettingsWorkspace() {
   const { user, roleLabel, session, grantedCapabilities, refreshProfile, signOut } = useAuth();
@@ -148,6 +149,8 @@ export function SettingsWorkspace() {
             </div>
           </PanelCard>
         )}
+
+        <AppVersionSettingsCard />
       </ResponsiveGrid>
     </OrganizerAppShell>
   );

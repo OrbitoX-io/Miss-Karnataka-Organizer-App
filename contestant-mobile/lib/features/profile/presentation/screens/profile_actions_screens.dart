@@ -464,8 +464,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
                 children: [
                   MkGlassSurface(
                     variant: MkGlassVariant.pastelFrosted,
-                    enableBlur: true,
-                    blurSigma: 14,
+                    enableBlur: false,
                     borderRadius: BorderRadius.circular(24),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -650,8 +649,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
                   const SizedBox(height: MkSpacing.md),
                   MkGlassSurface(
                     variant: MkGlassVariant.pastelFrosted,
-                    enableBlur: true,
-                    blurSigma: 14,
+                    enableBlur: false,
                     borderRadius: BorderRadius.circular(24),
                     child: Row(
                       children: [

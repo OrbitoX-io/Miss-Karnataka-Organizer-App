@@ -1,17 +1,25 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
-import '../tokens/mk_colors.dart';
 
-/// Animated Pastel Couture atmospheric background with softly drifting
-/// Pearl Lavender, Champagne, and Soft Violet radial glows over Mist (`#F7F4FC`).
+/// Atmospheric Pastel Couture background matching the luminous soft-blue and
+/// lavender aurora orbs from the app showcase (`#F6F8FD` -> `#F4F6FB` wash
+/// with blurred ambient circles in `#C8D6FF` and `#F3D9FF`).
 class MkFloatingBackground extends StatefulWidget {
   const MkFloatingBackground({
     super.key,
     this.child,
     this.animate = false,
+    this.blobColors = defaultBlobColors,
   });
+
+  static const List<Color> defaultBlobColors = [
+    Color(0xFFC8D6FF),
+    Color(0xFFF3D9FF),
+  ];
 
   final Widget? child;
   final bool animate;
+  final List<Color> blobColors;
 
   @override
   State<MkFloatingBackground> createState() => _MkFloatingBackgroundState();
@@ -52,7 +60,7 @@ class _MkFloatingBackgroundState extends State<MkFloatingBackground>
       }
     } else {
       _controller.stop();
-      _controller.value = 0.35;
+      _controller.value = 0.0;
     }
   }
 
@@ -64,77 +72,91 @@ class _MkFloatingBackgroundState extends State<MkFloatingBackground>
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
-      color: MkColors.canvas,
-      child: AnimatedBuilder(
-        animation: _controller,
-        builder: (context, child) {
-          final t = _controller.value;
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              Positioned(
-                top: -80 + (t * 30),
-                right: -60 - (t * 30),
-                child: _BlobGlow(
-                  color: MkColors.pearlLavender,
-                  opacity: 0.50,
-                  size: 360,
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final primaryOrb = widget.blobColors.isNotEmpty
+        ? widget.blobColors[0]
+        : MkFloatingBackground.defaultBlobColors[0];
+    final secondaryOrb = widget.blobColors.length > 1
+        ? widget.blobColors[1]
+        : MkFloatingBackground.defaultBlobColors[1];
+
+    return AnimatedContainer(
+      duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 500),
+      curve: Curves.easeOutCubic,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            const Color(0xFFF6F8FD),
+            primaryOrb.withValues(alpha: 0.45),
+            secondaryOrb.withValues(alpha: 0.35),
+            const Color(0xFFF4F6FB),
+          ],
+        ),
+      ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          AnimatedBuilder(
+            animation: _controller,
+            builder: (context, _) {
+              final t = _controller.value;
+              return IgnorePointer(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Positioned(
+                      top: -40 + (t * 20),
+                      left: -60 + (t * 16),
+                      child: RepaintBoundary(
+                        child: _GlowCircle(
+                          color: primaryOrb,
+                          size: 280,
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      top: 120 - (t * 18),
+                      right: -50 - (t * 16),
+                      child: RepaintBoundary(
+                        child: _GlowCircle(
+                          color: secondaryOrb,
+                          size: 240,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              Positioned(
-                bottom: 80 - (t * 40),
-                left: -120 + (t * 40),
-                child: _BlobGlow(
-                  color: MkColors.champagne,
-                  opacity: 0.12,
-                  size: 440,
-                ),
-              ),
-              Positioned(
-                top: 320 + (t * 20),
-                left: 40,
-                child: _BlobGlow(
-                  color: MkColors.softViolet,
-                  opacity: 0.08,
-                  size: 280,
-                ),
-              ),
-              if (child != null) child,
-            ],
-          );
-        },
-        child: widget.child,
+              );
+            },
+          ),
+          if (widget.child != null) widget.child!,
+        ],
       ),
     );
   }
 }
 
-class _BlobGlow extends StatelessWidget {
-  const _BlobGlow({
+class _GlowCircle extends StatelessWidget {
+  const _GlowCircle({
     required this.color,
-    required this.opacity,
     required this.size,
   });
 
   final Color color;
-  final double opacity;
   final double size;
 
   @override
   Widget build(BuildContext context) {
-    return IgnorePointer(
+    return ImageFiltered(
+      imageFilter: ImageFilter.blur(sigmaX: 50, sigmaY: 50),
       child: Container(
         width: size,
         height: size,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          gradient: RadialGradient(
-            colors: [
-              color.withValues(alpha: opacity),
-              Colors.transparent,
-            ],
-          ),
+          color: color.withValues(alpha: 0.65),
         ),
       ),
     );

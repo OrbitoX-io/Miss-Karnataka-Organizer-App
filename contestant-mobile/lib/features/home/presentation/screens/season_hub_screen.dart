@@ -16,12 +16,13 @@ import '../../../../core/design_system/tokens/mk_typography.dart';
 import '../../data/models/public_models.dart';
 import '../../data/repositories/public_discovery_repository.dart';
 import '../view_models/home_view_model.dart';
+import '../widgets/get_in_touch_card.dart';
 import '../widgets/home_feed_sections.dart';
 
 enum _SeasonTab { all, events, news, court, partners }
 
-final eventSponsorsProvider =
-    FutureProvider.autoDispose.family<List<SponsorItem>, String>((ref, id) async {
+final eventSponsorsProvider = FutureProvider.autoDispose
+    .family<List<SponsorItem>, String>((ref, id) async {
   final repo = ref.watch(publicDiscoveryRepositoryProvider);
   final fallback =
       ref.watch(homeViewModelProvider).dataOrNull?.homeFeed.sponsors ??
@@ -65,9 +66,7 @@ class _SeasonHubScreenState extends ConsumerState<SeasonHubScreen> {
     final repo = ref.read(publicDiscoveryRepositoryProvider);
     final sponsors = data == null
         ? const <SponsorItem>[]
-        : ref
-            .watch(eventSponsorsProvider(data.selectedEdition.id))
-            .maybeWhen(
+        : ref.watch(eventSponsorsProvider(data.selectedEdition.id)).maybeWhen(
               data: (list) => list,
               orElse: () => data.homeFeed.sponsors,
             );
@@ -250,6 +249,10 @@ class _SeasonHubScreenState extends ConsumerState<SeasonHubScreen> {
                     const SizedBox(height: 20),
                     HomeHandbookLink(
                       onTap: () => _showFaqSheet(context, data.faqs),
+                    ),
+                    const SizedBox(height: 20),
+                    GetInTouchCard(
+                      supportConfig: data.selectedEdition.supportConfig,
                     ),
                   ],
                 ],

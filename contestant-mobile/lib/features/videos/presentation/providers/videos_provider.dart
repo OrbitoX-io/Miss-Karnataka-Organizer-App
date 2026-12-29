@@ -100,6 +100,7 @@ final videoLessonsProvider = Provider<List<YouTubeLesson>>((ref) {
           totalSeconds: backendLessons[i].totalSeconds,
           views: backendLessons[i].views,
           description: backendLessons[i].description,
+          customThumbnailUrl: backendLessons[i].customThumbnailUrl,
           isFeatured: true,
           isLiveStream: backendLessons[i].isLiveStream,
           watchProgress: backendLessons[i].watchProgress,

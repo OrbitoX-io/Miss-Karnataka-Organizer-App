@@ -197,8 +197,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
     );
   }
 
+  static const List<List<Color>> _slideBlobColors = [
+    [Color(0xFFC8D6FF), Color(0xFFF3D9FF)],
+    [Color(0xFFD5E1FF), Color(0xFFE6D4FF)],
+    [Color(0xFFE2D4FF), Color(0xFFCBE0FF)],
+  ];
+
   Widget _buildAurora() {
-    return const MkFloatingBackground();
+    return MkFloatingBackground(
+      blobColors: _slideBlobColors[_currentPage.clamp(0, _slideBlobColors.length - 1)],
+    );
   }
 
   Widget _buildTopBar() {

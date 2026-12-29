@@ -38,6 +38,7 @@ class HomeViewModel extends StateNotifier<ViewState<HomeDashboardData>> {
 
   final PublicDiscoveryRepository _repo;
   final SecureStorageService _storage;
+  int _editionSwitchEpoch = 0;
 
   Future<void> load({String? preferredEventId}) async {
     final prev = state.dataOrNull;
@@ -116,8 +117,77 @@ class HomeViewModel extends StateNotifier<ViewState<HomeDashboardData>> {
   }
 
   Future<void> selectEdition(String eventId) async {
-    await _storage.saveSelectedEventId(eventId);
-    await load(preferredEventId: eventId);
+    final epoch = ++_editionSwitchEpoch;
+    final current = state.dataOrNull;
+    if (current == null) {
+      await _storage.saveSelectedEventId(eventId);
+      await load(preferredEventId: eventId);
+      return;
+    }
+
+    EditionSummary? target;
+    for (final edition in current.editions) {
+      if (edition.id == eventId) {
+        target = edition;
+        break;
+      }
+    }
+
+    if (target == null) {
+      await _storage.saveSelectedEventId(eventId);
+      await load(preferredEventId: eventId);
+      return;
+    }
+
+    // Optimistically reflect the chosen edition immediately while persisting
+    // selection and fetching only the edition-specific feed & winners.
+    state = LoadedState(
+      HomeDashboardData(
+        bootstrap: current.bootstrap,
+        editions: current.editions,
+        selectedEdition: target,
+        homeFeed: EventHomeData(
+          event: target,
+          sponsors: current.homeFeed.sponsors,
+          upcomingSchedules: current.homeFeed.upcomingSchedules,
+          announcements: current.homeFeed.announcements,
+          broadcast: current.homeFeed.broadcast,
+          videos: current.homeFeed.videos,
+        ),
+        winners: current.winners,
+        faqs: current.faqs,
+        districts: current.districts,
+      ),
+    );
+
+    try {
+      final results = await Future.wait([
+        _repo.getEventHome(eventId),
+        _repo.listWinners(eventId),
+        _storage.saveSelectedEventId(eventId),
+      ]);
+      if (!mounted || epoch != _editionSwitchEpoch) return;
+
+      final homeFeed = results[0] as EventHomeData;
+      final winners = results[1] as List<WinnerItem>;
+      final latest = state.dataOrNull ?? current;
+
+      state = LoadedState(
+        HomeDashboardData(
+          bootstrap: latest.bootstrap,
+          editions: latest.editions,
+          selectedEdition: homeFeed.event,
+          homeFeed: homeFeed,
+          winners: winners,
+          faqs: latest.faqs,
+          districts: latest.districts,
+        ),
+      );
+    } catch (err) {
+      if (!mounted || epoch != _editionSwitchEpoch) return;
+      final apiError = ErrorMapper.fromObject(err);
+      state = RecoverableErrorState(apiError, previousData: current);
+    }
   }
 
   /// Refreshes Stage Academy videos & broadcast live from the backend APIs.

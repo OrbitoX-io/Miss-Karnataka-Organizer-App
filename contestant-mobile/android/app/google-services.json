@@ -30,6 +30,14 @@
           }
         },
         {
+          "client_id": "114050391479-j9t15c3vt04vtouer1ltne5q9vtnhlk1.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.htcl.feminamissindiakarnataka",
+            "certificate_hash": "2b7cfb6f445105a198fda0c8e6e8ea6cf9f0cb0c"
+          }
+        },
+        {
           "client_id": "114050391479-le5ucljdah3f48mod97ap2fuc3qkhtpt.apps.googleusercontent.com",
           "client_type": 3
         }

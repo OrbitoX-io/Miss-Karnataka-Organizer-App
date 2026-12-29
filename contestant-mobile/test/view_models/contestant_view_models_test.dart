@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:miss_karnataka_contestant/core/authentication/auth_provider.dart';
@@ -21,6 +22,7 @@ import 'package:miss_karnataka_contestant/features/portfolio/data/repositories/m
 import 'package:miss_karnataka_contestant/features/portfolio/presentation/view_models/media_upload_view_model.dart';
 import 'package:miss_karnataka_contestant/features/profile/data/models/account_models.dart';
 import 'package:miss_karnataka_contestant/features/profile/data/repositories/account_repository.dart';
+import 'package:miss_karnataka_contestant/features/profile/presentation/view_models/profile_view_model.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _InMemoryStoragePort implements SecureStoragePort {
@@ -811,6 +813,66 @@ void main() {
 
       expect(vm.state.items.length, 2);
       expect(vm.state.items.map((e) => e.id), containsAll([serverUuid, kycServerUuid]));
+    });
+  });
+
+  group('ProfileViewModel optimistic switch', () {
+    test('updateConsent flips switch state immediately and rolls back on failure',
+        () async {
+      final storage = SecureStorageService(_InMemoryStoragePort());
+      final accountRepo = MockAccountRepo();
+      final biometrics = MockBiometrics();
+
+      const account = ContestantAccount(
+        id: 'usr-1',
+        externalAuthProvider: 'FIREBASE',
+        displayName: 'Ananya',
+        phoneVerified: true,
+        emailVerified: false,
+        accountState: 'ACTIVE',
+        consents: [],
+      );
+
+      when(() => accountRepo.getMe()).thenAnswer((_) async => account);
+      when(() => accountRepo.listPrivacyRequests())
+          .thenAnswer((_) async => const []);
+      when(() => biometrics.isSupported()).thenAnswer((_) async => false);
+
+      final vm = ProfileViewModel(
+        repository: accountRepo,
+        storage: storage,
+        biometrics: biometrics,
+      );
+      await vm.load();
+
+      final pending = Completer<ContestantAccount>();
+      when(
+        () => accountRepo.updateMe(
+          consentType: 'MARKETING_OPT_IN',
+          policyVersion: 'v2027.1',
+          consentGranted: true,
+        ),
+      ).thenAnswer((_) => pending.future);
+
+      final future = vm.updateConsent(
+        consentType: 'MARKETING_OPT_IN',
+        granted: true,
+      );
+
+      // Immediately updated synchronously before network responds (zero lag).
+      expect(
+        vm.state.dataOrNull?.account.latestConsentGranted('MARKETING_OPT_IN'),
+        isTrue,
+      );
+      expect(vm.state, isA<LoadedState<ProfileDashboardData>>());
+
+      pending.completeError(Exception('Network error'));
+      final ok = await future;
+      expect(ok, isFalse);
+      expect(
+        vm.state.dataOrNull?.account.latestConsentGranted('MARKETING_OPT_IN'),
+        isFalse,
+      );
     });
   });
 }

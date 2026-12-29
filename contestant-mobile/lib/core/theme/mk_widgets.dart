@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import '../design_system/components/mk_floating_background.dart';
 import 'mk_context.dart';
 import 'mk_tokens.dart';
 
@@ -58,7 +59,7 @@ class MKGlassCard extends StatelessWidget {
 // ============================================================
 //  AURORA BACKGROUND
 // ============================================================
-class MKAurora extends StatefulWidget {
+class MKAurora extends StatelessWidget {
   final Widget child;
   final bool animate;
   const MKAurora({
@@ -68,94 +69,12 @@ class MKAurora extends StatefulWidget {
   });
 
   @override
-  State<MKAurora> createState() => _MKAuroraState();
-}
-
-class _MKAuroraState extends State<MKAurora>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c;
-
-  @override
-  void initState() {
-    super.initState();
-    _c = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 10),
-    );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _syncAnimation();
-  }
-
-  @override
-  void didUpdateWidget(covariant MKAurora oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.animate != widget.animate) {
-      _syncAnimation();
-    }
-  }
-
-  void _syncAnimation() {
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    if (widget.animate && !reduceMotion) {
-      if (!_c.isAnimating) {
-        _c.repeat(reverse: true);
-      }
-    } else {
-      _c.stop();
-      _c.value = 0.35;
-    }
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final colors = context.mk;
-    return AnimatedBuilder(
-      animation: _c,
-      builder: (_, __) {
-        final t = _c.value;
-        return Stack(
-          children: [
-            Positioned.fill(
-              child: ColoredBox(color: colors.mist),
-            ),
-            Positioned(
-              top: -140 + (t * 24),
-              right: -120 - (t * 24),
-              child: _blob(colors.lavender, 0.75, 380),
-            ),
-            Positioned(
-              bottom: -160 - (t * 20),
-              left: -140 + (t * 24),
-              child: _blob(colors.champagne, 0.28, 420),
-            ),
-            Positioned.fill(child: widget.child),
-          ],
-        );
-      },
+    return MkFloatingBackground(
+      animate: animate,
+      child: child,
     );
   }
-
-  Widget _blob(Color color, double opacity, double size) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(
-            colors: [color.withValues(alpha: opacity), Colors.transparent],
-            stops: const [0, 0.7],
-          ),
-        ),
-      );
 }
 
 // ============================================================

@@ -14,23 +14,27 @@ class ProfileDashboardData {
     required this.privacyRequests,
     required this.biometricEnabled,
     required this.biometricSupported,
+    this.pendingConsentTypes = const {},
   });
 
   final ContestantAccount account;
   final List<PrivacyRequestRecord> privacyRequests;
   final bool biometricEnabled;
   final bool biometricSupported;
+  final Set<String> pendingConsentTypes;
 
   ProfileDashboardData copyWith({
     ContestantAccount? account,
     List<PrivacyRequestRecord>? privacyRequests,
     bool? biometricEnabled,
+    Set<String>? pendingConsentTypes,
   }) {
     return ProfileDashboardData(
       account: account ?? this.account,
       privacyRequests: privacyRequests ?? this.privacyRequests,
       biometricEnabled: biometricEnabled ?? this.biometricEnabled,
       biometricSupported: biometricSupported,
+      pendingConsentTypes: pendingConsentTypes ?? this.pendingConsentTypes,
     );
   }
 }
@@ -133,6 +137,35 @@ class ProfileViewModel extends StateNotifier<ViewState<ProfileDashboardData>> {
     }
   }
 
+  ContestantAccount _withOptimisticConsent(
+    ContestantAccount account, {
+    required String consentType,
+    required String policyVersion,
+    required bool granted,
+  }) {
+    final nextConsents = <UserConsentRecord>[
+      UserConsentRecord(
+        consentType: consentType,
+        policyVersion: policyVersion,
+        granted: granted,
+        recordedAt: DateTime.now(),
+      ),
+      for (final item in account.consents)
+        if (item.consentType != consentType) item,
+    ];
+    return ContestantAccount(
+      id: account.id,
+      externalAuthProvider: account.externalAuthProvider,
+      displayName: account.displayName,
+      phoneNumber: account.phoneNumber,
+      phoneVerified: account.phoneVerified,
+      email: account.email,
+      emailVerified: account.emailVerified,
+      accountState: account.accountState,
+      consents: nextConsents,
+    );
+  }
+
   Future<bool> updateConsent({
     required String consentType,
     required bool granted,
@@ -140,22 +173,75 @@ class ProfileViewModel extends StateNotifier<ViewState<ProfileDashboardData>> {
   }) async {
     final prev = state.dataOrNull;
     if (prev == null) return false;
-    state = SubmittingState(data: prev);
+    if (prev.pendingConsentTypes.contains(consentType)) {
+      return false;
+    }
+
+    final gen = _generation;
+    final optimisticAccount = _withOptimisticConsent(
+      prev.account,
+      consentType: consentType,
+      policyVersion: policyVersion,
+      granted: granted,
+    );
+    final nextPending = Set<String>.from(prev.pendingConsentTypes)
+      ..add(consentType);
+
+    // Flip toggle immediately on the next frame instead of freezing behind HTTP.
+    state = LoadedState(
+      prev.copyWith(
+        account: optimisticAccount,
+        pendingConsentTypes: nextPending,
+      ),
+    );
+
     try {
       final updated = await _repo.updateMe(
         consentType: consentType,
         policyVersion: policyVersion,
         consentGranted: granted,
       );
+      if (!mounted || gen != _generation) return false;
+
+      final latest = state.dataOrNull ?? prev;
+      final remainingPending = Set<String>.from(latest.pendingConsentTypes)
+        ..remove(consentType);
+      // Preserve any concurrent optimistic toggles still in flight for other keys.
+      var mergedAccount = updated;
+      for (final otherType in remainingPending) {
+        mergedAccount = _withOptimisticConsent(
+          mergedAccount,
+          consentType: otherType,
+          policyVersion: policyVersion,
+          granted: latest.account.latestConsentGranted(otherType),
+        );
+      }
+
       state = SuccessState(
-        prev.copyWith(account: updated),
+        latest.copyWith(
+          account: mergedAccount,
+          pendingConsentTypes: remainingPending,
+        ),
         message: 'Consent preference recorded.',
       );
       return true;
     } catch (err) {
+      if (!mounted || gen != _generation) return false;
+      final latest = state.dataOrNull ?? prev;
+      final remainingPending = Set<String>.from(latest.pendingConsentTypes)
+        ..remove(consentType);
+      final revertedAccount = _withOptimisticConsent(
+        latest.account,
+        consentType: consentType,
+        policyVersion: policyVersion,
+        granted: prev.account.latestConsentGranted(consentType),
+      );
       state = RecoverableErrorState(
         ErrorMapper.fromObject(err),
-        previousData: prev,
+        previousData: latest.copyWith(
+          account: revertedAccount,
+          pendingConsentTypes: remainingPending,
+        ),
       );
       return false;
     }
@@ -196,8 +282,8 @@ class ProfileViewModel extends StateNotifier<ViewState<ProfileDashboardData>> {
       );
       if (!verified) return;
     }
-    await _storage.setBiometricEnabled(enabled);
     state = LoadedState(prev.copyWith(biometricEnabled: enabled));
+    await _storage.setBiometricEnabled(enabled);
   }
 }
 

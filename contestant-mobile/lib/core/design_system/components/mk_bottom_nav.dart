@@ -166,42 +166,43 @@ class MkFloatingBottomNav extends StatelessWidget {
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: MkBreakpoints.maxContentWidth),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(38),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-              child: Container(
-                height: 68,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                decoration: BoxDecoration(
-                  color: MkColors.pureWhite.withValues(alpha: 0.86),
-                  borderRadius: BorderRadius.circular(38),
-                  border: Border.all(color: MkColors.pureWhite, width: 2),
-                  boxShadow: MkShadows.pastelSoft,
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: List.generate(destinations.length, (i) {
-                    final item = destinations[i];
-                    final selected = i == currentIndex;
-                    return Expanded(
-                      child: Semantics(
-                        selected: selected,
-                        button: true,
-                        label: item.badgeCount > 0
-                            ? '${item.label}, ${item.badgeCount} unread'
-                            : item.label,
-                        child: Tooltip(
-                          message: item.label,
-                          child: MkPressScale(
-                            onTap: () => onTap(i),
-                            pressedScale: 0.92,
-                            child: Center(
-                              child: AnimatedContainer(
-                                duration: reduceMotion
-                                    ? Duration.zero
-                                    : const Duration(milliseconds: 300),
-                                curve: Curves.easeOutCubic,
+          child: RepaintBoundary(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(38),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                child: Container(
+                  height: 68,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  decoration: BoxDecoration(
+                    color: MkColors.pureWhite.withValues(alpha: 0.86),
+                    borderRadius: BorderRadius.circular(38),
+                    border: Border.all(color: MkColors.pureWhite, width: 2),
+                    boxShadow: MkShadows.pastelSoft,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: List.generate(destinations.length, (i) {
+                      final item = destinations[i];
+                      final selected = i == currentIndex;
+                      return Expanded(
+                        child: Semantics(
+                          selected: selected,
+                          button: true,
+                          label: item.badgeCount > 0
+                              ? '${item.label}, ${item.badgeCount} unread'
+                              : item.label,
+                          child: Tooltip(
+                            message: item.label,
+                            child: MkPressScale(
+                              onTap: () => onTap(i),
+                              pressedScale: 0.92,
+                              child: Center(
+                                child: AnimatedContainer(
+                                  duration: reduceMotion
+                                      ? Duration.zero
+                                      : MkMotion.micro,
+                                  curve: Curves.easeOutCubic,
                                 padding: const EdgeInsets.all(11),
                                 decoration: selected
                                     ? BoxDecoration(
@@ -267,6 +268,7 @@ class MkFloatingBottomNav extends StatelessWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }
