@@ -169,7 +169,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                             if (_calendarMode) ...[
                               MkGlassSurface(
                                 variant: MkGlassVariant.pastelFrosted,
-                                enableBlur: true,
+                                enableBlur: false,
                                 borderRadius: BorderRadius.circular(24),
                                 padding: const EdgeInsets.all(8),
                                 child: CalendarDatePicker(

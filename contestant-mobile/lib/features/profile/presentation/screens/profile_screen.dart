@@ -24,6 +24,7 @@ import '../../../../core/state/async_state.dart';
 import '../../../authentication/presentation/widgets/verification_reminder_banner.dart';
 import '../../../application/presentation/view_models/application_view_model.dart';
 import '../../../home/presentation/view_models/home_view_model.dart';
+import '../../../home/presentation/widgets/get_in_touch_card.dart';
 import '../../../identity_profile/data/models/identity_profile_models.dart';
 import '../../../identity_profile/presentation/view_models/identity_profile_view_model.dart';
 import '../../../identity_profile/presentation/widgets/government_id_card.dart';
@@ -157,6 +158,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         ],
                       ),
                     ),
+                    const SizedBox(height: MkSpacing.lg),
+                    GetInTouchCard(supportConfig: edition?.supportConfig),
                   ],
                 ),
               )
@@ -507,24 +510,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     icon: Icons.notifications_none_rounded,
                     title: 'Marketing & Event Updates',
                     value: account.latestConsentGranted('MARKETING_OPT_IN'),
-                    onChanged: isSubmitting
-                        ? null
-                        : (v) => notifier.updateConsent(
-                              consentType: 'MARKETING_OPT_IN',
-                              granted: v,
-                            ),
+                    onChanged: (v) => notifier.updateConsent(
+                      consentType: 'MARKETING_OPT_IN',
+                      granted: v,
+                    ),
                   ),
                   const Divider(height: 1, indent: 52),
                   _AccountToggleTile(
                     icon: Icons.campaign_outlined,
                     title: 'Publicity Release',
                     value: account.latestConsentGranted('PUBLICITY_RELEASE'),
-                    onChanged: isSubmitting
-                        ? null
-                        : (v) => notifier.updateConsent(
-                              consentType: 'PUBLICITY_RELEASE',
-                              granted: v,
-                            ),
+                    onChanged: (v) => notifier.updateConsent(
+                      consentType: 'PUBLICITY_RELEASE',
+                      granted: v,
+                    ),
                   ),
                 ],
               ),
@@ -594,19 +593,23 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   _AccountMenuTile(
                     icon: Icons.help_outline_rounded,
                     title: 'Contestant Support',
-                    subtitle: supportConfig?['email']?.toString() ??
-                        'support@misskarnataka.in',
+                    subtitle: (supportConfig?['supportEmail'] ??
+                                supportConfig?['email'])
+                            ?.toString() ??
+                        GetInTouchCard.defaultEmail,
                     onTap: () => MkPastelToast.show(
                       context,
                       message: supportConfig?['hours']?.toString() ??
-                          'Support hours: Mon–Sat, 10:00 AM – 6:30 PM IST',
+                          'Helpline ${GetInTouchCard.defaultHelpline} · Mon–Sat, 10:00 AM – 6:30 PM IST',
                       accent: MkColors.softViolet,
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 28),
+            const SizedBox(height: 18),
+            GetInTouchCard(supportConfig: supportConfig),
+            const SizedBox(height: 24),
             GestureDetector(
               onTap: () async {
                 final confirmed = await MkPastelDialog.confirm(

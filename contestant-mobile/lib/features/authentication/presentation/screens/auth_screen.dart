@@ -503,7 +503,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 260),
+        duration: const Duration(milliseconds: 160),
         curve: Curves.easeOutCubic,
         padding: const EdgeInsets.symmetric(vertical: 13),
         decoration: BoxDecoration(

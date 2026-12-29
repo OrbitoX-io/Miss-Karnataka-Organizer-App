@@ -238,7 +238,7 @@ class MkFilterPill extends StatelessWidget {
           borderRadius: MkRadii.pillAll,
           onTap: onTap,
           child: AnimatedContainer(
-            duration: reduceMotion ? Duration.zero : MkMotion.fast,
+            duration: reduceMotion ? Duration.zero : MkMotion.micro,
             curve: MkMotion.easeEditorial,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(

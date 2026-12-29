@@ -384,6 +384,7 @@ class StageVideoItem {
     required this.totalSeconds,
     required this.viewsLabel,
     required this.description,
+    this.thumbnailUrl,
     this.isFeatured = false,
     this.isLiveStream = false,
     this.tags = const [],
@@ -399,6 +400,7 @@ class StageVideoItem {
   final int totalSeconds;
   final String viewsLabel;
   final String description;
+  final String? thumbnailUrl;
   final bool isFeatured;
   final bool isLiveStream;
   final List<String> tags;
@@ -417,6 +419,8 @@ class StageVideoItem {
       totalSeconds: (json['totalSeconds'] as num?)?.toInt() ?? 600,
       viewsLabel: json['viewsLabel']?.toString() ?? 'Stage Academy',
       description: json['description']?.toString() ?? '',
+      thumbnailUrl:
+          (json['thumbnailUrl'] ?? json['thumbnail_url'])?.toString().trim(),
       isFeatured: json['isFeatured'] == true,
       isLiveStream: json['isLiveStream'] == true,
       tags: rawTags.map((e) => e.toString()).where((e) => e.isNotEmpty).toList(),

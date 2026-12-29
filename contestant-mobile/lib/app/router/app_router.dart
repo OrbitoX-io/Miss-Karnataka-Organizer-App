@@ -46,8 +46,12 @@ class _RouterRefreshNotifier extends ChangeNotifier {
   final Ref ref;
 }
 
+final rootNavigatorKeyProvider = Provider<GlobalKey<NavigatorState>>(
+  (ref) => GlobalKey<NavigatorState>(debugLabel: 'root'),
+);
+
 final appRouterProvider = Provider<GoRouter>((ref) {
-  final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
+  final rootNavigatorKey = ref.watch(rootNavigatorKeyProvider);
   final refreshNotifier = _RouterRefreshNotifier(ref);
 
   final router = GoRouter(

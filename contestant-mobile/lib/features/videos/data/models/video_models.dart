@@ -25,6 +25,7 @@ class YouTubeLesson {
     required this.totalSeconds,
     required this.views,
     required this.description,
+    this.customThumbnailUrl,
     this.isFeatured = false,
     this.isLiveStream = false,
     this.watchProgress = 0.0,
@@ -40,13 +41,22 @@ class YouTubeLesson {
   final int totalSeconds;
   final String views;
   final String description;
+  final String? customThumbnailUrl;
   final bool isFeatured;
   final bool isLiveStream;
   final double watchProgress;
   final List<VideoChapter> chapters;
 
-  String get thumbnailUrl =>
-      'https://img.youtube.com/vi/${youtubeId.trim()}/hqdefault.jpg';
+  List<String> get thumbnailCandidates => VideoCatalog.thumbnailUrlsFor(
+        youtubeId,
+        customThumbnailUrl: customThumbnailUrl,
+      );
+
+  String get thumbnailUrl {
+    final candidates = thumbnailCandidates;
+    if (candidates.isNotEmpty) return candidates.first;
+    return 'https://img.youtube.com/vi/${youtubeId.trim()}/hqdefault.jpg';
+  }
 
   String get shareUrl => 'https://youtu.be/${youtubeId.trim()}';
 }
@@ -56,6 +66,63 @@ class VideoCatalog {
   const VideoCatalog._();
 
   static final RegExp _youtubeIdPattern = RegExp(r'^[A-Za-z0-9_-]{11}$');
+
+  /// Normalizes either an 11-character YouTube ID or a standard YouTube URL
+  /// (`watch?v=`, `youtu.be/`, `/embed/`, `/live/`, `/shorts/`) into an ID.
+  static String? extractYoutubeId(String raw) {
+    final trimmed = raw.trim();
+    if (_youtubeIdPattern.hasMatch(trimmed)) return trimmed;
+
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null) return null;
+    final host = uri.host.toLowerCase();
+    if (host.contains('youtu.be') && uri.pathSegments.isNotEmpty) {
+      final id = uri.pathSegments.first.trim();
+      return _youtubeIdPattern.hasMatch(id) ? id : null;
+    }
+    if (host.contains('youtube.com') || host.contains('youtube-nocookie.com')) {
+      final v = uri.queryParameters['v']?.trim();
+      if (v != null && _youtubeIdPattern.hasMatch(v)) return v;
+      if (uri.pathSegments.length >= 2 &&
+          const {'embed', 'live', 'shorts', 'v'}
+              .contains(uri.pathSegments.first)) {
+        final id = uri.pathSegments[1].trim();
+        return _youtubeIdPattern.hasMatch(id) ? id : null;
+      }
+    }
+    return null;
+  }
+
+  static List<String> thumbnailUrlsFor(
+    String rawIdOrUrl, {
+    String? customThumbnailUrl,
+  }) {
+    final candidates = <String>[];
+    void addUnique(String? url) {
+      final cleaned = url?.trim();
+      if (cleaned == null || cleaned.isEmpty) return;
+      final parsed = Uri.tryParse(cleaned);
+      if (parsed == null ||
+          !parsed.hasScheme ||
+          (parsed.scheme != 'http' && parsed.scheme != 'https') ||
+          parsed.host.isEmpty) {
+        return;
+      }
+      if (!candidates.contains(cleaned)) {
+        candidates.add(cleaned);
+      }
+    }
+
+    addUnique(customThumbnailUrl);
+    final ytId = extractYoutubeId(rawIdOrUrl);
+    if (ytId != null) {
+      addUnique('https://img.youtube.com/vi/$ytId/hqdefault.jpg');
+      addUnique('https://i.ytimg.com/vi/$ytId/hqdefault.jpg');
+      addUnique('https://i.ytimg.com/vi/$ytId/mqdefault.jpg');
+      addUnique('https://i.ytimg.com/vi/$ytId/0.jpg');
+    }
+    return candidates;
+  }
 
   static List<String> categoriesFor(List<YouTubeLesson> items) {
     final result = <String>['All'];
@@ -77,8 +144,8 @@ class VideoCatalog {
 
   /// Adapts a Stage Academy video published in the Organizer Portal into [YouTubeLesson].
   static YouTubeLesson? fromStageVideo(StageVideoItem item) {
-    final ytId = item.youtubeVideoId.trim();
-    if (!_youtubeIdPattern.hasMatch(ytId)) return null;
+    final ytId = extractYoutubeId(item.youtubeVideoId);
+    if (ytId == null) return null;
 
     final chapters = item.chapters.map((c) {
       final hasPrefix = RegExp(r'^\d{1,2}:\d{2}').hasMatch(c.title.trim());
@@ -107,6 +174,7 @@ class VideoCatalog {
       description: item.description.trim().isNotEmpty
           ? item.description.trim()
           : 'Curated training session published by the Miss Karnataka organizing team.',
+      customThumbnailUrl: item.thumbnailUrl,
       isFeatured: item.isFeatured,
       isLiveStream: item.isLiveStream,
       watchProgress: 0.0,
@@ -121,8 +189,8 @@ class VideoCatalog {
     String? editionTitle,
   }) {
     if (broadcast == null) return null;
-    final ytId = broadcast.youtubeVideoId.trim();
-    if (!_youtubeIdPattern.hasMatch(ytId)) return null;
+    final ytId = extractYoutubeId(broadcast.youtubeVideoId);
+    if (ytId == null) return null;
 
     final statusLabel = broadcast.isLive
         ? 'Live Stage'

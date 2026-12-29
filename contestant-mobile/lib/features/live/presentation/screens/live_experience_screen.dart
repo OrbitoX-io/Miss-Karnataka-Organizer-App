@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../../../app/router/route_paths.dart';
 import '../../../../core/design_system/animations/mk_animations.dart';
 import '../../../../core/design_system/animations/mk_page_transitions.dart';
@@ -17,6 +17,10 @@ import '../../../../core/errors/error_mapper.dart';
 import '../../../home/data/models/public_models.dart';
 import '../../../home/data/repositories/public_discovery_repository.dart';
 import '../../../home/presentation/view_models/home_view_model.dart';
+import '../../../videos/data/models/video_models.dart';
+import '../../../videos/presentation/providers/videos_provider.dart';
+import '../../../videos/presentation/screens/video_watch_screen.dart';
+import '../../../videos/presentation/widgets/mk_youtube_thumbnail.dart';
 
 final liveBroadcastProvider =
     FutureProvider.autoDispose.family<LiveBroadcast?, String>((ref, eventId) {
@@ -164,9 +168,12 @@ class LiveExperienceScreen extends ConsumerWidget {
                                             children: [
                                               // Demo 220px Video Player Stage Card
                                               GestureDetector(
-                                                onTap: () => _openYouTube(
+                                                onTap: () => _openInAppVideo(
                                                   context,
-                                                  broadcast.youtubeVideoId,
+                                                  ref,
+                                                  broadcast,
+                                                  homeData
+                                                      ?.selectedEdition.title,
                                                 ),
                                                 child: Container(
                                                   width: double.infinity,
@@ -205,9 +212,43 @@ class LiveExperienceScreen extends ConsumerWidget {
                                                       ),
                                                     ],
                                                   ),
-                                                  child: Stack(
-                                                    children: [
-                                                      Center(
+                                                  child: ClipRRect(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            23),
+                                                    child: Stack(
+                                                      fit: StackFit.expand,
+                                                      children: [
+                                                        MkYouTubeThumbnail(
+                                                          youtubeIdOrUrl:
+                                                              broadcast
+                                                                  .youtubeVideoId,
+                                                          fit: BoxFit.cover,
+                                                        ),
+                                                        DecoratedBox(
+                                                          decoration:
+                                                              BoxDecoration(
+                                                            gradient:
+                                                                LinearGradient(
+                                                              begin: Alignment
+                                                                  .topCenter,
+                                                              end: Alignment
+                                                                  .bottomCenter,
+                                                              colors: [
+                                                                Colors.black
+                                                                    .withValues(
+                                                                        alpha:
+                                                                            0.2),
+                                                                MkColors
+                                                                    .midnightIndigo
+                                                                    .withValues(
+                                                                        alpha:
+                                                                            0.88),
+                                                              ],
+                                                            ),
+                                                          ),
+                                                        ),
+                                                        Center(
                                                         child: Container(
                                                           padding:
                                                               const EdgeInsets
@@ -290,18 +331,23 @@ class LiveExperienceScreen extends ConsumerWidget {
                                                   ),
                                                 ),
                                               ),
+                                              ),
                                               const SizedBox(height: 16),
                                               MkPrimaryButton(
                                                 label: broadcast.isLive
                                                     ? 'Watch Official Live Stream'
                                                     : broadcast.hasReplay
                                                         ? 'Watch Official Replay'
-                                                        : 'Open Stream on YouTube',
+                                                        : 'Watch Stage Stream',
                                                 onDark: true,
-                                                icon: Icons.open_in_new_rounded,
-                                                onPressed: () => _openYouTube(
+                                                icon: Icons.play_arrow_rounded,
+                                                onPressed: () =>
+                                                    _openInAppVideo(
                                                   context,
-                                                  broadcast.youtubeVideoId,
+                                                  ref,
+                                                  broadcast,
+                                                  homeData
+                                                      ?.selectedEdition.title,
                                                 ),
                                               ),
                                             ],
@@ -614,15 +660,39 @@ class LiveExperienceScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _openYouTube(BuildContext context, String videoId) async {
-    final uri = Uri.https('www.youtube.com', '/watch', {'v': videoId});
-    final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    if (!ok && context.mounted) {
+  void _openInAppVideo(
+    BuildContext context,
+    WidgetRef ref,
+    LiveBroadcast broadcast,
+    String? editionTitle,
+  ) {
+    final lesson = VideoCatalog.fromBroadcast(
+      broadcast,
+      editionTitle: editionTitle,
+    );
+    if (lesson == null) {
       MkDialogs.showSnackBar(
         context,
-        'Could not launch YouTube player.',
+        'Broadcast video stream is not available yet.',
         isError: true,
       );
+      return;
     }
+
+    HapticFeedback.lightImpact();
+    final playlist = ref.read(videoLessonsProvider);
+    final combinedPlaylist = [
+      lesson,
+      ...playlist.where((item) => item.id != lesson.id),
+    ];
+
+    Navigator.of(context, rootNavigator: true).push<void>(
+      MkPastelPageRoute<void>(
+        page: VideoWatchScreen(
+          initialLesson: lesson,
+          playlist: combinedPlaylist,
+        ),
+      ),
+    );
   }
 }

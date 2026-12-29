@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,9 +10,11 @@ import 'package:miss_karnataka_contestant/core/storage/secure_storage_service.da
 import 'package:miss_karnataka_contestant/features/home/data/models/public_models.dart';
 import 'package:miss_karnataka_contestant/features/home/data/repositories/public_discovery_repository.dart';
 import 'package:miss_karnataka_contestant/features/home/presentation/view_models/home_view_model.dart';
+import 'package:miss_karnataka_contestant/features/live/presentation/screens/live_experience_screen.dart';
 import 'package:miss_karnataka_contestant/features/videos/data/models/video_models.dart';
 import 'package:miss_karnataka_contestant/features/videos/presentation/screens/video_explore_screen.dart';
 import 'package:miss_karnataka_contestant/features/videos/presentation/screens/video_watch_screen.dart';
+import 'package:miss_karnataka_contestant/features/videos/presentation/widgets/mk_youtube_thumbnail.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockPublicRepo extends Mock implements PublicDiscoveryRepository {}
@@ -28,9 +32,11 @@ class _MemStorage implements SecureStoragePort {
 }
 
 class _FixedHomeViewModel extends HomeViewModel {
-  _FixedHomeViewModel(ViewState<HomeDashboardData> initial)
-      : super(
-          repository: _MockPublicRepo(),
+  _FixedHomeViewModel(
+    ViewState<HomeDashboardData> initial, {
+    PublicDiscoveryRepository? repository,
+  }) : super(
+          repository: repository ?? _MockPublicRepo(),
           storage: SecureStorageService(_MemStorage()),
         ) {
     state = initial;
@@ -245,5 +251,227 @@ void main() {
     expect(adapted!.youtubeId, 'M7lc1UVf-VE');
     expect(adapted.chapters.first.title, '00:00 — Stage Entry');
     expect(VideoCatalog.categoriesFor([adapted]), contains('Regional Round Briefings'));
+  });
+
+  testWidgets(
+      'LiveExperienceScreen opens VideoWatchScreen in-app instead of leaving for YouTube app',
+      (tester) async {
+    final publicRepo = _MockPublicRepo();
+    const broadcast = LiveBroadcast(
+      id: 'b-live-1',
+      eventId: 'evt-1',
+      title: 'Miss Karnataka 2027 Grand Finale',
+      youtubeVideoId: 'aqz-KE-bpKQ',
+      state: 'LIVE',
+    );
+    when(() => publicRepo.getBroadcast('evt-1'))
+        .thenAnswer((_) async => broadcast);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          publicDiscoveryRepositoryProvider.overrideWithValue(publicRepo),
+          selectedEditionIdProvider.overrideWith((ref) => 'evt-1'),
+          homeViewModelProvider.overrideWith(
+            (_) => _FixedHomeViewModel(
+              LoadedState(_makeHomeData(videos: const [])),
+            ),
+          ),
+        ],
+        child: MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: const LiveExperienceScreen(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Watch Official Live Stream'), findsOneWidget);
+    await tester.tap(find.text('Watch Official Live Stream'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(VideoWatchScreen), findsOneWidget);
+    expect(find.text('Miss Karnataka 2027 Grand Finale'), findsOneWidget);
+  });
+
+  testWidgets(
+      'VideoWatchScreen shows loading effect when reloading the YouTube player',
+      (tester) async {
+    const lesson = YouTubeLesson(
+      id: 'v-reload-1',
+      youtubeId: 'M7lc1UVf-VE',
+      title: 'Stage Posture Walkthrough',
+      category: 'Runway & Poise',
+      instructor: 'Kavya Menon',
+      durationLabel: '06:00',
+      totalSeconds: 360,
+      views: 'Official Coaching',
+      description: 'Official runway posture guide',
+      chapters: [
+        VideoChapter(title: '00:00 — Intro', startSeconds: 0, endSeconds: 360),
+      ],
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: const VideoWatchScreen(
+              initialLesson: lesson,
+              playlist: [lesson],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('Reload player'), findsOneWidget);
+    expect(find.text('Reloading YouTube player…'), findsNothing);
+
+    await tester.tap(find.byTooltip('Reload player'));
+    await tester.pump();
+
+    expect(find.text('Reloading YouTube player…'), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Reloading YouTube player…'), findsNothing);
+  });
+
+  testWidgets(
+      'VideoExploreScreen shows loading banner while reloading video catalog',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(412, 892));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final publicRepo = _MockPublicRepo();
+    final apiVideos = [
+      StageVideoItem.fromJson({
+        'id': 'api-v1',
+        'youtubeVideoId': 'M7lc1UVf-VE',
+        'title': 'Runway Walk Masterclass: Posture & Turns',
+        'category': 'Runway & Poise',
+        'instructor': 'Kavya Menon',
+        'durationLabel': '14:20',
+        'totalSeconds': 860,
+        'viewsLabel': 'Featured Coaching',
+        'description': 'Official ramp posture guide',
+        'isFeatured': true,
+      }),
+    ];
+
+    Completer<List<StageVideoItem>>? pendingRefresh;
+    when(() => publicRepo.listVideos('evt-1')).thenAnswer((_) {
+      return pendingRefresh?.future ?? Future.value(apiVideos);
+    });
+    when(() => publicRepo.getBroadcast('evt-1'))
+        .thenAnswer((_) async => null);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          homeViewModelProvider.overrideWith(
+            (_) => _FixedHomeViewModel(
+              LoadedState(_makeHomeData(videos: apiVideos)),
+              repository: publicRepo,
+            ),
+          ),
+        ],
+        child: MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: const VideoExploreScreen(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('Reload videos'), findsOneWidget);
+    expect(find.text('Reloading videos…'), findsNothing);
+
+    pendingRefresh = Completer<List<StageVideoItem>>();
+    await tester.tap(find.byTooltip('Reload videos'));
+    await tester.pump();
+
+    expect(find.text('Reloading videos…'), findsOneWidget);
+
+    pendingRefresh.complete(apiVideos);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Reloading videos…'), findsNothing);
+    expect(find.text('1 video'), findsOneWidget);
+  });
+
+  test(
+      'VideoCatalog resolves custom StageVideo thumbnailUrl and ordered fallback mirrors',
+      () {
+    final itemWithCustomThumb = StageVideoItem.fromJson({
+      'id': 'vid-thumb-1',
+      'youtubeVideoId': 'https://www.youtube.com/watch?v=M7lc1UVf-VE',
+      'title': 'Gala Lighting Brief',
+      'thumbnailUrl': 'https://i.ytimg.com/vi/M7lc1UVf-VE/sddefault.jpg',
+    });
+
+    final lesson = VideoCatalog.fromStageVideo(itemWithCustomThumb);
+    expect(lesson, isNotNull);
+    expect(
+      lesson!.thumbnailUrl,
+      'https://i.ytimg.com/vi/M7lc1UVf-VE/sddefault.jpg',
+    );
+    expect(lesson.thumbnailCandidates, [
+      'https://i.ytimg.com/vi/M7lc1UVf-VE/sddefault.jpg',
+      'https://img.youtube.com/vi/M7lc1UVf-VE/hqdefault.jpg',
+      'https://i.ytimg.com/vi/M7lc1UVf-VE/hqdefault.jpg',
+      'https://i.ytimg.com/vi/M7lc1UVf-VE/mqdefault.jpg',
+      'https://i.ytimg.com/vi/M7lc1UVf-VE/0.jpg',
+    ]);
+  });
+
+  testWidgets(
+      'LiveExperienceScreen mounts MkYouTubeThumbnail for full YouTube broadcast URLs',
+      (tester) async {
+    final publicRepo = _MockPublicRepo();
+    const broadcast = LiveBroadcast(
+      id: 'b-live-thumb',
+      eventId: 'evt-1',
+      title: 'Miss Karnataka Runway Preview',
+      youtubeVideoId: 'https://youtu.be/aqz-KE-bpKQ',
+      state: 'LIVE',
+    );
+    when(() => publicRepo.getBroadcast('evt-1'))
+        .thenAnswer((_) async => broadcast);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          publicDiscoveryRepositoryProvider.overrideWithValue(publicRepo),
+          selectedEditionIdProvider.overrideWith((ref) => 'evt-1'),
+          homeViewModelProvider.overrideWith(
+            (_) => _FixedHomeViewModel(
+              LoadedState(_makeHomeData(videos: const [])),
+            ),
+          ),
+        ],
+        child: MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: const LiveExperienceScreen(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(MkYouTubeThumbnail), findsOneWidget);
   });
 }

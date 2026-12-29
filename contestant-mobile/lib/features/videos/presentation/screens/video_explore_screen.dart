@@ -10,12 +10,14 @@ import '../../../../core/design_system/components/mk_scaffold.dart';
 import '../../../../core/design_system/components/mk_skeleton.dart';
 import '../../../../core/design_system/components/mk_state_views.dart';
 import '../../../../core/design_system/tokens/mk_colors.dart';
+import '../../../../core/design_system/tokens/mk_motion.dart';
 import '../../../../core/design_system/tokens/mk_spacing.dart';
 import '../../../../core/design_system/tokens/mk_typography.dart';
 import '../../../../core/state/async_state.dart';
 import '../../../home/presentation/view_models/home_view_model.dart';
 import '../../data/models/video_models.dart';
 import '../providers/videos_provider.dart';
+import '../widgets/mk_youtube_thumbnail.dart';
 import 'video_watch_screen.dart';
 
 /// Pastel Couture Stage Academy & Contestant Replays explore tab.
@@ -32,6 +34,7 @@ class _VideoExploreScreenState extends ConsumerState<VideoExploreScreen> {
   String _selectedCategory = 'All';
   String _searchQuery = '';
   bool _searchOpen = false;
+  bool _isRefreshing = false;
   final TextEditingController _searchController = TextEditingController();
 
   @override
@@ -41,6 +44,19 @@ class _VideoExploreScreenState extends ConsumerState<VideoExploreScreen> {
       if (!mounted) return;
       ref.read(homeViewModelProvider.notifier).refreshVideos(silent: true);
     });
+  }
+
+  Future<void> _reloadVideos({bool haptic = true}) async {
+    if (_isRefreshing) return;
+    if (haptic) HapticFeedback.lightImpact();
+    setState(() => _isRefreshing = true);
+    try {
+      await ref.read(homeViewModelProvider.notifier).refreshVideos();
+    } finally {
+      if (mounted) {
+        setState(() => _isRefreshing = false);
+      }
+    }
   }
 
   @override
@@ -127,10 +143,13 @@ class _VideoExploreScreenState extends ConsumerState<VideoExploreScreen> {
             title: 'No Stage Videos Yet',
             message:
                 'Official masterclasses, coaching sessions, and stage replays published in the Organizer Portal will appear here.',
-            actionLabel: 'Refresh Videos',
-            onAction: () =>
-                ref.read(homeViewModelProvider.notifier).refreshVideos(),
+            actionLabel: _isRefreshing ? 'Reloading…' : 'Refresh Videos',
+            onAction: _isRefreshing ? null : _reloadVideos,
           ),
+          if (_isRefreshing) ...[
+            const SizedBox(height: 16),
+            _buildReloadBanner(),
+          ],
         ],
       );
     } else {
@@ -139,6 +158,10 @@ class _VideoExploreScreenState extends ConsumerState<VideoExploreScreen> {
         children: [
           MkStaggeredEntrance(index: 0, child: _buildHeader(allLessons)),
           const SizedBox(height: 16),
+          if (_isRefreshing) ...[
+            _buildReloadBanner(),
+            const SizedBox(height: 16),
+          ],
           if (_searchOpen) ...[
             MkStaggeredEntrance(index: 0, child: _buildSearchBar()),
             const SizedBox(height: 14),
@@ -201,19 +224,25 @@ class _VideoExploreScreenState extends ConsumerState<VideoExploreScreen> {
           if (filtered.isEmpty)
             _buildEmptyState()
           else
-            ...List.generate(filtered.length, (index) {
-              return MkStaggeredEntrance(
-                index: (5 + index).clamp(5, 8),
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 14),
-                  child: _buildVideoRowCard(
-                    filtered[index],
-                    allLessons,
-                    videoState,
-                  ),
-                ),
-              );
-            }),
+            AnimatedOpacity(
+              opacity: _isRefreshing ? 0.58 : 1.0,
+              duration: MkMotion.fast,
+              child: Column(
+                children: List.generate(filtered.length, (index) {
+                  return MkStaggeredEntrance(
+                    index: (5 + index).clamp(5, 8),
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: _buildVideoRowCard(
+                        filtered[index],
+                        allLessons,
+                        videoState,
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            ),
         ],
       );
     }
@@ -221,13 +250,89 @@ class _VideoExploreScreenState extends ConsumerState<VideoExploreScreen> {
     return MkScaffold(
       body: RefreshIndicator(
         color: MkColors.softViolet,
-        onRefresh: () =>
-            ref.read(homeViewModelProvider.notifier).refreshVideos(),
+        onRefresh: () => _reloadVideos(haptic: false),
         child: MkPageScroll(
           topPadding: 14,
           bottomPadding: MkPageScroll.floatingNavClearance(context),
           child: content,
         ),
+      ),
+    );
+  }
+
+  Widget _buildReloadBanner() {
+    final animationsDisabled = MediaQuery.disableAnimationsOf(context);
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: MkColors.pureWhite.withValues(alpha: 0.94),
+        borderRadius: MkRadii.lgAll,
+        border: Border.all(color: MkColors.pearlLavender),
+        boxShadow: [
+          BoxShadow(
+            color: MkColors.softViolet.withValues(alpha: 0.1),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              if (animationsDisabled)
+                const Icon(
+                  Icons.sync_rounded,
+                  size: 16,
+                  color: MkColors.royalViolet,
+                )
+              else
+                const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      MkColors.royalViolet,
+                    ),
+                  ),
+                ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Reloading videos…',
+                  style: MkTypography.label.copyWith(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: MkColors.primaryInk,
+                  ),
+                ),
+              ),
+              Text(
+                'YouTube catalog',
+                style: MkTypography.caption.copyWith(
+                  fontSize: 11,
+                  color: MkColors.secondaryInk,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: MkRadii.pillAll,
+            child: animationsDisabled
+                ? MkSkeletonBox(
+                    height: 6,
+                    borderRadius: MkRadii.pillAll,
+                  )
+                : const LinearProgressIndicator(
+                    minHeight: 6,
+                    color: MkColors.royalViolet,
+                    backgroundColor: MkColors.softPlum,
+                  ),
+          ),
+        ],
       ),
     );
   }
@@ -286,6 +391,50 @@ class _VideoExploreScreenState extends ConsumerState<VideoExploreScreen> {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            MkPressScale(
+              onTap: _isRefreshing ? null : _reloadVideos,
+              child: Tooltip(
+                message: 'Reload videos',
+                child: Container(
+                  padding: const EdgeInsets.all(11),
+                  decoration: BoxDecoration(
+                    color:
+                        _isRefreshing ? MkColors.primaryInk : MkColors.pureWhite,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: MkColors.softViolet.withValues(alpha: 0.12),
+                        blurRadius: 14,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
+                  ),
+                  child: _isRefreshing
+                      ? (MediaQuery.disableAnimationsOf(context)
+                          ? const Icon(
+                              Icons.sync_rounded,
+                              color: MkColors.pureWhite,
+                              size: 20,
+                            )
+                          : const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.2,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  MkColors.pureWhite,
+                                ),
+                              ),
+                            ))
+                      : const Icon(
+                          Icons.refresh_rounded,
+                          color: MkColors.primaryInk,
+                          size: 20,
+                        ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
             MkPressScale(
               onTap: () {
                 HapticFeedback.selectionClick();
@@ -371,8 +520,7 @@ class _VideoExploreScreenState extends ConsumerState<VideoExploreScreen> {
   Widget _buildSearchBar() {
     return MkGlassSurface(
       variant: MkGlassVariant.pastelFrosted,
-      enableBlur: true,
-      blurSigma: 18,
+      enableBlur: false,
       borderRadius: MkRadii.pillAll,
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 2),
       child: TextField(
@@ -421,7 +569,7 @@ class _VideoExploreScreenState extends ConsumerState<VideoExploreScreen> {
               setState(() => _selectedCategory = cat);
             },
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 240),
+              duration: MkMotion.micro,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
               decoration: BoxDecoration(
                 color: active ? MkColors.primaryInk : MkColors.pureWhite,
@@ -479,16 +627,10 @@ class _VideoExploreScreenState extends ConsumerState<VideoExploreScreen> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              Image.network(
-                lesson.thumbnailUrl,
+              MkYouTubeThumbnail(
+                youtubeIdOrUrl: lesson.youtubeId,
+                primaryThumbnailUrl: lesson.customThumbnailUrl,
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [MkColors.primaryInk, MkColors.royalViolet],
-                    ),
-                  ),
-                ),
               ),
               DecoratedBox(
                 decoration: BoxDecoration(
@@ -713,12 +855,10 @@ class _VideoExploreScreenState extends ConsumerState<VideoExploreScreen> {
                           child: Stack(
                             fit: StackFit.expand,
                             children: [
-                              Image.network(
-                                v.thumbnailUrl,
+                              MkYouTubeThumbnail(
+                                youtubeIdOrUrl: v.youtubeId,
+                                primaryThumbnailUrl: v.customThumbnailUrl,
                                 fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => Container(
-                                  color: MkColors.primaryInk,
-                                ),
                               ),
                               Center(
                                 child: Container(
@@ -809,8 +949,7 @@ class _VideoExploreScreenState extends ConsumerState<VideoExploreScreen> {
       onTap: () => _openVideo(v, playlist: playlist),
       child: MkGlassSurface(
         variant: MkGlassVariant.pastelFrosted,
-        enableBlur: true,
-        blurSigma: 18,
+        enableBlur: false,
         borderRadius: BorderRadius.circular(24),
         padding: const EdgeInsets.all(12),
         child: Row(
@@ -823,12 +962,10 @@ class _VideoExploreScreenState extends ConsumerState<VideoExploreScreen> {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    Image.network(
-                      v.thumbnailUrl,
+                    MkYouTubeThumbnail(
+                      youtubeIdOrUrl: v.youtubeId,
+                      primaryThumbnailUrl: v.customThumbnailUrl,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(
-                        color: MkColors.primaryInk,
-                      ),
                     ),
                     Container(
                       color: Colors.black.withValues(alpha: 0.18),

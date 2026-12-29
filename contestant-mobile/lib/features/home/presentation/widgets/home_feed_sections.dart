@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -14,6 +13,7 @@ import '../../../../core/design_system/tokens/mk_colors.dart';
 import '../../../../core/design_system/tokens/mk_shadows.dart';
 import '../../../../core/design_system/tokens/mk_spacing.dart';
 import '../../../../core/design_system/tokens/mk_typography.dart';
+import '../../../videos/presentation/widgets/mk_youtube_thumbnail.dart';
 import '../../data/models/public_models.dart';
 import '../../data/repositories/public_discovery_repository.dart';
 import 'home_header.dart';
@@ -53,8 +53,6 @@ class LiveBroadcastFeature extends StatelessWidget {
         : hasReplay
             ? 'Watch Replay'
             : 'Live Stage';
-    final hasYoutubeId = RegExp(r'^[a-zA-Z0-9_-]{6,20}$')
-        .hasMatch(broadcast.youtubeVideoId.trim());
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -84,17 +82,11 @@ class LiveBroadcastFeature extends StatelessWidget {
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        if (hasYoutubeId)
-                          CachedNetworkImage(
-                            imageUrl:
-                                'https://img.youtube.com/vi/${broadcast.youtubeVideoId.trim()}/hqdefault.jpg',
-                            fit: BoxFit.cover,
-                            placeholder: (_, __) => const _BroadcastStageArt(),
-                            errorWidget: (_, __, ___) =>
-                                const _BroadcastStageArt(),
-                          )
-                        else
-                          const _BroadcastStageArt(),
+                        MkYouTubeThumbnail(
+                          youtubeIdOrUrl: broadcast.youtubeVideoId,
+                          fit: BoxFit.cover,
+                          fallback: const _BroadcastStageArt(),
+                        ),
                         const Positioned.fill(
                           child: DecoratedBox(
                             decoration: BoxDecoration(

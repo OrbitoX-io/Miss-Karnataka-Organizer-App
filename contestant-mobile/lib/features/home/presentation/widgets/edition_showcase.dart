@@ -175,7 +175,8 @@ class EditionCoverHero extends StatelessWidget {
                                 ),
                                 if (canSwitch) ...[
                                   const SizedBox(width: 8),
-                                  GestureDetector(
+                                  MkPressScale(
+                                    pressedScale: 0.94,
                                     onTap: () => _openEditionPicker(context),
                                     child: ClipRRect(
                                       borderRadius: MKRadius.pillAll,

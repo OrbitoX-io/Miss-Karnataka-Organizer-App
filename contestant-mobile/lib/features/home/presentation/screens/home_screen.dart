@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,9 +26,11 @@ import '../../../notifications/presentation/view_models/notifications_view_model
 import '../../../payments/presentation/view_models/payments_view_model.dart';
 import '../../data/models/public_models.dart';
 import '../../data/repositories/public_discovery_repository.dart';
+import '../../../videos/presentation/widgets/mk_youtube_thumbnail.dart';
 import '../view_models/home_view_model.dart';
 import '../widgets/application_action_card.dart';
 import '../widgets/edition_showcase.dart';
+import '../widgets/get_in_touch_card.dart';
 import '../widgets/home_header.dart';
 import '../widgets/home_loading_state.dart';
 
@@ -338,12 +339,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               scrollOffsetNotifier: _scrollOffset,
                               ctaLabel: statusSpec.ctaLabel,
                               onCtaTap: statusSpec.onPressed,
-                              onSelectEdition: (id) async {
-                                await ref
-                                    .read(homeViewModelProvider.notifier)
-                                    .selectEdition(id);
-                                await _syncDependentProviders();
-                              },
+                              onSelectEdition: (id) => ref
+                                  .read(homeViewModelProvider.notifier)
+                                  .selectEdition(id),
                             ),
                           ),
 
@@ -443,7 +441,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             ),
                           ],
 
-                          // 8. Footer Credit
+                          // 8. Official Get in Touch Contact Desk
+                          // const SizedBox(height: 24),
+                          // MkStaggeredEntrance(
+                          //   index: 6,
+                          //   child: GetInTouchCard(
+                          //     supportConfig: edition.supportConfig,
+                          //   ),
+                          // ),
+
+                          // 9. Footer Credit
                           const SizedBox(height: 28),
                           MkStaggeredEntrance(
                             index: 6,
@@ -711,7 +718,13 @@ class _ReigningCourtSectionState extends State<_ReigningCourtSection> {
   @override
   Widget build(BuildContext context) {
     final c = context.mk;
-    final winners = widget.winners;
+    final winners = List<WinnerItem>.from(widget.winners)
+      ..sort((a, b) {
+        final yearA = int.tryParse(_extractWinnerYear(a.title)) ?? -1;
+        final yearB = int.tryParse(_extractWinnerYear(b.title)) ?? -1;
+        if (yearA != yearB) return yearB.compareTo(yearA);
+        return a.placement.compareTo(b.placement);
+      });
     final latestStateYear = _findLatestStateWinnerYear(winners);
     final years = winners
         .map((w) => int.tryParse(_extractWinnerYear(w.title)))
@@ -795,33 +808,33 @@ class _ReigningCourtSectionState extends State<_ReigningCourtSection> {
           )
         else ...[
           // Interactive legacy year timeline pills
-          if (winners.length > 1)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: SizedBox(
-                height: 30,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  physics: const BouncingScrollPhysics(),
-                  itemCount: winners.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 8),
-                  itemBuilder: (_, i) {
-                    final yr = _extractWinnerYear(
-                      winners[i].title,
-                      widget.editionLabel,
-                    );
-                    final label = yr.isNotEmpty
-                        ? yr
-                        : '#${winners[i].placement.toString().padLeft(2, '0')}';
-                    return MKChip(
-                      label: label,
-                      active: i == clampedActive,
-                      onTap: () => _jumpToWinner(i),
-                    );
-                  },
-                ),
-              ),
-            ),
+          // if (winners.length > 1)
+          //   Padding(
+          //     padding: const EdgeInsets.only(bottom: 12),
+          //     child: SizedBox(
+          //       height: 30,
+          //       child: ListView.separated(
+          //         scrollDirection: Axis.horizontal,
+          //         physics: const BouncingScrollPhysics(),
+          //         itemCount: winners.length,
+          //         separatorBuilder: (_, __) => const SizedBox(width: 8),
+          //         itemBuilder: (_, i) {
+          //           final yr = _extractWinnerYear(
+          //             winners[i].title,
+          //             widget.editionLabel,
+          //           );
+          //           final label = yr.isNotEmpty
+          //               ? yr
+          //               : '#${winners[i].placement.toString().padLeft(2, '0')}';
+          //           return MKChip(
+          //             label: label,
+          //             active: i == clampedActive,
+          //             onTap: () => _jumpToWinner(i),
+          //           );
+          //         },
+          //       ),
+          //     ),
+          //   ),
 
           SizedBox(
             height: 404,
@@ -845,8 +858,8 @@ class _ReigningCourtSectionState extends State<_ReigningCourtSection> {
                   w,
                   latestStateYear: latestStateYear,
                 );
-                final hasPhoto = w.photoAssetId != null &&
-                    w.photoAssetId!.trim().isNotEmpty;
+                final hasPhoto =
+                    w.photoAssetId != null && w.photoAssetId!.trim().isNotEmpty;
 
                 return MkPressScale(
                   onTap: () => widget.onWinnerTap(w),
@@ -1155,8 +1168,6 @@ class _SeasonBroadcastCard extends StatelessWidget {
             : hasReplay
                 ? 'Official replay ready to watch'
                 : 'Upcoming live stage event';
-    final hasYoutubeId = RegExp(r'^[a-zA-Z0-9_-]{6,20}$')
-        .hasMatch(broadcast.youtubeVideoId.trim());
 
     return MkPressScale(
       onTap: onTap,
@@ -1177,16 +1188,11 @@ class _SeasonBroadcastCard extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                if (hasYoutubeId)
-                  CachedNetworkImage(
-                    imageUrl:
-                        'https://img.youtube.com/vi/${broadcast.youtubeVideoId.trim()}/hqdefault.jpg',
-                    fit: BoxFit.cover,
-                    placeholder: (_, __) => _broadcastFallback(),
-                    errorWidget: (_, __, ___) => _broadcastFallback(),
-                  )
-                else
-                  _broadcastFallback(),
+                MkYouTubeThumbnail(
+                  youtubeIdOrUrl: broadcast.youtubeVideoId,
+                  fit: BoxFit.cover,
+                  fallback: _broadcastFallback(),
+                ),
                 DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
@@ -1421,7 +1427,9 @@ class _SeasonEventRow extends StatelessWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
-                        schedule.scheduleType.replaceAll('_', ' ').toUpperCase(),
+                        schedule.scheduleType
+                            .replaceAll('_', ' ')
+                            .toUpperCase(),
                         style: context.mkText.labelSmall!.copyWith(
                           color: c.muted,
                           fontSize: 8.5,
@@ -2015,8 +2023,8 @@ class _SponsorOrb extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.mk;
-    final hasLogo = sponsor.logoAssetId != null &&
-        sponsor.logoAssetId!.trim().isNotEmpty;
+    final hasLogo =
+        sponsor.logoAssetId != null && sponsor.logoAssetId!.trim().isNotEmpty;
     final monogram = _extractMonogram(sponsor.brandName);
 
     return Container(
@@ -2301,8 +2309,8 @@ class _WinnerDetailSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.mk;
-    final hasPhoto = winner.photoAssetId != null &&
-        winner.photoAssetId!.trim().isNotEmpty;
+    final hasPhoto =
+        winner.photoAssetId != null && winner.photoAssetId!.trim().isNotEmpty;
     final year = _extractWinnerYear(winner.title, editionLabel);
     final isNational = winner.title.toLowerCase().contains('world') ||
         winner.title.toLowerCase().contains('national');
@@ -2911,10 +2919,9 @@ String _extractMonogram(String brandName) {
 String _sponsorSubtitle(SponsorItem sponsor) {
   final site = sponsor.websiteUrl?.trim();
   if (site != null && site.isNotEmpty) {
-    final normalized =
-        site.startsWith('http://') || site.startsWith('https://')
-            ? site
-            : 'https://$site';
+    final normalized = site.startsWith('http://') || site.startsWith('https://')
+        ? site
+        : 'https://$site';
     final host = Uri.tryParse(normalized)?.host;
     if (host != null && host.isNotEmpty) {
       return host.replaceFirst('www.', '');
