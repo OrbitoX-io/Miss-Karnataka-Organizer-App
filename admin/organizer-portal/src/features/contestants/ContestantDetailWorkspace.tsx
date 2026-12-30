@@ -13,7 +13,9 @@ import {
   Clock,
   Edit3,
   Images,
+  Mail,
   MapPin,
+  Phone,
   Send,
   ShieldCheck,
   Upload,
@@ -239,6 +241,11 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
   >(null);
   const [kycUploadOpen, setKycUploadOpen] = useState(false);
   const [submitAssistOpen, setSubmitAssistOpen] = useState(false);
+  const [messageModalOpen, setMessageModalOpen] = useState(false);
+  const [msgSendPush, setMsgSendPush] = useState(true);
+  const [msgSendEmail, setMsgSendEmail] = useState(true);
+  const [msgTitle, setMsgTitle] = useState('');
+  const [msgBody, setMsgBody] = useState('');
 
   // Portfolio slot modal state
   const [slotFeedbackModal, setSlotFeedbackModal] = useState<{
@@ -525,6 +532,49 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
       }),
   });
 
+  const sendMessageMutation = useMutation({
+    mutationFn: () => {
+      const channels: Array<'FCM' | 'EMAIL'> = [];
+      if (msgSendPush) channels.push('FCM');
+      if (msgSendEmail && Boolean(detailQuery.data?.ownerContact?.email)) channels.push('EMAIL');
+      return applicationsService.sendNotification(selectedEditionId!, applicationId, {
+        channels,
+        title: msgTitle.trim(),
+        message: msgBody.trim(),
+      });
+    },
+    onSuccess: (res) => {
+      setMessageModalOpen(false);
+      setMsgTitle('');
+      setMsgBody('');
+      const parts: string[] = [];
+      if (res.pushQueued) parts.push('Push notification');
+      if (res.emailQueued) parts.push('Email');
+      notify({
+        title: 'Message queued for delivery',
+        description:
+          parts.length > 0
+            ? `Queued ${parts.join(' & ')} for ${app?.fullName || 'contestant'}.`
+            : 'Notification processed.',
+        tone: 'success',
+      });
+    },
+    onError: (err) =>
+      notify({
+        title: 'Failed to send message',
+        description: getErrorMessage(err),
+        tone: 'error',
+      }),
+  });
+
+  function openMessageModal(current: AdminApplicationDetail) {
+    setMsgSendPush(true);
+    setMsgSendEmail(Boolean(current.ownerContact?.email));
+    setMsgTitle('');
+    setMsgBody('');
+    setMessageModalOpen(true);
+  }
+
   useEffect(() => {
     const stages = stagesQuery.data;
     if (stages && stages.length > 0 && !selStageId) {
@@ -623,6 +673,14 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
                 Assign Reviewer
               </SecondaryButton>
             </PermissionGate>
+            {app && (
+              <PermissionGate capability="NOTIFICATION_SEND">
+                <SecondaryButton type="button" onClick={() => openMessageModal(app)}>
+                  <Send className="h-3.5 w-3.5" />
+                  Send Message
+                </SecondaryButton>
+              </PermissionGate>
+            )}
             {app && app.applicationState === 'SUBMITTED' && (
               <PermissionGate capability="SELECTION_MANAGE">
                 <SecondaryButton
@@ -946,6 +1004,161 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
                       <StatusBadge status={app.finalOutcome || 'NONE'} />
                     </dd>
                   </div>
+                  {(() => {
+                    const phoneNumber = app.ownerContact?.phoneNumber ?? null;
+                    const email = app.ownerContact?.email ?? null;
+                    const emergencyName = app.privateDetails?.emergencyContactName ?? null;
+                    const emergencyPhone = app.privateDetails?.emergencyContactPhone ?? null;
+                    const extraContacts = (app.ownerContact?.contacts ?? []).filter((c) => {
+                      if (c.type === 'PHONE' && phoneNumber && c.value === phoneNumber) {
+                        return false;
+                      }
+                      if (
+                        c.type === 'EMAIL' &&
+                        email &&
+                        c.value.toLowerCase() === email.toLowerCase()
+                      ) {
+                        return false;
+                      }
+                      return true;
+                    });
+
+                    return (
+                      <div className="col-span-2 rounded-xl border border-[var(--line)] bg-[#FAF7F2] p-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <dt className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">
+                            Contact details
+                          </dt>
+                          <PermissionGate capability="NOTIFICATION_SEND">
+                            <button
+                              type="button"
+                              onClick={() => openMessageModal(app)}
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#6E4A97] hover:underline"
+                            >
+                              <Send className="h-3 w-3" />
+                              Send Push / Email
+                            </button>
+                          </PermissionGate>
+                        </div>
+                        <dd className="m-0 mt-2.5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                          <div>
+                            <span className="flex items-center gap-1.5 text-[11px] text-[var(--muted)]">
+                              <Phone className="h-3 w-3 text-[#6E4A97]" />
+                              Mobile number
+                            </span>
+                            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                              {phoneNumber ? (
+                                <>
+                                  <a
+                                    href={`tel:${phoneNumber}`}
+                                    className="font-semibold text-[var(--ink)] no-underline hover:text-[#6E4A97] hover:underline"
+                                  >
+                                    {phoneNumber}
+                                  </a>
+                                  <span
+                                    className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                                      app.ownerContact?.phoneVerified
+                                        ? 'bg-[#E9F3ED] text-[#2E6B4E]'
+                                        : 'bg-[#F8EFDF] text-[#7A5923]'
+                                    }`}
+                                  >
+                                    {app.ownerContact?.phoneVerified ? 'Verified' : 'Unverified'}
+                                  </span>
+                                </>
+                              ) : (
+                                <span className="font-semibold text-[var(--muted)]">
+                                  Not provided
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div>
+                            <span className="flex items-center gap-1.5 text-[11px] text-[var(--muted)]">
+                              <Mail className="h-3 w-3 text-[#6E4A97]" />
+                              Email address
+                            </span>
+                            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                              {email ? (
+                                <>
+                                  <a
+                                    href={`mailto:${email}`}
+                                    className="break-all font-semibold text-[var(--ink)] no-underline hover:text-[#6E4A97] hover:underline"
+                                  >
+                                    {email}
+                                  </a>
+                                  <span
+                                    className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                                      app.ownerContact?.emailVerified
+                                        ? 'bg-[#E9F3ED] text-[#2E6B4E]'
+                                        : 'bg-[#F8EFDF] text-[#7A5923]'
+                                    }`}
+                                  >
+                                    {app.ownerContact?.emailVerified ? 'Verified' : 'Unverified'}
+                                  </span>
+                                </>
+                              ) : (
+                                <span className="font-semibold text-[var(--muted)]">
+                                  Not provided
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div>
+                            <span className="block text-[11px] text-[var(--muted)]">
+                              Emergency contact name
+                            </span>
+                            <span className="mt-1 block font-semibold text-[var(--ink)]">
+                              {emergencyName || 'Not provided'}
+                            </span>
+                          </div>
+
+                          <div>
+                            <span className="block text-[11px] text-[var(--muted)]">
+                              Emergency contact phone
+                            </span>
+                            {emergencyPhone ? (
+                              <a
+                                href={`tel:${emergencyPhone}`}
+                                className="mt-1 inline-block font-semibold text-[var(--ink)] no-underline hover:text-[#6E4A97] hover:underline"
+                              >
+                                {emergencyPhone}
+                              </a>
+                            ) : (
+                              <span className="mt-1 block font-semibold text-[var(--muted)]">
+                                Not provided
+                              </span>
+                            )}
+                          </div>
+
+                          {extraContacts.length > 0 && (
+                            <div className="sm:col-span-2 border-t border-[var(--line)] pt-2">
+                              <span className="block text-[11px] text-[var(--muted)]">
+                                Additional contacts
+                              </span>
+                              <div className="mt-1 flex flex-wrap gap-2">
+                                {extraContacts.map((contact) => (
+                                  <span
+                                    key={contact.id}
+                                    className="inline-flex items-center gap-1 rounded-full border border-[var(--line)] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[var(--ink)]"
+                                  >
+                                    <span>{contact.type === 'PHONE' ? 'Phone' : 'Email'}:</span>
+                                    <span>{contact.value}</span>
+                                    {contact.verified && (
+                                      <span className="text-[10px] font-semibold text-[#2E6B4E]">
+                                        · Verified
+                                      </span>
+                                    )}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </dd>
+                      </div>
+                    );
+                  })()}
                   {(app.privateDetails?.idDocumentType || app.privateDetails?.maskedIdNumber) && (
                     <div className="col-span-2 rounded-xl border border-[var(--line)] bg-[#FAF7F2] px-3 py-2">
                       <dt className="text-[var(--muted)]">Application KYC Document</dt>
@@ -2110,6 +2323,110 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
                 {decisionMutation.isPending ? 'Recording…' : 'Submit Decision'}
               </PrimaryButton>
             )}
+          </FormActions>
+        </form>
+      </ModalDialog>
+
+      {/* Direct Contestant Push / Email Modal */}
+      <ModalDialog
+        open={messageModalOpen}
+        onClose={() => setMessageModalOpen(false)}
+        title="Send Push Notification / Email"
+        eyebrow="DIRECT CONTESTANT MESSAGE"
+        description={
+          app
+            ? `Send a direct update to ${app.fullName || 'this contestant'}${
+                app.ownerContact?.email
+                  ? ` (${app.ownerContact.email})`
+                  : ' (no email on file — push only)'
+              }.`
+            : undefined
+        }
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            sendMessageMutation.mutate();
+          }}
+          className="space-y-4"
+        >
+          <div className="space-y-2">
+            <span className="block text-xs font-semibold text-[var(--ink)]">
+              Delivery channels
+            </span>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[var(--line)] bg-[#FAF7F2] px-3 py-2.5 text-xs">
+                <input
+                  type="checkbox"
+                  checked={msgSendPush}
+                  onChange={(e) => setMsgSendPush(e.target.checked)}
+                  className="h-4 w-4 accent-[#6E4D9C]"
+                />
+                <span className="font-medium text-[var(--ink)]">
+                  Push notification (App &amp; Inbox)
+                </span>
+              </label>
+              <label
+                className={`flex items-center gap-2.5 rounded-xl border border-[var(--line)] px-3 py-2.5 text-xs ${
+                  app?.ownerContact?.email
+                    ? 'cursor-pointer bg-[#FAF7F2]'
+                    : 'cursor-not-allowed bg-[#F5F2F7] opacity-70'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={msgSendEmail && Boolean(app?.ownerContact?.email)}
+                  disabled={!app?.ownerContact?.email}
+                  onChange={(e) => setMsgSendEmail(e.target.checked)}
+                  className="h-4 w-4 accent-[#6E4D9C]"
+                />
+                <span className="font-medium text-[var(--ink)]">
+                  {app?.ownerContact?.email ? 'Email (SMTP)' : 'Email (No email on file)'}
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <FormField label="Subject / Notification Title" htmlFor="direct-msg-title" required>
+            <TextInput
+              id="direct-msg-title"
+              required
+              minLength={3}
+              maxLength={120}
+              placeholder="e.g. Audition Reporting Reminder"
+              value={msgTitle}
+              onChange={(e) => setMsgTitle(e.target.value)}
+            />
+          </FormField>
+
+          <FormField label="Message" htmlFor="direct-msg-body" required>
+            <TextAreaField
+              id="direct-msg-body"
+              required
+              minLength={5}
+              maxLength={1500}
+              placeholder="Write the update you want to send to this contestant…"
+              value={msgBody}
+              onChange={(e) => setMsgBody(e.target.value)}
+            />
+          </FormField>
+
+          <FormActions>
+            <SecondaryButton type="button" onClick={() => setMessageModalOpen(false)}>
+              Cancel
+            </SecondaryButton>
+            <PrimaryButton
+              type="submit"
+              disabled={
+                sendMessageMutation.isPending ||
+                (!msgSendPush && !(msgSendEmail && Boolean(app?.ownerContact?.email))) ||
+                msgTitle.trim().length < 3 ||
+                msgBody.trim().length < 5
+              }
+            >
+              <Send className="h-3.5 w-3.5" />
+              {sendMessageMutation.isPending ? 'Sending…' : 'Send Now'}
+            </PrimaryButton>
           </FormActions>
         </form>
       </ModalDialog>

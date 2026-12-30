@@ -122,6 +122,14 @@ export type UpdateAdminApplicationDto = ApiSchemas['UpdateAdminApplicationDto'];
 export type IdentityAccessDto = ApiSchemas['IdentityAccessDto'];
 export type IdentityVerificationDto = ApiSchemas['IdentityVerificationDto'];
 export type ApplicationDecisionDto = ApiSchemas['ApplicationDecisionDto'];
+export type SendContestantNotificationDto = ApiSchemas['SendContestantNotificationDto'];
+export interface SendContestantNotificationResult {
+  applicationId: string;
+  channels: Array<'FCM' | 'EMAIL'>;
+  pushQueued: boolean;
+  emailQueued: boolean;
+  emailSkippedReason?: string;
+}
 export type CreateSelectionStageDto = ApiSchemas['CreateSelectionStageDto'];
 export type SetStageResultDto = ApiSchemas['SetStageResultDto'];
 export type InitiateRefundDto = ApiSchemas['InitiateRefundDto'];
@@ -327,6 +335,22 @@ export interface ReviewAssignmentRecord {
   };
 }
 
+export interface OwnerContactItem {
+  id: string;
+  type: 'PHONE' | 'EMAIL';
+  value: string;
+  verified: boolean;
+  isPrimary: boolean;
+}
+
+export interface OwnerContactSummary {
+  phoneNumber: string | null;
+  phoneVerified: boolean;
+  email: string | null;
+  emailVerified: boolean;
+  contacts?: OwnerContactItem[];
+}
+
 export interface AdminApplicationDetail {
   id: string;
   eventId: string;
@@ -376,6 +400,7 @@ export interface AdminApplicationDetail {
   kycStatus?: CanonicalKycStatus;
   kycLabel?: string;
   kycDisplayMessage?: string;
+  ownerContact?: OwnerContactSummary | null;
   ownerTelemetry?: OwnerTelemetrySummary;
   applicationOrigin?: ApplicationOriginTelemetry;
   profileKyc?: {

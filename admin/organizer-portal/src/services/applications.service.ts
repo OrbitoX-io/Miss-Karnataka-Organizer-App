@@ -7,6 +7,8 @@ import type {
   AssignReviewerDto,
   PaginatedApplicationsData,
   ReviewAssignmentRecord,
+  SendContestantNotificationDto,
+  SendContestantNotificationResult,
   UpdateAdminApplicationDto,
 } from './api/types';
 
@@ -54,6 +56,15 @@ export const applicationsService = {
   decideApplicationReview: (eventId: string, applicationId: string, dto: ApplicationDecisionDto) =>
     apiFetch<AdminApplicationDetail>(
       `/admin/events/${eventId}/applications/${applicationId}/review-decisions`,
+      { method: 'POST', body: dto },
+    ),
+  sendNotification: (
+    eventId: string,
+    applicationId: string,
+    dto: SendContestantNotificationDto,
+  ) =>
+    apiFetch<SendContestantNotificationResult>(
+      `/admin/events/${eventId}/applications/${applicationId}/notifications`,
       { method: 'POST', body: dto },
     ),
 };

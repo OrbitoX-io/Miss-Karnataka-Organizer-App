@@ -134,6 +134,17 @@ function buildDetailFixture(
     submittedAt: '2027-02-01T10:00:00.000Z',
     createdAt: '2027-01-15T10:00:00.000Z',
     updatedAt: '2027-02-02T10:00:00.000Z',
+    ownerContact: {
+      phoneNumber: '+919876543210',
+      phoneVerified: true,
+      email: 'kaveri@example.com',
+      emailVerified: true,
+      contacts: [],
+    },
+    privateDetails: {
+      emergencyContactName: 'Lakshmi Rao',
+      emergencyContactPhone: '+919800001122',
+    },
     user: {
       id: 'u-contestant-1',
       displayName: 'Kaveri Rao',
@@ -509,6 +520,14 @@ describe('Contestants directory & profile redesign', () => {
     const patchSpy = vi
       .spyOn(applicationsService, 'updateApplicationDetails')
       .mockResolvedValue({ ...detail, fullName: 'Kaveri S Rao' });
+    const sendMsgSpy = vi
+      .spyOn(applicationsService, 'sendNotification')
+      .mockResolvedValue({
+        applicationId: detail.id,
+        channels: ['FCM', 'EMAIL'],
+        pushQueued: true,
+        emailQueued: true,
+      });
 
     await renderWithSession(
       [
@@ -520,6 +539,7 @@ describe('Contestants directory & profile redesign', () => {
         'IDENTITY_VERIFY',
         'SELECTION_MANAGE',
         'STAFF_READ',
+        'NOTIFICATION_SEND',
       ],
       <ContestantDetailWorkspace applicationId={detail.id} />,
     );
@@ -533,6 +553,32 @@ describe('Contestants directory & profile redesign', () => {
     expect(
       screen.getByText(/Government photo ID must be verified before final approval/i),
     ).toBeInTheDocument();
+
+    // Contact details appear inside Applicant particulars & eligibility
+    expect(screen.getByText(/Contact details/i)).toBeInTheDocument();
+    expect(screen.getByText('+919876543210')).toBeInTheDocument();
+    expect(screen.getByText('kaveri@example.com')).toBeInTheDocument();
+    expect(screen.getByText('Lakshmi Rao')).toBeInTheDocument();
+    expect(screen.getByText('+919800001122')).toBeInTheDocument();
+
+    // Direct Push / Email modal sends message via POST /applications/:id/notifications
+    fireEvent.click(screen.getByRole('button', { name: /Send Push \/ Email/i }));
+    expect(screen.getByText(/Send Push Notification \/ Email/i)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Subject \/ Notification Title/i), {
+      target: { value: 'Audition Check-In' },
+    });
+    fireEvent.change(screen.getByLabelText(/^Message/i), {
+      target: { value: 'Please report by 9:30 AM IST.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^Send Now$/i }));
+
+    await waitFor(() => {
+      expect(sendMsgSpy).toHaveBeenCalledWith(EDITION.id, detail.id, {
+        channels: ['FCM', 'EMAIL'],
+        title: 'Audition Check-In',
+        message: 'Please report by 9:30 AM IST.',
+      });
+    });
 
     // Edit Profile modal prefills and calls PATCH endpoint
     fireEvent.click(screen.getByRole('button', { name: /Edit Profile/i }));
