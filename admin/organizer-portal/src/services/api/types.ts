@@ -31,6 +31,44 @@ export type AdminDashboardData = ApiSchemas['AdminDashboardData'] & {
   pendingRefundCount?: number;
   kycCounts?: DashboardKycCounts;
 };
+export interface UserDeviceTelemetry {
+  id: string;
+  deviceInstallId: string;
+  platform: string;
+  deviceBrand: string | null;
+  deviceModel: string | null;
+  osVersion: string | null;
+  appVersion: string | null;
+  deviceSummary: string | null;
+  lastIpAddress: string | null;
+  lastLocation: string | null;
+  firstSeenAt: string;
+  lastSeenAt: string;
+}
+
+export interface OwnerTelemetrySummary {
+  lastSeenAt: string | null;
+  lastIpAddress: string | null;
+  lastLocation: string | null;
+  lastPlatform: string | null;
+  lastDeviceModel?: string | null;
+  lastOsVersion?: string | null;
+  lastAppVersion?: string | null;
+  lastDeviceSummary: string | null;
+  devices?: UserDeviceTelemetry[];
+}
+
+export interface ApplicationOriginTelemetry {
+  appliedIpAddress: string | null;
+  appliedLocation: string | null;
+  appliedDeviceSummary: string | null;
+  appliedDeviceJson?: Record<string, unknown> | null;
+  submittedIpAddress: string | null;
+  submittedLocation: string | null;
+  submittedDeviceSummary: string | null;
+  submittedDeviceJson?: Record<string, unknown> | null;
+}
+
 export type PaginatedApplicationsBase = ApiSchemas['PaginatedApplicationsData'];
 export type ApplicationListItem = PaginatedApplicationsBase['items'][number] & {
   currentSelectionStageId?: string | null;
@@ -40,6 +78,8 @@ export type ApplicationListItem = PaginatedApplicationsBase['items'][number] & {
   kycStatus?: CanonicalKycStatus;
   kycLabel?: string;
   kycDisplayMessage?: string;
+  ownerTelemetry?: OwnerTelemetrySummary;
+  applicationOrigin?: ApplicationOriginTelemetry;
 };
 export type PaginatedApplicationsData = {
   items: ApplicationListItem[];
@@ -330,11 +370,14 @@ export interface AdminApplicationDetail {
     ageMaxYears: number;
     ageCutoffDate: string;
     minHeightCm: number;
+    requiredDeclarations?: string[];
   } | null;
   readiness?: ApplicationVerificationReadiness;
   kycStatus?: CanonicalKycStatus;
   kycLabel?: string;
   kycDisplayMessage?: string;
+  ownerTelemetry?: OwnerTelemetrySummary;
+  applicationOrigin?: ApplicationOriginTelemetry;
   profileKyc?: {
     exists: boolean;
     verificationState: string;
@@ -358,6 +401,8 @@ export interface AdminApplicationDetail {
     idVerificationNotes?: string | null;
     identityReuseConfirmedAt?: string | null;
     identityReusePolicyVersion?: string | null;
+    emergencyContactName?: string | null;
+    emergencyContactPhone?: string | null;
   } | null;
 }
 

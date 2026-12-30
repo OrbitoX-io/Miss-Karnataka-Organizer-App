@@ -149,6 +149,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
             displayName: isSignUp ? _nameController.text.trim() : null,
           );
       await _onAuthenticated();
+    } on MfaRequiredException catch (mfa) {
+      if (mounted) {
+        _openMfaChallengeSheet(mfa.challenge, onDone: _onAuthenticated);
+      }
     } catch (err) {
       if (mounted) {
         setState(() {
@@ -204,6 +208,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
     try {
       await ref.read(authProvider.notifier).signInWithApple();
       await _onSocialAuthenticated();
+    } on MfaRequiredException catch (mfa) {
+      if (mounted) {
+        _openMfaChallengeSheet(mfa.challenge, onDone: _onSocialAuthenticated);
+      }
     } catch (err) {
       if (mounted) {
         final msg = err.toString().replaceFirst('Bad state: ', '');
@@ -227,6 +235,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
     try {
       await ref.read(authProvider.notifier).signInWithGoogle();
       await _onSocialAuthenticated();
+    } on MfaRequiredException catch (mfa) {
+      if (mounted) {
+        _openMfaChallengeSheet(mfa.challenge, onDone: _onSocialAuthenticated);
+      }
     } catch (err) {
       if (mounted) {
         final msg = err.toString().replaceFirst('Bad state: ', '');
@@ -237,6 +249,32 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
+  }
+
+  void _openMfaChallengeSheet(
+    MfaChallengeSession challenge, {
+    required Future<void> Function() onDone,
+  }) {
+    MkDialogs.showSheet<void>(
+      context,
+      eyebrow: 'TWO-FACTOR VERIFICATION',
+      title: 'Verify SMS Code',
+      child: _MfaChallengeSheetBody(
+        session: challenge,
+        onSendOtp: (resendToken) => ref
+            .read(authProvider.notifier)
+            .sendMfaSignInOtp(session: challenge, resendToken: resendToken),
+        onCompleteMfa: (verificationId, smsCode, autoCred) => ref
+            .read(authProvider.notifier)
+            .completeMfaSignIn(
+              session: challenge,
+              verificationId: verificationId,
+              smsCode: smsCode,
+              autoVerifiedCredential: autoCred,
+            ),
+        onAuthenticated: onDone,
+      ),
+    );
   }
 
   void _openPhoneOtpSheet() {
@@ -1521,6 +1559,201 @@ class _BearerTokenSheetBodyState extends State<_BearerTokenSheetBody> {
                     )
                   : Text(
                       'Authenticate with Token',
+                      style: MkTypography.label.copyWith(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: MkColors.pureWhite,
+                      ),
+                    ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _MfaChallengeSheetBody extends StatefulWidget {
+  const _MfaChallengeSheetBody({
+    required this.session,
+    required this.onSendOtp,
+    required this.onCompleteMfa,
+    required this.onAuthenticated,
+  });
+
+  final MfaChallengeSession session;
+  final Future<PhoneOtpChallenge> Function(int? resendToken) onSendOtp;
+  final Future<void> Function(
+    String verificationId,
+    String smsCode,
+    dynamic autoCred,
+  ) onCompleteMfa;
+  final Future<void> Function() onAuthenticated;
+
+  @override
+  State<_MfaChallengeSheetBody> createState() => _MfaChallengeSheetBodyState();
+}
+
+class _MfaChallengeSheetBodyState extends State<_MfaChallengeSheetBody> {
+  final TextEditingController _otpCtrl = TextEditingController();
+  PhoneOtpChallenge? _otpChallenge;
+  bool _busy = false;
+  String? _error;
+  int _resendSeconds = 0;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _sendCode();
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _otpCtrl.dispose();
+    super.dispose();
+  }
+
+  void _startCooldown() {
+    _timer?.cancel();
+    setState(() => _resendSeconds = 30);
+    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted || _resendSeconds <= 1) {
+        t.cancel();
+        if (mounted) setState(() => _resendSeconds = 0);
+      } else {
+        setState(() => _resendSeconds -= 1);
+      }
+    });
+  }
+
+  Future<void> _sendCode({bool isResend = false}) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final res =
+          await widget.onSendOtp(isResend ? _otpChallenge?.resendToken : null);
+      if (!mounted) return;
+      if (res.autoVerifiedCredential != null) {
+        await widget.onCompleteMfa('', '', res.autoVerifiedCredential);
+        if (!mounted) return;
+        Navigator.of(context, rootNavigator: true).pop();
+        await widget.onAuthenticated();
+        return;
+      }
+      setState(() {
+        _otpChallenge = res;
+        _busy = false;
+      });
+      _startCooldown();
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = e.toString().replaceFirst('Bad state: ', '');
+        });
+      }
+    }
+  }
+
+  Future<void> _verify() async {
+    final challenge = _otpChallenge;
+    final code = _otpCtrl.text.trim();
+    if (challenge == null || code.length < 6) {
+      setState(() => _error = 'Enter the 6-digit verification code.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.onCompleteMfa(challenge.verificationId, code, null);
+      if (!mounted) return;
+      Navigator.of(context, rootNavigator: true).pop();
+      await widget.onAuthenticated();
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = e.toString().replaceFirst('Bad state: ', '');
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hintPhone = widget.session.hints.isNotEmpty
+        ? widget.session.hints.first.phoneNumber
+        : null;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          hintPhone != null && hintPhone.isNotEmpty
+              ? 'Enter the 6-digit SMS security code sent to $hintPhone.'
+              : 'Enter the 6-digit SMS security code sent to your enrolled phone.',
+          style: MkTypography.body.copyWith(
+            fontSize: 13,
+            color: MkColors.secondaryInk,
+          ),
+        ),
+        const SizedBox(height: 14),
+        _AuthGlassField(
+          label: '6-Digit SMS Verification Code',
+          hint: '••••••',
+          controller: _otpCtrl,
+          icon: Icons.security_rounded,
+          keyboardType: TextInputType.number,
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            onPressed: (_busy || _resendSeconds > 0)
+                ? null
+                : () => _sendCode(isResend: true),
+            child: Text(
+              _resendSeconds > 0
+                  ? 'Resend code in ${_resendSeconds}s'
+                  : 'Resend SMS code',
+            ),
+          ),
+        ),
+        if (_error != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            _error!,
+            style: MkTypography.caption.copyWith(color: MkColors.error),
+          ),
+        ],
+        const SizedBox(height: 14),
+        MkPressScale(
+          onTap: _busy ? () {} : _verify,
+          child: Container(
+            height: 52,
+            decoration: BoxDecoration(
+              color: MkColors.primaryInk,
+              borderRadius: MkRadii.pillAll,
+            ),
+            child: Center(
+              child: _busy
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: MkColors.pureWhite,
+                      ),
+                    )
+                  : Text(
+                      'Verify & Sign In',
                       style: MkTypography.label.copyWith(
                         fontSize: 14,
                         fontWeight: FontWeight.w800,

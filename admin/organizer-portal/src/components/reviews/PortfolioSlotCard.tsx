@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Check, History, ImageOff, RotateCcw, XCircle } from 'lucide-react';
+import { Check, History, ImageOff, RotateCcw, Upload, XCircle } from 'lucide-react';
 import { PermissionGate } from '../../permissions/PermissionGate';
 import type { ApplicationAssetSummary, AssetSlot } from '../../services/api/types';
 import { formatIstDateTime } from '../../lib/format';
@@ -26,6 +26,7 @@ export function PortfolioSlotCard({
   onRequestReupload,
   onReject,
   onViewVersions,
+  onAdminUpload,
 }: {
   slot: Exclude<AssetSlot, 'IDENTITY_DOCUMENT'>;
   asset: ApplicationAssetSummary | undefined;
@@ -36,6 +37,7 @@ export function PortfolioSlotCard({
   onRequestReupload: (asset: ApplicationAssetSummary) => void;
   onReject: (asset: ApplicationAssetSummary) => void;
   onViewVersions: (asset: ApplicationAssetSummary) => void;
+  onAdminUpload?: (slot: Exclude<AssetSlot, 'IDENTITY_DOCUMENT'>) => void;
 }) {
   const slotTitle = PORTFOLIO_SLOT_LABELS[slot];
   const slotTip = SLOT_DESCRIPTIONS[slot];
@@ -213,6 +215,20 @@ export function PortfolioSlotCard({
               </div>
             )}
           </div>
+        </PermissionGate>
+      )}
+
+      {onAdminUpload && (
+        <PermissionGate capability="APPLICATION_DECIDE">
+          <button
+            type="button"
+            disabled={isMutating}
+            onClick={() => onAdminUpload(slot)}
+            className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-[10px] border border-dashed border-[#d6c2ef] bg-[#faf7fd] px-2.5 text-[10.5px] font-bold text-[#6f49b7] transition-colors hover:bg-[#f2eafc] disabled:opacity-50"
+          >
+            <Upload className="h-3 w-3" aria-hidden="true" />
+            <span>{hasUploadedState ? 'Replace Photo (Help Centre)' : 'Upload Photo (Help Centre)'}</span>
+          </button>
         </PermissionGate>
       )}
     </article>

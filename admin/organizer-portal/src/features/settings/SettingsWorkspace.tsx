@@ -22,6 +22,7 @@ import {
 import { OrganizerAppShell } from '../../components/shell/OrganizerAppShell';
 import { PageHeader, ResponsiveGrid } from '../../components/shell/PageLayout';
 import { AppVersionSettingsCard } from './AppVersionSettingsCard';
+import { SmsMfaSettingsCard } from './SmsMfaSettingsCard';
 
 export function SettingsWorkspace() {
   const { user, roleLabel, session, grantedCapabilities, refreshProfile, signOut } = useAuth();
@@ -127,6 +128,8 @@ export function SettingsWorkspace() {
             </div>
           </div>
         </PanelCard>
+
+        <SmsMfaSettingsCard />
 
         {selectedEdition && (
           <PanelCard

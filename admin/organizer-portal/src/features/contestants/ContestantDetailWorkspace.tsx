@@ -14,7 +14,9 @@ import {
   Edit3,
   Images,
   MapPin,
+  Send,
   ShieldCheck,
+  Upload,
   UserPlus,
   XCircle,
 } from 'lucide-react';
@@ -24,6 +26,7 @@ import { useToast } from '../../providers/toast-provider';
 import { PermissionGate } from '../../permissions/PermissionGate';
 import { applicationsService } from '../../services/applications.service';
 import { editionsService } from '../../services/editions.service';
+import { helpCentreService } from '../../services/help-centre.service';
 import { portfolioService } from '../../services/portfolio.service';
 import { selectionService } from '../../services/selection.service';
 import { staffService } from '../../services/staff.service';
@@ -32,6 +35,7 @@ import type {
   AdminApplicationDetail,
   ApplicationAssetSummary,
   ApplicationDecisionDto,
+  AssetSlot,
   SetStageResultDto,
   UpdateAdminApplicationDto,
 } from '../../services/api/types';
@@ -69,6 +73,12 @@ import {
   PORTFOLIO_SLOT_LABELS,
   PORTFOLIO_SLOTS_ORDER,
 } from './contestant-labels';
+import {
+  HelpCentreKycUploadModal,
+  HelpCentrePortfolioUploadModal,
+  HelpCentreSubmitModal,
+} from './ContestantHelpCentreModals';
+import { ContestantTelemetryCard } from './ContestantTelemetryCard';
 
 type ProfileTab = 'overview' | 'connections' | 'portfolio' | 'assignments' | 'history';
 
@@ -224,6 +234,11 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
   const [verifyConfirmOpen, setVerifyConfirmOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [selectionModalOpen, setSelectionModalOpen] = useState(false);
+  const [uploadSlotModal, setUploadSlotModal] = useState<
+    Exclude<AssetSlot, 'IDENTITY_DOCUMENT'> | null
+  >(null);
+  const [kycUploadOpen, setKycUploadOpen] = useState(false);
+  const [submitAssistOpen, setSubmitAssistOpen] = useState(false);
 
   // Portfolio slot modal state
   const [slotFeedbackModal, setSlotFeedbackModal] = useState<{
@@ -268,6 +283,9 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
   const [editCurrentDistrictId, setEditCurrentDistrictId] = useState('');
   const [editOutsideNote, setEditOutsideNote] = useState('');
   const [editEligibilityState, setEditEligibilityState] = useState<'' | 'PASSED' | 'FAILED'>('');
+  const [editEmergencyName, setEditEmergencyName] = useState('');
+  const [editEmergencyPhone, setEditEmergencyPhone] = useState('');
+  const [editConfirmDeclarations, setEditConfirmDeclarations] = useState(false);
   const [editReason, setEditReason] = useState('');
 
   const detailQuery = useQuery({
@@ -333,6 +351,9 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
     setEditCurrentDistrictId(current.currentDistrict?.id ?? '');
     setEditOutsideNote(current.outsideKarnatakaNote ?? '');
     setEditEligibilityState('');
+    setEditEmergencyName(current.privateDetails?.emergencyContactName ?? '');
+    setEditEmergencyPhone(current.privateDetails?.emergencyContactPhone ?? '');
+    setEditConfirmDeclarations(false);
     setEditReason('');
     setEditModalOpen(true);
   }
@@ -391,6 +412,30 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
       }
       if (editReason.trim()) {
         dto.reason = editReason.trim();
+      }
+      const nextEmergencyName = editEmergencyName.trim() || null;
+      const nextEmergencyPhone = editEmergencyPhone.trim() || null;
+      const emergencyChanged =
+        nextEmergencyName !== (current.privateDetails?.emergencyContactName ?? null) ||
+        nextEmergencyPhone !== (current.privateDetails?.emergencyContactPhone ?? null);
+
+      if (emergencyChanged || editConfirmDeclarations) {
+        return helpCentreService.updateProfileAndDeclarations(selectedEditionId!, applicationId, {
+          ...dto,
+          ...(emergencyChanged
+            ? {
+                emergencyContactName: nextEmergencyName,
+                emergencyContactPhone: nextEmergencyPhone,
+              }
+            : {}),
+          ...(editConfirmDeclarations &&
+          Array.isArray(current.eligibilityVersion?.requiredDeclarations)
+            ? {
+                acceptedDeclarations: current.eligibilityVersion!.requiredDeclarations,
+              }
+            : {}),
+          reason: editReason.trim(),
+        });
       }
       return applicationsService.updateApplicationDetails(selectedEditionId!, applicationId, dto);
     },
@@ -1093,6 +1138,15 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
                             <XCircle className="h-3.5 w-3.5" />
                             Not Approve
                           </DangerButton>
+                          {app.applicationState === 'DRAFT' && (
+                            <SecondaryButton
+                              type="button"
+                              onClick={() => setSubmitAssistOpen(true)}
+                            >
+                              <Send className="h-3.5 w-3.5 text-[#6E4A97]" />
+                              Submit Draft (Help Centre)
+                            </SecondaryButton>
+                          )}
                         </div>
                       )}
                     </PermissionGate>
@@ -1114,6 +1168,11 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
                   </div>
                 </div>
               </PanelCard>
+
+              <ContestantTelemetryCard
+                ownerTelemetry={app.ownerTelemetry}
+                applicationOrigin={app.applicationOrigin}
+              />
             </ResponsiveGrid>
           )}
 
@@ -1207,6 +1266,9 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
                         setSlotReasonCode('');
                       }}
                       onViewVersions={(target) => setVersionsModalAsset(target)}
+                      onAdminUpload={
+                        !isWithdrawn ? (targetSlot) => setUploadSlotModal(targetSlot) : undefined
+                      }
                     />
                   );
                 })}
@@ -1217,6 +1279,26 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
           {/* TAB 4: Dedicated KYC Inspection, Profile vs App Evidence & Reviewer Assignments */}
           {tab === 'assignments' && (
             <div className="space-y-5">
+              {!isWithdrawn && (
+                <PermissionGate capability="IDENTITY_VERIFY">
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E2D6F0] bg-[#FAF6FE] px-4 py-3 text-xs">
+                    <div>
+                      <p className="m-0 font-semibold text-[#3C2B56]">
+                        Help Centre KYC Assist
+                      </p>
+                      <p className="mt-0.5 mb-0 text-[11px] text-[#6B5B7E]">
+                        If the contestant is having trouble uploading their Government ID on mobile,
+                        you can upload and encrypt it directly on their behalf.
+                      </p>
+                    </div>
+                    <SecondaryButton type="button" onClick={() => setKycUploadOpen(true)}>
+                      <Upload className="h-3.5 w-3.5 text-[#6E4A97]" />
+                      Upload / Update KYC
+                    </SecondaryButton>
+                  </div>
+                </PermissionGate>
+              )}
+
               <ResponsiveGrid cols={2}>
                 <KycProgressCard
                   title="Contestant Profile KYC (Latest)"
@@ -1529,6 +1611,44 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
           </FormField>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <FormField label="Emergency contact name" htmlFor="edit-emerg-name">
+              <TextInput
+                id="edit-emerg-name"
+                maxLength={120}
+                placeholder="Parent / Guardian name"
+                value={editEmergencyName}
+                onChange={(e) => setEditEmergencyName(e.target.value)}
+              />
+            </FormField>
+            <FormField label="Emergency contact phone" htmlFor="edit-emerg-phone">
+              <TextInput
+                id="edit-emerg-phone"
+                maxLength={32}
+                placeholder="+91 98765 43210"
+                value={editEmergencyPhone}
+                onChange={(e) => setEditEmergencyPhone(e.target.value)}
+              />
+            </FormField>
+          </div>
+
+          {!readiness?.checks.declarationsAccepted &&
+            Array.isArray(app?.eligibilityVersion?.requiredDeclarations) &&
+            app.eligibilityVersion.requiredDeclarations.length > 0 && (
+              <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[#E7DFF0] bg-[#FAF7FD] px-3.5 py-2.5 text-xs">
+                <input
+                  type="checkbox"
+                  checked={editConfirmDeclarations}
+                  onChange={(e) => setEditConfirmDeclarations(e.target.checked)}
+                  className="h-4 w-4 accent-[#6E4D9C]"
+                />
+                <span className="text-[#3C2B56]">
+                  Accept missing eligibility declarations on contestant&apos;s behalf (Help Centre
+                  confirmed)
+                </span>
+              </label>
+            )}
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <FormField
               label="Eligibility override (optional)"
               htmlFor="edit-eligibility"
@@ -1551,14 +1671,36 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
             <FormField
               label="Audit reason"
               htmlFor="edit-reason"
-              required={Boolean(editEligibilityState)}
+              required={
+                Boolean(editEligibilityState) ||
+                editConfirmDeclarations ||
+                editEmergencyName.trim() !==
+                  (app?.privateDetails?.emergencyContactName ?? '') ||
+                editEmergencyPhone.trim() !==
+                  (app?.privateDetails?.emergencyContactPhone ?? '')
+              }
             >
               <TextInput
                 id="edit-reason"
-                required={Boolean(editEligibilityState)}
-                minLength={3}
+                required={
+                  Boolean(editEligibilityState) ||
+                  editConfirmDeclarations ||
+                  editEmergencyName.trim() !==
+                    (app?.privateDetails?.emergencyContactName ?? '') ||
+                  editEmergencyPhone.trim() !==
+                    (app?.privateDetails?.emergencyContactPhone ?? '')
+                }
+                minLength={
+                  editConfirmDeclarations ||
+                  editEmergencyName.trim() !==
+                    (app?.privateDetails?.emergencyContactName ?? '') ||
+                  editEmergencyPhone.trim() !==
+                    (app?.privateDetails?.emergencyContactPhone ?? '')
+                    ? 5
+                    : 3
+                }
                 maxLength={300}
-                placeholder="Reason for correction or eligibility resolution"
+                placeholder="Reason for correction or Help Centre assistance"
                 value={editReason}
                 onChange={(e) => setEditReason(e.target.value)}
               />
@@ -1971,6 +2113,34 @@ export function ContestantDetailWorkspace({ applicationId }: { applicationId: st
           </FormActions>
         </form>
       </ModalDialog>
+
+      {selectedEditionId && app && (
+        <>
+          <HelpCentrePortfolioUploadModal
+            open={Boolean(uploadSlotModal)}
+            onClose={() => setUploadSlotModal(null)}
+            editionId={selectedEditionId}
+            applicationId={app.id}
+            slot={uploadSlotModal}
+            onCompleted={invalidateProfileQueries}
+          />
+          <HelpCentreKycUploadModal
+            open={kycUploadOpen}
+            onClose={() => setKycUploadOpen(false)}
+            editionId={selectedEditionId}
+            userId={app.ownerUserId}
+            applicationId={app.id}
+            onCompleted={invalidateProfileQueries}
+          />
+          <HelpCentreSubmitModal
+            open={submitAssistOpen}
+            onClose={() => setSubmitAssistOpen(false)}
+            editionId={selectedEditionId}
+            applicationId={app.id}
+            onCompleted={invalidateProfileQueries}
+          />
+        </>
+      )}
     </OrganizerAppShell>
   );
 }

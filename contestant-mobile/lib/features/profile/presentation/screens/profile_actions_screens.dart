@@ -305,6 +305,8 @@ class SecurityScreen extends ConsumerStatefulWidget {
 class _SecurityScreenState extends ConsumerState<SecurityScreen> {
   AuthStatusSnapshot? _authStatus;
   bool _loadingStatus = false;
+  List<MfaFactorHint> _mfaFactors = const [];
+  bool _mfaBusy = false;
 
   @override
   void initState() {
@@ -315,8 +317,79 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
           ref.read(profileViewModelProvider.notifier).load();
         }
         _refreshAuthStatus();
+        _refreshMfaFactors();
       }
     });
+  }
+
+  Future<void> _refreshMfaFactors() async {
+    if (!ref.read(authGatewayProvider).isFirebaseAvailable) return;
+    try {
+      final factors =
+          await ref.read(authProvider.notifier).getEnrolledMfaFactors();
+      if (mounted) setState(() => _mfaFactors = factors);
+    } catch (_) {}
+  }
+
+  void _openMfaEnrollSheet() {
+    final initialPhone = _authStatus?.phoneNumber ??
+        ref.read(authProvider).phoneNumber ??
+        ref.read(profileViewModelProvider).dataOrNull?.account.phoneNumber;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: MkColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (_) => _SecuritySmsMfaEnrollSheet(
+        initialPhone: initialPhone,
+        onSendOtp: (e164, resendToken) => ref
+            .read(authProvider.notifier)
+            .sendMfaEnrollmentOtp(phoneNumber: e164, resendToken: resendToken),
+        onEnroll: (challenge, smsCode) async {
+          await ref.read(authProvider.notifier).enrollSmsMfa(
+                verificationId: challenge.verificationId,
+                smsCode: smsCode,
+                autoVerifiedCredential: challenge.autoVerifiedCredential,
+              );
+          await _refreshMfaFactors();
+        },
+      ),
+    );
+  }
+
+  Future<void> _disableSmsMfa(MfaFactorHint factor) async {
+    final confirmed = await MkPastelDialog.confirm(
+      context,
+      title: 'Disable SMS Two-Factor Auth?',
+      message:
+          'Removing ${factor.phoneNumber ?? "your enrolled phone"} will disable SMS verification on future sign-ins.',
+      confirmLabel: 'Disable 2FA',
+      destructive: true,
+    );
+    if (!confirmed || !mounted) return;
+    setState(() => _mfaBusy = true);
+    try {
+      await ref.read(authProvider.notifier).unenrollMfaFactor(factor.uid);
+      await _refreshMfaFactors();
+      if (mounted) {
+        MkPastelToast.show(
+          context,
+          message: 'SMS two-factor authentication disabled.',
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        MkPastelToast.show(
+          context,
+          message: e.toString().replaceFirst('Bad state: ', ''),
+          accent: MkColors.error,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _mfaBusy = false);
+    }
   }
 
   Future<void> _refreshAuthStatus() async {
@@ -695,6 +768,63 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
                       ],
                     ),
                   ),
+                  if (ref.read(authGatewayProvider).isFirebaseAvailable) ...[
+                    const SizedBox(height: MkSpacing.md),
+                    MkGlassSurface(
+                      variant: MkGlassVariant.pastelFrosted,
+                      borderRadius: BorderRadius.circular(24),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: MkColors.pearlLavender
+                                  .withValues(alpha: 0.45),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.sms_outlined,
+                              color: MkColors.softViolet,
+                              size: 24,
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'SMS Two-Factor Auth (MFA)',
+                                  style: MkTypography.cardTitle,
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  _mfaFactors.isNotEmpty
+                                      ? 'Active on ${_mfaFactors.first.phoneNumber ?? "enrolled mobile"}'
+                                      : 'Optional extra SMS code check when signing in with email, Google, or Apple.',
+                                  style: MkTypography.caption,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          if (_mfaFactors.isNotEmpty)
+                            TextButton(
+                              onPressed: _mfaBusy
+                                  ? null
+                                  : () => _disableSmsMfa(_mfaFactors.first),
+                              child: const Text('Disable'),
+                            )
+                          else
+                            TextButton(
+                              onPressed: _mfaBusy ? null : _openMfaEnrollSheet,
+                              child: const Text('Enable'),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: MkSpacing.md),
                   MkGlassSurface(
                     variant: MkGlassVariant.pastelFrosted,
@@ -1312,6 +1442,187 @@ class _SecurityPhoneVerifySheetState extends State<_SecurityPhoneVerifySheet> {
                 ? null
                 : otpSent
                     ? (_otpCode.length == 6 ? _verify : null)
+                    : _send,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SecuritySmsMfaEnrollSheet extends StatefulWidget {
+  const _SecuritySmsMfaEnrollSheet({
+    this.initialPhone,
+    required this.onSendOtp,
+    required this.onEnroll,
+  });
+
+  final String? initialPhone;
+  final Future<PhoneOtpChallenge> Function(String e164, int? resendToken)
+      onSendOtp;
+  final Future<void> Function(PhoneOtpChallenge challenge, String smsCode)
+      onEnroll;
+
+  @override
+  State<_SecuritySmsMfaEnrollSheet> createState() =>
+      _SecuritySmsMfaEnrollSheetState();
+}
+
+class _SecuritySmsMfaEnrollSheetState extends State<_SecuritySmsMfaEnrollSheet> {
+  final _phoneCtrl = TextEditingController();
+  CountryDialCode _country = CountryDialCode.india;
+  PhoneOtpChallenge? _challenge;
+  String _otpCode = '';
+  bool _busy = false;
+  String? _phoneError;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final raw = widget.initialPhone?.trim() ?? '';
+    if (raw.isNotEmpty) {
+      final local = raw.startsWith('+91') ? raw.substring(3) : raw;
+      _phoneCtrl.text = local;
+    }
+  }
+
+  @override
+  void dispose() {
+    _phoneCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    final err = PhoneNumberUtils.validate(
+      rawInput: _phoneCtrl.text,
+      country: _country,
+    );
+    setState(() {
+      _phoneError = err;
+      _error = null;
+    });
+    if (err != null) return;
+    final e164 = PhoneNumberUtils.normalizeToE164(
+      rawInput: _phoneCtrl.text,
+      country: _country,
+    );
+    setState(() => _busy = true);
+    try {
+      final challenge = await widget.onSendOtp(e164, _challenge?.resendToken);
+      if (!mounted) return;
+      if (challenge.autoVerifiedCredential != null) {
+        await widget.onEnroll(challenge, '');
+        if (!mounted) return;
+        Navigator.of(context).pop();
+        MkPastelToast.show(
+          context,
+          message: 'SMS two-factor authentication enabled.',
+          accent: MkColors.success,
+        );
+        return;
+      }
+      setState(() {
+        _challenge = challenge;
+        _busy = false;
+      });
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = e.toString().replaceFirst('Bad state: ', '');
+        });
+      }
+    }
+  }
+
+  Future<void> _confirm() async {
+    if (_otpCode.length != 6 || _challenge == null) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.onEnroll(_challenge!, _otpCode);
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      MkPastelToast.show(
+        context,
+        message: 'SMS two-factor authentication enabled.',
+        accent: MkColors.success,
+      );
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = e.toString().replaceFirst('Bad state: ', '');
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final otpSent = _challenge != null;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        20,
+        20,
+        24 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Enable SMS Two-Factor Auth',
+            style: MkTypography.cardTitle,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            otpSent
+                ? 'Enter the 6-digit SMS code sent to ${PhoneNumberUtils.maskPhone(_challenge!.phoneNumber)}.'
+                : 'Enroll a mobile number to receive a 6-digit verification code on future logins.',
+            style: MkTypography.body.copyWith(
+              fontSize: 13,
+              color: MkColors.secondaryInk,
+            ),
+          ),
+          const SizedBox(height: 16),
+          if (!otpSent)
+            PhoneCountryInput(
+              controller: _phoneCtrl,
+              selectedCountry: _country,
+              onCountryChanged: (c) => setState(() => _country = c),
+              errorText: _phoneError,
+              onSubmitted: _send,
+            )
+          else
+            OtpPinInput(
+              enabled: !_busy,
+              hasError: _error != null,
+              onChanged: (v) => setState(() => _otpCode = v),
+              onCompleted: (_) => _confirm(),
+            ),
+          if (_error != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              _error!,
+              style: MkTypography.caption.copyWith(
+                color: MkColors.error,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+          const SizedBox(height: 16),
+          MkPrimaryButton(
+            label: otpSent ? 'Confirm & Enable 2FA' : 'Send SMS Code',
+            isLoading: _busy,
+            onPressed: _busy
+                ? null
+                : otpSent
+                    ? (_otpCode.length == 6 ? _confirm : null)
                     : _send,
           ),
         ],

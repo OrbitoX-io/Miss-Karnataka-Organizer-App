@@ -14,6 +14,7 @@ import {
   onIdTokenChanged,
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
+  type MultiFactorResolver,
   type User as FirebaseUser,
 } from 'firebase/auth';
 import { useQueryClient } from '@tanstack/react-query';
@@ -24,6 +25,11 @@ import {
   getFirebaseAuth,
   isFirebaseClientConfigured,
 } from '../lib/firebase';
+import {
+  buildMfaRequiredError,
+  isMultiFactorAuthError,
+  resolveMfaSignInSms,
+} from '../lib/firebase-mfa';
 import {
   ApiClientError,
   registerAppCheckTokenProvider,
@@ -44,9 +50,15 @@ interface AuthContextValue {
   roleLabel: string;
   grantedCapabilities: ReadonlySet<Capability> | null;
   firebaseConfigured: boolean;
+  firebaseAuthenticated: boolean;
   hasToken: boolean;
   authError: string | null;
   signInWithFirebase: (email: string, password: string) => Promise<void>;
+  completeFirebaseMfaSignIn: (
+    resolver: MultiFactorResolver,
+    verificationId: string,
+    smsCode: string,
+  ) => Promise<void>;
   signInWithBearerToken: (token: string) => Promise<void>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -323,6 +335,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await hydrateSession(true, true);
       } catch (err) {
         setStatus('unauthenticated');
+        if (isMultiFactorAuthError(err)) {
+          throw buildMfaRequiredError(auth, err);
+        }
+        throw err;
+      } finally {
+        signingInRef.current = false;
+      }
+    },
+    [hydrateSession],
+  );
+
+  const completeFirebaseMfaSignIn = useCallback(
+    async (resolver: MultiFactorResolver, verificationId: string, smsCode: string) => {
+      setAuthError(null);
+      setStatus('loading');
+      appSessionIdRef.current = null;
+      signingInRef.current = true;
+      try {
+        const cred = await resolveMfaSignInSms(resolver, verificationId, smsCode);
+        firebaseUserRef.current = cred.user;
+        lastFirebaseUidRef.current = cred.user.uid;
+        if (inFlightHydrationRef.current) {
+          await inFlightHydrationRef.current.catch(() => undefined);
+        }
+        await hydrateSession(true, true);
+      } catch (err) {
+        setStatus('unauthenticated');
         throw err;
       } finally {
         signingInRef.current = false;
@@ -415,9 +454,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       roleLabel,
       grantedCapabilities,
       firebaseConfigured,
+      firebaseAuthenticated: Boolean(firebaseUserRef.current),
       hasToken: Boolean(memoryTokenRef.current || firebaseUserRef.current),
       authError,
       signInWithFirebase,
+      completeFirebaseMfaSignIn,
       signInWithBearerToken,
       signOut,
       refreshProfile,
@@ -433,6 +474,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       firebaseConfigured,
       authError,
       signInWithFirebase,
+      completeFirebaseMfaSignIn,
       signInWithBearerToken,
       signOut,
       refreshProfile,

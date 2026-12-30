@@ -269,6 +269,73 @@ class AuthNotifier extends StateNotifier<AuthSession> {
     );
   }
 
+  Future<PhoneOtpChallenge> sendMfaSignInOtp({
+    required MfaChallengeSession session,
+    int factorIndex = 0,
+    int? resendToken,
+  }) {
+    return _gateway.sendMfaSignInOtp(
+      session: session,
+      factorIndex: factorIndex,
+      forceResendingToken: resendToken,
+    );
+  }
+
+  Future<void> completeMfaSignIn({
+    required MfaChallengeSession session,
+    required String verificationId,
+    required String smsCode,
+    dynamic autoVerifiedCredential,
+  }) async {
+    final result = await _gateway.completeMfaSignIn(
+      session: session,
+      verificationId: verificationId,
+      smsCode: smsCode,
+      autoVerifiedCredential: autoVerifiedCredential,
+    );
+    state = AuthSession(
+      status: AuthStatus.authenticated,
+      bearerToken: result.token,
+      provider: result.provider,
+      displayName: result.displayName,
+      phoneNumber: result.phoneNumber,
+      email: result.email,
+      emailVerified: result.emailVerified,
+    );
+  }
+
+  Future<List<MfaFactorHint>> getEnrolledMfaFactors() {
+    return _gateway.getEnrolledMfaFactors();
+  }
+
+  Future<PhoneOtpChallenge> sendMfaEnrollmentOtp({
+    required String phoneNumber,
+    int? resendToken,
+  }) {
+    return _gateway.sendMfaEnrollmentOtp(
+      phoneNumber: phoneNumber,
+      forceResendingToken: resendToken,
+    );
+  }
+
+  Future<void> enrollSmsMfa({
+    required String verificationId,
+    required String smsCode,
+    dynamic autoVerifiedCredential,
+    String? displayName,
+  }) {
+    return _gateway.enrollSmsMfa(
+      verificationId: verificationId,
+      smsCode: smsCode,
+      autoVerifiedCredential: autoVerifiedCredential,
+      displayName: displayName,
+    );
+  }
+
+  Future<void> unenrollMfaFactor(String factorUid) {
+    return _gateway.unenrollMfaFactor(factorUid);
+  }
+
   void updateProfileSnapshot({String? userId, String? displayName}) {
     state = state.copyWith(
       userId: userId ?? state.userId,

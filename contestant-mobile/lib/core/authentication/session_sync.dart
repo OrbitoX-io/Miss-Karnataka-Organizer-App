@@ -8,6 +8,7 @@ import '../../features/payments/presentation/view_models/payments_view_model.dar
 import '../../features/portfolio/presentation/view_models/media_upload_view_model.dart';
 import '../../features/profile/presentation/view_models/profile_view_model.dart';
 import '../../features/videos/presentation/providers/videos_provider.dart';
+import '../network/api_client.dart';
 import '../notifications/fcm_push_service.dart';
 import '../state/async_state.dart';
 import 'auth_provider.dart';
@@ -86,6 +87,12 @@ class SessionSyncCoordinator {
         notifNotifier.registerPushIfAvailable(onDeepLinkTap: onDeepLinkTap),
       );
     }
+
+    unawaited(
+      ref
+          .read(deviceTelemetryServiceProvider)
+          .sendPresencePing(ref.read(apiClientProvider)),
+    );
 
     await Future.wait([
       profileNotifier.load(),

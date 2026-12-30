@@ -10,6 +10,53 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import '../storage/secure_storage_service.dart';
 
+class MfaFactorHint {
+  const MfaFactorHint({
+    required this.uid,
+    this.displayName,
+    this.phoneNumber,
+  });
+
+  final String uid;
+  final String? displayName;
+  final String? phoneNumber;
+}
+
+abstract class MfaChallengeSession {
+  List<MfaFactorHint> get hints;
+}
+
+class FirebaseMfaChallengeSession implements MfaChallengeSession {
+  FirebaseMfaChallengeSession({
+    required this.auth,
+    required this.resolver,
+  });
+
+  final fb.FirebaseAuth auth;
+  final fb.MultiFactorResolver resolver;
+
+  @override
+  List<MfaFactorHint> get hints => resolver.hints
+      .map(
+        (h) => MfaFactorHint(
+          uid: h.uid,
+          displayName: h.displayName,
+          phoneNumber: h is fb.PhoneMultiFactorInfo ? h.phoneNumber : null,
+        ),
+      )
+      .toList(growable: false);
+}
+
+class MfaRequiredException implements Exception {
+  const MfaRequiredException(this.challenge);
+
+  final MfaChallengeSession challenge;
+
+  @override
+  String toString() =>
+      'Two-factor SMS verification is required to complete sign-in.';
+}
+
 class AuthFailure implements Exception {
   const AuthFailure(this.message, {this.code});
 
@@ -95,6 +142,29 @@ abstract class AuthGateway {
   Future<AuthResult> signInWithApple();
   Future<AuthResult> signInWithCustomToken(String customToken);
   Future<AuthResult> signInWithBearerToken(String token);
+  Future<PhoneOtpChallenge> sendMfaSignInOtp({
+    required MfaChallengeSession session,
+    int factorIndex = 0,
+    int? forceResendingToken,
+  });
+  Future<AuthResult> completeMfaSignIn({
+    required MfaChallengeSession session,
+    required String verificationId,
+    required String smsCode,
+    fb.PhoneAuthCredential? autoVerifiedCredential,
+  });
+  Future<List<MfaFactorHint>> getEnrolledMfaFactors();
+  Future<PhoneOtpChallenge> sendMfaEnrollmentOtp({
+    required String phoneNumber,
+    int? forceResendingToken,
+  });
+  Future<void> enrollSmsMfa({
+    required String verificationId,
+    required String smsCode,
+    fb.PhoneAuthCredential? autoVerifiedCredential,
+    String? displayName,
+  });
+  Future<void> unenrollMfaFactor(String factorUid);
   Future<void> signOut();
 }
 
@@ -204,6 +274,10 @@ class FirebaseAuthGateway implements AuthGateway {
         phoneNumber: user?.phoneNumber,
         email: user?.email ?? email.trim(),
         emailVerified: user?.emailVerified ?? false,
+      );
+    } on fb.FirebaseAuthMultiFactorException catch (e) {
+      throw MfaRequiredException(
+        FirebaseMfaChallengeSession(auth: auth, resolver: e.resolver),
       );
     } on fb.FirebaseAuthException catch (e) {
       throw _mapFirebaseError(e);
@@ -550,6 +624,10 @@ class FirebaseAuthGateway implements AuthGateway {
         email: user?.email ?? account.email,
         emailVerified: user?.emailVerified ?? true,
       );
+    } on fb.FirebaseAuthMultiFactorException catch (e) {
+      throw MfaRequiredException(
+        FirebaseMfaChallengeSession(auth: auth, resolver: e.resolver),
+      );
     } on fb.FirebaseAuthException catch (e) {
       throw _mapFirebaseError(e);
     } on PlatformException catch (e) {
@@ -672,6 +750,10 @@ class FirebaseAuthGateway implements AuthGateway {
             : 'Sign in with Apple could not be completed.',
         code: e.code.name,
       );
+    } on fb.FirebaseAuthMultiFactorException catch (e) {
+      throw MfaRequiredException(
+        FirebaseMfaChallengeSession(auth: auth, resolver: e.resolver),
+      );
     } on fb.FirebaseAuthException catch (e) {
       throw _mapFirebaseError(e);
     }
@@ -729,6 +811,244 @@ class FirebaseAuthGateway implements AuthGateway {
   }
 
   @override
+  Future<PhoneOtpChallenge> sendMfaSignInOtp({
+    required MfaChallengeSession session,
+    int factorIndex = 0,
+    int? forceResendingToken,
+  }) async {
+    if (session is! FirebaseMfaChallengeSession) {
+      throw const AuthFailure('Unsupported MFA challenge session.');
+    }
+    final hints = session.resolver.hints;
+    if (hints.isEmpty || factorIndex < 0 || factorIndex >= hints.length) {
+      throw const AuthFailure('No enrolled SMS factor found for this account.');
+    }
+    final hint = hints[factorIndex];
+    if (hint is! fb.PhoneMultiFactorInfo) {
+      throw const AuthFailure(
+        'This account requires a non-SMS second factor that is not supported here.',
+      );
+    }
+
+    final completer = Completer<PhoneOtpChallenge>();
+    await session.auth.verifyPhoneNumber(
+      multiFactorSession: session.resolver.session,
+      multiFactorInfo: hint,
+      forceResendingToken: forceResendingToken,
+      timeout: const Duration(seconds: 60),
+      verificationCompleted: (credential) {
+        if (!completer.isCompleted) {
+          completer.complete(
+            PhoneOtpChallenge(
+              verificationId: '',
+              phoneNumber: hint.phoneNumber,
+              autoVerifiedCredential: credential,
+            ),
+          );
+        }
+      },
+      verificationFailed: (exception) {
+        if (!completer.isCompleted) {
+          completer.completeError(_mapFirebaseError(exception));
+        }
+      },
+      codeSent: (verificationId, resendToken) {
+        if (!completer.isCompleted) {
+          completer.complete(
+            PhoneOtpChallenge(
+              verificationId: verificationId,
+              resendToken: resendToken,
+              phoneNumber: hint.phoneNumber,
+            ),
+          );
+        }
+      },
+      codeAutoRetrievalTimeout: (verificationId) {
+        if (!completer.isCompleted) {
+          completer.complete(
+            PhoneOtpChallenge(
+              verificationId: verificationId,
+              phoneNumber: hint.phoneNumber,
+            ),
+          );
+        }
+      },
+    );
+    return completer.future;
+  }
+
+  @override
+  Future<AuthResult> completeMfaSignIn({
+    required MfaChallengeSession session,
+    required String verificationId,
+    required String smsCode,
+    fb.PhoneAuthCredential? autoVerifiedCredential,
+  }) async {
+    if (session is! FirebaseMfaChallengeSession) {
+      throw const AuthFailure('Unsupported MFA challenge session.');
+    }
+    try {
+      final credential = autoVerifiedCredential ??
+          fb.PhoneAuthProvider.credential(
+            verificationId: verificationId,
+            smsCode: smsCode.trim(),
+          );
+      final assertion = fb.PhoneMultiFactorGenerator.getAssertion(credential);
+      final userCred = await session.resolver.resolveSignIn(assertion);
+      final user = userCred.user;
+      final token = await user?.getIdToken(true);
+      if (token == null || token.isEmpty) {
+        throw const AuthFailure(
+          'Failed to retrieve Firebase ID token after MFA verification.',
+        );
+      }
+
+      await _storage.saveSession(
+        token: token,
+        provider: 'FIREBASE',
+        displayName: user?.displayName,
+        phoneNumber: user?.phoneNumber,
+        email: user?.email,
+      );
+
+      return AuthResult(
+        token: token,
+        provider: 'FIREBASE',
+        displayName: user?.displayName,
+        phoneNumber: user?.phoneNumber,
+        email: user?.email,
+        emailVerified: user?.emailVerified ?? false,
+      );
+    } on fb.FirebaseAuthException catch (e) {
+      throw _mapFirebaseError(e);
+    }
+  }
+
+  @override
+  Future<List<MfaFactorHint>> getEnrolledMfaFactors() async {
+    final user = _auth?.currentUser;
+    if (user == null) return const [];
+    final factors = await user.multiFactor.getEnrolledFactors();
+    return factors
+        .map(
+          (f) => MfaFactorHint(
+            uid: f.uid,
+            displayName: f.displayName,
+            phoneNumber: f is fb.PhoneMultiFactorInfo ? f.phoneNumber : null,
+          ),
+        )
+        .toList(growable: false);
+  }
+
+  @override
+  Future<PhoneOtpChallenge> sendMfaEnrollmentOtp({
+    required String phoneNumber,
+    int? forceResendingToken,
+  }) async {
+    final auth = _requireAuth();
+    final user = auth.currentUser;
+    if (user == null) {
+      throw const AuthFailure('Sign in first to enable SMS two-factor auth.');
+    }
+    try {
+      final mfaSession = await user.multiFactor.getSession();
+      final completer = Completer<PhoneOtpChallenge>();
+      await auth.verifyPhoneNumber(
+        multiFactorSession: mfaSession,
+        phoneNumber: phoneNumber.trim(),
+        forceResendingToken: forceResendingToken,
+        timeout: const Duration(seconds: 60),
+        verificationCompleted: (credential) {
+          if (!completer.isCompleted) {
+            completer.complete(
+              PhoneOtpChallenge(
+                verificationId: '',
+                phoneNumber: phoneNumber.trim(),
+                autoVerifiedCredential: credential,
+              ),
+            );
+          }
+        },
+        verificationFailed: (exception) {
+          if (!completer.isCompleted) {
+            completer.completeError(_mapFirebaseError(exception));
+          }
+        },
+        codeSent: (verificationId, resendToken) {
+          if (!completer.isCompleted) {
+            completer.complete(
+              PhoneOtpChallenge(
+                verificationId: verificationId,
+                resendToken: resendToken,
+                phoneNumber: phoneNumber.trim(),
+              ),
+            );
+          }
+        },
+        codeAutoRetrievalTimeout: (verificationId) {
+          if (!completer.isCompleted) {
+            completer.complete(
+              PhoneOtpChallenge(
+                verificationId: verificationId,
+                phoneNumber: phoneNumber.trim(),
+              ),
+            );
+          }
+        },
+      );
+      return completer.future;
+    } on fb.FirebaseAuthException catch (e) {
+      throw _mapFirebaseError(e);
+    }
+  }
+
+  @override
+  Future<void> enrollSmsMfa({
+    required String verificationId,
+    required String smsCode,
+    fb.PhoneAuthCredential? autoVerifiedCredential,
+    String? displayName,
+  }) async {
+    final auth = _requireAuth();
+    final user = auth.currentUser;
+    if (user == null) {
+      throw const AuthFailure('Sign in first to enable SMS two-factor auth.');
+    }
+    try {
+      final credential = autoVerifiedCredential ??
+          fb.PhoneAuthProvider.credential(
+            verificationId: verificationId,
+            smsCode: smsCode.trim(),
+          );
+      final assertion = fb.PhoneMultiFactorGenerator.getAssertion(credential);
+      await user.multiFactor.enroll(
+        assertion,
+        displayName: displayName?.trim().isNotEmpty == true
+            ? displayName!.trim()
+            : 'Primary Mobile',
+      );
+      await user.getIdToken(true);
+    } on fb.FirebaseAuthException catch (e) {
+      throw _mapFirebaseError(e);
+    }
+  }
+
+  @override
+  Future<void> unenrollMfaFactor(String factorUid) async {
+    final auth = _requireAuth();
+    final user = auth.currentUser;
+    if (user == null) {
+      throw const AuthFailure('Sign in first to update two-factor auth.');
+    }
+    try {
+      await user.multiFactor.unenroll(factorUid: factorUid);
+      await user.getIdToken(true);
+    } on fb.FirebaseAuthException catch (e) {
+      throw _mapFirebaseError(e);
+    }
+  }
+
+  @override
   Future<void> signOut() async {
     try {
       await GoogleSignIn().signOut();
@@ -779,6 +1099,12 @@ class FirebaseAuthGateway implements AuthGateway {
         'This sign-in method is already linked to your account.',
       'quota-exceeded' =>
         'SMS verification limit reached temporarily. Please try again later.',
+      'requires-recent-login' =>
+        'For your security, please sign out and sign back in before changing two-factor authentication.',
+      'second-factor-already-in-use' =>
+        'This phone number is already enrolled for two-factor authentication.',
+      'maximum-second-factor-count-exceeded' =>
+        'Maximum number of two-factor authentication methods reached.',
       'network-request-failed' =>
         'Network error while contacting Firebase Authentication.',
       _ => e.message ?? 'Authentication could not be completed.',
