@@ -29,7 +29,7 @@ import type {
   IdentityVerificationState,
   PaymentState,
 } from '../../services/api/types';
-import { getInitials } from '../../lib/format';
+import { formatRelativeTime, getInitials } from '../../lib/format';
 import { KycStatusBadge, toCanonicalKycStatus } from '../../components/kyc/KycStatusBadge';
 import { StatusBadge } from '../../components/feedback/StatusBadge';
 import {
@@ -729,7 +729,7 @@ function ApplicationsListInner({ mode }: { mode: 'contestants' | 'applications' 
               )}
 
               {query.isLoading ? (
-                <TableSkeleton rows={6} columns={5} />
+                <TableSkeleton rows={6} columns={6} />
               ) : query.error ? (
                 <div className="p-4">
                   <ErrorState
@@ -748,8 +748,9 @@ function ApplicationsListInner({ mode }: { mode: 'contestants' | 'applications' 
                 </div>
               ) : (
                 <div>
-                  <div className="hidden md:grid md:grid-cols-[minmax(170px,1.55fr)_minmax(96px,0.85fr)_minmax(108px,0.88fr)_minmax(104px,0.85fr)_104px] items-center gap-2 px-4 py-2 text-[9px] font-bold tracking-[0.1em] text-[#a69cab] uppercase">
+                  <div className="hidden md:grid md:grid-cols-[minmax(160px,1.4fr)_minmax(150px,1.15fr)_minmax(96px,0.8fr)_minmax(108px,0.85fr)_minmax(104px,0.8fr)_98px] items-center gap-2 px-4 py-2 text-[9px] font-bold tracking-[0.1em] text-[#a69cab] uppercase">
                     <span>Contestant</span>
+                    <span>Activity &amp; Device</span>
                     <span>Application</span>
                     <span>KYC Status</span>
                     <span>Overall Review</span>
@@ -762,11 +763,26 @@ function ApplicationsListInner({ mode }: { mode: 'contestants' | 'applications' 
                       const toneClass = AVATAR_TONES[idx % AVATAR_TONES.length];
                       const kycStatus =
                         item.kycStatus ?? toCanonicalKycStatus(item.identityVerificationState);
+                      const telemetry = item.ownerTelemetry;
+                      const origin = item.applicationOrigin;
+                      const locationOrIp =
+                        telemetry?.lastLocation ||
+                        origin?.submittedLocation ||
+                        origin?.appliedLocation ||
+                        telemetry?.lastIpAddress ||
+                        origin?.appliedIpAddress ||
+                        '—';
+                      const deviceLabel =
+                        telemetry?.lastDeviceSummary ||
+                        origin?.submittedDeviceSummary ||
+                        origin?.appliedDeviceSummary ||
+                        telemetry?.lastPlatform ||
+                        null;
                       return (
                         <div
                           key={item.id}
                           onClick={() => router.push(`/contestants/${item.id}`)}
-                          className="grid cursor-pointer grid-cols-2 items-center gap-2.5 border-t border-[var(--lav-line)] px-4 py-2.5 transition-colors hover:bg-[#f7f3fc]/90 md:grid-cols-[minmax(170px,1.55fr)_minmax(96px,0.85fr)_minmax(108px,0.88fr)_minmax(104px,0.85fr)_104px] md:gap-2"
+                          className="grid cursor-pointer grid-cols-2 items-center gap-2.5 border-t border-[var(--lav-line)] px-4 py-2.5 transition-colors hover:bg-[#f7f3fc]/90 md:grid-cols-[minmax(160px,1.4fr)_minmax(150px,1.15fr)_minmax(96px,0.8fr)_minmax(108px,0.85fr)_minmax(104px,0.8fr)_98px] md:gap-2"
                         >
                           <div className="col-span-2 flex min-w-0 items-center gap-2.5 md:col-span-1">
                             <span
@@ -793,6 +809,18 @@ function ApplicationsListInner({ mode }: { mode: 'contestants' | 'applications' 
                                   : ''}
                               </p>
                             </div>
+                          </div>
+
+                          <div className="col-span-2 min-w-0 md:col-span-1">
+                            <p className="m-0 truncate text-[11px] font-semibold text-[#2e243d]">
+                              {telemetry?.lastSeenAt
+                                ? `Online ${formatRelativeTime(telemetry.lastSeenAt)}`
+                                : 'No activity yet'}
+                            </p>
+                            <p className="m-0 mt-0.5 truncate text-[10.5px] text-[#7c708a]">
+                              {locationOrIp}
+                              {deviceLabel ? ` · ${deviceLabel}` : ''}
+                            </p>
                           </div>
 
                           <div className="min-w-0">

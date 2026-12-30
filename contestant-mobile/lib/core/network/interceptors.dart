@@ -1,9 +1,33 @@
 import 'package:dio/dio.dart';
 import 'package:uuid/uuid.dart';
+import 'device_telemetry.dart';
 
 typedef TokenProvider = Future<String?> Function({bool forceRefresh});
 typedef AppCheckTokenProvider = Future<String?> Function();
 typedef SessionExpiredHandler = Future<void> Function();
+
+/// Attaches cached device identity and app metadata headers (`X-Device-*`, `X-App-Version`).
+class DeviceTelemetryInterceptor extends Interceptor {
+  DeviceTelemetryInterceptor(this._telemetryService);
+
+  final DeviceTelemetryService _telemetryService;
+
+  @override
+  Future<void> onRequest(
+    RequestOptions options,
+    RequestInterceptorHandler handler,
+  ) async {
+    try {
+      final snapshot = await _telemetryService.getSnapshot();
+      for (final entry in snapshot.toHeaders().entries) {
+        options.headers.putIfAbsent(entry.key, () => entry.value);
+      }
+    } catch (_) {
+      // Never block request formation if device metadata fails in tests/dev.
+    }
+    handler.next(options);
+  }
+}
 
 /// Attaches `X-Firebase-AppCheck` header when Firebase App Check is active.
 class AppCheckInterceptor extends Interceptor {

@@ -2,7 +2,9 @@
 
 import React, { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Clock, Eye, EyeOff, KeyRound, LockIcon, Mail, ShieldCheck, Sparkles } from 'lucide-react';
+import { Clock, Eye, EyeOff, KeyRound, LockIcon, Mail, ShieldCheck, Smartphone, Sparkles } from 'lucide-react';
+import { getFirebaseAuth } from '../../../lib/firebase';
+import { sendMfaSignInSms, WebMfaRequiredError } from '../../../lib/firebase-mfa';
 import { useAuth } from '../../../providers/auth-provider';
 import { getErrorMessage } from '../../../services/api/error-handler';
 import {
@@ -11,7 +13,7 @@ import {
   MysorePalaceDecoration,
 } from '../../../components/branding/BrandMarks';
 import { AlertBanner } from '../../../components/feedback/States';
-import { FormField, PrimaryButton, TextInput } from '../../../components/forms/FormFields';
+import { FormField, PrimaryButton, SecondaryButton, TextInput } from '../../../components/forms/FormFields';
 
 function formatLoginError(error: unknown): string {
   const code =
@@ -43,8 +45,14 @@ function formatLoginError(error: unknown): string {
 }
 
 function LoginFormContent() {
-  const { status, firebaseConfigured, authError, signInWithFirebase, signInWithBearerToken } =
-    useAuth();
+  const {
+    status,
+    firebaseConfigured,
+    authError,
+    signInWithFirebase,
+    completeFirebaseMfaSignIn,
+    signInWithBearerToken,
+  } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextPath = searchParams.get('next') || '/overview';
@@ -56,6 +64,13 @@ function LoginFormContent() {
   const [mode, setMode] = useState<'firebase' | 'token'>(firebaseConfigured ? 'firebase' : 'token');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [mfaState, setMfaState] = useState<{
+    error: WebMfaRequiredError;
+    verificationId: string | null;
+    hintPhone: string | null;
+    smsCode: string;
+    sendingSms: boolean;
+  } | null>(null);
 
   useEffect(() => {
     if (status === 'authenticated') {
@@ -65,18 +80,63 @@ function LoginFormContent() {
     }
   }, [status, router, nextPath]);
 
+  const dispatchMfaSms = async (mfaError: WebMfaRequiredError) => {
+    const auth = getFirebaseAuth();
+    if (!auth) {
+      setError('Firebase Auth is not initialized.');
+      return;
+    }
+    setMfaState({
+      error: mfaError,
+      verificationId: null,
+      hintPhone: mfaError.hintPhone,
+      smsCode: '',
+      sendingSms: true,
+    });
+    try {
+      const sent = await sendMfaSignInSms(auth, mfaError.resolver, 'mfa-login-recaptcha');
+      setMfaState((prev) =>
+        prev
+          ? {
+              ...prev,
+              verificationId: sent.verificationId,
+              hintPhone: sent.phoneNumber ?? prev.hintPhone,
+              sendingSms: false,
+            }
+          : null,
+      );
+    } catch (smsErr) {
+      setMfaState((prev) => (prev ? { ...prev, sendingSms: false } : null));
+      setError(formatLoginError(smsErr));
+    }
+  };
+
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setSubmitting(true);
     setError(null);
     try {
-      if (mode === 'firebase') {
+      if (mfaState) {
+        if (!mfaState.verificationId || mfaState.smsCode.trim().length < 6) {
+          setError('Enter the 6-digit SMS code sent to your enrolled phone.');
+          return;
+        }
+        await completeFirebaseMfaSignIn(
+          mfaState.error.resolver,
+          mfaState.verificationId,
+          mfaState.smsCode,
+        );
+      } else if (mode === 'firebase') {
         await signInWithFirebase(email, password);
       } else {
         await signInWithBearerToken(bearerToken);
       }
     } catch (err) {
-      setError(formatLoginError(err));
+      if (err instanceof WebMfaRequiredError) {
+        await dispatchMfaSms(err);
+      } else {
+        setError(formatLoginError(err));
+      }
     } finally {
       setSubmitting(false);
     }
@@ -214,7 +274,59 @@ function LoginFormContent() {
             )}
 
             <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-              {mode === 'firebase' ? (
+              <div id="mfa-login-recaptcha" />
+              {mfaState ? (
+                <div className="space-y-4">
+                  <AlertBanner tone="info" title="Two-factor SMS verification required">
+                    {mfaState.sendingSms
+                      ? 'Sending a 6-digit SMS code to your enrolled mobile number…'
+                      : mfaState.hintPhone
+                        ? `Enter the 6-digit code sent to ${mfaState.hintPhone}.`
+                        : 'Enter the 6-digit SMS verification code sent to your enrolled phone.'}
+                  </AlertBanner>
+
+                  <FormField label="6-Digit SMS Code" htmlFor="login-mfa-code" required>
+                    <div className="relative">
+                      <Smartphone className="pointer-events-none absolute top-3 left-3.5 h-4 w-4 text-[#8c849a]" />
+                      <TextInput
+                        id="login-mfa-code"
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={6}
+                        required
+                        placeholder="123456"
+                        value={mfaState.smsCode}
+                        onChange={(e) =>
+                          setMfaState((prev) =>
+                            prev ? { ...prev, smsCode: e.target.value } : null,
+                          )
+                        }
+                        className="pl-10 tracking-widest"
+                      />
+                    </div>
+                  </FormField>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <SecondaryButton
+                      type="button"
+                      disabled={submitting || mfaState.sendingSms}
+                      onClick={() => void dispatchMfaSms(mfaState.error)}
+                    >
+                      {mfaState.sendingSms ? 'Sending…' : 'Resend SMS Code'}
+                    </SecondaryButton>
+                    <SecondaryButton
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => {
+                        setMfaState(null);
+                        setError(null);
+                      }}
+                    >
+                      Back to Sign In
+                    </SecondaryButton>
+                  </div>
+                </div>
+              ) : mode === 'firebase' ? (
                 <>
                   <FormField label="Staff email address" htmlFor="login-email" required>
                     <div className="relative">

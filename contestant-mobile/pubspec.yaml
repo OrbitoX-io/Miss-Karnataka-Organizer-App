@@ -1,7 +1,7 @@
 name: miss_karnataka_contestant
 description: Official Miss Karnataka Contestant Mobile Application — API-first Flutter companion.
 publish_to: none
-version: 1.0.1+5
+version: 1.0.2+5
 
 environment:
   sdk: ">=3.5.0 <4.0.0"
@@ -27,14 +27,15 @@ dependencies:
   firebase_messaging: ^15.2.1
   firebase_app_check: ^0.3.2+1
   cloud_firestore: ^5.6.12
-  package_info_plus: ^8.3.0
+  package_info_plus: ^10.2.2
+  device_info_plus: ^13.3.0
   google_sign_in: ^6.2.2
-  sign_in_with_apple: ^6.1.4
+  sign_in_with_apple: ^8.2.0
   crypto: ^3.0.6
   flutter_local_notifications: ^18.0.1
 
   # Security & local persistence
-  flutter_secure_storage: ^9.2.4
+  flutter_secure_storage: ^10.3.4
   shared_preferences: ^2.3.4
   local_auth: ^2.3.0
 
@@ -42,7 +43,7 @@ dependencies:
   cached_network_image: ^3.4.1
   image_picker: ^1.1.2
   image_cropper: ^9.0.0
-  file_picker: ^8.1.7
+  file_picker: ^13.6.3
   path_provider: ^2.1.5
 
   # Payments (temporarily disabled)

@@ -60,27 +60,11 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
     try {
       // Use FileType.any so iOS Files / Android DocumentProviders never gray out PDFs
       // due to strict UTI/EXTRA_MIME_TYPES filtering; magic bytes are verified below.
-      final res = await FilePicker.platform.pickFiles(
-        type: FileType.any,
-        allowMultiple: false,
-        withData: true,
-      );
-      if (res == null || res.files.isEmpty) return;
+      final file = await FilePicker.pickFile(type: FileType.any);
+      if (file == null) return;
 
-      final file = res.files.first;
-      Uint8List? bytes = file.bytes;
-      if (bytes == null && file.path != null) {
-        bytes = await File(file.path!).readAsBytes();
-      }
-      if (bytes == null && file.readStream != null) {
-        final builder = BytesBuilder(copy: false);
-        await for (final chunk in file.readStream!) {
-          builder.add(chunk);
-        }
-        bytes = builder.takeBytes();
-      }
-
-      if (bytes == null || bytes.isEmpty) {
+      final bytes = await file.readAsBytes();
+      if (bytes.isEmpty) {
         if (mounted) {
           MkDialogs.showSnackBar(
             context,

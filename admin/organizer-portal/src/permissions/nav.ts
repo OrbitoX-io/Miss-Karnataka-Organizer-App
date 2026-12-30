@@ -6,6 +6,7 @@ export type NavIconKey =
   | 'overview'
   | 'editions'
   | 'contestants'
+  | 'helpCentre'
   | 'portfolio'
   | 'identity'
   | 'selection'
@@ -66,6 +67,16 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     requiredCapability: 'APPLICATION_READ',
     description:
       'Search contestants & applications, review readiness, Karnataka connections, KYC, and assign reviewers.',
+  },
+  {
+    id: 'help-centre',
+    label: 'Help Centre',
+    href: '/help-centre',
+    icon: 'helpCentre',
+    group: 'core',
+    requiredCapability: 'APPLICATION_READ',
+    description:
+      'Assist contestants having trouble by starting drafts, filling forms, uploading photos/KYC, and submitting applications.',
   },
   {
     id: 'portfolio-review',

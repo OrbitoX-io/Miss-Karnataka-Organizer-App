@@ -7,6 +7,7 @@ import '../errors/api_error.dart';
 import '../errors/app_issues_provider.dart';
 import '../errors/error_mapper.dart';
 import 'api_envelope.dart';
+import 'device_telemetry.dart';
 import 'interceptors.dart';
 
 /// Centralized Dio-backed API client respecting OpenAPI envelopes, App Check,
@@ -211,8 +212,13 @@ final sessionExpiredCallbackProvider = Provider<SessionExpiredHandler>((ref) {
   return () async {};
 });
 
+final deviceTelemetryServiceProvider = Provider<DeviceTelemetryService>((ref) {
+  return DeviceTelemetryService();
+});
+
 final apiClientProvider = Provider<ApiClient>((ref) {
   final env = ref.watch(appEnvironmentProvider);
+  final telemetryService = ref.watch(deviceTelemetryServiceProvider);
   final dio = Dio(
     BaseOptions(
       baseUrl: env.apiBaseUrl,
@@ -226,6 +232,7 @@ final apiClientProvider = Provider<ApiClient>((ref) {
 
   dio.interceptors.addAll([
     CorrelationIdInterceptor(),
+    DeviceTelemetryInterceptor(telemetryService),
     AppCheckInterceptor(ref.watch(appCheckTokenProviderCallbackProvider)),
     AuthInterceptor(
       dio: dio,

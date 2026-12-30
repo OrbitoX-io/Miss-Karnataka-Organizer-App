@@ -7,6 +7,7 @@ import '../core/authentication/auth_provider.dart';
 import '../core/authentication/auth_session.dart';
 import '../core/authentication/session_sync.dart';
 import '../core/localization/app_strings.dart';
+import '../core/network/api_client.dart';
 import '../core/version/app_update_dialog.dart';
 import '../core/version/app_version_models.dart';
 import '../core/version/app_version_service.dart';
@@ -62,6 +63,13 @@ class _MissKarnatakaContestantAppState
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       unawaited(_checkForAppUpdate());
+      if (ref.read(authProvider).isAuthenticated) {
+        unawaited(
+          ref
+              .read(deviceTelemetryServiceProvider)
+              .sendPresencePing(ref.read(apiClientProvider)),
+        );
+      }
     }
   }
 
